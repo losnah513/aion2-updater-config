@@ -335,8 +335,10 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await lyricsPage.waitForFunction(() => document.querySelector('.kinojo-bgm-lyrics-art img')?.naturalWidth > 0);
     assert.equal(new URL(await artwork.getAttribute('src')).searchParams.get('id'), tracks[0].id);
     assert.equal(await lyricsDialog.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
-    assert.equal(await artwork.evaluate(el => getComputedStyle(el).filter), 'blur(14px)');
-    assert.ok(Number(await artwork.evaluate(el => getComputedStyle(el).opacity)) <= .2);
+    assert.equal(await artwork.evaluate(el => getComputedStyle(el).filter), 'none');
+    assert.equal(await artwork.evaluate(el => getComputedStyle(el).opacity), '0.26');
+    assert.equal(await scrollBody.evaluate(el => getComputedStyle(el).scrollbarColor),
+      'rgb(124, 142, 170) rgb(244, 246, 250)');
     const artworkY = (await artwork.boundingBox()).y;
     assert.deepEqual(await body.locator('[data-bgm-lyrics-row]').allTextContents(),
       ['<전주 중>','첫 번째 가사','<간주 중>',...followingLines.map((_,i)=>'가사 '+(i+1)),'<후주 중>']);
