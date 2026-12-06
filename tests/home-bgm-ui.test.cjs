@@ -430,8 +430,20 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     const activeBilingual=bilingualPage.locator('[data-bgm-lyrics-row][aria-current="true"]');
     assert.equal(await activeBilingual.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
     assert.equal(await activeBilingual.evaluate(el=>getComputedStyle(el).textAlign),'center');
-    assert.equal(await activeBilingual.locator('[data-bgm-lyric-word]').first().evaluate(el=>el.style.getPropertyValue('--bgm-lyric-color')),'#a9ceff');
-    assert.equal(await bilingualPage.locator('[data-bgm-lyrics-row] .kinojo-bgm-lyric-part').textContent(),'[ISFJ] ');
+    const activeWord=activeBilingual.locator('[data-bgm-lyric-word]').first();
+    assert.equal(await activeWord.evaluate(el=>getComputedStyle(el).backgroundImage),
+      'linear-gradient(90deg, rgb(169, 206, 255) 50%, rgb(255, 255, 255) 50%)');
+    const upcomingPart=bilingualPage.locator('[data-bgm-lyrics-row] .kinojo-bgm-lyric-part');
+    const upcomingWord=bilingualPage.locator('[data-bgm-lyrics-text]').getByText('Why me?',{exact:true});
+    assert.equal(await upcomingPart.textContent(),'[ISFJ] ');
+    assert.equal(await upcomingPart.evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+    assert.equal(await upcomingWord.evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+    await bilingualSeek(2.4);
+    assert.equal(await upcomingPart.evaluate(el=>getComputedStyle(el).color),'rgb(255, 182, 215)');
+    assert.match(await upcomingWord.evaluate(el=>getComputedStyle(el).backgroundImage), /rgb\(255, 182, 215\).*rgb\(255, 255, 255\)/);
+    assert.equal(await bilingualPage.locator('[data-bgm-lyrics-text]').getByText('good game',{exact:true}).evaluate(el=>getComputedStyle(el).color),'rgb(169, 206, 255)');
+    await bilingualSeek(1);
+    assert.equal(await upcomingWord.evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
     assert.equal(await activeBilingual.locator('[data-bgm-lyric-translation]').textContent(),'채팅창에 “수고했어”라고 쳐');
     assert.equal(await activeBilingual.locator('[data-bgm-lyric-translation]').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     await bilingualPage.keyboard.press('Escape');
