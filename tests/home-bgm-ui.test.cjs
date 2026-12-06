@@ -330,6 +330,14 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await fullLyrics.click();
     const body=lyricsDialog.locator('[data-bgm-lyrics-text]');
     await body.waitFor();
+    const artwork = lyricsDialog.locator('.kinojo-bgm-lyrics-art img');
+    const scrollBody = lyricsDialog.locator('.kinojo-bgm-lyrics-body');
+    await lyricsPage.waitForFunction(() => document.querySelector('.kinojo-bgm-lyrics-art img')?.naturalWidth > 0);
+    assert.equal(new URL(await artwork.getAttribute('src')).searchParams.get('id'), tracks[0].id);
+    assert.equal(await lyricsDialog.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+    assert.equal(await artwork.evaluate(el => getComputedStyle(el).filter), 'blur(14px)');
+    assert.ok(Number(await artwork.evaluate(el => getComputedStyle(el).opacity)) <= .2);
+    const artworkY = (await artwork.boundingBox()).y;
     assert.deepEqual(await body.locator('[data-bgm-lyrics-row]').allTextContents(),
       ['<전주 중>','첫 번째 가사','<간주 중>',...followingLines.map((_,i)=>'가사 '+(i+1)),'<후주 중>']);
     assert.equal(await body.locator('[aria-current="true"]').textContent(),'<전주 중>');
@@ -366,7 +374,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await jumpTo(6.7);
     await waitLine('가사 24');
     assert.equal(await secondary.isVisible(),false);
-    assert.ok(await lyricsDialog.evaluate(el=>el.scrollTop)>0);
+    assert.ok(await scrollBody.evaluate(el=>el.scrollTop)>0);
+    assert.equal((await artwork.boundingBox()).y, artworkY);
     assert.equal(await activeLine.evaluate(row=>{
       const bounds=row.getBoundingClientRect(), dialog=row.closest('dialog');
       return bounds.top>=dialog.querySelector('header').getBoundingClientRect().bottom&&
@@ -377,7 +386,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await lyricsPage.locator('audio').evaluate(audio=>audio.pause());
     await jumpTo(0);
     await waitLine('<전주 중>');
-    assert.equal(await lyricsDialog.evaluate(el=>el.scrollTop),0);
+    assert.equal(await scrollBody.evaluate(el=>el.scrollTop),0);
     await lyricsPage.keyboard.press('Escape');
     await lyricsDialog.waitFor({state:'hidden'});
     await lyricsPage.getByRole('button',{name:'재생',exact:true}).click();
@@ -389,6 +398,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     assert.equal((await lyricsBar.boundingBox()).height,heightBefore);
     await fullLyrics.click();
     await lyricsDialog.getByText('등록된 가사가 없습니다.').waitFor();
+    assert.equal(await artwork.count(), 0);
     assert.equal(lyricsRequests,readsBefore+1);
     await lyricsPage.close();
 

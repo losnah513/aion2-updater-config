@@ -1,4 +1,6 @@
-## Home BGM · 2026-11-21
+## Home BGM · 2026-12-06
+
+- The full-lyrics dialog uses a white surface and the current track’s cover at low opacity. The cover stays fixed behind the scrolling text. Tracks without a cover use white. The existing BGM cover endpoint supplies the image. Pages cache version: 2026120601.
 
 - Original and instrumental audio uploads accept up to 10 MiB per file. The private track constraint and audio Storage bucket share the limit with the existing Edge and admin UI. Deploy the migration, existing BGM Edge, then Pages. Roll back the UI and Edge first. Keep the database migration in place if originals exceeding the earlier limit have been saved.
 
