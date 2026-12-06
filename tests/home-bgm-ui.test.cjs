@@ -336,7 +336,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     assert.equal(new URL(await artwork.getAttribute('src')).searchParams.get('id'), tracks[0].id);
     assert.equal(await lyricsDialog.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
     assert.equal(await artwork.evaluate(el => getComputedStyle(el).filter), 'none');
-    assert.equal(await artwork.evaluate(el => getComputedStyle(el).opacity), '0.26');
+    assert.equal(await artwork.evaluate(el => getComputedStyle(el).opacity), '0.36');
     assert.equal(await scrollBody.evaluate(el => getComputedStyle(el).scrollbarColor),
       'rgb(124, 142, 170) rgb(244, 246, 250)');
     const artworkY = (await artwork.boundingBox()).y;
@@ -405,6 +405,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await lyricsPage.close();
 
     editedLyric='[00:00.80]<00:00.80>I type <00:01.20>good game (채팅창에 “수고했어”라고 쳐)\n[00:02.00]Why me? (왜 나만?)\n[00:04.00]노래해 (함께)\n[00:06.00]あの日の<00:06.50>僕へ (그날의 나에게)\n[00:07.00]ありがとう\u2028(고마워)';
+    editedLyric='[align:center]\n[color:#a9ceff]\n'+editedLyric.replace('[00:02.00]', '[00:02.00][color:#ffb6d7][part:ISFJ]');
     const bilingualPage=await browser.newPage({viewport:{width:1440,height:840}});
     await isolatePlaywrightPage(bilingualPage);
     await bilingualPage.addInitScript(()=>localStorage.setItem('kinojo-bgm-playback-modes','{"shuffle":false,"repeat":"all"}'));
@@ -427,11 +428,17 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     assert.ok((await bilingualSecondary.boundingBox()).y>(await bilingualMain.boundingBox()).y);
     await bilingualPage.getByRole('button',{name:'전체 가사',exact:true}).click();
     const activeBilingual=bilingualPage.locator('[data-bgm-lyrics-row][aria-current="true"]');
+    assert.equal(await activeBilingual.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+    assert.equal(await activeBilingual.evaluate(el=>getComputedStyle(el).textAlign),'center');
+    assert.equal(await activeBilingual.locator('[data-bgm-lyric-word]').first().evaluate(el=>el.style.getPropertyValue('--bgm-lyric-color')),'#a9ceff');
+    assert.equal(await bilingualPage.locator('[data-bgm-lyrics-row] .kinojo-bgm-lyric-part').textContent(),'[ISFJ] ');
     assert.equal(await activeBilingual.locator('[data-bgm-lyric-translation]').textContent(),'채팅창에 “수고했어”라고 쳐');
     assert.equal(await activeBilingual.locator('[data-bgm-lyric-translation]').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     await bilingualPage.keyboard.press('Escape');
     await bilingualSeek(2.4);
     await bilingualPage.waitForFunction(()=>document.querySelector('[data-bgm-lyric-secondary]').textContent==='왜 나만?');
+    assert.equal(await bilingualMain.textContent(),'[ISFJ] Why me?');
+    assert.equal(await bilingualMain.locator('[data-bgm-lyric-word]').evaluate(el=>el.style.getPropertyValue('--bgm-lyric-color')),'#ffb6d7');
     await bilingualSeek(4.4);
     await bilingualPage.waitForFunction(()=>document.querySelector('[data-bgm-lyric-line]').textContent==='노래해 (함께)');
     assert.equal(await bilingualSecondary.isVisible(),false);
@@ -668,10 +675,15 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const nextLyric='[00:00.00]새 가사';
       await lyricDialog.locator('[type=file]').setInputFiles({name:'test.lrc',mimeType:'text/plain',buffer:Buffer.from(nextLyric)});
       await lyricDialog.getByText('가져온 내용을 확인한 뒤 가사 저장을 눌러 주세요.').waitFor();
+      await lyricDialog.getByLabel('전체 가사 정렬').selectOption('right');
+      await lyricDialog.getByRole('button',{name:'핑크',exact:true}).click();
+      await lyricDialog.getByRole('button',{name:'선택 줄에 색 적용'}).click();
+      await lyricDialog.getByLabel('파트 이름').fill('ISFJ');
+      await lyricDialog.getByRole('button',{name:'선택 줄에 파트 이름 적용'}).click();
       await lyricDialog.getByRole('button',{name:'가사 저장'}).click();
       await lyricDialog.waitFor({state:'hidden'});
       await page.getByText('가사를 저장했습니다.').waitFor();
-      assert.deepEqual(JSON.parse(commands.find(item=>item.action==='update-lyrics').body),{id:tracks[0].id,lyrics:nextLyric});
+      assert.deepEqual(JSON.parse(commands.find(item=>item.action==='update-lyrics').body),{id:tracks[0].id,lyrics:'[align:right]\n[00:00.00][color:#ffb6d7][part:ISFJ]새 가사'});
       page.once('dialog', dialog=>dialog.accept());
       await row.getByRole('button',{name:'삭제'}).click();
       await page.getByText('곡을 삭제했습니다.').waitFor();

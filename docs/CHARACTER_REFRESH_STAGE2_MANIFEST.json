@@ -140,7 +140,7 @@
     },
     {
       "path": "admin/js/admin.js",
-      "sha256": "7de55162f10f32e8b3e16ffa6d1ce15fbd99e40fb5183b36566b2f215fb5d9dc"
+      "sha256": "b3f2b564d1d7562243535506153f84118ba0794bfa2f8d56759c57070713d68b"
     },
     {
       "path": "admin/js/admin-bootstrap.js",
@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "beeaf2e6faba5b7118f55f49ef33a613989dabfb3cd4919255597966342551d9"
+      "sha256": "8111b726b314f7956d5b720bb4d76d1b6e989c948478a748b459e2e37f2ae60f"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "e33ecefa9808ae6c9574c15774ddd1bd49c6050eb29fe3cd3cb12efffd399e51"
+      "sha256": "ac5ed9c6e07c0a7cb715e976306ef732e2708155becd2eb12c00e44ea0041d5b"
     },
     {
       "path": "supabase/config.toml",

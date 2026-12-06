@@ -9,6 +9,10 @@
   const lyricForm = document.getElementById('adminBgmLyricsForm');
   const lyricStatus = document.getElementById('adminBgmLyricsStatus');
   const lyricSave = lyricForm.querySelector('[type=submit]');
+  const lyricText = lyricForm.elements.lyrics;
+  const lyricAlignment = lyricForm.elements.lyricsAlignment;
+  const lyricColor = lyricForm.elements.lyricsColor;
+  const lyricStyleButtons = lyricForm.querySelectorAll('[data-lyric-style], [data-lyric-preset]');
   const mime = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' };
   const maxAudioBytes = 10 * 1024 * 1024;
   const coverInput = document.getElementById('adminBgmCoverFile');
@@ -72,11 +76,63 @@
     lyricSave.disabled = locked;
     lyricForm.elements.lyrics.disabled = locked;
     lyricForm.elements.lrcFile.disabled = locked;
+    lyricAlignment.disabled = locked;
+    lyricColor.disabled = locked;
+    lyricForm.elements.lyricsPart.disabled = locked;
+    lyricStyleButtons.forEach(button => { button.disabled = locked; });
   }
+  function loadLyricText(source, editor) {
+    lyricAlignment.value = source.match(/^\[align:(center|right)\][ \t]*$/im)?.[1].toLowerCase() || '';
+    editor.color = source.match(/^\[color:(#[0-9a-f]{6})\][ \t]*$/im)?.[1] || '';
+    lyricColor.value = editor.color || lyricColor.defaultValue;
+    lyricText.value = source.replace(/^\[(?:align:(?:left|center|right)|color:#[0-9a-f]{6})\][ \t]*(?:\r?\n|$)/gim, '');
+  }
+  function styleSelectedLyrics(key, value) {
+    const source = lyricText.value;
+    const start = lyricText.selectionStart;
+    const end = lyricText.selectionEnd;
+    const from = start === 0 ? 0 : source.lastIndexOf('\n', start - 1) + 1;
+    const boundary = source.indexOf('\n', end > start ? end - 1 : end);
+    const to = boundary < 0 ? source.length : boundary;
+    let count = 0;
+    const styled = source.slice(from, to).split('\n').map(line => {
+      const time = line.match(/^[ \t]*(?:\[\d{1,3}:[0-5]\d(?:\.\d{1,3})?\])+/)?.[0];
+      if (!time) return line;
+      const body = line.slice(time.length).trimStart();
+      const styles = body.match(/^(?:\[(?:color:#[0-9a-f]{6}|part:[^\[\]\r\n]{1,32})\][ \t]*)+/i)?.[0] || '';
+      const text = body.slice(styles.length);
+      if (!text.trim()) return line;
+      count += 1;
+      const retained = styles.replace(key === 'part' ? /\[part:[^\[\]\r\n]{1,32}\][ \t]*/gi : /\[color:#[0-9a-f]{6}\][ \t]*/gi, '');
+      return time + retained + (value ? '[' + key + ':' + value + ']' : '') + text;
+    }).join('\n');
+    if (!count) return setLyricStatus('시간표가 있는 가사 줄을 선택해 주세요.', 'error');
+    lyricText.setRangeText(styled, from, to, 'select');
+    lyricText.focus();
+    setLyricStatus(count + '줄에 적용했습니다. 가사 저장을 눌러 주세요.');
+  }
+  lyricStyleButtons.forEach(button => button.addEventListener('click', () => {
+    if (!lyricEditor || lyricSave.disabled) return;
+    if (button.dataset.lyricPreset) {
+      lyricColor.value = button.dataset.lyricPreset;
+      return;
+    }
+    const action = button.dataset.lyricStyle;
+    if (action === 'song' || action === 'clear-song') {
+      lyricEditor.color = action === 'song' ? lyricColor.value : '';
+      setLyricStatus('곡 색을 설정했습니다. 가사 저장을 눌러 주세요.');
+    } else if (action === 'part') {
+      const part = lyricForm.elements.lyricsPart.value.trim();
+      if (/[\[\]\x00-\x1f]/.test(part)) return setLyricStatus('파트 이름에는 대괄호를 제외하고 입력해 주세요.', 'error');
+      styleSelectedLyrics('part', part);
+    } else {
+      styleSelectedLyrics('color', action === 'color' ? lyricColor.value : '');
+    }
+  }));
   async function openLyrics(button) {
     if (busy || lyricDialog.open) return;
     const row = button.closest('[data-track]');
-    const editor = { id: row.dataset.track, saving: false };
+    const editor = { id: row.dataset.track, saving: false, color: '' };
     lyricEditor = editor;
     lyricForm.reset();
     document.getElementById('adminBgmLyricsTrack').textContent = row.elements.title.defaultValue;
@@ -88,7 +144,7 @@
     try {
       const result = await request('lyrics', { id: editor.id });
       if (lyricEditor !== editor) return;
-      lyricForm.elements.lyrics.value = result.lyrics || '';
+      loadLyricText(result.lyrics || '', editor);
       lockLyrics(false);
       setLyricStatus('');
     } catch (error) {
@@ -105,7 +161,7 @@
     try {
       const source = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
       if (lyricEditor !== editor || !lyricDialog.open || editor.saving) return;
-      lyricForm.elements.lyrics.value = source;
+      loadLyricText(source, editor);
       setLyricStatus('가져온 내용을 확인한 뒤 가사 저장을 눌러 주세요.');
     } catch { if (lyricEditor === editor) setLyricStatus('UTF-8로 저장된 LRC 파일을 선택해 주세요.', 'error'); }
   });
@@ -113,7 +169,12 @@
     event.preventDefault();
     const editor = lyricEditor;
     if (!editor || editor.saving || lyricSave.disabled) return;
-    const lyrics = lyricForm.elements.lyrics.value;
+    const body = lyricText.value.trim();
+    const metadata = [
+      lyricAlignment.value && '[align:' + lyricAlignment.value + ']',
+      editor.color && '[color:' + editor.color + ']'
+    ].filter(Boolean);
+    const lyrics = body ? [...metadata, body].join('\n') : '';
     if (new TextEncoder().encode(lyrics).length > 24576) return setLyricStatus('가사는 최대 24 KiB입니다.', 'error');
     editor.saving = true;
     lockLyrics(true);
