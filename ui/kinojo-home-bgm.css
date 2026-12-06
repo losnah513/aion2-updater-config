@@ -109,7 +109,7 @@
 .kinojo-bgm-lyrics-art {position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .kinojo-bgm-lyrics-art img {
   display:block;width:100%;height:100%;object-fit:cover;
-  opacity:.26
+  opacity:.36
 }
 .kinojo-bgm-dialog.kinojo-bgm-lyrics-dialog header {
   flex:none;background:#ffffffe6;border-bottom-color:#d6deeb
@@ -136,8 +136,8 @@
   padding:6px 9px;border-radius:7px;line-height:1.5;white-space:pre-wrap;font-weight:600
 }
 .kinojo-bgm-lyrics-body [aria-current="true"] {
-  --bgm-lyric-filled:#194e9e;--bgm-lyric-pending:#35425b;
-  background:#e3edff;color:#194e9e
+  --bgm-lyric-filled:#101b35;--bgm-lyric-pending:#42516a;
+  color:#101b35
 }
 .kinojo-bgm-lyrics-body [data-bgm-lyric-translation] {display:block;color:#42516a;font-size:.88em;font-weight:500}
 .kinojo-bgm-lyrics [data-bgm-instrumental] {font-size:.88em;color:#bac9ee}
@@ -234,3 +234,25 @@ body:has(.kinojo-home-bgm) {--kinojo-shell-bottom:max(55px,calc(var(--kinojo-bgm
 .kinojo-bgm-page[hidden]{display:none!important}
 body.kinojo-bgm-host{overflow:hidden!important;padding:0!important;margin:0!important;height:100dvh!important}
 body.kinojo-bgm-host>:not([data-home-bgm]):not(.kinojo-bgm-page){display:none!important}
+
+.kinojo-bgm-lyric-part {font-weight:800}
+.kinojo-bgm-lyrics .kinojo-bgm-lyric-colored {
+  color:var(--bgm-lyric-color);
+  --bgm-lyric-filled:var(--bgm-lyric-color);
+  --bgm-lyric-pending:color-mix(in srgb, var(--bgm-lyric-color) 65%, #fff);
+}
+.kinojo-bgm-lyrics-body .kinojo-bgm-lyric-colored {
+  color:color-mix(in srgb, var(--bgm-lyric-color) 44%, #152239);
+  --bgm-lyric-filled:color-mix(in srgb, var(--bgm-lyric-color) 28%, #0e1829);
+  --bgm-lyric-pending:color-mix(in srgb, var(--bgm-lyric-color) 48%, #152239);
+}
+@supports (background-clip:text) {
+  @media (forced-colors:none) {
+    .kinojo-bgm-lyrics [data-bgm-lyric-word].kinojo-bgm-lyric-colored,
+    .kinojo-bgm-lyrics-body [aria-current="true"] [data-bgm-lyric-word].kinojo-bgm-lyric-colored {color:transparent}
+  }
+}
+@media (forced-colors:active) {
+  .kinojo-bgm-lyrics .kinojo-bgm-lyric-colored,
+  .kinojo-bgm-lyrics-body .kinojo-bgm-lyric-colored {color:CanvasText}
+}

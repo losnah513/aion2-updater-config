@@ -105,7 +105,7 @@
   let tracks = [], queue = [], index = 0, loading = false, failed = false, generation = 0;
   let catalog = [], vocalsOn = true, resumePosition = 0;
   let config, client, lyricRequest, cues = [], activeCue = -1, lyricSpans = [], lyricFrame = 0;
-  let lyricsState = 'idle', plainLyrics = '', modalCue = -1, modalRows = [];
+  let lyricsState = 'idle', plainLyrics = '', lyricsAlignment = '', lyricsColor = '', modalCue = -1, modalRows = [];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const narrowCovers = window.matchMedia('(max-width: 600px)');
   let autoPending = /^\/(?:m\/)?(?:index\.html|home\.html)?$/.test(location.pathname);
@@ -498,7 +498,11 @@
       const prefix = line.match(/^\s*(?:\[\d{1,3}:[0-5]\d(?:\.\d{1,3})?\])+/)?.[0];
       if (!prefix) continue;
       const times = [...prefix.matchAll(/\[(\d+):([0-5]\d)(?:\.(\d{1,3}))?\]/g)];
-      const text = line.slice(prefix.length).trim();
+      const body = line.slice(prefix.length).trimStart();
+      const styles = body.match(/^(?:\[(?:color:#[0-9a-f]{6}|part:[^\[\]\r\n]{1,32})\][ \t]*)+/i)?.[0] || '';
+      const color = styles.match(/\[color:(#[0-9a-f]{6})\]/i)?.[1];
+      const part = styles.match(/\[part:([^\[\]\r\n]{1,32})\]/i)?.[1].trim();
+      const text = body.slice(styles.length).trim();
       const marks = [...text.matchAll(/<(\d{1,3}):([0-5]\d)(?:\.(\d{1,3}))?>/g)];
       for (const time of times) {
         const origin = at(time) + offset;
@@ -512,7 +516,7 @@
         }
         const tail = text.slice(cursor);
         if (tail) segments.push({ start, text: tail });
-        rows.set(Math.max(0, origin), { start: Math.max(0, origin), ...separateTranslation(segments) });
+        rows.set(Math.max(0, origin), { start: Math.max(0, origin), color, part, ...separateTranslation(segments) });
       }
     }
     const sequence = [...rows.values()].sort((a, b) => a.start - b.start);
@@ -525,11 +529,25 @@
       ...cue, instrumental: i < first ? '<전주 중>' : i > last ? '<후주 중>' : '<간주 중>'
     }).filter((cue, i, rows) => !cue.instrumental || cue.instrumental !== rows[i - 1]?.instrumental);
   }
+  function setLyricColor(element, color) {
+    element.classList.toggle('kinojo-bgm-lyric-colored', Boolean(color));
+    if (color) element.style.setProperty('--bgm-lyric-color', color);
+    else element.style.removeProperty('--bgm-lyric-color');
+  }
+  function lyricPart(cue) {
+    if (!cue?.part) return [];
+    const label = document.createElement('span');
+    label.className = 'kinojo-bgm-lyric-part';
+    label.textContent = '[' + cue.part + '] ';
+    setLyricColor(label, cue.color || lyricsColor);
+    return [label];
+  }
   function lyricWords(cue) {
     return (cue?.segments || []).map(segment => {
       const span = document.createElement('span');
       span.setAttribute('data-bgm-lyric-word', '');
       span.textContent = segment.text;
+      setLyricColor(span, cue.color || lyricsColor);
       return span;
     });
   }
@@ -558,12 +576,14 @@
       activeCue = position;
       lyricSpans = lyricWords(cue);
       lyricLine.toggleAttribute('data-bgm-instrumental', Boolean(cue?.instrumental));
-      lyricLine.replaceChildren(...(cue?.instrumental ? [cue.instrumental] : lyricSpans));
+      lyricLine.replaceChildren(...(cue?.instrumental ? [cue.instrumental] : [...lyricPart(cue), ...lyricSpans]));
       const translation = cue?.translation;
-      const nextLyric = cue?.lyric && hangul.test(cue.lyric) && !cues.some(line => line.translation)
-        ? cues.slice(position + 1).find(next => !next.instrumental)?.lyric
-        : '';
-      lyricSecondary.textContent = translation || nextLyric || '';
+      const nextCue = cue?.lyric && hangul.test(cue.lyric) && !cues.some(line => line.translation)
+        ? cues.slice(position + 1).find(next => !next.instrumental)
+        : null;
+      const nextLyric = nextCue?.lyric;
+      setLyricColor(lyricSecondary, nextCue ? nextCue.color || lyricsColor : '');
+      lyricSecondary.replaceChildren(...lyricPart(nextCue), translation || nextLyric || '');
       lyricSecondary.hidden = !lyricSecondary.textContent;
       lyricSecondary.toggleAttribute('data-bgm-lyric-preview', Boolean(nextLyric));
       lyricSecondary.setAttribute('aria-label', translation ? '한국어 번역' : '다음 가사');
@@ -595,7 +615,10 @@
     lyricRequest = null;
     lyricsState = 'idle';
     plainLyrics = '';
+    lyricsAlignment = '';
+    lyricsColor = '';
     cues = [];
+    setLyricColor(lyricSecondary, '');
     activeCue = -1;
     lyricSpans = [];
     lyricLine.replaceChildren();
@@ -608,6 +631,9 @@
     if (!lyricsDialog.open) return;
     const track = current();
     lyricsTitle.textContent = track?.title || '';
+    lyricsText.style.textAlign = lyricsAlignment;
+    plainLyricsText.style.textAlign = lyricsAlignment;
+    setLyricColor(plainLyricsText, lyricsColor);
     modalCue = -1;
     modalRows = cues.map(cue => {
       const row = document.createElement('li');
@@ -617,7 +643,7 @@
         row.setAttribute('data-bgm-instrumental', '');
         row.textContent = cue.instrumental;
       } else {
-        row.append(...spans);
+        row.append(...lyricPart(cue), ...spans);
         if (cue.translation) {
           const translation = document.createElement('span');
           translation.setAttribute('data-bgm-lyric-translation', '');
@@ -658,8 +684,10 @@
       if (lyricRequest !== controller) return;
       if (!response.ok || result.ok !== true) throw new Error('lyrics');
       const source = typeof result.lyrics === 'string' ? result.lyrics : '';
+      lyricsAlignment = source.match(/^\[align:(left|center|right)\][ \t]*$/im)?.[1].toLowerCase() || '';
+      lyricsColor = source.match(/^\[color:(#[0-9a-f]{6})\][ \t]*$/im)?.[1] || '';
       cues = parseLrc(source);
-      plainLyrics = cues.length ? '' : source.trim();
+      plainLyrics = cues.length ? '' : source.replace(/^\[(?:align:(?:left|center|right)|color:#[0-9a-f]{6})\][ \t]*(?:\r?\n|$)/gim, '').trim();
       lyricsState = 'ready';
       updateLyrics();
     } catch {
