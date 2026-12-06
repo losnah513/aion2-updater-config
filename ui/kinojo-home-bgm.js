@@ -51,6 +51,7 @@
     <a target="_blank" rel="noopener noreferrer">YouTube에서 보기</a>
   </dialog>
   <dialog class="kinojo-bgm-dialog kinojo-bgm-lyrics-dialog" data-bgm-lyrics-dialog aria-labelledby="bgm-full-lyrics-heading">
+    <div class="kinojo-bgm-lyrics-art" aria-hidden="true"></div>
     <header><h2 id="bgm-full-lyrics-heading">전체 가사</h2><form method="dialog"><button type="submit" aria-label="전체 가사 닫기" autofocus>×</button></form></header>
     <div class="kinojo-bgm-lyrics-body"><h3 data-bgm-lyrics-title></h3><p data-bgm-lyrics-status role="status"></p><ol data-bgm-lyrics-text role="list" hidden></ol><p data-bgm-plain-lyrics hidden></p></div>
   </dialog>
@@ -94,6 +95,8 @@
   const videoHeading = videoDialog.querySelector('h2');
   const videoLink = videoDialog.querySelector('a');
   const lyricsDialog = root.querySelector('[data-bgm-lyrics-dialog]');
+  const lyricsArtwork = lyricsDialog.querySelector('.kinojo-bgm-lyrics-art');
+  const lyricsBody = lyricsDialog.querySelector('.kinojo-bgm-lyrics-body');
   const lyricsTitle = root.querySelector('[data-bgm-lyrics-title]');
   const lyricsStatus = root.querySelector('[data-bgm-lyrics-status]');
   const lyricsText = root.querySelector('[data-bgm-lyrics-text]');
@@ -379,16 +382,17 @@
   }
   function setCoverArtwork(artwork, id) {
     const version = covers[id];
+    const src = version ? config.url + '/functions/v1/kinojo-home-bgm?action=cover&id=' + id + '&v=' + version : '';
     const oldImage = artwork.querySelector('img');
-    if (oldImage?.dataset.version === version) return;
+    if (oldImage?.getAttribute('src') === src) return;
     oldImage?.remove();
-    if (!version) return;
+    if (!src) return;
     const image = document.createElement('img');
     image.alt = '';
     image.decoding = 'async';
     image.dataset.version = version;
     image.addEventListener('error', () => image.remove(), { once: true });
-    image.src = config.url + '/functions/v1/kinojo-home-bgm?action=cover&id=' + id + '&v=' + version;
+    image.src = src;
     artwork.append(image);
   }
   async function loadCovers() {
@@ -404,6 +408,7 @@
         return typeof version === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(version)
           ? [[track.id, version]] : [];
       }));
+      if (lyricsDialog.open) setCoverArtwork(lyricsArtwork, current()?.id);
       if (!dialog.open) return;
       for (const card of list.querySelectorAll('[data-bgm-track]')) {
         setCoverArtwork(card.querySelector('.kinojo-bgm-cover-art'), card.dataset.bgmTrack);
@@ -536,11 +541,9 @@
     if (!row) return;
     row.setAttribute('aria-current', 'true');
     const rowBox = row.getBoundingClientRect();
-    const dialogTop = lyricsDialog.getBoundingClientRect().top;
-    const headerHeight = lyricsDialog.querySelector('header').offsetHeight;
-    const center = (lyricsDialog.clientHeight + headerHeight) / 2;
-    const top = lyricsDialog.scrollTop + rowBox.top - dialogTop + rowBox.height / 2 - center;
-    lyricsDialog.scrollTo({ top, behavior: reducedMotion.matches || audio.paused || audio.seeking ? 'auto' : 'smooth' });
+    const bodyTop = lyricsBody.getBoundingClientRect().top;
+    const top = lyricsBody.scrollTop + rowBox.top - bodyTop + (rowBox.height - lyricsBody.clientHeight) / 2;
+    lyricsBody.scrollTo({ top, behavior: reducedMotion.matches || audio.paused || audio.seeking ? 'auto' : 'smooth' });
   }
   function paintLyrics() {
     const now = audio.currentTime;
@@ -692,8 +695,12 @@
     lyricsButton.disabled = !current();
     videoButton.disabled = !current()?.youtubeId;
     videoButton.title = videoButton.disabled ? '등록된 영상이 없습니다' : 'YouTube 영상 재생';
-    renderLyricsDialog();
-    if (lyricsDialog.open) void loadLyrics(current());
+    if (lyricsDialog.open) {
+      setCoverArtwork(lyricsArtwork, current()?.id);
+      lyricsBody.scrollTop = 0;
+      renderLyricsDialog();
+      void loadLyrics(current());
+    }
   }
   function stopAutoplay() {
     autoPending = false;
@@ -867,8 +874,10 @@
     videoButton.focus();
   });
   lyricsButton.addEventListener('click', () => {
+    setCoverArtwork(lyricsArtwork, current()?.id);
     lyricsDialog.showModal();
     renderLyricsDialog();
+    void loadCovers();
     void loadLyrics(current());
   });
   lyricsDialog.addEventListener('close', () => {
