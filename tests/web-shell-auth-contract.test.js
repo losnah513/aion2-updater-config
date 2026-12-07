@@ -57,12 +57,13 @@ assert.ok(clearingEvent, 'server session clear must emit a revoke handoff event'
 assert.equal(clearingEvent.detail.session.token, serverToken);
 assert.equal(clearingEvent.detail.reason, 'idle_expired_local');
 
+// The mobile Arcana entry redirects to the simulator, where the shell and auth load.
 const publicShellPages = [
   'home.html', 'm/index.html',
   'hof/index.html', 'm/hof/index.html',
   'ranking/index.html', 'm/ranking/index.html',
   'sanctuary/index.html', 'm/sanctuary/index.html',
-  'arcana/index.html', 'm/arcana/index.html',
+  'arcana/index.html',
 ];
 for (const page of publicShellPages) {
   const html = read(page);

@@ -40,6 +40,8 @@ on:
       - "supabase/migrations/*legion_roster*.sql"
       - "tests/**"
       - "CNAME"
+      - "sitemap.xml"
+      - "robots.txt"
       - ".github/workflows/verify-kinojo-pages.yml"
   push:
     branches: [main]
@@ -80,6 +82,8 @@ on:
       - "supabase/migrations/*legion_roster*.sql"
       - "tests/**"
       - "CNAME"
+      - "sitemap.xml"
+      - "robots.txt"
       - ".github/workflows/verify-kinojo-pages.yml"
   workflow_dispatch:
 
@@ -100,6 +104,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+
+      - name: Verify search index routes
+        run: node --test tests/kinojo-search-index.test.cjs
 
       - name: Verify JavaScript syntax and modal contracts
         shell: bash
@@ -580,6 +587,9 @@ jobs:
           trap 'rm -rf "$tmp_dir"' EXIT
 
           files=(
+            "sitemap.xml"
+            "robots.txt"
+            "ui/kinojo-device-router.js"
             "legion-roster/index.html"
             "m/legion-roster/index.html"
             "legion-roster/css/legion-roster.css"
