@@ -13,4 +13,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="KINOJO INFO">
 <meta name="twitter:description" content="아이온2 지켈 서버 깡 레기온의 비공식 정보 사이트입니다.">
-<meta name="twitter:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg"><meta http-equiv="refresh" content="0; url=../home.html?view=desktop"><script>location.replace('../home.html?view=desktop'+location.hash);</script></head><body><a href="../home.html?view=desktop">PC 화면으로 이동</a></body></html>
+<meta name="twitter:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg"><script>
+(function () {
+  var target = new URL('/', window.location.href);
+  target.search = window.location.search;
+  target.searchParams.set('view', 'desktop');
+  target.hash = window.location.hash;
+  window.location.replace(target.href);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=/?view=desktop"></noscript>
+</head><body><a href="/?view=desktop">PC 화면으로 이동</a></body></html>
