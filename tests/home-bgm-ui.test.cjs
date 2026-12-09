@@ -313,7 +313,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.deepEqual(await page.locator('audio').evaluate(audio=>[audio.volume,audio.muted]),[0.37,false]);
       await page.close();
     }
-    const followingLines=Array.from({length:24},(_,i)=>`[00:${(2+i*.2).toFixed(2).padStart(5,'0')}]가사 ${i+1}`);
+    const followingLines=Array.from({length:24},(_,i)=>`[00:${(2+i*.2).toFixed(2).padStart(5,'0')}]${i===23?"[color:#ffb6d7][reveal]":""}가사 ${i+1}`);
     editedLyric=['[00:00.80]<00:00.80>첫 번째 <00:01.20>가사','[00:01.60]',...followingLines,'[00:07.00]'].join('\n');
     const lyricsPage=await browser.newPage({viewport:{width:320,height:650},reducedMotion:'reduce'});
     await isolatePlaywrightPage(lyricsPage);
@@ -373,6 +373,19 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await jumpTo(1.8);
     await waitLine('<간주 중>');
     assert.equal(await secondary.isVisible(),false);
+    const surpriseLine=body.getByText('가사 24',{exact:true});
+    await jumpTo(6.5);
+    await waitLine('가사 23');
+    assert.equal(await secondary.textContent(),'');
+    assert.equal(await surpriseLine.isVisible(),false);
+    await jumpTo(6.7);
+    await waitLine('가사 24');
+    assert.equal(await surpriseLine.isVisible(),true);
+    assert.equal(await surpriseLine.evaluate(el=>el.style.getPropertyValue('--bgm-fill')),'100%');
+    assert.match(await surpriseLine.evaluate(el=>getComputedStyle(el).backgroundImage), /rgb\(255, 182, 215\) 100%/);
+    await jumpTo(6.5);
+    await waitLine('가사 23');
+    assert.equal(await surpriseLine.isVisible(),false);
     await jumpTo(6.7);
     await waitLine('가사 24');
     assert.equal(await secondary.isVisible(),false);

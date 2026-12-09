@@ -499,9 +499,10 @@
       if (!prefix) continue;
       const times = [...prefix.matchAll(/\[(\d+):([0-5]\d)(?:\.(\d{1,3}))?\]/g)];
       const body = line.slice(prefix.length).trimStart();
-      const styles = body.match(/^(?:\[(?:color:#[0-9a-f]{6}|part:[^\[\]\r\n]{1,32})\][ \t]*)+/i)?.[0] || '';
+      const styles = body.match(/^(?:\[(?:color:#[0-9a-f]{6}|part:[^\[\]\r\n]{1,32}|reveal)\][ \t]*)+/i)?.[0] || '';
       const color = styles.match(/\[color:(#[0-9a-f]{6})\]/i)?.[1];
       const part = styles.match(/\[part:([^\[\]\r\n]{1,32})\]/i)?.[1].trim();
+      const reveal = /\[reveal\]/i.test(styles);
       const text = body.slice(styles.length).trim();
       const marks = [...text.matchAll(/<(\d{1,3}):([0-5]\d)(?:\.(\d{1,3}))?>/g)];
       for (const time of times) {
@@ -516,7 +517,7 @@
         }
         const tail = text.slice(cursor);
         if (tail) segments.push({ start, text: tail });
-        rows.set(Math.max(0, origin), { start: Math.max(0, origin), color, part, ...separateTranslation(segments) });
+        rows.set(Math.max(0, origin), { start: Math.max(0, origin), color, part, reveal, ...separateTranslation(segments) });
       }
     }
     const sequence = [...rows.values()].sort((a, b) => a.start - b.start);
@@ -555,6 +556,9 @@
     if (!lyricsDialog.open || position === modalCue) return;
     modalRows[modalCue]?.row.removeAttribute('aria-current');
     modalCue = position;
+    modalRows.forEach(({row, reveal}, index) => {
+      if (reveal) row.style.visibility = index > position ? 'hidden' : '';
+    });
     const row = modalRows[position]?.row;
     if (!row) return;
     row.setAttribute('aria-current', 'true');
@@ -578,9 +582,10 @@
       lyricLine.toggleAttribute('data-bgm-instrumental', Boolean(cue?.instrumental));
       lyricLine.replaceChildren(...(cue?.instrumental ? [cue.instrumental] : [...lyricPart(cue), ...lyricSpans]));
       const translation = cue?.translation;
-      const nextCue = cue?.lyric && hangul.test(cue.lyric) && !cues.some(line => line.translation)
+      const upcoming = cue?.lyric && hangul.test(cue.lyric) && !cues.some(line => line.translation)
         ? cues.slice(position + 1).find(next => !next.instrumental)
         : null;
+      const nextCue = upcoming?.reveal ? null : upcoming;
       const nextLyric = nextCue?.lyric;
       setLyricColor(lyricSecondary, nextCue ? nextCue.color || lyricsColor : '');
       lyricSecondary.replaceChildren(...lyricPart(nextCue), translation || nextLyric || '');
@@ -596,7 +601,7 @@
     cue.segments.forEach((segment, i) => {
       const until = cue.segments[i + 1]?.start ?? end;
       const fraction = Math.min(1, Math.max(0, (now - segment.start) / Math.max(0.05, until - segment.start)));
-      const fill = (fraction * 100).toFixed(1) + '%';
+      const fill = cue.reveal ? '100%' : (fraction * 100).toFixed(1) + '%';
       lyricSpans[i].style.setProperty('--bgm-fill', fill);
       modalSpans?.[i]?.style.setProperty('--bgm-fill', fill);
     });
@@ -652,7 +657,8 @@
           row.append(translation);
         }
       }
-      return {row, spans};
+      if (cue.reveal) row.style.visibility = 'hidden';
+      return {row, spans, reveal: cue.reveal};
     });
     lyricsText.replaceChildren(...modalRows.map(item => item.row));
     lyricsText.hidden = !modalRows.length;
