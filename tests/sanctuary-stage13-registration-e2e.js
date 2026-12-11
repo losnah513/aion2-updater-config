@@ -50,7 +50,7 @@ const root=path.resolve(__dirname,'..');
    await page.waitForFunction(()=>!document.querySelector('[data-list-sync-retry]'));
   }else{
    assert.equal(await page.locator('[data-list-sync-retry]').count(),0);
-   assert.match(await page.locator('[data-draft-status]').innerText(),/List 반영 안 함/);
+   assert.equal(await page.locator('[data-draft-status]').innerText(),'');
   }
   assert.deepEqual(errors,[]);
   console.log('Stage13 UI PASS '+width+' List '+listEnabled);

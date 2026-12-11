@@ -64,12 +64,11 @@ assert.equal(supportCss.includes('.sanctuary-management-force-card.is-supportabl
 assert.ok(supportCss.lastIndexOf('.sanctuary-management-force-card.is-supportable{cursor:default')>supportCss.indexOf('.sanctuary-management-force-card.is-supportable{cursor:pointer'),'final cursor override must win the cascade');
 
 for(const token of [
-  '.sanctuary-management-draft-slot:not(.is-occupied)::after',
-  '@keyframes sanctuary-draft-empty-dashes',
+  '.sanctuary-management-draft-slot:not(.is-occupied) { border-style: dashed; }',
   '.sanctuary-management-draft-slot-shell.is-class-slot .sanctuary-management-draft-character-icon',
   'width:64px;height:64px',
   'position:absolute',
-  'box-shadow:inset',
+  'background: var(--editor-accent-soft)',
 ])assert.ok(draftCss.includes(token),`composer roster CSS missing ${token}`);
 
 for(const page of ['sanctuary/index.html','m/sanctuary/index.html']){

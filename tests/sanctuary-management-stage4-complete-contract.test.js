@@ -47,7 +47,7 @@ for(const token of [
 for(const token of [
   "bridge().saveComposition(model)",'data-draft-mode="fixed"','data-draft-mode="participation"',
   'data-creator-candidates-toggle','내 캐릭터 추가','조회하기',
-  '즉시 참가는 빈 슬롯에 바로 배치되고',
+  'data-draft-join-policy="APPROVAL"',
 ])assert.ok(draft.includes(token),`Participation publisher UI missing ${token}`);
 for(const retired of ['function participationReady()','만들어 둔 포스 중 한 곳에 생성자의 캐릭터 1개','최소 팀 생성자의 캐릭터 1개를 추가해야 합니다.'])assert.equal(draft.includes(retired),false,`optional-creator composer must retire ${retired}`);
 

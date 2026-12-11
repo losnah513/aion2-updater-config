@@ -22,7 +22,7 @@ for(const token of [
 ])assert.ok(client.includes(token),`Management character adapter missing ${token}`);
 
 for(const token of [
-  'data-character-search-form','size="16"','이름 또는 이름[서버]','캐릭터 마스터 우선 조회',
+  'data-character-search-form','size="16"','이름 또는 이름[서버]','data-draft-status',
   '아이온2 공식 확인','data-draft-relation="','data-main-search-form','data-list-sync="Y"',
   '게스트로 독립 등록하거나 본캐를 찾아 부캐로 연결','registerOfficialCharacter',
 ])assert.ok(draft.includes(token),`Character search UI missing ${token}`);

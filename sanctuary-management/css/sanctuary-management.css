@@ -10,8 +10,8 @@
   --san-mgmt-ink:#18233b;
   --san-mgmt-muted:#6e7d96;
   --san-mgmt-line:rgba(111,132,168,.2);
-  --san-mgmt-blue:#2e68df;
-  --san-mgmt-violet:#7656e8;
+  --san-mgmt-blue:var(--kinojo-accent, #245aba);
+  --san-mgmt-violet:var(--san-mgmt-blue);
   --san-mgmt-surface:rgba(255,255,255,.9);
 }
 .kinojo-sanctuary-management-page button,.sanctuary-management-draft-layer button,.sanctuary-management-support-layer button,.sanctuary-management-operation-layer button{appearance:none;-webkit-appearance:none;margin:0;box-sizing:border-box;font-family:inherit;font-weight:850;line-height:1.2}
@@ -205,7 +205,7 @@ body.kinojo-sanctuary-management-page{
    data contract but are intentionally absent from the public card. */
 .sanctuary-management-team-card-head{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;justify-content:normal;gap:8px}
 .sanctuary-management-team-schedule{min-width:0;display:flex;align-items:center;gap:9px;padding-inline:4px;color:#52647f}.sanctuary-management-team-schedule>span{flex:0 0 auto;color:#466bd1;font-size:8px;font-weight:1000;letter-spacing:.13em}.sanctuary-management-team-schedule>strong{min-width:0;overflow:hidden;font-size:12px;font-weight:950;text-overflow:ellipsis;white-space:nowrap}
-.sanctuary-management-team-title-band{min-width:0;padding:10px 11px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-left:4px solid #526fe2;border-radius:11px;background:linear-gradient(90deg,#f0f4ff,#faf8ff)}
+.sanctuary-management-team-title-band{min-width:0;padding:10px 11px;display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--san-mgmt-line);border-radius:11px;background:var(--san-mgmt-surface)}
 .sanctuary-management-team-title-row{min-width:0;display:flex;align-items:center;gap:8px}.sanctuary-management-team-title-row h3{min-width:0;overflow:hidden;margin:0;color:#243651;font-size:17px;text-overflow:ellipsis;white-space:nowrap}.sanctuary-management-team-mode{flex:0 0 auto;color:#315fc8;font-size:10px;font-weight:1000}.sanctuary-management-team-mode.is-participation{color:#7750d5}
 .sanctuary-management-team-head-actions{max-width:58%;margin:0;flex:0 0 auto}.sanctuary-management-team-head-actions .sanctuary-management-force-overview-button{border-color:#536fe0;background:linear-gradient(135deg,#315fe8,#7250eb);color:#fff}.sanctuary-management-team-head-actions .sanctuary-management-edit-team{border-color:#8ca4ed;background:#eaf0ff;color:#315ac8}
 .sanctuary-management-team-meta{display:none!important}

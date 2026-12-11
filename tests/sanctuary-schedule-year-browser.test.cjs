@@ -16,7 +16,7 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic');
   await page.locator('[data-sanctuary-edit-team="77"]').first().click();
   const form=page.locator('[data-draft-form]');
   const openSchedule=async()=>{const nav=page.locator('[data-editor-panel-open=schedule]');if(await nav.isVisible())await nav.click();};
-  const closePanel=async()=>{const close=page.locator('[data-editor-panel-close]');if(await close.isVisible())await close.click();};
+  const closePanel=async()=>{const close=page.locator('[data-editor-panel-open=""]');if(await close.isVisible())await close.click();};
   await openSchedule();
   await form.locator('[name="draftYear"]:not(:disabled)').waitFor();
   assert.equal(await form.locator('[name="draftYear"]').inputValue(),'2026');

@@ -56,7 +56,7 @@ for(const token of [
   '1포스 생성 · 최대 9',
   '10번째 포스는 추가할 수 없음',
   "if(forces.length>=9){setStatus('한 팀에는 최대 9포스까지만 구성할 수 있습니다.')",
-  '로컬 편성안에 1포스·2파티·10슬롯이 추가됩니다.',
+  'state.selectedForceId=force.forceId',
   'await bridge().saveComposition(model)',
   'state.team.forces.push(force)',
 ])assert.ok(draft.includes(token),`participation-team UI missing ${token}`);

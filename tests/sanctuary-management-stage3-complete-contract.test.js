@@ -65,7 +65,7 @@ for(const token of [
   'handleDrop',
   'moveSlot(fromSlotId,toSlotId)',
   '팀에는 포스가 최소 1개 필요합니다.',
-  '마지막 저장 전 Server 미반영',
+  'await bridge().saveComposition(model)',
 ])assert.ok(draft.includes(token),`Management Stage 3 editor missing ${token}`);
 
 for(const token of ['.is-move-source','.is-dragging','.is-drop-target','overflow-x:hidden'])assert.ok(css.includes(token),`Management Stage 3 layout missing ${token}`);
