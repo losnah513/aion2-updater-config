@@ -566,15 +566,21 @@ body[data-kinojo-layout] :is(
 }
 
 [data-kinojo-layout="sanctuary"] .sanctuary-management-subbar-state {
-  height: auto;
-  min-height: 36px;
   grid-template-rows: auto auto;
+  align-content: center;
+  padding-block: 2px;
 }
 
+[data-kinojo-layout="sanctuary"] .sanctuary-management-subbar-state strong { grid-row: auto; }
+[data-kinojo-layout="sanctuary"] .sanctuary-management-subbar-state :is(small, em) { grid-column: 1 / -1; }
 [data-kinojo-layout="sanctuary"] .sanctuary-management-subbar-state :is(span, small, em) {
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+[data-kinojo-layout="sanctuary"] :is(#sanctuaryManagementConnectionTitle, #sanctuaryManagementConnectionMessage) {
+  display: none;
 }
 
 @media (min-width: 900px) {
