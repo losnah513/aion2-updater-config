@@ -647,11 +647,44 @@ body[data-kinojo-layout] :is(
   [data-kinojo-layout="arcana"] .arcana-top-grid { grid-template-columns: minmax(0, 1fr) !important; }
   [data-kinojo-layout="admin"] .admin-mobile-launcher { gap: 0; }
 
+  [data-kinojo-layout] .kinojo-bgm-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+
+  [data-kinojo-layout] .kinojo-bgm-transport { display: contents; }
+  [data-kinojo-layout] .kinojo-bgm-volume { grid-area: 1 / 3; }
+  [data-kinojo-layout] .kinojo-bgm-volume input { width: clamp(36px, 10vw, 72px); }
+
+  [data-kinojo-layout] .kinojo-bgm-track-tools { grid-area: 2 / 1 / 3 / 3; justify-self: end; }
+  [data-kinojo-layout] .kinojo-bgm-controls { grid-area: 2 / 3; }
+
+  [data-kinojo-layout] .kinojo-bgm-inner :is(.kinojo-bgm-controls, .kinojo-bgm-track-tools, .kinojo-bgm-volume) {
+    gap: 3px;
+  }
+
+  [data-kinojo-layout] .kinojo-bgm-inner :is(.kinojo-bgm-list, .kinojo-bgm-controls button, .kinojo-bgm-volume button, .kinojo-bgm-track-tools button) {
+    width: clamp(27px, 8vw, 44px);
+    min-width: 0;
+    height: 40px;
+    padding-inline: 2px;
+  }
+
+  [data-kinojo-layout] .kinojo-bgm-inner .kinojo-bgm-like { width: auto; }
+  [data-kinojo-layout] .kinojo-bgm-track {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 5px;
+  }
+
   [data-kinojo-layout] .kinojo-bgm-track strong {
+    grid-column: 1 / -1;
     overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
   }
+
+  [data-kinojo-layout] .kinojo-bgm-track small { grid-area: 2 / 2; }
+  [data-kinojo-layout] .kinojo-bgm-track input { grid-area: 2 / 1; }
 
   [data-kinojo-layout="ranking"] .ranking-metric-content {
     grid-template-rows: auto auto;
@@ -666,6 +699,10 @@ body[data-kinojo-layout] :is(
     overflow: visible !important;
     line-height: 1.2 !important;
   }
+
+  [data-kinojo-layout="roster"] .is-image-visible .roster-image { clip-path: inset(0 -44px); }
+  [data-kinojo-layout="roster"] .roster-image-prev { left: -44px; }
+  [data-kinojo-layout="roster"] .roster-image-next { right: -44px; }
 
   [data-kinojo-layout="admin"] :is(.banner-context-shell, .bew-flow) {
     grid-template-columns: minmax(0, 1fr);
