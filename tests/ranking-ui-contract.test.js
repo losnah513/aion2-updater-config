@@ -11,7 +11,7 @@ for (const file of ['ranking/index.html','m/ranking/index.html']) {
   assert.match(html, /data-mobile-mode="PVE"[^>]+aria-pressed="true"/);
   assert.match(html, /data-mobile-mode="PVP"[^>]+aria-pressed="false"/);
   assert.match(html, /data-my-rank="PVE"/);
-  assert.match(html, /ranking\.css\?cache=2026121101/);
+  assert.match(html, /ranking\.css\?cache=2026121102/);
   assert.doesNotMatch(html, /(?:ranking-card|ranking-responsive|kinojo-card-guards)\.css/);
 }
 const css = read('ranking/css/ranking.css');
@@ -31,6 +31,7 @@ assert.match(events, /normalizeServerId\(card\?\.dataset\?\.serverId\) === norma
 assert.match(events, /normalizeIdentity\(card\?\.dataset\?\.charName\) === normalizeIdentity\(character\?\.characterName\)/);
 assert.match(events, /loadRanking\(\{append:true,triggerMode:mode\}\)/);
 assert.match(events, /openCharacterDetail\(row\)/);
+assert.match(events, /cell.colSpan = compactTable.matches \? 3 : 8/);
 
 const rows = [{
   rank_no: 7, character_name: '테스트<&', main_character_name: '테스트본캐', is_main: false,

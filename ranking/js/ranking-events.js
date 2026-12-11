@@ -11,6 +11,7 @@
   const scrollPositions = { PVE:0, PVP:0 };
   const expandedRows = { PVE:null, PVP:null };
   let pendingReload = null;
+  const compactTable = window.matchMedia('(width < 900px)');
   const myCharactersState = { token:'', data:null, promise:null };
 
   function cardTarget(card){
@@ -270,7 +271,14 @@
     }
   }
 
+  function syncTableColumns(){
+    for(const cell of document.querySelectorAll('.ranking-table td[colspan]')){
+      cell.colSpan = compactTable.matches ? 3 : 8;
+    }
+  }
+
   function bindDynamicEvents(){
+    syncTableColumns();
     const retry = document.querySelector('[data-ranking-retry]');
     if(retry) retry.onclick = () => loadRanking({force:true});
     const tabs = U.$('rankingClassTabs');
@@ -311,6 +319,7 @@
   }
 
   function bindStaticEvents(){
+    compactTable.addEventListener('change',syncTableColumns);
     const search = U.$('rankingSearch');
     const include = U.$('rankingIncludeSubs');
     const includeAllLegions = U.$('rankingIncludeAllLegions');
