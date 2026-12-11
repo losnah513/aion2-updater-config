@@ -111,10 +111,9 @@
       + '</div>'
       + portraitHtml(item)
       + '</div>'
-      + '<div class="ranking-card-footer">'
-      + '<span class="ranking-review-badge'+growthTone(item)+'">'+U.escapeHtml(item.growthLabel)+'</span>'
-      + '<p>'+U.escapeHtml(item.review)+'</p>'
-      + '</div>'
+      + (item.review && item.review !== item.growthLabel ? '<div class="ranking-card-footer">'
+        + '<span class="ranking-review-badge'+growthTone(item)+'">'+U.escapeHtml(item.growthLabel)+'</span>'
+        + '<p>'+U.escapeHtml(item.review)+'</p></div>' : '')
       + '</article>';
   }
 

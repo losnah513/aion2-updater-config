@@ -5,7 +5,7 @@
   if(!wheel)return;
   const body=el('rosterBody'),detail=el('rosterDetail'),selector=el('rosterSelector');
   let legions=['깡','낮','밤','키나노동조합'],items=[],options=[],count=0;
-  const step=80;
+  const step=Number(getComputedStyle(wheel).getPropertyValue('--roster-row-height'))||80;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),narrow=matchMedia('(max-width:700px)');
   let legion=0,selected=0,confirmed=-1,frame=0,settle=0,composing=false;
   let interacting=false,pendingOpen=false,revision=0,timers=[],audio=null,targetIndex=null;
@@ -220,7 +220,7 @@
       if(!append)selected=0;
       if(restoreId){const index=items.findIndex(row=>row.characterId===restoreId);if(index>=0)selected=index;else if(listCursor)queueMicrotask(()=>loadList(true,restoreId));}
       renderOptions();
-      el('rosterStatus').textContent=data.total?data.total+'명 · 카드를 눌러 선택하세요.':(activeQuery?'조회 결과가 없습니다.':'등록된 캐릭터가 없습니다.');
+      el('rosterStatus').textContent=data.total?data.total+'명':(activeQuery?'조회 결과가 없습니다.':'등록된 캐릭터가 없습니다.');
       if(openSingle&&items.length===1&&!listCursor)move(0,true);
       return true;
     }catch(error){
@@ -275,7 +275,7 @@
       updateFamilyHint();
     }catch(error){
       if(token!==selectionRevision||scope!==currentScope)return;
-      el('rosterStatus').textContent='캐릭터 정보를 불러오지 못했습니다. 카드를 다시 선택하세요.';
+      el('rosterStatus').textContent='캐릭터 정보를 불러오지 못했습니다. 캐릭터를 다시 선택하세요.';
       body.classList.remove('has-selection');detail.inert=true;
     }
   }

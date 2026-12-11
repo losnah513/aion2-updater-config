@@ -12,11 +12,11 @@ const shell = read('ui/kinojo-public-shell.css');
 const stagedCss = read('ui/kinojo-staged-loading.css');
 const stagedJs = read('ui/kinojo-staged-loading.js');
 const sideCss = read('ui/kinojo-pc-banners.css');
-const sanctuaryCss = read('ui/kinojo-sanctuary-cards.css');
+const dataCss = read('ui/kinojo-data-layout.css');
 
 assert.equal(index, home, 'root and direct HOME must serve the same one-navigation document');
 assert.equal(/location\.(?:replace|assign)|target\s*=\s*mobile/.test(index), false, 'root must not use a second document navigation');
-assert.match(home, /<body class="kinojo-page-home" data-kinojo-page="home">\s*<section class="kinojo-home-subbar kinojo-standard-subbar kinojo-attached-subbar"[^>]*><\/section>\s*<main class="wrap kinojo-pc-banner-host kinojo-pc-standard-host">/, 'HOME subbar must precede the main host in its final DOM position');
+assert.match(home, /<body class="kinojo-page-home" data-kinojo-page="home" data-kinojo-layout="home">\s*<section class="kinojo-home-subbar kinojo-standard-subbar kinojo-attached-subbar"[^>]*><\/section>\s*<main class="wrap kinojo-pc-banner-host kinojo-pc-standard-host">/, 'HOME subbar must precede the main host in its final DOM position');
 assert.match(home, /body\.kinojo-page-home\{padding-top:69px!important\}/, 'critical CSS must reserve the final 69px topbar height');
 assert.match(home, /@media\(max-width:1080px\)[\s\S]*body\.kinojo-page-home\{padding-top:63px!important\}[\s\S]*body\.kinojo-page-home>\.kinojo-home-subbar\{top:63px\}/, 'critical CSS must reserve the final 63px compact topbar height');
 assert.match(home, /@media\(min-width:1840px\)[\s\S]*body\.kinojo-page-home>\.kinojo-home-subbar\{height:52px;min-height:52px;max-height:52px\}/, 'critical CSS must reserve the final 52px HOME subbar');
@@ -27,7 +27,13 @@ assert.match(stagedJs, /!bar\.classList\.contains\('kinojo-home-subbar'\)\)topba
 assert.match(sideCss, /top:121px;/, 'SIDE slots must start at the final y coordinate before JavaScript sizing');
 assert.match(sideCss, /\.kinojo-pc-banner-slot\.is-left\{\s*left:calc\(50% - 904px\);/, 'left SIDE slot must have a static final x coordinate');
 assert.match(sideCss, /\.kinojo-pc-banner-slot\.is-right\{\s*left:calc\(50% \+ 604px\);/, 'right SIDE slot must have a static final x coordinate');
-assert.match(sanctuaryCss, /data-sanctuary-master-list="desktop"\]\{[^}]*min-height:243px;/, 'desktop sanctuary region must reserve the settled row height');
-assert.match(sanctuaryCss, /@media\(max-width:720px\)[^}]*min-height:calc\(225vw - 68px\)/, 'narrow HOME must reserve the stacked sanctuary region height');
+
+for (const file of ['index.html', 'm/index.html']) {
+  const markup = read(file);
+  assert.match(markup, /data-sanctuary-master-list="directory"/);
+  assert.match(markup, /kinojo-data-layout\.css\?v=/);
+  assert.match(markup, /class="kinojo-directory-list"/);
+}
+assert.match(dataCss, /\.kinojo-home-workspace \.sanctuary-row \{\s*min-height: calc\(4 \* 50px\);/);
 
 console.log('KINOJO HOME first-paint shell and placeholder stability contract: PASS');

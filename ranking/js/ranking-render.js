@@ -14,6 +14,7 @@
     return '<section class="ranking-panel '+mode.toLowerCase()+'" data-panel="'+mode+'">'
       + '<div class="ranking-panel-head"><div><h2>'+mode+' 전투력 순위</h2><p>서버 계산 기준 · '+Number(total || 0).toLocaleString('ko-KR')+'명</p></div><span class="ranking-panel-chip '+mode.toLowerCase()+'">'+mode+'</span></div>'
       + '<button class="ranking-my-rank-jump" data-my-rank="'+mode+'" type="button"><span>내 캐릭터 순위 보기</span><small aria-live="polite">로그인 캐릭터로 이동</small><i aria-hidden="true">↓</i></button>'
+      + '<div class="ranking-data-columns" aria-hidden="true"><span>순위</span><span>캐릭터</span><span>전투력</span><span>장비 Lv.</span></div>'
       + '<div class="ranking-scroll-shell" data-scroll-shell="'+mode+'">'
       + '<div class="ranking-card-list" data-scroll-list="'+mode+'" tabindex="0" aria-label="'+mode+' 전투력 순위 목록">'
       + (items.length ? items.map(row => Ranking.card.cardHtml(row, mode)).join('') : '<div class="ranking-empty is-list-empty">조건에 맞는 캐릭터가 없습니다.</div>')

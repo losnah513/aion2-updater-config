@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
  const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
   if(pathname==='/hof/family-test'){
-   res.setHeader('content-type','text/html');res.end('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui/kinojo-common-ui.css"><link rel="stylesheet" href="/ui/kinojo-components.css"><link rel="stylesheet" href="/hof/css/hall.css"><body class="kinojo-page-hall"><main id="app"></main><script src="/hof/js/hall-state.js"></script><script src="/hof/js/hall-data.js"></script><script src="/hof/js/hall-render.js"></script><script src="/hof/js/hall-reactions.js"></script></body></html>');return;
+   res.setHeader('content-type','text/html');res.end('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui/kinojo-common-ui.css"><link rel="stylesheet" href="/ui/kinojo-components.css"><link rel="stylesheet" href="/hof/css/hall.css"><link rel="stylesheet" href="/ui/kinojo-data-layout.css"><body class="kinojo-page-hall" data-kinojo-layout="hall"><main id="app"></main><script src="/hof/js/hall-state.js"></script><script src="/hof/js/hall-data.js"></script><script src="/hof/js/hall-render.js"></script><script src="/hof/js/hall-reactions.js"></script></body></html>');return;
   }
   const file=path.join(root,pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
   fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'content-type':({'.js':'text/javascript','.css':'text/css','.png':'image/png'})[path.extname(file)]||'application/octet-stream'});res.end(e?'':b);});
@@ -33,13 +33,15 @@ const root=path.resolve(__dirname,'..');
   await b.locator('.hof-v2-family-body').click();assert.equal(await page.evaluate(()=>window.__opened.characterId),200,'winner identity is stable across same names on other servers');
   const bounds=await page.evaluate(()=>{const board=document.querySelector('.hof-v2-board').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth,ratio:board.width/board.height,cards:[...document.querySelectorAll('.hof-v2-family-body')].map(el=>({overflow:el.scrollWidth>el.clientWidth+1,height:el.getBoundingClientRect().height}))};});
   assert.equal(bounds.overflow,false,JSON.stringify({width,bounds}));assert(bounds.cards.every(c=>!c.overflow&&c.height>=44),JSON.stringify({width,bounds}));
-  if(width>760)assert(Math.abs(bounds.ratio-1)<0.01,'desktop square board preserved');
+  const columns=await page.locator('.hof-v2-board').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(columns,width>=900?2:1,'metric tables use the declared PC/mobile columns');
+  assert.equal(await a.locator('.hof-v2-family-body').evaluate(el=>getComputedStyle(el).borderRadius),'0px');
   if(process.env.HOF_SCREENSHOT_DIR){await page.mouse.move(1,1);await page.evaluate(()=>hideCharacterPreview_());fs.mkdirSync(process.env.HOF_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.HOF_SCREENSHOT_DIR,'hof-family-'+width+'.png'),fullPage:true});}
   await page.evaluate(()=>{hallData.summarySections.allForOne=null;hallData.summarySections.oneForAll=null;app.innerHTML=hofV2Layout();});
   assert.equal(await page.locator('.hof-v2-family-body.is-empty').count(),2);
   await page.evaluate(()=>{hallData=structuredClone(window.__familyFixture);hallData.summarySections.oneForAll.name='<img src=x onerror="window.__xss=1">';app.innerHTML=hofV2Layout();});
   assert.equal(await page.evaluate(()=>window.__xss),undefined);assert.deepEqual(errors,[]);await page.close();
  }
- console.log('PASS: actual HOF render/data/reaction roads, two single-person cards, exact PVE score, missing values, alt count, stable identity, escaped text/empty states, PC/Fold/mobile/landscape and square-board geometry');
+ console.log('PASS: actual HOF render/data/reaction roads, two single-person cards, exact PVE score, missing values, alt count, stable identity, escaped text/empty states, PC/Fold/mobile/landscape and desktop/mobile metric tables');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
