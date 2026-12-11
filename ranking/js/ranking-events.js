@@ -9,6 +9,9 @@
   const U = Ranking.utils;
   const D = Ranking.data;
   const scrollPositions = { PVE:0, PVP:0 };
+  const expandedRows = { PVE:null, PVP:null };
+  let pendingReload = null;
+  const compactTable = window.matchMedia('(width < 900px)');
   const myCharactersState = { token:'', data:null, promise:null };
 
   function cardTarget(card){
@@ -134,10 +137,10 @@
   }
   function setMyRankFeedback(mode, message, state){
     const button = document.querySelector('[data-my-rank="'+mode+'"]');
-    const status = button?.querySelector('small');
+    const status = document.querySelector('.ranking-my-feedback');
     if(!button || !status) return;
     button.dataset.state = state || '';
-    status.textContent = message || '로그인 캐릭터로 이동';
+    status.textContent = message || '';
   }
   function scrollToCard(mode, card){
     const list = document.querySelector('[data-scroll-list="'+mode+'"]');
@@ -147,20 +150,12 @@
     const target = list.scrollTop + cardRect.top - listRect.top - Math.max(10,(list.clientHeight - card.offsetHeight) / 2);
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     card.classList.add('is-my-rank-target');
-    try{ card.focus({preventScroll:true}); }catch(_err){ card.focus(); }
+    card.querySelector('[data-ranking-expand]')?.focus({preventScroll:true});
     list.scrollTo({top:Math.max(0,target),left:0,behavior});
     scrollPositions[mode] = Math.max(0,target);
     setTimeout(() => card.classList.remove('is-my-rank-target'), 2200);
   }
 
-  function updateScrollAffordance(list, mode){
-    if(!list) return;
-    const shell = list.closest('.ranking-scroll-shell');
-    if(!shell) return;
-    const hasRenderedBelow = list.scrollHeight - list.scrollTop - list.clientHeight > 4;
-    const hasServerBelow = D.loadedCount(mode) < D.total(D.state.data, mode);
-    shell.classList.toggle('has-more-below', hasRenderedBelow || hasServerBelow);
-  }
   function isVisibleScrollList(list){
     const panel = list?.closest('.ranking-panel');
     return !!panel && getComputedStyle(panel).display !== 'none';
@@ -177,17 +172,11 @@
       if(!isVisibleScrollList(list)) return;
       const mode = list.dataset.scrollList === 'PVP' ? 'PVP' : 'PVE';
       list.scrollTop = scrollPositions[mode] || 0;
-      updateScrollAffordance(list, mode);
-    });
-  }
-  function refreshScrollAffordances(){
-    document.querySelectorAll('[data-scroll-list]').forEach(list => {
-      const mode = list.dataset.scrollList === 'PVP' ? 'PVP' : 'PVE';
-      updateScrollAffordance(list, mode);
+      if(list.scrollHeight <= list.clientHeight) maybeLoadMore(mode, list);
     });
   }
   function maybeLoadMore(mode, list){
-    if(D.state.loading || !D.hasMore()) return;
+    if(D.state.loading || !D.hasMore() || D.loadedCount(mode) >= D.total(D.state.data, mode)) return;
     if(list.scrollHeight - list.scrollTop - list.clientHeight > 120) return;
     if(D.advancePage()) loadRanking({append:true,triggerMode:mode});
   }
@@ -195,47 +184,58 @@
     document.querySelectorAll('[data-scroll-list]').forEach(list => {
       const mode = list.dataset.scrollList === 'PVP' ? 'PVP' : 'PVE';
       if(isVisibleScrollList(list)) list.scrollTop = scrollPositions[mode] || 0;
-      updateScrollAffordance(list, mode);
       list.addEventListener('scroll', () => {
         scrollPositions[mode] = list.scrollTop;
-        updateScrollAffordance(list, mode);
         maybeLoadMore(mode, list);
       },{passive:true});
     });
-    requestAnimationFrame(refreshScrollAffordances);
   }
 
   async function loadRanking(options){
-    if(D.state.loading) return false;
     const append = !!options?.append;
+    if(D.state.loading){
+      if(!append) pendingReload = options || {};
+      return false;
+    }
     if(append) captureScrollPositions();
     else{
       scrollPositions.PVE = 0;
       scrollPositions.PVP = 0;
+      expandedRows.PVE = expandedRows.PVP = null;
     }
     D.state.loading = true;
+    const myRank = document.querySelector('[data-my-rank]');
+    if(myRank) myRank.disabled = true;
     const board = U.$('rankingBoard');
     if(append) board?.classList.add('is-appending');
     else Ranking.render.renderLoading();
     try{
-      D.state.data = await D.fetchRanking({ append, force:!!options?.force });
-      Ranking.render.render();
+      const data = await D.fetchRanking({append,force:!!options?.force});
+      if(pendingReload) return false;
+      D.state.data = data;
+      Ranking.render.render(expandedRows);
       bindDynamicEvents();
       requestAnimationFrame(restoreScrollPositions);
       return true;
     }catch(err){
+      if(pendingReload) return false;
       if(append){
         D.retreatPage();
         window.KinojoToast?.error?.('추가 순위를 불러오지 못했습니다.');
-        refreshScrollAffordances();
       }else{
-        Ranking.render.renderError(err);
+        Ranking.render.renderError();
+        bindDynamicEvents();
       }
       return false;
     }finally{
       D.state.loading = false;
+      if(myRank) myRank.disabled = false;
       board?.classList.remove('is-appending');
-      requestAnimationFrame(refreshScrollAffordances);
+      if(pendingReload){
+        const next = pendingReload;
+        pendingReload = null;
+        void loadRanking(next);
+      }
     }
   }
 
@@ -255,6 +255,7 @@
         card = findOwnedCard(mode, characters);
       }
       markOwnedCards();
+      if(D.state.mobileMode !== mode) return;
       if(!card){
         setMyRankFeedback(mode,'현재 조건에 순위 없음','empty');
         return;
@@ -270,7 +271,14 @@
     }
   }
 
+  function syncTableColumns(){
+    for(const cell of document.querySelectorAll('.ranking-table td[colspan]')){
+      cell.colSpan = compactTable.matches ? 3 : 8;
+    }
+  }
+
   function bindDynamicEvents(){
+    syncTableColumns();
     const retry = document.querySelector('[data-ranking-retry]');
     if(retry) retry.onclick = () => loadRanking({force:true});
     const tabs = U.$('rankingClassTabs');
@@ -290,39 +298,33 @@
       };
     });
 
-    document.querySelectorAll('.ranking-detail-card').forEach(card => {
-      card.onclick = event => {
-        event.stopPropagation();
-        openCharacterDetail(card);
-      };
-      card.onkeydown = event => {
-        if(event.key === 'Enter' || event.key === ' '){
-          event.preventDefault();
-          openCharacterDetail(card);
-        }
-      };
+    document.querySelectorAll('.ranking-detail-card').forEach(row => {
+      const expand = row.querySelector('[data-ranking-expand]');
+      const detail = document.getElementById(expand.getAttribute('aria-controls'));
+      const panel = row.closest('.ranking-panel');
+      const mode = panel.dataset.panel;
+      function toggleDetail(){
+        panel.querySelector('[data-ranking-expand][aria-expanded="true"]')?.setAttribute('aria-expanded','false');
+        panel.querySelector('.ranking-row-detail:not([hidden])')?.setAttribute('hidden','');
+        const open = expandedRows[mode] !== row.dataset.rowKey;
+        expandedRows[mode] = open ? row.dataset.rowKey : null;
+        expand.setAttribute('aria-expanded',String(open));
+        detail.hidden = !open;
+      }
+      row.onclick = toggleDetail;
+      detail.querySelector('[data-ranking-open-character]').onclick = () => openCharacterDetail(row);
     });
     markOwnedCards();
     bindPanelScrolls();
   }
 
   function bindStaticEvents(){
+    compactTable.addEventListener('change',syncTableColumns);
     const search = U.$('rankingSearch');
     const include = U.$('rankingIncludeSubs');
     const includeAllLegions = U.$('rankingIncludeAllLegions');
     const searchBtn = U.$('rankingSearchBtn');
     const resetBtn = U.$('rankingResetBtn');
-    const filterToggle = U.$('rankingFilterToggleBtn');
-    const toolbar = document.querySelector('.ranking-toolbar');
-
-    if(filterToggle && toolbar){
-      filterToggle.addEventListener('click', () => {
-        const open = !toolbar.classList.contains('is-filter-open');
-        toolbar.classList.toggle('is-filter-open', open);
-        filterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        filterToggle.textContent = open ? '닫기' : '필터';
-      });
-    }
     if(search){
       search.addEventListener('keydown', event => {
         if(event.key === 'Enter'){
@@ -362,21 +364,23 @@
       btn.addEventListener('click', () => {
         captureScrollPositions();
         D.state.mobileMode = btn.dataset.mobileMode === 'PVP' ? 'PVP' : 'PVE';
-        document.querySelectorAll('[data-mobile-mode]').forEach(item => item.classList.toggle('is-active', item === btn));
+        document.querySelectorAll('[data-mobile-mode]').forEach(item => item.setAttribute('aria-pressed',String(item === btn)));
+        const myRank = document.querySelector('[data-my-rank]');
+        myRank.dataset.myRank = D.state.mobileMode;
+        setMyRankFeedback(D.state.mobileMode,'','');
         const board = U.$('rankingBoard');
         if(board) board.dataset.mobileMode = D.state.mobileMode;
         requestAnimationFrame(restoreScrollPositions);
       });
     });
-    window.addEventListener('resize', () => requestAnimationFrame(refreshScrollAffordances),{passive:true});
     window.addEventListener('kinojo:auth-changed', () => {
       myCharactersState.token = '';
       myCharactersState.data = null;
       myCharactersState.promise = null;
       document.querySelectorAll('[data-my-rank]').forEach(button => {
         button.dataset.state = '';
-        const status = button.querySelector('small');
-        if(status) status.textContent = '로그인 캐릭터로 이동';
+        const status = document.querySelector('.ranking-my-feedback');
+        if(status) status.textContent = '';
       });
       markOwnedCards();
     });
