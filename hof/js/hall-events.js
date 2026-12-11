@@ -4,6 +4,48 @@
  * 주의: 레거시 공사중 팝업(openConstructionNotice)은 제거되었으므로 이 파일에서 되살리지 않습니다.
  */
 let hallFamilyRequest=0;
+const hallFamilyPreviews=new Map();
+
+async function fetchHallFamilyPage(metric,page,scope,signal){
+  const result=await window.KinojoSupabase.rpc(
+    'kinojo_web_get_hof_family_rankings_v541',
+    {p_metric:metric,p_page:page,p_include_all_legions:scope},
+    {signal,timeoutMs:15000}
+  );
+  if(!result?.ok||result.page!==page||!Array.isArray(result.items)||result.items.length>20){
+    throw Error('INVALID_FAMILY_RANKING');
+  }
+  return result;
+}
+
+function getHallFamilyPreview(scope){
+  const preview=hallFamilyPreviews.get(scope);
+  return preview&&Date.now()-preview.loadedAt<5*60*1000?preview:{};
+}
+
+function loadHallFamilyPreviews(){
+  if(!window.KinojoSupabase?.rpc)return;
+  const scope=!!includeAllLegions;
+  if(getHallFamilyPreview(scope).loadedAt)return;
+  const preview={loadedAt:Date.now()};
+  hallFamilyPreviews.set(scope,preview);
+  for(const metric of ['power','alts']){
+    fetchHallFamilyPage(metric,1,scope).then(result=>{
+      preview[metric]={items:result.items.slice(0,10)};
+    }).catch(()=>{
+      preview[metric]={failed:true};
+    }).finally(()=>{
+      if(scope!==!!includeAllLegions||getHallFamilyPreview(scope)!==preview)return;
+      const task=hallSlotTasks().find(entry=>entry.table?.family===metric);
+      const slot=document.getElementById(task.id);
+      const moreWasFocused=slot?.contains(document.activeElement)&&document.activeElement.matches('[data-hof-family-ranking]');
+      setHallSlot(task.id,hofRankingTable(task.table));
+      if(moreWasFocused)slot.querySelector('[data-hof-family-ranking]')?.focus();
+      bindCharacterButtons();
+    });
+  }
+}
+
 function openHallFamilyRanking(metric,opener){
   if(!['power','alts'].includes(metric))return;
   document.getElementById('hofFamilyRankingDialog')?.close();
@@ -28,9 +70,8 @@ function openHallFamilyRanking(metric,opener){
     content.setAttribute('aria-busy','true');
     content.innerHTML='<div class="hof-family-loading" role="status"><strong>'+(metric==='power'?'본캐와 부캐 전투력 합산 순위 집계중입니다':'연결된 부캐 수 순위 집계중입니다')+'</strong><progress aria-label="서버 순위 집계 진행 중"></progress><span>1 / 2 · 서버에서 집계하고 있습니다.</span></div>';
     try{
-      const result=await window.KinojoSupabase.rpc('kinojo_web_get_hof_family_rankings_v541',{p_metric:metric,p_page:page,p_include_all_legions:scope},{signal:controller.signal,timeoutMs:15000});
+      const result=await fetchHallFamilyPage(metric,page,scope,controller.signal);
       if(request!==hallFamilyRequest||!dialog.open)return;
-      if(!result?.ok||result.page!==page||!Array.isArray(result.items)||result.items.length>20)throw Error('INVALID_FAMILY_RANKING');
       const total=Math.max(0,Number(result.total)||0),pages=Math.max(1,Math.ceil(total/20));
       content.innerHTML='<div class="hof-family-complete" role="status"><progress value="1" max="1" aria-label="순위 집계 완료"></progress><span>2 / 2 · 집계 완료 · '+total.toLocaleString('ko-KR')+'명</span></div>'
         +'<p class="hof-family-asof">'+escapeHtml(hofFormatKstDate(result.generatedAt))+' 조회 기준 · 페이지 이동 시 최신 순위로 갱신됩니다.</p>'
@@ -103,6 +144,16 @@ function bindHallStaticEvents(){
   document.addEventListener('click',function(e){
     const familyButton=e.target.closest('[data-hof-family-ranking]');
     if(familyButton){openHallFamilyRanking(familyButton.dataset.hofFamilyRanking,familyButton);return;}
+    const weeklyButton=e.target.closest('[data-hof-weekly-more]');
+    if(weeklyButton){
+      const task=hallSlotTasks().find(entry=>entry.table?.metric===weeklyButton.dataset.hofWeeklyMore);
+      if(!task)return;
+      const expanded=weeklyButton.getAttribute('aria-expanded')==='true';
+      setHallSlot(task.id,hofRankingTable({...task.table,limit:expanded?10:task.table.items.length}));
+      bindCharacterButtons();
+      document.getElementById(task.id).querySelector('[data-hof-weekly-more]')?.focus();
+      return;
+    }
     const toggle=e.target.closest('[data-hof-period-toggle]');
     if(toggle){
       e.preventDefault();

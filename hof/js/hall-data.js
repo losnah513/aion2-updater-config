@@ -283,7 +283,7 @@ async function load({force=false}={}){
     }
     stopLoadingText();
     app.className="";
-    app.innerHTML='<div class="hof-v2-load-error"><strong>명예의 전당 데이터를 불러오지 못했습니다.</strong><span>'+escapeHtml(err.message||err)+'</span><button type="button" onclick="load({force:true})">다시 불러오기</button></div>';
+    app.innerHTML='<div class="hof-v2-load-error"><strong>명예의 전당 데이터를 불러오지 못했습니다.</strong><button type="button" onclick="load({force:true})">다시 불러오기</button></div>';
     return false;
   }finally{if(hallLoadInFlight?.key===key)hallLoadInFlight=null;}
 }
