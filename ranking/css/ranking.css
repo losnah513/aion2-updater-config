@@ -114,7 +114,7 @@ body.kinojo-page-ranking {
   font-size: 11px;
 }
 .ranking-class-emblem img { position: absolute; inset: 0; width: 20px; height: 20px; object-fit: contain; background: var(--ranking-subtle); }
-.ranking-role { flex: 0 0 30px; text-align: center; font-size: 11px; line-height: 17px; color: var(--ranking-muted); }
+.ranking-role { flex: 0 0 30px; box-sizing: border-box; text-align: center; font-size: 11px; line-height: 17px; color: var(--ranking-muted); }
 .ranking-role:not(:empty) { border: 1px solid var(--ranking-line); }
 .ranking-role.is-main { color: var(--ranking-accent); background: var(--ranking-selected); }
 .ranking-name {
