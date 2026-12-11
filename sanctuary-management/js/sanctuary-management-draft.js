@@ -704,7 +704,10 @@
     showEditorPanel(editorPanel);
     if(previousPanel&&!editorPanel){
       const assigned=previousSlot&&nextRoster?.querySelector('[data-slot-id="'+previousSlot+'"][data-occupied="true"]');
-      if(assigned)requestAnimationFrame(()=>assigned.focus());
+      if(assigned)requestAnimationFrame(()=>{
+        assigned.scrollIntoView({block:'nearest',inline:'nearest'});
+        assigned.focus({preventScroll:true});
+      });
       else state.layer?.querySelector('[data-editor-panel-open=""]')?.focus({preventScroll:true});
     }
     const family=state.layer?.querySelector('[data-team-family-panel]');if(family)family.outerHTML=familyPanelMarkup();

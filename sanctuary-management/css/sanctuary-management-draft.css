@@ -548,7 +548,7 @@ button.is-requirement-pending{opacity:.58}
   .sanctuary-management-editor-card-nav [data-editor-panel-open="candidates"] { display: block; }
   .sanctuary-management-composer-title { padding: 6px 8px; }
   .sanctuary-management-composer-mode-switch { flex-wrap: wrap; }
-  .sanctuary-management-composer-title h2 { width: 100%; font-size: 16px; }
+  .sanctuary-management-composer-title h2 { font-size: 16px; }
   .sanctuary-management-composer-title input { font-size: 16px; }
   .sanctuary-management-force-requirement-summary { flex-wrap: wrap; }
   .sanctuary-management-force-difficulty-editor { order: 0; width: auto; flex: 1 1 120px; }
@@ -574,6 +574,8 @@ button.is-requirement-pending{opacity:.58}
   [data-editor-panel="candidates"] .sanctuary-management-candidate-rail { display: flex; }
   .sanctuary-management-candidate-rail :is([name="characterQuery"], [name="mainCharacterQuery"]) { font-size: 16px; }
   .sanctuary-management-placement-card-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width < 900px) and (orientation: portrait) {
   .sanctuary-management-composer-actions > .sanctuary-management-save-row { grid-template-columns: minmax(0, 1fr); padding-inline: 8px; }
   .sanctuary-management-save-row > div:last-child > :first-child { flex: 1; }
 }
