@@ -281,7 +281,7 @@ body[data-kinojo-layout] :is(
   background: var(--data-border);
   border-block: 2px solid var(--data-ink);
 }
-[data-kinojo-layout="hall"] :is(.hof-v2-panel, .hof-v2-god, .hof-v2-family-champion, .chick-card, .hof-v2-my-current, .hof-v2-my-family) {
+[data-kinojo-layout="hall"] :is(.hof-v2-panel, .hof-v2-god, .hof-v2-family-champion, .chick-card, .hof-v2-my-current, .hof-v2-my-family, .hof-v2-my-rank, .hof-v2-login-guide, .hof-v2-my-state) {
   border: 0;
   border-radius: 0 !important;
   background: var(--data-paper) !important;
@@ -677,7 +677,8 @@ body[data-kinojo-layout="ranking"] .ranking-toolbar :is(.ranking-class-tab, .ran
   border-radius: 3px !important;
 }
 /* Keep chart and award snapshots compact on a small screen as well. */
-body[data-kinojo-layout="hall"] .hof-v2-god {
+body[data-kinojo-layout="hall"] .hof-v2-area .hof-v2-god {
+  aspect-ratio: auto !important;
   grid-template-columns: minmax(0, 1.1fr) minmax(112px, .9fr) !important;
   grid-template-rows: auto auto auto !important;
   grid-template-areas: "metric-head metric-head" "winner metric-value" "compare compare";
@@ -701,10 +702,10 @@ body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main {
   border-radius: 0 !important;
 }
 body[data-kinojo-layout="hall"] .hof-v2-god-main .hof-v2-god-portrait { display: none !important; }
-body[data-kinojo-layout="hall"] .hof-v2-god-main .hof-v2-god-class { grid-area: 1 / 1 / 3 / 2 !important; }
-body[data-kinojo-layout="hall"] .hof-v2-god-main .hof-v2-god-server { grid-area: 2 / 2 !important; }
-body[data-kinojo-layout="hall"] .hof-v2-god-main > strong { grid-area: 1 / 2 !important; font-size: 14px !important; }
-body[data-kinojo-layout="hall"] .hof-v2-god-main.is-empty > strong { grid-area: 1 / 1 / 3 / 3 !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main .hof-v2-god-class { grid-area: 1 / 1 / 3 / 2 !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main .hof-v2-god-server { grid-area: 2 / 2 / 3 / 3 !important; justify-self: start !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main > strong { grid-area: 1 / 2 / 2 / 3 !important; font-size: 14px !important; text-align: start !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main.is-empty > strong { grid-area: 1 / 1 / 3 / 3 !important; }
 body[data-kinojo-layout="hall"] .hof-v2-god-score {
   grid-area: metric-value;
   place-content: center end !important;

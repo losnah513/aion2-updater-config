@@ -36,6 +36,8 @@ const root=path.resolve(__dirname,'..');
   const columns=await page.locator('.hof-v2-board').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(columns,width>=900?2:1,'metric tables use the declared PC/mobile columns');
   assert.equal(await a.locator('.hof-v2-family-body').evaluate(el=>getComputedStyle(el).borderRadius),'0px');
+  const awardHeights=await page.locator('.hof-v2-god').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().height));
+  assert.ok(awardHeights.every(height=>height<=190),JSON.stringify({width,awardHeights}));
   if(process.env.HOF_SCREENSHOT_DIR){await page.mouse.move(1,1);await page.evaluate(()=>hideCharacterPreview_());fs.mkdirSync(process.env.HOF_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.HOF_SCREENSHOT_DIR,'hof-family-'+width+'.png'),fullPage:true});}
   await page.evaluate(()=>{hallData.summarySections.allForOne=null;hallData.summarySections.oneForAll=null;app.innerHTML=hofV2Layout();});
   assert.equal(await page.locator('.hof-v2-family-body.is-empty').count(),2);
