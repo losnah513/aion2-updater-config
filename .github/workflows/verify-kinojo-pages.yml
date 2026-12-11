@@ -601,8 +601,6 @@ jobs:
             "ranking/index.html"
             "m/ranking/index.html"
             "ranking/css/ranking.css"
-            "ranking/css/ranking-card.css"
-            "ranking/css/ranking-responsive.css"
             "ranking/js/ranking-utils.js"
             "ranking/js/ranking-data.js"
             "ranking/js/ranking-card.js"

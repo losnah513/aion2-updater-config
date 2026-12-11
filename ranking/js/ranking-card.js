@@ -1,121 +1,73 @@
-/*
- * KINOJO Ranking Card Component
- * 역할: 레기온 전체 순위 캐릭터 카드 HTML만 생성합니다.
- * 규칙: 서버 데이터 표시 전용. 카드 안에서 순위 계산·정렬 금지.
- */
+/* Render the ranking server's rows and the optional character detail. */
 (function(){
   'use strict';
-  const Ranking = window.KinojoRanking = window.KinojoRanking || {};
+  const Ranking = window.KinojoRanking;
   const U = Ranking.utils;
-  const POWER_ICON_URL = 'https://assets.playnccdn.com/static-aion2/characters/img/info/profile_power_icon_pc.png';
-  const ITEM_ICON_URL = 'https://assets.playnccdn.com/static-aion2/characters/img/info/profile_level_icon_pc.png';
-  function classIconUrl(className){
-    const helper = window.KinojoCharacterProfileImage;
-    if(!helper || typeof helper.classIconFor !== 'function') return '';
-    return String(helper.classIconFor(className) || '');
-  }
+  const esc = U.escapeHtml;
 
-  function topRankClass(rank){
-    return rank === 1 ? ' top-one' : rank === 2 ? ' top-two' : rank === 3 ? ' top-three' : '';
-  }
-  function rankIcon(rank){ return String(rank || '-'); }
-  function rankCrownHtml(rank){
-    return rank >= 1 && rank <= 3 ? '<span class="ranking-rank-crown" aria-hidden="true">♛</span>' : '';
-  }
   function classIconHtml(item){
-    const iconUrl = classIconUrl(item.className);
-    const fallback = U.escapeHtml(String(item.className || '?').slice(0,1));
-    const image = iconUrl
-      ? '<img src="'+U.escapeHtml(iconUrl)+'" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add(\'is-fallback\')">'
-      : '';
-    return '<span class="ranking-class-emblem'+(image?'':' is-fallback')+'" aria-label="'+U.escapeHtml(item.className)+'">'
-      + '<span class="ranking-class-fallback" aria-hidden="true">'+fallback+'</span>'
-      + image
-      + '</span>';
-  }
-  function portraitHtml(item){
-    if(item.profile){
-      return '<div class="ranking-portrait"><img src="'+U.escapeHtml(item.profile)+'" alt="'+U.escapeHtml(item.name+' 프로필')+'" loading="lazy" decoding="async"></div>';
-    }
-    return '<div class="ranking-portrait is-empty" aria-label="프로필 이미지 없음"><span>'+U.escapeHtml(item.name.slice(0,1) || '?')+'</span></div>';
-  }
-  function ownerBadge(item){
-    if(item.isMain === false && item.owner){
-      return '<span class="ranking-owner-note">본캐 '+U.escapeHtml(item.owner)+'</span>';
-    }
-    if(item.isMain === true) return '<span class="ranking-main-badge">본캐</span>';
-    return '';
-  }
-  function actualLegionHtml(item){
-    if(!item.actualLegion || item.actualLegion === item.rankingLegion) return '';
-    return '<span class="ranking-actual-legion">현재 레기온 '+U.escapeHtml(item.actualLegion)+'</span>';
-  }
-  function rankChangeHtml(item){
-    const status = String(item.rankChangeStatus || '').toUpperCase();
-    const amount = Math.abs(Number(item.rankChange || 0));
-    if(status === 'NEW') return '<span class="ranking-rank-change is-new" aria-label="신규 진입">NEW</span>';
-    if(status === 'UP' && amount > 0) return '<span class="ranking-rank-change is-up" aria-label="'+amount+'위 상승"><span aria-hidden="true">▲</span> '+amount+'</span>';
-    if(status === 'DOWN' && amount > 0) return '<span class="ranking-rank-change is-down" aria-label="'+amount+'위 하락"><span aria-hidden="true">▼</span> '+amount+'</span>';
-    return '<span class="ranking-rank-change is-same" aria-label="순위 변동 없음">–</span>';
-  }
-  function signedValue(value){
-    const number = Number(value || 0);
-    return (number > 0 ? '+' : '') + number.toLocaleString('ko-KR');
-  }
-  function metricDeltaHtml(label, value){
-    const number = Number(value || 0);
-    if(!Number.isFinite(number) || number === 0){
-      return '<span class="ranking-metric-delta is-empty" aria-hidden="true">0</span>';
-    }
-    const tone = number > 0 ? ' is-positive' : ' is-negative';
-    const direction = number > 0 ? '상승' : '하락';
-    return '<span class="ranking-metric-delta'+tone+'" aria-label="'+U.escapeHtml(label+' '+Math.abs(number).toLocaleString('ko-KR')+' '+direction)+'" title="'+U.escapeHtml(label+' '+signedValue(number))+'">'
-      + U.escapeHtml(signedValue(number))
-      + '</span>';
-  }
-  function metricHtml(label, value, delta, kind, mode){
-    const formatted = U.num(value);
-    const iconUrl = kind === 'power' ? POWER_ICON_URL : ITEM_ICON_URL;
-    const tone = kind === 'power' ? ' '+String(mode || '').toLowerCase() : '';
-    return '<div class="ranking-metric '+kind+tone+'" aria-label="'+U.escapeHtml(label+' '+formatted)+'">'
-      + '<img class="ranking-metric-icon" src="'+iconUrl+'" alt="" loading="lazy" decoding="async">'
-      + '<span class="ranking-metric-content">'
-      + metricDeltaHtml(label, delta)
-      + '<strong>'+U.escapeHtml(formatted)+'</strong>'
-      + '</span>'
-      + '</div>';
-  }
-  function growthTone(item){
-    const status = String(item.growthStatus || '').toUpperCase();
-    if(status === 'GROWN' || status === 'UP') return ' is-growth';
-    if(status === 'DOWN') return ' is-down';
-    if(status === 'NEW') return ' is-new';
-    return ' is-same';
-  }
-  function cardHtml(raw, mode){
-    const item = U.normalizeRow(raw, mode);
-    const power = mode === 'PVP' ? item.pvpPower : item.pvePower;
-    const itemLevel = mode === 'PVP' ? item.pvpItem : item.pveItem;
-    const cardMode = String(mode || 'PVE').toLowerCase();
-    return '<article class="ranking-card ranking-detail-card '+cardMode+topRankClass(item.rank)+'" role="button" tabindex="0" aria-haspopup="dialog" aria-label="'+U.escapeHtml(item.name+' 상세 정보 보기')+'" data-character="'+U.escapeHtml(item.name)+'" data-char-name="'+U.escapeHtml(item.name)+'" data-char-owner="'+U.escapeHtml(item.owner)+'" data-char-class="'+U.escapeHtml(item.className)+'" data-char-server="'+U.escapeHtml(item.server)+'" data-server-id="'+U.escapeHtml(item.serverId||'')+'" data-char-key="'+U.escapeHtml(item.charKey||'')+'" data-char-power="'+U.escapeHtml(String(power || ''))+'" data-pve-power="'+U.escapeHtml(String(item.pvePower || ''))+'" data-pvp-power="'+U.escapeHtml(String(item.pvpPower || ''))+'" data-profile-image="'+U.escapeHtml(item.profile)+'" data-detail-url="'+U.escapeHtml(item.detailUrl||'')+'">'
-      + '<div class="ranking-card-main">'
-      + '<div class="ranking-rank">'+rankCrownHtml(item.rank)+'<strong class="ranking-rank-current">'+rankIcon(item.rank)+'</strong>'+rankChangeHtml(item)+'</div>'
-      + '<div class="ranking-class-area">'+classIconHtml(item)+'</div>'
-      + '<div class="ranking-character-meta">'
-      + '<div class="ranking-legion-line"><span class="ranking-legion">&lt;'+U.escapeHtml(item.rankingLegion)+'&gt;</span><span class="ranking-server-tag">['+U.escapeHtml(item.server)+']</span>'+actualLegionHtml(item)+'</div>'
-      + '<div class="ranking-name-line"><strong>'+U.escapeHtml(item.name)+'</strong>'+ownerBadge(item)+'</div>'
-      + '</div>'
-      + '<div class="ranking-metrics">'
-      + metricHtml(mode+' 전투력', power, item.powerDelta, 'power', mode)
-      + metricHtml(mode+' 아이템 레벨', itemLevel, item.itemLevelDelta, 'item', mode)
-      + '</div>'
-      + portraitHtml(item)
-      + '</div>'
-      + (item.review && item.review !== item.growthLabel ? '<div class="ranking-card-footer">'
-        + '<span class="ranking-review-badge'+growthTone(item)+'">'+U.escapeHtml(item.growthLabel)+'</span>'
-        + '<p>'+U.escapeHtml(item.review)+'</p></div>' : '')
-      + '</article>';
+    const url = window.KinojoCharacterProfileImage?.classIconFor?.(item.className);
+    const fallback = '<span aria-hidden="true">'+esc(item.className.slice(0,1))+'</span>';
+    return '<span class="ranking-class-emblem" role="img" aria-label="'+esc(item.className)+'" title="'+esc(item.className)+'">'
+      + fallback + (url ? '<img src="'+esc(url)+'" alt="" width="20" height="20" loading="lazy" onerror="this.hidden=true">' : '') + '</span>';
   }
 
-  Ranking.card = { cardHtml, topRankClass, rankIcon };
+  function rankChangeHtml(item){
+    const amount = Math.abs(item.rankChange || 0);
+    if(item.rankChangeStatus === 'NEW') return '<span aria-label="신규 진입">NEW</span>';
+    if(item.rankChangeStatus === 'UP' && amount) return '<span aria-label="'+amount+'위 상승">▲ '+amount+'</span>';
+    if(item.rankChangeStatus === 'DOWN' && amount) return '<span aria-label="'+amount+'위 하락">▼ '+amount+'</span>';
+    return '–';
+  }
+
+  function delta(value){
+    return value ? (value > 0 ? '+' : '') + value.toLocaleString('ko-KR') : '–';
+  }
+
+  function rowHtml(raw, mode, index, expandedKey){
+    const item = U.normalizeRow(raw, mode);
+    const pvp = mode === 'PVP';
+    const power = U.num(pvp ? item.pvpPower : item.pvePower);
+    const level = U.num(pvp ? item.pvpItem : item.pveItem);
+    const state = item.isMain === true ? '본캐' : item.isMain === false ? '부캐' : '';
+    const tag = item.rankingLegion+' · '+item.server;
+    const changedLegion = item.actualLegion && item.actualLegion !== item.rankingLegion;
+    const key = JSON.stringify([item.serverId,item.charKey || item.name]);
+    const expanded = expandedKey === key;
+    const detailsId = 'ranking-detail-'+mode+'-'+index;
+    const review = item.review && item.review !== item.growthLabel ? item.review : '';
+    const attributes = {
+      'row-key':key,'char-name':item.name,'char-owner':item.owner,
+      'char-class':item.className,'char-server':item.server,'server-id':item.serverId,
+      'char-key':item.charKey,'profile-image':item.profile,'detail-url':item.detailUrl,
+      'pve-power':item.pvePower || '','pvp-power':item.pvpPower || ''
+    };
+    const data = Object.entries(attributes).map(([name,value])=>' data-'+name+'="'+esc(value)+'"').join('');
+    return '<tr class="ranking-row ranking-detail-card"'+data+'>'
+      + '<th scope="row" class="ranking-rank-current">'+esc(item.rank || '–')+'</th>'
+      + '<td class="ranking-wide ranking-delta">'+rankChangeHtml(item)+'</td>'
+      + '<td><div class="ranking-identity">'+classIconHtml(item)
+      + '<span class="ranking-role'+(item.isMain === true ? ' is-main' : '')+'">'+state+'</span>'
+      + '<button type="button" class="ranking-name" data-ranking-expand aria-expanded="'+expanded+'" aria-controls="'+detailsId+'" title="'+esc(item.name)+'">'+esc(item.name)+'</button>'
+      + '<span class="ranking-tags" title="'+esc(tag)+'">'+esc(tag)+'</span></div></td>'
+      + '<td class="ranking-number ranking-power">'+esc(power)+'</td>'
+      + '<td class="ranking-wide ranking-number ranking-delta">'+delta(item.powerDelta)+'</td>'
+      + '<td class="ranking-wide ranking-number">'+esc(level)+'</td>'
+      + '<td class="ranking-wide ranking-number ranking-delta">'+delta(item.itemLevelDelta)+'</td>'
+      + '<td class="ranking-wide ranking-review"'+(review ? ' title="'+esc(review)+'"' : '')+'>'
+      + (review ? esc(item.growthLabel)+' · '+esc(review) : '–')+'</td></tr>'
+      + '<tr class="ranking-row-detail" id="'+detailsId+'"'+(expanded ? '' : ' hidden')+'><td colspan="8"><dl>'
+      + '<div><dt>캐릭터</dt><dd>'+esc(item.name)+'</dd></div>'+
+      '<div><dt>직업</dt><dd>'+esc(item.className)+'</dd></div>'
+      + '<div><dt>레기온 · 서버</dt><dd>'+esc(tag)+(changedLegion ? ' · 현재 레기온 '+esc(item.actualLegion) : '')+'</dd></div>'
+      + (item.isMain === false ? '<div><dt>본캐</dt><dd>'+esc(item.owner)+'</dd></div>' : '')
+      + '<div><dt>순위 변동</dt><dd>'+rankChangeHtml(item)+'</dd></div>'
+      + '<div><dt>전투력 증감</dt><dd>'+delta(item.powerDelta)+'</dd></div>'
+      + '<div><dt>장비 Lv. · 증감</dt><dd>'+esc(level)+' · '+delta(item.itemLevelDelta)+'</dd></div>'
+      + (review ? '<div class="ranking-review-full"><dt>오늘의 한줄</dt><dd>'+esc(review)+'</dd></div>' : '')
+      + '</dl><button type="button" class="ranking-open-character" data-ranking-open-character aria-haspopup="dialog">캐릭터 상세</button>'
+      + '</td></tr>';
+  }
+
+  Ranking.card = { rowHtml };
 })();

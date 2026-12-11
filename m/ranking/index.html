@@ -7,9 +7,7 @@
 <title>KINOJO INFO - 레기온 전체 순위</title>
 <meta name="description" content="아이온2 KINOJO 레기온의 PVE/PVP 전체 순위 모바일 페이지입니다."/>
 <link rel="canonical" href="https://kinojo.info/ranking/"/>
-<link href="../../ranking/css/ranking.css?cache=2026090101&amp;shell=2026121106" rel="stylesheet"/>
-<link href="../../ranking/css/ranking-card.css?cache=2026090101" rel="stylesheet"/>
-<link href="../../ranking/css/ranking-responsive.css?cache=2026090101" rel="stylesheet"/>
+<link href="../../ranking/css/ranking.css?cache=2026121101" rel="stylesheet"/>
 <link href="../mobile.css?cache=2026071906&retirement=2026100701" rel="stylesheet"/>
 <link href="../../ui/kinojo-layout.css?v=1.c2.04-ui-fix" rel="stylesheet"/>
 <link href="../../ui/kinojo-components.css?cache=2026081218" rel="stylesheet"/>
@@ -19,7 +17,6 @@
 <link href="../../ui/kinojo-character-detail-refresh.css?cache=2026081003" rel="stylesheet"/>
 <link href="../../ui/kinojo-character-skill.css?cache=2026081001" rel="stylesheet"/>
 <link href="../../ui/kinojo-character-daevanion.css?cache=2026081002" rel="stylesheet"/>
-<link href="../../ui/kinojo-card-guards.css?v=1.c2.04-ui-fix" rel="stylesheet"/>
 <link href="../../ui/kinojo-animations.css?cache=2026081003" rel="stylesheet"/>
 <link href="../../ui/kinojo-staged-loading.css?cache=2026083001&amp;shell=2026121106" rel="stylesheet"/>
 <link rel="stylesheet" href="../../ui/kinojo-event-notice.css?cache=2026081003">
@@ -30,7 +27,6 @@
 <main class="ranking-wrap">
   <header class="kinojo-data-heading"><h1>레기온 순위</h1></header>
   <section class="ranking-toolbar" aria-label="순위 검색 및 필터">
-    <div class="ranking-mobile-filter-head"><span>검색 · 상세 필터</span><button class="kinojo-btn secondary" id="rankingFilterToggleBtn" type="button" aria-expanded="false">필터</button></div>
     <div class="ranking-filter-main">
       <div class="ranking-search-box">
         <label for="rankingSearch">캐릭터 검색</label>
@@ -46,18 +42,26 @@
       </div>
     </div>
     <aside class="ranking-action-box" aria-label="랭킹 범위">
-      <div class="ranking-scope-heading"><strong>랭킹 범위</strong><span>기본 레기온 · 본캐</span></div>
+      <strong>랭킹 범위</strong>
       <div class="ranking-switch-group">
-        <label class="kinojo-filter-switch"><span>부캐 포함</span><input id="rankingIncludeSubs" type="checkbox"/><span class="kinojo-filter-switch-track" aria-hidden="true"><span class="kinojo-filter-switch-knob"></span></span></label>
-        <label class="kinojo-filter-switch"><span>전체 레기온</span><input id="rankingIncludeAllLegions" type="checkbox"/><span class="kinojo-filter-switch-track" aria-hidden="true"><span class="kinojo-filter-switch-knob"></span></span></label>
+        <label class="ranking-scope-option"><input id="rankingIncludeSubs" type="checkbox"/><span>부캐 포함</span></label>
+        <label class="ranking-scope-option"><input id="rankingIncludeAllLegions" type="checkbox"/><span>전체 레기온</span></label>
       </div>
     </aside>
   </section>
-  <section class="ranking-mobile-mode-tabs" aria-label="전투력 기준 선택">
-    <button class="is-active" data-mobile-mode="PVE" type="button">PVE</button>
-    <button data-mobile-mode="PVP" type="button">PVP</button>
-  </section>
-  <section class="ranking-board" id="rankingBoard" aria-live="polite"><div class="ranking-loading"><span class="kinojo-spinner"><span></span></span><span>레기온 전체 순위를 불러오는 중...</span></div></section>
+  <div class="ranking-workspace">
+    <div class="ranking-controls">
+      <div class="ranking-mode-tabs" role="group" aria-label="전투력 기준 선택">
+        <button data-mobile-mode="PVE" type="button" aria-pressed="true">PvE</button>
+        <button data-mobile-mode="PVP" type="button" aria-pressed="false">PvP</button>
+      </div>
+      <button class="ranking-my-rank" data-my-rank="PVE" type="button">내 순위로</button>
+      <small class="ranking-my-feedback" role="status"></small>
+    </div>
+    <section class="ranking-board" id="rankingBoard" aria-busy="true">
+      <div class="ranking-loading" role="status">레기온 순위를 불러오는 중…</div>
+    </section>
+  </div>
   <footer class="footer common-footer"><div class="footer-links"><a href="../../pages/about.html">사이트 소개</a><a href="../../pages/terms.html">이용약관</a><a href="../../pages/privacy.html">개인정보처리방침</a><a href="../../pages/contact.html">아이디어 제안 및 건의</a></div><div class="footer-powered">Powered by AION2 · KINOJO 레기온 지원</div></footer>
 </main>
 <script src="../../core/kinojo-api.js?cache=2026062925&amp;reliability=2026103101"></script>
@@ -84,9 +88,9 @@
 <script src="../../ui/kinojo-character-daevanion-bridge.js?cache=2026081002"></script>
 <script src="../../ranking/js/ranking-utils.js?cache=2026080104"></script>
 <script src="../../ranking/js/ranking-data.js?cache=2026082501"></script>
-<script src="../../ranking/js/ranking-card.js?cache=2026082122&amp;dataLayout=2026121103"></script>
-<script src="../../ranking/js/ranking-render.js?cache=2026082501&amp;dataLayout=2026121103"></script>
-<script src="../../ranking/js/ranking-events.js?cache=2026082501"></script>
+<script src="../../ranking/js/ranking-card.js?cache=2026082122&amp;dataLayout=2026121103&amp;table=2026121101"></script>
+<script src="../../ranking/js/ranking-render.js?cache=2026082501&amp;dataLayout=2026121103&amp;table=2026121101"></script>
+<script src="../../ranking/js/ranking-events.js?cache=2026082501&amp;table=2026121101"></script>
 <script src="../../ranking/js/ranking-app.js?cache=2026082122"></script>
 <script defer src="../../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../../ui/kinojo-bgm-navigation.js?cache=2026111603"></script>
