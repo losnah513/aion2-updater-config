@@ -272,8 +272,6 @@ body[data-kinojo-layout] :is(
 
 /* HOF keeps the existing metric groups, presented as adjoining leaderboard tables. */
 [data-kinojo-layout="hall"] .wrap {
-  width: min(calc(100% - 2 * var(--data-gutter)), var(--data-width)) !important;
-  margin-inline: auto !important;
   padding-inline: 0 !important;
 }
 

@@ -5,17 +5,17 @@
 
 @media (min-width: 1600px) {
   .kinojo-page-grid:has(> .is-left[data-kinojo-pc-banner-state="rendered"]) {
-    --kinojo-page-left-rail: 240px minmax(16px, 1fr);
+    --kinojo-page-left-rail: 240px var(--kinojo-page-rail-gap);
   }
 
   .kinojo-page-grid:has(> .is-right[data-kinojo-pc-banner-state="rendered"]) {
-    --kinojo-page-right-rail: minmax(16px, 1fr) 240px;
+    --kinojo-page-right-rail: var(--kinojo-page-rail-gap) 240px;
   }
 
   .kinojo-page-grid > .kinojo-pc-banner-slot[data-kinojo-pc-banner-state="rendered"] {
     display: block;
     position: sticky;
-    top: calc(var(--kinojo-shell-top) + 16px);
+    top: var(--kinojo-shell-top);
     width: 240px;
     align-self: start;
     grid-row: 1;

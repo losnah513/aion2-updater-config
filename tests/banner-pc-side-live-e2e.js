@@ -50,7 +50,9 @@ function verify(frame, code) {
     assert.equal(slot.width,240);
     assert.equal(slot.position,'sticky');
     assert.equal(slot.ariaHidden,null);
-    assert.ok(slot.side==='LEFT' ? slot.right<=frame.content.left : slot.left>=frame.content.right,code+':'+slot.side+' overlaps the content');
+    const gap=slot.side==='LEFT'?frame.content.left-slot.right:slot.left-frame.content.right;
+    assert.equal(gap,24,code+':'+slot.side+' rail gap');
+    assert.equal(slot.top,frame.heading.top,code+':'+slot.side+' aligns with the heading');
     assert.ok(slot.left>=0&&slot.right<=frame.width);
   }
 }
