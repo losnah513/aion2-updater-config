@@ -167,8 +167,10 @@ const root=path.resolve(__dirname,'..');
   if(await page.locator('.roster-option').count()>1)await page.locator('.roster-option[data-character-id="'+selectedId+'"]').click();
   await page.waitForFunction(()=>document.querySelector('#rosterBody').classList.contains('has-selection'));
   if(width<=700){await page.locator('#rosterBack').click();await page.waitForTimeout(450)}
+  await page.locator('.kinojo-page-filter > summary').click();
   await page.locator('label:has(#rosterScope)').click();await page.waitForFunction(()=>document.querySelector('#rosterWheel').getAttribute('aria-busy')==='false');
   await page.locator('label:has(#rosterScope)').click();await page.waitForFunction(()=>document.querySelector('#rosterWheel').getAttribute('aria-busy')==='false');
+  await page.locator('.kinojo-page-filter > summary').click();
   assert.equal(await page.locator('#rosterName').inputValue(),selectedName);
   assert.equal(await page.locator('.roster-option[aria-selected="true"]').getAttribute('data-character-id'),selectedId);
   assert.equal(await page.locator('#rosterDetail').evaluate(node=>getComputedStyle(node).opacity),'0');
@@ -208,6 +210,7 @@ const root=path.resolve(__dirname,'..');
   const metrics=await page.evaluate(()=>{const v=document.querySelector('.roster-viewer').getBoundingClientRect();return{overflow:document.documentElement.scrollWidth-innerWidth,viewerBottom:v.bottom,images:document.querySelectorAll('.roster-image img').length}});
   assert.equal(metrics.overflow,0);if(!process.env.ROSTER_LIVE_DATA)assert.ok(metrics.images>=1&&metrics.images<=2);assert.deepEqual(errors,[]);
   if(!process.env.ROSTER_LIVE_DATA&&(width===1920||width===390)){
+    await page.locator('.kinojo-page-filter > summary').click();
     await page.waitForFunction(()=>document.querySelector('#legionTreeStatus').textContent.includes('관리 권한'));
     assert.ok(await page.locator('#legionTreeSearchBtn').isDisabled());
     await page.evaluate(()=>{

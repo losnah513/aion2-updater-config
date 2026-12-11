@@ -70,8 +70,11 @@ async function trace(page){
     if(mode==='active'){
      assert.ok(rendered.some(x=>x.src.includes('wide'))&&rendered.some(x=>x.src.includes('tall')),'both ratios render');
      for(const key of ['x','y','width','height'])assert.ok(Math.max(...rendered.map(x=>x[key]))-Math.min(...rendered.map(x=>x[key]))<=1,route+' '+key+' drift');
-    }else assert.equal(rendered.length,0,'invalid/empty/expired responses cannot reveal campaigns');
-    if(width<1808)assert.ok(!manifests.some(s=>s==='LEFT'||s==='RIGHT'),'hidden SIDE requests');
+    }else{
+     assert.equal(rendered.length,0,'invalid/empty/expired responses cannot reveal campaigns');
+     assert.ok(data.every(state=>state.width===0&&state.height===0),'unpublished MAIN must reserve no space');
+    }
+    if(width<1600)assert.ok(!manifests.some(s=>s==='LEFT'||s==='RIGHT'),'hidden SIDE requests');
     console.log(JSON.stringify({route,width,mode,result:'PASS',states:data.length}));
     await context.close();
    }

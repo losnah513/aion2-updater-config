@@ -60,9 +60,9 @@
     el.id='visitCard';
     el.setAttribute('aria-label','방문자 및 서버 연결 상태');
     el.innerHTML=''
-      +'<span class="visit-side visit-total"><span class="visit-icon">👥</span><span class="visit-text"><b>누적</b><strong data-visit-total>확인중</strong></span></span>'
-      +'<span class="visit-light is-checking" data-visit-server-light><i></i><b>서버 확인중</b></span>'
-      +'<span class="visit-side visit-today"><span class="visit-text"><b>오늘</b><strong data-visit-today>확인중</strong></span><span class="visit-icon">📅</span></span>';
+      +'<span class="visit-text"><b>누적</b><strong data-visit-total>확인 중</strong></span>'
+      +'<span class="visit-text"><b>오늘</b><strong data-visit-today>확인 중</strong></span>'
+      +'<span class="visit-light is-checking" data-visit-server-light><b>서버 확인 중</b></span>';
     return el;
   }
   function shortenErrorMessage_(value){
@@ -367,6 +367,84 @@
     if(!loggedIn){resetMyInfoCharacters_();resetMyInfoProfileUi_();closeMyInfoPanel();closeMyInfoModal();}
   }
 
+  function makePageFrame(info,timeText){
+    const main=q('main');
+    if(!main||!document.body.dataset.kinojoLayout)return false;
+    const grid=document.createElement('div');
+    grid.className='kinojo-page-grid';
+    const content=document.createElement('div');
+    content.className='kinojo-page-content';
+    grid.append(content);
+    main.before(grid);
+
+    const heading=document.createElement('header');
+    heading.className='kinojo-page-heading';
+    const previous=q('.kinojo-data-heading, .kinojo-home-intro',main);
+    const existing=previous?.querySelector('h1');
+    const title=existing||document.createElement('h1');
+    if(!existing)title.textContent=info.label;
+    heading.append(title);
+    if(previous&&!previous.children.length)previous.remove();
+
+    const time=document.createElement('small');
+    time.id=pageTimeId(info);
+    time.className='kinojo-page-time';
+    time.textContent=timeText;
+    heading.append(time);
+
+    const filter=q('.hof-filter-bar,.ranking-toolbar,.sanctuary-management-page-bar');
+    if(filter){
+      const headingAction=filter.querySelector('[data-kinojo-heading-action]');
+      filter.classList.remove('kinojo-attached-subbar','kinojo-standard-subbar');
+      const details=document.createElement('details');
+      details.className='kinojo-page-filter';
+      const summary=document.createElement('summary');
+      summary.textContent='필터';
+      const panel=document.createElement('div');
+      panel.className='kinojo-page-filter-panel';
+      const mobileTime=document.createElement('small');
+      mobileTime.className='kinojo-page-mobile-time';
+      mobileTime.textContent=timeText;
+      const inner=filter.querySelector('.ranking-mobile-filter-head');
+      if(inner)inner.hidden=true;
+      panel.append(mobileTime,filter);
+      details.append(summary,panel);
+      heading.append(details);
+      if(headingAction)heading.append(headingAction);
+      new MutationObserver(()=>{mobileTime.textContent=time.textContent;}).observe(time,{childList:true,characterData:true,subtree:true});
+      details.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&details.open){details.open=false;summary.focus();event.stopPropagation();}
+      });
+    }else{
+      const details=document.createElement('details');
+      details.className='kinojo-page-filter kinojo-page-time-only';
+      const summary=document.createElement('summary');
+      summary.textContent='조회 시각';
+      const panel=document.createElement('span');
+      panel.className='kinojo-page-filter-panel';
+      panel.textContent=timeText;
+      details.append(summary,panel);
+      heading.append(details);
+      new MutationObserver(()=>{panel.textContent=time.textContent;}).observe(time,{childList:true,characterData:true,subtree:true});
+    }
+    q('.kinojo-home-subbar')?.remove();
+    content.append(heading,main);
+
+    if(!info.mobile&&['home','hall','ranking','legion-roster','legion-tree','sanctuary'].includes(info.key)){
+      grid.classList.add('kinojo-pc-banner-host');
+      for(const side of ['left','right']){
+        const slot=document.createElement('aside');
+        slot.className='kinojo-pc-banner-slot is-'+side;
+        slot.setAttribute('data-kinojo-pc-banner','');
+        slot.setAttribute('aria-hidden','true');
+        grid.append(slot);
+      }
+    }
+    document.body.classList.add('kinojo-shell-page');
+    document.dispatchEvent(new Event('kinojo:page-frame'));
+    return true;
+  }
+
   function makeTopbar(rescued,info){
     const bar=document.createElement('section');
     const adminConsoleHref=(info&&info.mobile)?'/m/admin/':'/admin/';
@@ -374,6 +452,7 @@
     bar.setAttribute('aria-label','KINOJO INFO 공통 상단 메뉴');
     const timeText=(PAGE_TIME_LABELS[info.key]||'업데이트')+' 시간 확인 중';
     const base=info.mobile?'/m/':'/';
+    const framed=makePageFrame(info,timeText);
     const navItems=[
       {key:'home',label:'HOME',href:base},
       {key:'hall',label:'명예의 전당',href:base+'hof/'},
@@ -398,7 +477,7 @@
             <g class="menu-lines"><path d="M5 7.5H19"></path><path d="M5 12H19"></path><path d="M5 16.5H19"></path></g>
           </svg>
         </button>
-        <span class="kinojo-top-page"><strong>${info.label}</strong><small id="${pageTimeId(info)}">${timeText}</small></span>
+        ${framed?'<a class="kinojo-site-name" href="'+base+'">KINOJO INFO</a>':'<span class="kinojo-top-page"><strong>'+info.label+'</strong><small id="'+pageTimeId(info)+'">'+timeText+'</small></span>'}
       </div>
       <nav class="kinojo-top-nav" id="kinojoTopNav" aria-label="KINOJO 주요 메뉴">${navHtml}</nav>
       <div class="kinojo-top-center kinojo-auth-status" id="kinojoUserStatus">

@@ -20,16 +20,12 @@ for (const target of targets) {
     new RegExp(`\\.${target.host}\\.is-manifest-pending>img\\s*\\{\\s*visibility:${target.pendingVisibility};?\\s*\\}`),
     `${target.name} must use its approved pending visibility while the Manifest is unresolved`,
   );
-  assert.match(
-    html,
-    /<noscript><style>[^<]*is-manifest-pending>img\{visibility:visible\}[^<]*<\/style><\/noscript>/,
-    `${target.name} must preserve the static fallback when JavaScript is disabled`,
-  );
+  assert.match(html, /<section class="kinojo-home-banner"[^>]* hidden>/, `${target.name} must reserve no space for an unpublished banner`);
   assert.match(html, /const revealBanner = \(\) => \{[\s\S]*classList\.remove\('is-manifest-pending'\);[\s\S]*removeAttribute\('aria-busy'\);/, `${target.name} reveal state missing`);
-  assert.match(html, /if \(!runtime\?\.mountBanner\) \{[\s\S]*revealBanner\(\);[\s\S]*return;/, `${target.name} must reveal the fallback if the runtime is unavailable`);
-  assert.match(html, /const restoreFallback = \(\) => \{[\s\S]*revealBanner\(\);[\s\S]*\};/, `${target.name} inactive/error fallback must be revealed`);
+  assert.match(html, /if \(!banner \|\| !bannerLink \|\| !bannerRegion \|\| !runtime\?\.mountBanner\) return;/, `${target.name} must remain hidden without a banner player`);
+  assert.match(html, /const restoreFallback = \(\) => \{[\s\S]*bannerRegion\.hidden = true;[\s\S]*\};/, `${target.name} must remove an inactive or expired banner from the layout`);
   assert.match(html, /onActive: revealBanner/, `${target.name} must reveal only after the active Manifest image is installed`);
-  assert.match(html, /onError: \(error\) => \{[\s\S]*revealBanner\(\);[\s\S]*console\.warn/, `${target.name} must reveal the fallback when the first active image cannot preload`);
+  assert.match(html, /onError: \(error\) => \{\s*console\.warn/, `${target.name} must not reveal an empty region on error`);
   assert.match(html, /<meta property="og:image" content="https:\/\/kinojo\.info\/assets\/images\/common\/kinojo-og\.jpg">/, `${target.name} SEO fallback must remain static`);
   if (target.name === 'PC HOME') {
     assert.ok(html.includes('src="assets/images/common/kinojo-banner-placeholder.svg"'), 'unvalidated first paint must be season-neutral');

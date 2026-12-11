@@ -2206,12 +2206,6 @@ body>.hof-filter-bar .kinojo-filter-switch{min-height:34px!important;width:auto!
   margin:0 auto!important;
 }
 
-@media (max-width:1839px){
-  body.kinojo-page-hall .kinojo-pc-banner-slot{
-    display:none!important;
-  }
-}
-
 body.kinojo-page-hall .hof-v2-layout{
   width:max-content!important;
   max-width:100%!important;

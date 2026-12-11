@@ -13,21 +13,21 @@
 <meta property="og:description" content="성역 팀·포스·일정·참여를 한 화면에서 확인하고 운영합니다."/>
 <meta property="og:url" content="https://kinojo.info/sanctuary/"/>
 <meta property="og:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg"/>
-<link href="../ui/kinojo-common-ui.css?cache=2026081205&retirement=2026100701&amp;font=2026121102" rel="stylesheet"/>
-<link href="../ui/kinojo-public-shell.css?cache=2026083001&amp;hotfix=2026083101&amp;homeBgm=2026111601&amp;simple=2026121102" rel="stylesheet"/>
+<link href="../ui/kinojo-common-ui.css?cache=2026081205&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107" rel="stylesheet"/>
+<link href="../ui/kinojo-public-shell.css?cache=2026083001&amp;hotfix=2026083101&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107" rel="stylesheet"/>
 <link href="../ui/kinojo-components.css?cache=2026082103" rel="stylesheet"/>
-<link href="../ui/kinojo-staged-loading.css?cache=2026083001" rel="stylesheet"/>
+<link href="../ui/kinojo-staged-loading.css?cache=2026083001&amp;shell=2026121106" rel="stylesheet"/>
 <link href="../ui/kinojo-sanctuary-navigation.css?cache=2026082603" rel="stylesheet"/>
 <link href="../sanctuary-management/css/sanctuary-management.css?cache=2026082903&amp;canonical=2026083001&amp;stage8=2026083016&amp;stage10=2026083102&amp;bossRoles=2026101503&amp;scheduleYear=2026103001&amp;reliability=2026103101" rel="stylesheet"/>
 <link href="../sanctuary-management/css/sanctuary-management-draft.css?cache=2026083106&amp;canonical=2026083030&amp;stage8=2026083030&amp;stage9=2026083001&amp;randomalt=2026083101&amp;stage10=2026083102&amp;linkedAltLayout=2026090101&amp;familyMessage=2026090101&amp;sanctuary4Difficulty=2026090111&amp;stage13=2026090801&amp;bossRoles=2026101503&amp;scheduleYear=2026103001&amp;balancedTeams=2026110601&amp;editorLayout=2026121102" rel="stylesheet"/>
 <link href="../sanctuary-management/css/sanctuary-management-support.css?cache=2026090101&amp;canonical=2026083007&amp;stage77=2026083001&amp;stage8=2026083016&amp;stage9=2026083001&amp;stage10=2026083102&amp;stage11=2026083105&amp;stage12=2026090101&amp;altDetail=2026090101&amp;slotRelation=2026090110&amp;sanctuary4Difficulty=2026090111&amp;familyHover=2026090801&amp;bossRoles=2026101505" rel="stylesheet"/>
 <link href="../sanctuary-management/css/sanctuary-management-inline-slot.css?cache=2026090101" rel="stylesheet"/>
 <link href="../sanctuary-management/css/sanctuary-management-copy.css?cache=2026083001" rel="stylesheet"/>
-<link href="../ui/kinojo-pc-banners.css?cache=2026090102" rel="stylesheet"/>
+<link href="../ui/kinojo-pc-banners.css?cache=2026090102&amp;shell=2026121107" rel="stylesheet"/>
 <link href="../ui/kinojo-event-notice.css?cache=2026081003" rel="stylesheet"/>
 <script src="../ui/kinojo-device-router.js?cache=2026120901" data-mobile-path="../m/sanctuary/"></script>
-<link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604">
-<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104">
+<link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
+<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
 </head>
 <body class="kinojo-page-booting kinojo-sanctuary-management-page" data-kinojo-layout="sanctuary">
   <section class="sanctuary-management-page-bar" aria-label="성역 선택">
@@ -44,9 +44,7 @@
     </div>
   </section>
 
-  <main class="sanctuary-management-wrap kinojo-pc-banner-host">
-    <aside class="kinojo-pc-banner-slot is-left" data-kinojo-pc-banner aria-hidden="true"></aside>
-    <aside class="kinojo-pc-banner-slot is-right" data-kinojo-pc-banner aria-hidden="true"></aside>
+  <main class="sanctuary-management-wrap">
 
     <header class="sanctuary-management-hero" id="sanctuaryManagementHero" aria-labelledby="sanctuaryManagementTitle">
       <div class="sanctuary-management-hero-bg" id="sanctuaryManagementHeroBg" aria-hidden="true"></div>
@@ -111,8 +109,8 @@
   <script src="../core/kinojo-route-guard.js?cache=2026090701"></script>
   <script src="../core/kinojo-debug.js?cache=2026070115"></script>
   <script src="../core/kinojo-logger.js?cache=2026070115"></script>
-<script src="../ui/kinojo-common-ui.js?cache=2026083001&amp;canonical=2026082923&amp;retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603"></script>
-  <script src="../ui/kinojo-staged-loading.js?cache=2026083001&retirement=2026100701"></script>
+<script src="../ui/kinojo-common-ui.js?cache=2026083001&amp;canonical=2026082923&amp;retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107"></script>
+  <script src="../ui/kinojo-staged-loading.js?cache=2026083001&retirement=2026100701&amp;shell=2026121106"></script>
   <script src="../ui/kinojo-admin-panel.js?cache=2026071712"></script>
   <script src="../core/kinojo-supabase-client.js?cache=2026081106&amp;stage7=2026082911&amp;reliability=2026103101"></script>
   <script src="../core/kinojo-supabase-rpc.js?cache=2026082806&amp;reliability=2026103101"></script>
@@ -127,8 +125,8 @@
   <script src="../sanctuary-management/js/sanctuary-management-support.js?cache=2026082923&amp;stage77=2026083001&amp;stage9=2026083001&amp;permissions=2026090901&amp;bossRoles=2026101503&amp;balancedTeams=2026110601"></script>
   <script src="../sanctuary-management/js/sanctuary-management-inline-slot.js?cache=2026090101&amp;stage13=2026090801&amp;permissions=2026090901&amp;powerUnits=2026103101&amp;balancedTeams=2026110601"></script>
   <script src="../sanctuary-management/js/sanctuary-management-copy.js?cache=2026090101&amp;bossRoles=2026101505"></script>
-  <script src="../ui/kinojo-pc-banners.js?cache=2026090902&retirement=2026100701"></script>
-<script defer src="../ui/kinojo-home-bgm.js?cache=2026120901"></script>
+  <script src="../ui/kinojo-pc-banners.js?cache=2026090902&retirement=2026100701&amp;shell=2026121107"></script>
+<script defer src="../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603"></script>
 </body>
 </html>

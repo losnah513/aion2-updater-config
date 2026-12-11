@@ -24,8 +24,8 @@ for(const name of ['785ddeaa-480d-4410-8bc7-55b0dd8a6813','ad45f799-0f19-4425-ad
 assert.match(runtime, /kinojo_banner_summer\.png':'https:\/\/kinojo\.info\/assets\/images\/common\/kinojo_banner_summer\.webp'/, 'runtime must use the approved optimized derivative for the same Server playlist item');
 assert.equal(runtime.includes('preloadImage(next.playlist[1].imageUrl)'), false, 'runtime must not preload the second slide during initial install');
 assert.match(runtime, /slideIntervalMs-1200/, 'next slide must preload only near the Server-owned transition');
-assert.match(side, /matchMedia\?\.\('\(min-width: 1840px\)'\)/, 'SIDE runtime must use the canonical desktop media query');
-assert.match(side, /if\(desktopQuery&&!desktopQuery\.matches\)return;/, 'hidden SIDE slots must not bind or fetch a manifest');
+assert.match(side, /matchMedia\('\(min-width: 1600px\)'\)/, 'SIDE uses the CSS viewport threshold');
+assert.match(side, /if \(!viewport.matches \|\| !pageCode/, 'hidden SIDE slots must not bind or fetch a manifest');
 assert.equal(common.includes("else setTimeout(()=>loadMyInfoCharacters_().catch(()=>{}),0)"), false, 'auth sync must not preload My Info character data');
 const initialization = common.slice(common.lastIndexOf('makeTopbar(rescued,info);'));
 assert.equal(initialization.includes('makeMyInfoPanel();'), false, 'My Info side-panel DOM must not exist during initial HOME load');

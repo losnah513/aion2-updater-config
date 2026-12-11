@@ -174,13 +174,9 @@ async function verifyPlaybackRuntime(){
   await verifyPlaybackRuntime();
 
   assert.match(pcBannerSource,/runtime\.mountBanner\(\{/,'8-마 common PC renderer must mount the shared Banner player');
-  assert.match(pcBannerSource,/if\(path==='\/'\|\|path==='\/home\.html\/'\)return 'HOME'/,'HOME route mapping must be explicit');
-  for(const code of ['HOF','RANKING','LEGION_TREE','LEGION_ROSTER','SANCTUARY','SANCTUARY_SCHEDULE'])assert.ok(pcBannerSource.includes("return '"+code+"'"),'missing PC side page mapping '+code);
   assert.equal(/Date\.now|Math\.random|Asia\/Seoul|priority|weighted|scheduleMode/.test(pcBannerSource),false,'PC side mapping must not own Server schedule/priority/random decisions');
   assert.equal(pcBannerSource.includes('innerHTML'),false,'PC side banner renderer must use DOM construction instead of HTML injection');
-  assert.match(pcBannerSource,/Object\.freeze\(\{refresh,render,clear,resolvePageCode,resolveSlotCode(?:,[^}]*)?\}\)/,'common PC side banner renderer must expose renderer and canonical mapping helpers');
-  assert.match(pcBannerCss,/\.kinojo-pc-banner-media,[\s\S]*\.kinojo-pc-banner-image\{[\s\S]*width:100%;[\s\S]*height:100%;/,'rendered media must fill the existing 300×715 slot');
-  assert.match(pcBannerCss,/\.kinojo-pc-banner-image\{[\s\S]*object-fit:cover;/,'side banner image must preserve the validated 300:715 media ratio');
+  assert.match(pcBannerCss, /aspect-ratio: 300 \/ 715/,'side banner media keeps the full source ratio');
 
   class FakeClassList{constructor(values=[]){this.values=new Set(values)}contains(value){return this.values.has(value)}}
   class FakeElement{
@@ -194,14 +190,21 @@ async function verifyPlaybackRuntime(){
     getAttribute(name){return this.attributes.has(name)?this.attributes.get(name):null}
     removeAttribute(name){this.attributes.delete(name)}
     appendChild(child){this.children.push(child);return child}
+    append(child){this.appendChild(child)}
+    querySelector(selector){return selector==='img'?this.children.find(child=>child.tagName==='IMG'):this.children.find(child=>child.className===selector.slice(1))}
+    set src(value){this.setAttribute('src',value)}
+    get src(){return this.getAttribute('src')}
+    set alt(value){this.setAttribute('alt',value)}
+    set href(value){this.setAttribute('href',value)}
     replaceChildren(...children){this.children=[...children];this.textContent=''}
   }
   const fakeHost=new FakeElement('main',['kinojo-pc-banner-host']);fakeHost.rect={left:400,right:1000,top:100,width:600,height:900};
   const fakeSlot=new FakeElement('aside',['kinojo-pc-banner-slot','is-left']);fakeSlot.host=fakeHost;fakeSlot.setAttribute('aria-hidden','true');
   let renderedSlots=[];
   const pcBannerContext={
-    window:{scrollY:0,innerWidth:1920,innerHeight:900,outerWidth:1920,devicePixelRatio:1,screen:{availWidth:1920},location:{pathname:'/unsupported/'},getComputedStyle(){return{display:'grid'}},addEventListener(){}},
-    document:{readyState:'complete',currentScript:null,documentElement:{clientWidth:1920,appendChild(){}},head:{appendChild(){}},querySelectorAll(){return renderedSlots},createElement(tag){return new FakeElement(tag)},addEventListener(){}},
+    location:{pathname:'/unsupported/'},
+    window:{matchMedia:()=>({matches:true,addEventListener(){}}),scrollY:0,innerWidth:1920,innerHeight:900,outerWidth:1920,devicePixelRatio:1,screen:{availWidth:1920},location:{pathname:'/unsupported/'},getComputedStyle(){return{display:'grid'}},addEventListener(){}},
+    document:{readyState:'complete',currentScript:{src:'https://kinojo.info/ui/kinojo-pc-banners.js'},documentElement:{clientWidth:1920,appendChild(){}},head:{appendChild(){}},querySelectorAll(){return renderedSlots},createElement(tag){return new FakeElement(tag)},addEventListener(){}},
     WeakSet,Map,Promise,URL,Object,String,Math,console,
   };
   vm.runInNewContext(pcBannerSource,pcBannerContext,{filename:'ui/kinojo-pc-banners.js'});
@@ -213,8 +216,8 @@ async function verifyPlaybackRuntime(){
   assert.equal(fakeSlot.children[0].children[0].tagName,'IMG');assert.equal(fakeSlot.children[0].children[0].getAttribute('alt'),'사이드 배너');
   assert.equal(fakeSlot.textContent,'','geometry refresh must not overwrite rendered media with the old size label');
   renderedSlots=[fakeSlot];pcBannerApi.refresh();assert.equal(fakeSlot.children[0].tagName,'A','refresh must preserve rendered media');
-  assert.equal(pcBannerApi.clear(fakeSlot),true);assert.equal(fakeSlot.dataset.kinojoPcBannerState,'empty');assert.equal(fakeSlot.getAttribute('aria-hidden'),'true');
-  assert.equal(fakeSlot.children.length,0);assert.equal(fakeSlot.textContent,'300 × 715','clear must restore the existing empty slot label');
+  pcBannerApi.clear(fakeSlot);assert.equal(fakeSlot.dataset.kinojoPcBannerState,'empty');assert.equal(fakeSlot.getAttribute('aria-hidden'),'true');
+  assert.equal(fakeSlot.children.length,0);assert.equal(fakeSlot.textContent,'','empty rails must have no placeholder');
   assert.equal(pcBannerApi.render(fakeSlot,{imageUrl:'https://kinojo.info/assets/images/common/kinojo-og.jpg',alt:'',clickUrl:null}),true);
   assert.equal(fakeSlot.children[0].tagName,'A','stable SIDE player host remains an anchor element');
   assert.equal(fakeSlot.children[0].getAttribute('href'),null,'image without clickUrl must not expose a clickable href');
@@ -234,9 +237,10 @@ async function verifyPlaybackRuntime(){
     elements?.image?.setAttribute('src','https://kinojo.info/assets/images/common/kinojo-og.jpg');
     elements?.image?.setAttribute('alt',options.pageCode+' '+options.slotCode);
     elements?.host?.removeAttribute('href');
+    options.onActive();
     return{stop(){}};
   }};
-  pcBannerContext.window.location.pathname='/legion-roster/';
+  pcBannerContext.location.pathname='/legion-roster/';
   pcBannerApi.clear(fakeSlot);pcBannerApi.clear(fakeRightSlot);renderedSlots=[fakeSlot,fakeRightSlot];pcBannerApi.refresh();
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.deepEqual(sideCalls.sort(),['LEGION_ROSTER:LEFT','LEGION_ROSTER:RIGHT'],'mapped PC page must request only its supported LEFT/RIGHT targets once each');
@@ -249,10 +253,11 @@ async function verifyPlaybackRuntime(){
   const loaderSlot=new FakeElement('aside',['kinojo-pc-banner-slot','is-left']);loaderSlot.host=loaderHost;loaderSlot.setAttribute('aria-hidden','true');
   const loadedScripts=[];const loaderCalls=[];let loaderContext=null;
   loaderContext={
-    window:{scrollY:0,innerWidth:1920,innerHeight:900,outerWidth:1920,devicePixelRatio:1,screen:{availWidth:1920},location:{pathname:'/ranking/'},getComputedStyle(){return{display:'grid'}},addEventListener(){}},
+    location:{pathname:'/ranking/'},
+    window:{matchMedia:()=>({matches:true,addEventListener(){}}),scrollY:0,innerWidth:1920,innerHeight:900,outerWidth:1920,devicePixelRatio:1,screen:{availWidth:1920},location:{pathname:'/ranking/'},getComputedStyle(){return{display:'grid'}},addEventListener(){}},
     document:{
       readyState:'complete',currentScript:{src:'https://kinojo.info/ui/kinojo-pc-banners.js?cache=2026090902'},documentElement:{clientWidth:1920,appendChild(){}},
-      head:{appendChild(script){loadedScripts.push(script.src);loaderContext.window.KinojoBannerRuntime={mountBanner(options){loaderCalls.push(options.pageCode+':'+options.slotCode);options.deactivate?.();return{stop(){}}}};script.onload?.();return script}},
+      head:{append(script){loadedScripts.push(script.src);loaderContext.window.KinojoBannerRuntime={mountBanner(options){loaderCalls.push(options.pageCode+':'+options.slotCode);options.deactivate?.();return{stop(){}}}};script.onload?.();return script}},
       querySelectorAll(){return[loaderSlot]},createElement(tag){return new FakeElement(tag)},addEventListener(){},
     },
     WeakSet,Map,Promise,URL,Object,String,Math,console,

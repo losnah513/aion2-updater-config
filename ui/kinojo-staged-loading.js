@@ -2,6 +2,7 @@
   'use strict';
   function node(target){return typeof target==='string'?document.querySelector(target):target}
   function attachPageSubbar(){
+    if(document.body.classList.contains('kinojo-shell-page'))return true;
     const bar=document.querySelector('.kinojo-home-subbar,.hof-filter-bar,.ranking-toolbar,.schedule-page-bar,.sanctuary-page-bar,.sanctuary-management-page-bar');
     const topbar=document.querySelector('.kinojo-topbar');
     if(!bar||!topbar)return false;
