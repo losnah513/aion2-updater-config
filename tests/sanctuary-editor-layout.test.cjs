@@ -51,6 +51,15 @@ async function run() {
         const summary = input.closest('header').querySelector('[data-header-force-summary]');
         return input.getBoundingClientRect().bottom <= summary.getBoundingClientRect().top + 1;
       }), true);
+      if (width === 390) {
+        const title = form.locator('[name="draftTitle"]');
+        const originalTitle = await title.inputValue();
+        await title.fill('');
+        await save.click();
+        assert.equal(await status.innerText(), '팀 이름을 입력해 주세요.');
+        await title.fill(originalTitle);
+        await selectPanel('');
+      }
       await last.click();
       const search = form.locator('[name="characterQuery"]');
       assert.equal(await search.isVisible(), true);

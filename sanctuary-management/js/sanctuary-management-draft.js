@@ -1412,9 +1412,13 @@
   }
 
   document.addEventListener('invalid',event=>{
-    if(!event.target.closest('[data-draft-form]'))return;
-    if(event.target.name==='draftTitle')showEditorPanel('');
-    if(event.target.name==='draftSanctuary')showEditorPanel('schedule');
+    const input=event.target;
+    if(!input.closest('[data-draft-form]'))return;
+    event.preventDefault();
+    const isTitle=input.name==='draftTitle';
+    showEditorPanel(isTitle?'':'schedule');
+    setStatus(isTitle?'팀 이름을 입력해 주세요.':'진행 성역을 선택해 주세요.');
+    input.focus({preventScroll:true});
   },true);
 
   document.addEventListener('submit',event=>{
