@@ -590,6 +590,18 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await countPage.getByText('1.0천 회 재생',{exact:true}).waitFor();
     assert.equal(await count.getAttribute('title'),'1,000회 재생');
     assert.equal(playRequests,1,'a qualifying play is counted once after pause and seek');
+    await countPage.addStyleTag({ url:base+'/ui/kinojo-data-layout.css' });
+    const visibleControls = await countPage.evaluate(()=>{
+      document.body.dataset.kinojoLayout='ranking';
+      document.querySelector('[data-bgm-like-count]').textContent='123,456';
+      document.querySelector('[data-bgm-play-count]').textContent='999.9만 회 재생';
+      return [...document.querySelectorAll('.kinojo-bgm-inner button')].every(button=>{
+        const rect=button.getBoundingClientRect();
+        const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+        return rect.left>=0&&rect.right<=innerWidth&&button.contains(hit);
+      });
+    });
+    assert.ok(visibleControls,'large counts must keep every BGM button within the 320px viewport');
     await countPage.close();
     const instPage=await browser.newPage({viewport:{width:320,height:650}});
     await isolatePlaywrightPage(instPage);
