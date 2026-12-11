@@ -31,7 +31,7 @@ const dataJs = read('ranking/js/ranking-data.js');
 assert.ok(pageCss.includes('body.kinojo-page-ranking{') && pageCss.includes('margin:0;'), 'Ranking body must attach its subbar without the browser body gap');
 assert.ok(pageCss.includes('grid-template-columns:minmax(0,1fr) minmax(0,1fr)'), 'PVE/PVP must share one split board');
 assert.ok(pageCss.includes('--ranking-board-max:896px') && pageCss.includes('width:min(100%,var(--ranking-board-max))'), 'Desktop ranking board must use the 5:4 compact width');
-assert.ok(pageCss.includes('[data-kinojo-pc-banner-visible="true"] .ranking-board') && pageCss.includes('--kinojo-ranking-safe-board-width'), 'Zoomed PC board must reserve both banner rails');
+assert.doesNotMatch(pageCss, /kinojo-ranking-safe-board-width/, 'the common grid owns the banner space');
 assert.ok(pageCss.includes('.ranking-panel.pvp{') && pageCss.includes('border-left:1px solid var(--ranking-line)'), 'PVE/PVP divider missing');
 assert.equal(pageCss.includes('box-shadow:inset 3px 0 0'), false, 'Panel header color residue must not remain');
 assert.ok(pageCss.includes('.ranking-scroll-shell::after') && pageCss.includes('pointer-events:none'), 'Non-interactive bottom gradient missing');
@@ -60,7 +60,7 @@ assert.equal(eventsJs.includes('window.scrollTo'), false, 'Panel scrolling must 
 assert.ok(dataJs.includes("kinojo_web_get_legion_ranking"), 'Existing Server ranking contract changed or missing');
 
 const pcHtml = read('ranking/index.html');
-assert.ok(pcHtml.includes('data-kinojo-pc-banner-mode="resolution"'), 'PC ranking resolution-mode banner opt-in missing');
+assert.match(pcHtml, /kinojo-pc-banners\.js/, 'PC ranking must load the shared rail player');
 assert.equal(pcHtml.includes('data-kinojo-pc-banner-anchor'), false, 'Ranking board width must not move the shared side-banner coordinates');
 assert.equal(read('m/ranking/index.html').includes('data-kinojo-pc-banner-mode="resolution"'), false, 'Mobile ranking must not opt into PC resolution-mode banners');
 

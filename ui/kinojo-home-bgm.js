@@ -57,6 +57,47 @@
   </dialog>
 </section>`;
   const root = template.content.firstElementChild;
+  if (document.body.dataset.kinojoLayout) {
+    const inner = root.querySelector('.kinojo-bgm-inner');
+    const track = root.querySelector('.kinojo-bgm-track');
+    const title = track.querySelector('[data-bgm-title]');
+    const makeMenu = (label, kind) => {
+      const menu = document.createElement('details');
+      menu.className = 'kinojo-bgm-compact-' + kind;
+      const summary = document.createElement('summary');
+      summary.textContent = label;
+      const content = document.createElement('div');
+      content.className = 'kinojo-bgm-compact-panel';
+      menu.append(summary, content);
+      menu.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.open && summary.getClientRects().length) {
+          menu.open = false;
+          summary.focus();
+          event.stopPropagation();
+        }
+      });
+      return { menu, content };
+    };
+    const volume = makeMenu('음량', 'volume');
+    const options = makeMenu('더보기', 'options');
+    const fullTitle = document.createElement('strong');
+    fullTitle.textContent = title.textContent;
+    new MutationObserver(() => { fullTitle.textContent = title.textContent; })
+      .observe(title, { childList: true, subtree: true, characterData: true });
+    volume.content.append(root.querySelector('.kinojo-bgm-volume'));
+    options.content.append(
+      fullTitle, track.querySelector('[data-bgm-time]'), track.querySelector('[data-bgm-seek]'),
+      root.querySelector('.kinojo-bgm-list'), root.querySelector('.kinojo-bgm-track-tools'),
+      root.querySelector('.kinojo-bgm-controls'), root.querySelector('.kinojo-bgm-lyrics'),
+      root.querySelector('[data-bgm-status]')
+    );
+    inner.replaceChildren(track, options.content.querySelector('[data-bgm-play]'), volume.menu, options.menu);
+    root.classList.add('kinojo-bgm-compact');
+    const mobile = matchMedia('(width < 900px)');
+    const showDesktopVolume = () => { volume.menu.open = !mobile.matches; };
+    showDesktopVolume();
+    mobile.addEventListener('change', showDesktopVolume);
+  }
   document.body.append(root);
   function reportSize() {
     document.documentElement.style.setProperty('--kinojo-bgm-bar-height', Math.ceil(root.getBoundingClientRect().height) + 'px');

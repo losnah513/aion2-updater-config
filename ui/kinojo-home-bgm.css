@@ -261,3 +261,111 @@ body.kinojo-bgm-host>:not([data-home-bgm]):not(.kinojo-bgm-page){display:none!im
   .kinojo-bgm-lyrics .kinojo-bgm-lyric-colored,
   .kinojo-bgm-lyrics-body [data-bgm-plain-lyrics].kinojo-bgm-lyric-colored {color:CanvasText}
 }
+
+/* Compact player for the common page frame. Keep advanced controls in menus. */
+.kinojo-home-bgm.kinojo-bgm-compact {
+  --kinojo-player-line: #e5e7eb;
+  color: #172942;
+  background: #fff;
+  border: 0;
+  box-shadow: none;
+}
+
+.kinojo-bgm-compact::before { display: none; }
+
+.kinojo-bgm-compact .kinojo-bgm-inner {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  width: min(100%, 1200px);
+  height: 56px;
+  min-height: 0;
+  padding: 0 12px;
+}
+
+.kinojo-bgm-compact .kinojo-bgm-inner::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 100vw;
+  left: 50%;
+  transform: translateX(-50%);
+  border-top: 1px solid var(--kinojo-player-line);
+  pointer-events: none;
+}
+
+.kinojo-bgm-compact .kinojo-bgm-track { display: block; flex: 1 1 auto; }
+
+.kinojo-bgm-compact .kinojo-bgm-track strong { display: block; }
+
+.kinojo-bgm-compact .kinojo-bgm-inner button,
+.kinojo-bgm-compact summary {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 36px;
+  padding-inline: 8px;
+  border: 1px solid var(--kinojo-player-line);
+  border-radius: 0;
+  color: #245aba;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.kinojo-bgm-compact summary {
+  font: 700 12px/1.25 "Noto Sans KR", system-ui, sans-serif;
+  cursor: pointer;
+  list-style: none;
+}
+
+.kinojo-bgm-compact summary::-webkit-details-marker { display: none; }
+
+.kinojo-bgm-compact summary:hover,
+.kinojo-bgm-compact .kinojo-bgm-inner button:hover:not(:disabled) { background: #eaf1ff; }
+
+.kinojo-bgm-compact :is(summary,button,input):focus-visible { outline: 2px solid #245aba; outline-offset: 1px; }
+.kinojo-bgm-compact [data-bgm-play] svg { width: 18px; height: 18px; fill: currentColor; }
+.kinojo-bgm-compact [data-playing="true"] .bgm-play-icon,
+.kinojo-bgm-compact [data-playing="false"] .bgm-pause-icon { display: none; }
+.kinojo-bgm-compact .kinojo-bgm-compact-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kinojo-bgm-compact .kinojo-bgm-compact-options > .kinojo-bgm-compact-panel {
+  position: absolute;
+  inset: auto 12px 100% auto;
+  width: min(420px, calc(100% - 24px));
+  max-height: min(52dvh, 420px);
+  overflow: auto;
+  padding: 12px;
+  color: #172942;
+  background: #fff;
+  border: 1px solid var(--kinojo-player-line);
+  box-sizing: border-box;
+}
+
+.kinojo-bgm-compact-options :is(strong,[data-bgm-seek],.kinojo-bgm-lyrics) { flex-basis: 100%; }
+.kinojo-bgm-compact-options strong { overflow-wrap: anywhere; }
+.kinojo-bgm-compact-options .kinojo-bgm-controls,
+.kinojo-bgm-compact-options .kinojo-bgm-track-tools { flex-wrap: wrap; }
+.kinojo-bgm-compact-options :is([data-bgm-time], [data-bgm-play-count], .kinojo-bgm-lyrics p) { color: #52627a; }
+.kinojo-bgm-compact-options .kinojo-bgm-lyrics { min-width: 0; padding-inline: 0; }
+.kinojo-bgm-compact-options .kinojo-bgm-status { color: #a33c49; }
+
+@media (width >= 900px) {
+  .kinojo-bgm-compact-volume > summary { display: none; }
+}
+
+@media (width < 900px) {
+  .kinojo-bgm-compact-volume > .kinojo-bgm-compact-panel {
+    position: absolute;
+    bottom: 100%;
+    right: 12px;
+    padding: 10px;
+    background: #fff;
+    border: 1px solid var(--kinojo-player-line);
+  }
+}
