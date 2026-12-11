@@ -680,16 +680,16 @@ body{min-height:100svh}.mobile-wrap{width:100%;max-width:560px;padding:clamp(16p
    - Remove duplicated bottom nav behind common notice strip on /m/.
    =========================================================== */
 .mobile-home-page{
-  background:#ffffff !important;
+  background:var(--kinojo-canvas, #f4f6fa) !important;
   color:#102033 !important;
 }
 .mobile-home-page .mobile-home-wrap{
-  background:#ffffff !important;
+  background:transparent !important;
 }
 .mobile-home-page .kinojo-topbar{
-  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(248,250,252,.94)) !important;
+  background:var(--kinojo-surface, #fff) !important;
   border:1px solid rgba(120,145,180,.20) !important;
-  box-shadow:0 10px 24px rgba(15,23,42,.10), inset 0 1px 0 rgba(255,255,255,.90) !important;
+  box-shadow:none !important;
   color:#102033 !important;
 }
 .mobile-home-page .kinojo-menu-toggle,

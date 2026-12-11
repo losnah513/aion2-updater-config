@@ -22,7 +22,7 @@ for(const token of [
   'function candidateMarkup',
   'data-draft-slot',
   'data-draft-candidate',
-  '캐릭터 이름 조회로 다른 구성원을 추가할 수 있습니다.',
+  'data-character-search-submit',
   'function assignCreatorCharacter',
   'chosen.slot.character=prepared',
   'state.selectedSlotId=0',

@@ -1,3 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..900&display=swap');
+
+:root {
+  --kinojo-font-ui: 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+}
+body, body :where(*):not(:where(svg, svg *, pre, pre *, code, code *, kbd, samp)) {
+  font-family: var(--kinojo-font-ui) !important;
+}
+
 /* KINOJO common topbar / drawer / loading v1.c2.04 / work 260607_00 */
 :root{
   --kinojo-common-drawer-width:min(292px,78vw);

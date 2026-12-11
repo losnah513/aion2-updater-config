@@ -240,24 +240,15 @@ button.is-requirement-pending{opacity:.58}
 /* Composer roster feedback mirrors the public roster without changing any
    measured box. Animated borders are an overlay, never a thicker real border. */
 .sanctuary-management-roster,.sanctuary-management-party-labels span,.sanctuary-management-draft-slot{transition:border-color .22s ease,background-color .22s ease,box-shadow .22s ease,filter .22s ease}
-.sanctuary-management-roster:hover{box-shadow:inset 0 0 0 1px rgba(73,139,108,.1)}
-.sanctuary-management-party-labels span:hover{background:#e8f5ef;box-shadow:inset 0 0 0 1px rgba(73,153,113,.14)}
-.sanctuary-management-draft-slot:not(:disabled):hover{border-color:#75a28e;background:#edf8f3;color:#456454;box-shadow:inset 0 0 0 1px rgba(58,145,104,.16)}
-.sanctuary-management-draft-slot.is-selected:not(.is-occupied){border-color:#7250eb;background:#f6f3ff;color:#5c46b8;box-shadow:inset 0 0 0 1px rgba(114,80,235,.14)}
-.sanctuary-management-draft-slot:not(.is-occupied){background:#effbf5;border-color:transparent}
-.sanctuary-management-draft-slot:not(.is-occupied):not(.is-selected):not(:disabled):hover{border-color:#75a28e;background:#e6f7ef;color:#456454}
-.sanctuary-management-draft-slot.is-selected:not(.is-occupied){border-color:#7250eb;background:#f6f3ff;color:#5c46b8}
-.sanctuary-management-draft-slot:not(.is-occupied)::after{content:"";position:absolute;z-index:3;inset:1px;border-radius:8px;pointer-events:none;background:repeating-linear-gradient(90deg,#4fc989 0 7px,transparent 7px 12px) 0 0/24px 2px repeat-x,repeating-linear-gradient(90deg,#4fc989 0 7px,transparent 7px 12px) 12px 100%/24px 2px repeat-x,repeating-linear-gradient(180deg,#4fc989 0 7px,transparent 7px 12px) 0 12px/2px 24px repeat-y,repeating-linear-gradient(180deg,#4fc989 0 7px,transparent 7px 12px) 100% 0/2px 24px repeat-y;opacity:.8;animation:sanctuary-draft-empty-dashes 1.5s linear infinite}
-@keyframes sanctuary-draft-empty-dashes{to{background-position:24px 0,-12px 100%,0 -12px,100% 24px}}
 
-.sanctuary-management-draft-slot-shell.is-class-slot>.sanctuary-management-draft-slot{padding:4px;grid-template-columns:minmax(0,1fr);place-items:center;overflow:hidden;background:#e8faf1}
+.sanctuary-management-draft-slot-shell.is-class-slot>.sanctuary-management-draft-slot{padding:4px;grid-template-columns:minmax(0,1fr);place-items:center;overflow:hidden;background:var(--editor-bg)}
 .sanctuary-management-draft-slot-shell.is-class-slot .sanctuary-management-draft-character-icon{position:absolute;z-index:1;left:-4px;top:50%;width:64px;height:64px;opacity:.7;transform:translateY(-50%);pointer-events:none}
 .sanctuary-management-draft-slot-shell.is-class-slot .sanctuary-management-draft-slot-copy{position:relative;z-index:2;width:100%;display:grid;place-items:center;padding:0 3px;box-sizing:border-box}
-.sanctuary-management-draft-slot-shell.is-class-slot .sanctuary-management-draft-slot-copy strong{width:100%;overflow:visible;color:#137049;font-size:clamp(11px,3.2cqw,15px);font-weight:1000;line-height:1.05;text-align:center;text-overflow:clip;text-shadow:0 1px 0 #fff,0 0 9px rgba(85,222,148,.28);white-space:nowrap}
+.sanctuary-management-draft-slot-shell.is-class-slot .sanctuary-management-draft-slot-copy strong{width:100%;overflow:visible;color:var(--editor-text, #172942);font-size:clamp(11px,3.2cqw,15px);font-weight:1000;line-height:1.05;text-align:center;text-overflow:clip;white-space:nowrap}
 .sanctuary-management-draft-slot-shell.is-class-slot>.sanctuary-management-slot-class-trigger{z-index:5;left:0;right:auto;width:58px;height:100%;transform:translateY(-50%);filter:none}
 .sanctuary-management-draft-slot-shell.is-class-slot>.sanctuary-management-slot-class-trigger>*{opacity:0}
 @media(max-width:699px){.sanctuary-management-draft-slot-shell.is-class-slot .sanctuary-management-draft-character-icon{left:-3px;width:54px;height:54px}.sanctuary-management-draft-slot-shell.is-class-slot>.sanctuary-management-slot-class-trigger{width:49px}.sanctuary-management-draft-slot-shell.is-class-slot .sanctuary-management-draft-slot-copy strong{font-size:clamp(9px,4.2cqw,12px)}}
-@media(prefers-reduced-motion:reduce){.sanctuary-management-roster,.sanctuary-management-party-labels span,.sanctuary-management-draft-slot{transition:none}.sanctuary-management-draft-slot:not(.is-occupied)::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.sanctuary-management-roster,.sanctuary-management-party-labels span,.sanctuary-management-draft-slot{transition:none}}
 
 .sanctuary-management-draft-slot-copy{min-width:0;overflow:hidden}
 .sanctuary-management-draft-slot-copy>strong{white-space:normal!important;overflow-wrap:anywhere;max-width:100%}
@@ -272,92 +263,322 @@ button.is-requirement-pending{opacity:.58}
 .sanctuary-management-composer{height:auto;min-height:var(--sanctuary-composer-size);grid-template-rows:auto minmax(420px,1fr) auto}.sanctuary-management-composer-title{align-content:start;align-items:start}.sanctuary-management-placement-section{grid-column:1/-1;min-width:0}.sanctuary-management-team-family{position:fixed;z-index:45;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;border:1px solid #cbd7f1;border-radius:16px;background:#fff;box-shadow:0 18px 60px #152c5966}.sanctuary-management-team-family button{min-height:44px;padding:8px 14px;border:1px solid #cbd7f1;border-radius:9px;background:#fff;color:#29496d}@media(max-width:699px){.sanctuary-management-composer{grid-template-rows:auto auto auto}}
 
 
-/* One measured layout: title, five compact slot rows, tools and save actions. */
-.sanctuary-management-draft-frame{height:min(668px,calc(100dvh - 36px));max-height:calc(100dvh - 36px)}
-.sanctuary-management-draft-frame::after{display:none}
-.sanctuary-management-builder-dialog{height:100%;max-height:100%;display:grid;grid-template-rows:minmax(0,1fr) 168px;overflow:hidden;background:#f7f9fd}
-.sanctuary-management-builder-layout{height:100%;min-height:0;overflow:hidden;align-items:stretch}
-.sanctuary-management-composer{height:100%;min-height:0;grid-template-rows:110px minmax(0,1fr)}
-.sanctuary-management-composer-title{padding:8px 12px;gap:6px;grid-template-rows:54px 34px;align-content:start;align-items:center;overflow:visible}
-.sanctuary-management-composer-title h2{margin:0;line-height:1.2}
-.sanctuary-management-composer-title label{gap:4px}.sanctuary-management-composer-title input{height:32px}
-.sanctuary-management-composer-title [data-header-force-summary]{grid-column:1/-1;min-width:0}
-.sanctuary-management-composer-title .sanctuary-management-force-requirement-summary{height:34px;padding:3px 8px;box-sizing:border-box;justify-content:flex-start;flex-wrap:nowrap;align-items:center}
-.sanctuary-management-composer-title .sanctuary-management-force-requirement-summary>button{margin-left:auto}
-.sanctuary-management-composer-title .sanctuary-management-force-difficulty-editor{display:flex;order:0;width:auto;max-width:220px;min-width:0;flex:1;gap:5px;margin-left:8px}
-.sanctuary-management-composer-title .sanctuary-management-force-difficulty-editor button{height:26px;flex:1;padding:2px 5px;white-space:nowrap}
-.sanctuary-management-composer-middle{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.sanctuary-management-roster{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;grid-template-rows:auto auto;align-content:start;padding:8px 10px;gap:7px}
-.sanctuary-management-draft-slot-grid{grid-template-rows:repeat(5,58px);align-content:start}
-.sanctuary-management-candidate-rail{overflow-y:auto;scrollbar-width:thin}
-.sanctuary-management-builder-side{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}
-.sanctuary-management-builder-side.has-linked-alts{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
-.sanctuary-management-builder-side>.sanctuary-management-schedule-panel,.sanctuary-management-builder-side.has-linked-alts .sanctuary-management-linked-alt-panel{height:100%;min-height:0}
-.sanctuary-management-schedule-scroll{overflow:auto;min-height:0;scrollbar-width:thin}
-.sanctuary-management-composer-actions{height:100%;min-height:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 48px;gap:0;background:#fff;box-shadow:0 -4px 14px #233d6910}
-.sanctuary-management-composer-actions>.sanctuary-management-save-row{min-width:0;padding:5px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-content:stretch;gap:12px;border-top:1px solid #dce5f1}
-.sanctuary-management-save-row>div:last-child{display:flex;gap:7px;justify-self:end}
-.sanctuary-management-save-row button{height:34px;min-height:34px}
-.sanctuary-management-placement-card{min-height:0;min-width:0;height:100%;border:0;border-radius:0;display:block;background:#f4f7fc;overflow:hidden}
-.sanctuary-management-placement-card-body{height:100%;box-sizing:border-box;padding:8px 10px;display:grid;grid-template-columns:1.35fr 1fr 1fr 1.25fr;gap:8px;align-items:stretch;overflow:auto}
-.sanctuary-management-placement-controls{display:contents}
-.sanctuary-management-settings-group{min-width:0;min-height:0;padding:6px 8px;box-sizing:border-box;border:1px solid #d9e3f0;border-radius:10px;background:#fff;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:5px;align-items:stretch}
-.sanctuary-management-settings-group h4{margin:0;color:#516783;font-size:10px;line-height:12px;font-weight:950;flex-shrink:0}
-.sanctuary-management-settings-group [role=group]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;flex-shrink:0}
-.sanctuary-management-composer-actions .sanctuary-management-settings-group button,.sanctuary-management-composer-actions .sanctuary-management-settings-group select{box-sizing:border-box;width:100%;min-width:0;min-height:34px;height:34px;margin:0;padding:4px 6px;border:1px solid #cbd7f1;border-radius:8px;background:#fff;color:#29496d;font-size:10px;line-height:1.2;white-space:normal;flex-shrink:0}
-.sanctuary-management-settings-group button[aria-pressed=true]{background:#435bf0!important;border-color:#435bf0!important;color:#fff!important}
-.sanctuary-management-settings-group [data-placement-force-picker] [role=group]{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
-.sanctuary-management-addition-controls{margin:0;height:100%}
-.sanctuary-management-placement-card-body>[data-addition-controls]{min-height:0;min-width:0}
-.sanctuary-management-addition-controls>label{display:flex;align-items:center;gap:4px;font-size:9px;margin:0;flex-shrink:0;min-width:0}.sanctuary-management-addition-controls>label>span{flex-shrink:0}.sanctuary-management-addition-controls>label select{flex:1;min-width:0}
-.sanctuary-management-editor-card-nav,.sanctuary-management-editor-card-close{display:none}
-@media(max-width:1100px){
- .sanctuary-management-draft-frame{height:min(704px,calc(100dvh - 16px));max-height:calc(100dvh - 16px)}
- .sanctuary-management-builder-dialog{grid-template-rows:36px minmax(0,1fr) 168px}
- .sanctuary-management-editor-card-nav{display:flex;gap:6px;padding:4px 8px;align-items:stretch;background:#fff;border-bottom:1px solid #dce4f0}
- .sanctuary-management-editor-card-nav button{min-width:0;flex:1;border:1px solid #d3dded;border-radius:8px;background:#f5f7fc;color:#405c84;font-size:11px;font-weight:900}
- .sanctuary-management-editor-card-nav button[aria-pressed=true]{background:#435bf0;color:#fff}
- .sanctuary-management-builder-layout{padding:4px;display:block;box-sizing:border-box}
- .sanctuary-management-composer{height:100%;min-height:0;aspect-ratio:auto}
- .sanctuary-management-builder-side{display:none;position:fixed;z-index:35;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 32px));height:min(700px,calc(100dvh - 72px));padding-top:44px;box-sizing:border-box;border:1px solid #cbd7ec;border-radius:18px;background:#f7f9fd;box-shadow:0 0 0 100vmax #14264799,0 16px 50px #14264766}
- [data-editor-panel=schedule] .sanctuary-management-builder-side,[data-editor-panel=linked] .sanctuary-management-builder-side{display:block}
- .sanctuary-management-builder-side>section{display:none!important}
- [data-editor-panel=schedule] .sanctuary-management-builder-side>.sanctuary-management-schedule-panel,[data-editor-panel=linked] .sanctuary-management-builder-side>.sanctuary-management-linked-alt-panel{display:grid!important;height:100%;min-height:0;width:100%;border-radius:0 0 17px 17px}
- .sanctuary-management-editor-card-close{display:block;position:absolute;right:8px;top:3px;width:40px;height:38px;border:1px solid #d4deed;border-radius:9px;background:#fff;color:#405c84;font-size:23px;cursor:pointer}
- .sanctuary-management-placement-card-body{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* The editor has one work area and an action bar. The narrow layout replaces
+   the roster with the candidate panel so selection never requires a page scroll. */
+.sanctuary-management-draft-layer {
+  --editor-bg: var(--kinojo-canvas, #f4f6fa);
+  --editor-surface: var(--kinojo-surface, #fff);
+  --editor-line: var(--kinojo-line, #d7e0ec);
+  --editor-text: var(--kinojo-ink, #172942);
+  --editor-muted: var(--kinojo-muted, #52627a);
+  --editor-accent: var(--kinojo-accent, #245aba);
+  --editor-accent-soft: var(--kinojo-accent-soft, #eaf1ff);
+  padding: 8px;
 }
-@media(max-width:699px){
- .sanctuary-management-builder-dialog{grid-template-rows:36px minmax(0,1fr) 204px}
- .sanctuary-management-composer-title{padding-inline:8px}
- .sanctuary-management-composer-middle{grid-template-rows:400px 370px}
- .sanctuary-management-roster{padding:6px;gap:6px}.sanctuary-management-candidate-rail{min-height:370px}
- .sanctuary-management-placement-card-body{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:70px;gap:6px;overflow-x:hidden;overflow-y:auto}
- .sanctuary-management-composer-actions>.sanctuary-management-save-row{padding:5px 8px;gap:6px}
- .sanctuary-management-save-row button{width:55px;min-width:55px;font-size:9px}.sanctuary-management-draft-status{font-size:8px}
+.sanctuary-management-draft-frame {
+  width: min(1240px, 100%);
+  height: min(740px, calc(100dvh - 16px));
+  max-height: calc(100dvh - 16px);
 }
-@media(min-width:700px) and (max-height:699px){
- .sanctuary-management-draft-frame{height:min(614px,calc(100dvh - 36px))}
- .sanctuary-management-builder-dialog{grid-template-rows:minmax(0,1fr) 124px}
- .sanctuary-management-composer{grid-template-rows:100px minmax(0,1fr)}
- .sanctuary-management-composer-title{padding-block:5px;grid-template-rows:50px 34px;row-gap:4px}
- .sanctuary-management-composer-actions{grid-template-rows:minmax(0,1fr) 44px}
- .sanctuary-management-placement-card-body{padding-block:6px}
+.sanctuary-management-draft-frame::after { display: none; }
+.sanctuary-management-builder-dialog {
+  height: 100%;
+  max-height: none;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid var(--editor-line);
+  border-radius: 16px;
+  background: var(--editor-bg);
+  color: var(--editor-text);
+  box-sizing: border-box;
 }
-@media(min-width:700px) and (max-width:1100px) and (max-height:719px){
- .sanctuary-management-draft-frame{height:min(642px,calc(100dvh - 16px))}
- .sanctuary-management-composer-actions{grid-template-rows:minmax(0,1fr) 44px}
- .sanctuary-management-placement-card-body{padding-block:6px}
- .sanctuary-management-builder-dialog{grid-template-rows:36px minmax(0,1fr) 124px}
- .sanctuary-management-composer{grid-template-rows:90px minmax(0,1fr)}
- .sanctuary-management-composer-title{padding-block:4px;grid-template-rows:48px 30px;row-gap:2px}
- .sanctuary-management-composer-title .sanctuary-management-force-requirement-summary{height:30px;padding-block:1px}
+.sanctuary-management-editor-card-nav {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--editor-surface);
+  border-bottom: 1px solid var(--editor-line);
 }
-@media(min-width:700px) and (max-height:500px){.sanctuary-management-composer-middle{grid-template-rows:430px}.sanctuary-management-candidate-rail{min-height:430px}}
+.sanctuary-management-editor-card-nav button,
+.sanctuary-management-draft-layer .sanctuary-management-settings-group button {
+  min-height: 40px;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--editor-line);
+  border-radius: 8px;
+  background: var(--editor-surface);
+  color: var(--editor-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sanctuary-management-editor-card-nav [data-editor-panel-open="candidates"] { display: none; }
+.sanctuary-management-draft-layer button:not(:disabled) {
+  transition: var(--kinojo-button-motion, background-color 150ms ease, border-color 150ms ease, color 150ms ease);
+  box-shadow: none;
+  transform: none;
+}
+.sanctuary-management-draft-layer button[aria-pressed="true"]:not(.sanctuary-management-draft-slot),
+.sanctuary-management-draft-layer button.is-primary {
+  border-color: var(--editor-accent);
+  background: var(--editor-accent);
+  color: #fff;
+  box-shadow: none;
+}
+.sanctuary-management-editor-card-nav [aria-pressed="false"]:hover,
+.sanctuary-management-settings-group button[aria-pressed="false"]:hover {
+  color: var(--editor-accent);
+  border-color: var(--editor-accent);
+  background: var(--editor-accent-soft);
+}
+.sanctuary-management-builder-layout {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.sanctuary-management-composer {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+}
+.sanctuary-management-composer-title {
+  padding: 10px 14px;
+  column-gap: 12px;
+  row-gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 38%);
+  grid-template-rows: auto auto;
+  background: var(--editor-surface);
+}
+.sanctuary-management-composer-title h2 { order: -1; margin: 0 5px 0 0; font-size: 19px; line-height: 1.2; }
+.sanctuary-management-composer-title label > span { font-size: 12px; }
+.sanctuary-management-composer-title input { height: 38px; font-size: 14px; }
+.sanctuary-management-composer-title [data-header-force-summary] { grid-column: 1 / -1; min-width: 0; }
+.sanctuary-management-force-requirement-summary { min-height: 36px; padding: 3px 8px; background: var(--editor-bg); }
+.sanctuary-management-force-requirement-summary > button { margin-left: auto; }
+.sanctuary-management-force-requirement-summary button,
+.sanctuary-management-composer-mode-switch button,
+.sanctuary-management-party-labels button { min-height: 30px; font-size: 11px; }
+.sanctuary-management-composer-middle {
+  grid-template-columns: minmax(106px, .55fr) minmax(0, 2.5fr) minmax(250px, 1.3fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+.sanctuary-management-force-rail,
+.sanctuary-management-candidate-rail,
+.sanctuary-management-roster {
+  grid-column: auto;
+  grid-row: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.sanctuary-management-force-rail, .sanctuary-management-candidate-rail {
+  background: var(--editor-bg);
+  border-color: var(--editor-line);
+}
+.sanctuary-management-force-rail > p { display: none; }
+.sanctuary-management-force-rail button strong { font-size: 13px; }
+.sanctuary-management-force-rail button small { font-size: 10px; }
+.sanctuary-management-roster {
+  display: grid;
+  align-content: start;
+  grid-template-rows: auto auto;
+  gap: 8px;
+  overflow: auto;
+  padding: 10px;
+  scrollbar-width: thin;
+}
+.sanctuary-management-party-labels span { font-size: 12px; background-color: var(--editor-bg); }
+.sanctuary-management-draft-slot-grid { grid-template-rows: repeat(5, 58px); align-content: start; }
+.sanctuary-management-roster,
+.sanctuary-management-draft-frame { box-shadow: none; }
+.sanctuary-management-draft-layer .sanctuary-management-draft-slot {
+  border-color: var(--editor-line);
+  background: var(--editor-surface);
+  color: var(--editor-text);
+  box-shadow: none;
+}
+.sanctuary-management-draft-layer .sanctuary-management-draft-slot:not(.is-occupied) { border-style: dashed; }
+.sanctuary-management-draft-layer .sanctuary-management-draft-slot:is(.is-selected, .is-move-source, .is-drop-target) {
+  border-color: var(--editor-accent);
+  border-style: solid;
+  background: var(--editor-accent-soft);
+}
+@media (hover: hover) {
+  .sanctuary-management-draft-layer .sanctuary-management-draft-slot:not(:disabled):hover {
+    border-color: var(--editor-accent);
+    background: var(--editor-accent-soft);
+    box-shadow: none;
+  }
+}
+.sanctuary-management-draft-slot strong { font-size: 13px; }
+.sanctuary-management-draft-slot small { font-size: 11px; }
+.sanctuary-management-candidate-rail { display: flex; flex-direction: column; overflow: auto; scrollbar-width: thin; }
+.sanctuary-management-candidate-rail > * { flex: 0 0 auto; }
+.sanctuary-management-candidate-rail.is-empty { display: grid; }
+.sanctuary-management-candidate-empty strong { font-size: 14px; }
+.sanctuary-management-candidate-empty p { font-size: 12px; }
+.sanctuary-management-candidate-list { overflow: visible; }
+.sanctuary-management-candidate-rail :is(input, [data-character-search-submit], [data-main-search-submit]) { min-height: 42px; font-size: 14px; }
+.sanctuary-management-candidate-rail :is(.sanctuary-management-search-result-actions, .sanctuary-management-official-result) button { min-height: 40px; font-size: 13px; }
+.sanctuary-management-candidate-rail small { font-size: 11px; }
+.sanctuary-management-candidate-rail > header strong { font-size: 16px; }
+.sanctuary-management-candidate-position b { font-size: 13px; }
+.sanctuary-management-draft-layer :is(.sanctuary-management-settings-group, .sanctuary-management-schedule-panel) label { color: var(--editor-text); }
+.sanctuary-management-builder-side,
+.sanctuary-management-placement-card { display: none; }
+[data-editor-panel="placement"] .sanctuary-management-placement-card,
+[data-editor-panel="schedule"] .sanctuary-management-builder-side,
+[data-editor-panel="linked"] .sanctuary-management-builder-side {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--editor-bg);
+  box-shadow: none;
+  box-sizing: border-box;
+}
+[data-editor-panel="placement"] .sanctuary-management-composer,
+[data-editor-panel="schedule"] .sanctuary-management-composer,
+[data-editor-panel="linked"] .sanctuary-management-composer { display: none; }
+.sanctuary-management-builder-side > :is(.sanctuary-management-schedule-panel, .sanctuary-management-linked-alt-panel) { display: none; }
+[data-editor-panel="schedule"] .sanctuary-management-builder-side > .sanctuary-management-schedule-panel,
+[data-editor-panel="linked"] .sanctuary-management-builder-side > .sanctuary-management-linked-alt-panel {
+  position: relative;
+  display: grid;
+  inset: auto;
+  transform: none;
+  width: min(610px, 100%);
+  height: 100%;
+  min-height: 0;
+  margin: auto;
+  box-shadow: none;
+  border: 1px solid var(--editor-line);
+  background: var(--editor-surface);
+}
+.sanctuary-management-schedule-scroll { overflow: auto; scrollbar-width: thin; }
+.sanctuary-management-schedule-panel button { min-height: 38px; font-size: 12px; }
+.sanctuary-management-schedule-panel :is(input:not([type]), select) { font-size: 16px; }
+.sanctuary-management-placement-card { overflow: auto; }
+.sanctuary-management-placement-card-body {
+  width: min(950px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+}
+.sanctuary-management-placement-controls { display: contents; }
+.sanctuary-management-settings-group {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--editor-line);
+  border-radius: 10px;
+  background: var(--editor-surface);
+}
+.sanctuary-management-settings-group h4 { margin: 0; color: var(--editor-text); font-size: 14px; }
+.sanctuary-management-settings-group [role="group"] { display: flex; flex-wrap: wrap; gap: 6px; }
+.sanctuary-management-settings-group select { min-height: 40px; width: 100%; font-size: 16px; }
+[data-placement-options-body]:empty, [data-addition-controls]:empty { display: none; }
+.sanctuary-management-composer-actions {
+  display: block;
+  height: auto;
+  padding: 0;
+  background: var(--editor-surface);
+  border-top: 1px solid var(--editor-line);
+}
+.sanctuary-management-composer-actions > .sanctuary-management-save-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px 12px max(7px, env(safe-area-inset-bottom));
+}
+.sanctuary-management-save-row > div:last-child { display: flex; gap: 6px; }
+.sanctuary-management-save-row button { min-width: 62px; width: auto; min-height: 42px; padding-inline: 12px; font-size: 13px; }
+.sanctuary-management-draft-status-wrap {
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.sanctuary-management-draft-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--editor-muted);
+}
+.sanctuary-management-draft-status-wrap .sanctuary-management-list-retry {
+  flex: none;
+  min-width: 0;
+  width: auto;
+  min-height: 26px;
+  height: 26px;
+  font-size: 11px !important;
+}
 
-@media(max-width:699px){.sanctuary-management-draft-frame{height:min(770px,calc(100dvh - 16px))}.sanctuary-management-builder-dialog{grid-template-rows:36px minmax(0,1fr) 210px}.sanctuary-management-roster,.sanctuary-management-force-rail{min-height:0}}
-
-[data-placement-options-body]:empty{display:none}
-
-.sanctuary-management-composer-title>div>span{display:block;line-height:12px;margin-bottom:3px}
-
-/* Layout release 2026110606: fresh Pages deployment after stalled file sync. */
+@media (width < 900px) {
+  .sanctuary-management-editor-card-nav { padding: 6px; }
+  .sanctuary-management-editor-card-nav button { flex: 1 1 0; min-height: 44px; padding-inline: 2px; white-space: nowrap; }
+  .sanctuary-management-editor-card-nav [data-editor-panel-open="candidates"] { display: block; }
+  .sanctuary-management-composer-title { padding: 6px 8px; }
+  .sanctuary-management-composer-mode-switch { flex-wrap: wrap; }
+  .sanctuary-management-composer-title h2 { font-size: 16px; }
+  .sanctuary-management-composer-title input { font-size: 16px; }
+  .sanctuary-management-force-requirement-summary { flex-wrap: wrap; }
+  .sanctuary-management-force-difficulty-editor { order: 0; width: auto; flex: 1 1 120px; }
+  .sanctuary-management-composer-middle { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .sanctuary-management-force-rail { display: block; padding: 6px 8px; }
+  .sanctuary-management-force-list { display: flex; overflow: auto hidden; gap: 6px; }
+  .sanctuary-management-force-list > * { flex: 0 0 auto; min-width: 75px; }
+  .sanctuary-management-force-rail button { place-content: center; padding-inline: 8px; text-align: center; }
+  .sanctuary-management-force-option { display: flex; align-items: center; gap: 4px; }
+  .sanctuary-management-force-option > [data-draft-force] { min-width: 75px; padding-inline: 8px; }
+  .sanctuary-management-force-option > .sanctuary-management-force-remove {
+    position: static;
+    flex: 0 0 30px;
+    min-height: 30px;
+    min-width: 30px;
+  }
+  .sanctuary-management-force-rail button { min-height: 44px; }
+  .sanctuary-management-force-rail button small { display: none; }
+  .sanctuary-management-roster { padding: 6px; }
+  .sanctuary-management-composer-middle .sanctuary-management-candidate-rail { display: none; padding: 9px; }
+  [data-editor-panel="candidates"] .sanctuary-management-composer-middle { grid-template-rows: minmax(0, 1fr); }
+  [data-editor-panel="candidates"] :is(.sanctuary-management-force-rail, .sanctuary-management-roster, [data-header-force-summary]) { display: none; }
+  [data-editor-panel="candidates"] .sanctuary-management-candidate-rail { display: flex; }
+  .sanctuary-management-candidate-rail :is([name="characterQuery"], [name="mainCharacterQuery"]) { font-size: 16px; }
+  .sanctuary-management-placement-card-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width < 900px) and (orientation: portrait) {
+  .sanctuary-management-composer-actions > .sanctuary-management-save-row { grid-template-columns: minmax(0, 1fr); padding-inline: 8px; }
+  .sanctuary-management-save-row > div:last-child > :first-child { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sanctuary-management-draft-layer button:not(:disabled) { transition: none; }
+}
