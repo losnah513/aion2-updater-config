@@ -31,7 +31,7 @@ function loadHallFamilyPreviews(){
   hallFamilyPreviews.set(scope,preview);
   for(const metric of ['power','alts']){
     fetchHallFamilyPage(metric,1,scope).then(result=>{
-      preview[metric]={items:result.items.slice(0,10)};
+      preview[metric]={items:result.items.slice(0,5)};
     }).catch(()=>{
       preview[metric]={failed:true};
     }).finally(()=>{
@@ -144,16 +144,6 @@ function bindHallStaticEvents(){
   document.addEventListener('click',function(e){
     const familyButton=e.target.closest('[data-hof-family-ranking]');
     if(familyButton){openHallFamilyRanking(familyButton.dataset.hofFamilyRanking,familyButton);return;}
-    const weeklyButton=e.target.closest('[data-hof-weekly-more]');
-    if(weeklyButton){
-      const task=hallSlotTasks().find(entry=>entry.table?.metric===weeklyButton.dataset.hofWeeklyMore);
-      if(!task)return;
-      const expanded=weeklyButton.getAttribute('aria-expanded')==='true';
-      setHallSlot(task.id,hofRankingTable({...task.table,limit:expanded?10:task.table.items.length}));
-      bindCharacterButtons();
-      document.getElementById(task.id).querySelector('[data-hof-weekly-more]')?.focus();
-      return;
-    }
     const toggle=e.target.closest('[data-hof-period-toggle]');
     if(toggle){
       e.preventDefault();

@@ -57,14 +57,14 @@ const root=path.resolve(__dirname,'..');
   const geometry=await page.evaluate(()=>{
     const top=document.querySelector('.hof-table-grid');
     const rows=[...top.querySelectorAll('tbody tr')];
-    const weekly=[...document.querySelectorAll('[data-hof-panel="enhance"] .hof-score strong,[data-hof-panel="growth"] .hof-score strong')];
+    const weekly=[...document.querySelectorAll('.hof-weekly-table .hof-score strong')];
     return {
       overflow:document.documentElement.scrollWidth>innerWidth,
       columns:getComputedStyle(top).gridTemplateColumns.split(' ').length,
       rows:rows.map(row=>{
         const avatar=row.querySelector('.hof-avatar').getBoundingClientRect();
         const score=row.querySelector('.hof-score').getBoundingClientRect();
-        return {w:avatar.width,h:avatar.height,right:avatar.left>score.right-1};
+        return {w:avatar.width,h:avatar.height,before:avatar.right<score.left,height:row.getBoundingClientRect().height};
       }),
       scores:weekly.map(score=>{
         const text=score.getBoundingClientRect();
@@ -76,7 +76,7 @@ const root=path.resolve(__dirname,'..');
   assert.equal(geometry.overflow,false,JSON.stringify({width,geometry}));
   assert.equal(geometry.columns,width>=900?2:1);
   assert.equal(geometry.rows.length,6);
-  assert.ok(geometry.rows.every(row=>row.w===32&&row.h===32&&row.right===(width<900)));
+  assert.ok(geometry.rows.every(row=>row.w===40&&row.h===40&&row.before&&Math.abs(row.height-56)<1));
   assert.deepEqual(geometry.scores,[true,true]);
   if(process.env.HOF_SCREENSHOT_DIR){await page.mouse.move(1,1);await page.evaluate(()=>hideCharacterPreview_());fs.mkdirSync(process.env.HOF_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.HOF_SCREENSHOT_DIR,'hof-family-'+width+'.png'),fullPage:true});}
   await page.evaluate(()=>{window.KinojoAuth=null;hallData.summarySections.allForOne=null;hallData.summarySections.oneForAll=null;app.innerHTML=hofV2Layout();});

@@ -20,8 +20,8 @@
 
 .hof-ranking-table {
   width: 100%;
-  border-collapse: collapse;
   table-layout: fixed;
+  border-collapse: collapse;
   border-block: 1px solid var(--hof-line);
   font-size: 14px;
 }
@@ -31,7 +31,18 @@
 .hof-ranking-table tbody tr:nth-child(even) { background: var(--hof-row); }
 .hof-ranking-table tbody tr:focus-within { background: var(--hof-row); }
 .hof-ranking-table .hof-rank { width: 40px; text-align: center; }
-.hof-ranking-table .hof-photo { width: 48px; }
+.hof-ranking-table .hof-photo { width: 56px; }
+.hof-top-table tbody :is(th,td) { height: 56px; box-sizing: border-box; }
+.hof-first .hof-rank { position: relative; }
+.hof-first .hof-rank::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--hof-link);
+}
+.hof-weekly-table .hof-rank { width: 120px; text-align: start; }
 .hof-ranking-table .hof-score {
   width: 26%;
   text-align: end;
@@ -45,14 +56,44 @@
 .hof-avatar {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   aspect-ratio: 1;
   object-fit: cover;
   background: var(--hof-row);
   color: var(--hof-muted);
   font-size: 13px;
 }
+.hof-identity { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hof-class {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  background: var(--hof-row);
+  color: var(--hof-muted);
+  font-size: 11px;
+}
+.hof-class img { width: 20px; height: 20px; object-fit: contain; }
+.hof-role {
+  box-sizing: border-box;
+  flex: 0 0 30px;
+  width: 30px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--hof-muted);
+}
+.hof-role:not(:empty) { border: 1px solid var(--hof-line); }
+.hof-role.is-main { color: var(--hof-link); background: var(--hof-row); }
+.hof-character-link, .hof-tags {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hof-tags { color: var(--hof-muted); font-size: 12px; }
 .hof-character-link {
   background: transparent;
   border: 0;
@@ -153,12 +194,13 @@ body.reaction-popover-open::before { content: ""; position: fixed; inset: 0; z-i
   .hof-layout { gap: 20px; }
   .hof-table-grid, .hof-v2-my-list { grid-template-columns: minmax(0, 1fr); }
   .hof-table-grid { row-gap: 16px; }
-  .hof-ranking-table tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) max-content 48px; align-items: center; }
-  .hof-ranking-table :is(.hof-rank,.hof-photo,.hof-score) { width: auto; }
-  .hof-ranking-table tr > .hof-photo { grid-column: 4; grid-row: 1; }
-  .hof-ranking-table tr > .hof-character { grid-column: 2; grid-row: 1; min-width: 0; }
-  .hof-ranking-table tr > .hof-score { grid-column: 3; grid-row: 1; }
-  .hof-ranking-table .hof-table-empty { grid-column: 1 / -1; }
+  .hof-ranking-table :is(th,td) { padding-inline: 5px; }
+  .hof-ranking-table .hof-rank { width: 34px; }
+  .hof-ranking-table .hof-photo { width: 50px; }
+  .hof-ranking-table .hof-score { width: 98px; }
+  .hof-weekly-table .hof-rank { width: 66px; }
+  .hof-identity { display: grid; grid-template-columns: 20px 30px minmax(0,1fr); gap: 2px 4px; }
+  .hof-tags { grid-column: 1 / -1; }
 }
 
 .hof-family-dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-sizing:border-box;border:1px solid #ccd6f0;padding:0;color:#182641;background:white;overflow:auto}
