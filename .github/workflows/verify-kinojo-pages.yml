@@ -697,6 +697,7 @@ jobs:
             "ui/kinojo-my-info-image-preloader.js"
             "ui/kinojo-range-control.js"
             "ui/kinojo-public-shell.css"
+            "ui/kinojo-data-layout.css"
             "ui/kinojo-staged-loading.css"
             "ui/kinojo-staged-loading.js"
             "ui/kinojo-event-notice.css"

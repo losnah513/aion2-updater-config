@@ -30,48 +30,31 @@
 </style>
 <noscript><style>.mobile-og-banner.is-manifest-pending>img{visibility:visible}</style></noscript>
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604">
+<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121103">
 </head>
-<body class="mobile-home-page">
+<body class="mobile-home-page" data-kinojo-layout="home">
 <main class="mobile-wrap mobile-home-wrap">
-  <section class="mobile-home-stack" aria-label="KINOJO 모바일 메뉴">
-    <a class="mobile-og-banner is-manifest-pending" href="hof/" aria-label="KINOJO INFO 대표 배너" aria-busy="true">
+  <div class="kinojo-home-intro"><h1>키노조 정보실</h1><p>아이온2 지켈 서버 깡 레기온</p></div>
+<div class="kinojo-home-workspace"><section class="kinojo-directory" aria-labelledby="kinojoDirectoryTitle">
+  <h2 id="kinojoDirectoryTitle">정보 조회</h2>
+  <div class="kinojo-directory-list">
+    <a href="hof/"><strong>명예의 전당</strong><span>전투력·성장·레기온 기록</span><span aria-hidden="true">›</span></a>
+    <a href="ranking/"><strong>레기온 순위</strong><span>PvE·PvP 전투력 순위</span><span aria-hidden="true">›</span></a>
+    <a href="legion-roster/"><strong>레기온 명부</strong><span>캐릭터와 본캐·부캐 정보</span><span aria-hidden="true">›</span></a>
+    <a href="legion-tree/"><strong>레기온 트리</strong><span>직급별 조직과 구성원</span><span aria-hidden="true">›</span></a>
+    <a href="arcana/"><strong>아르카나</strong><span>스킬과 카드 조합 시뮬레이터</span><span aria-hidden="true">›</span></a>
+  </div>
+</section>
+<section class="kinojo-sanctuary-directory" aria-labelledby="kinojoSanctuaryDirectoryTitle">
+  <h2 id="kinojoSanctuaryDirectoryTitle">성역</h2>
+  <div class="sanctuary-row" data-sanctuary-master-list="directory" data-sanctuary-base="sanctuary/">
+    <p class="sanctuary-master-loading" role="status">성역 목록을 불러오는 중입니다.</p>
+  </div>
+</section>
+</div>
+<section class="kinojo-home-banner" aria-label="키노조 배너"><a class="mobile-og-banner is-manifest-pending" href="hof/" aria-label="KINOJO INFO 대표 배너" aria-busy="true">
       <img id="kinojo-main-banner-image" src="../assets/images/common/kinojo-banner-placeholder.svg" width="1536" height="864" alt="KINOJO INFO 배너">
-    </a>
-    <a class="mobile-feature-card mobile-feature-hall" href="hof/" aria-label="명예의 전당 열기">
-      <span class="mobile-card-bg" aria-hidden="true"></span>
-      <span class="mobile-card-shade" aria-hidden="true"></span>
-      <span class="mobile-card-copy">
-        <strong>명예의 전당</strong>
-        <span>깡 레기온 랭킹 조회 등</span>
-      </span>
-      <span class="mobile-card-enter" aria-hidden="true">›</span>
-    </a>
-
-    <section class="mobile-feature-card mobile-sanctuary-carousel" data-mobile-sanctuary-carousel aria-label="성역 파티 카드">
-      <div class="mobile-sanctuary-track" id="mobileSanctuaryTrack" data-sanctuary-track data-sanctuary-master-list="mobile" data-sanctuary-base="sanctuary/">
-        <div class="sanctuary-master-loading">성역 목록을 불러오는 중입니다.</div>
-      </div>
-      <button class="mobile-sanctuary-arrow mobile-sanctuary-prev" id="mobileSanctuaryPrev" data-sanctuary-prev type="button" aria-label="이전 성역 보기">
-        <span class="arrow-mark">‹</span><span class="arrow-label">1성역</span>
-      </button>
-      <button class="mobile-sanctuary-arrow mobile-sanctuary-next" id="mobileSanctuaryNext" data-sanctuary-next type="button" aria-label="다음 성역 보기">
-        <span class="arrow-label">2성역</span><span class="arrow-mark">›</span>
-      </button>
-      <div class="mobile-sanctuary-dots" id="mobileSanctuaryDots" data-sanctuary-master-dots aria-hidden="true"></div>
-    </section>
-
-
-
-    <a class="mobile-feature-card mobile-feature-arcana" href="arcana/" aria-label="아르카나 열기">
-      <span class="mobile-card-bg" aria-hidden="true"></span>
-      <span class="mobile-card-shade" aria-hidden="true"></span>
-      <span class="mobile-card-copy">
-        <strong>ARCANA</strong>
-        <span>조합 시뮬레이터</span>
-      </span>
-      <span class="mobile-card-enter" aria-hidden="true">›</span>
-    </a>
-  </section>
+    </a></section>
 </main>
 <nav class="mobile-bottom-nav" aria-label="모바일 하단 메뉴"><a class="is-active" href="index.html">메인</a><a href="hof/">명예</a><a href="sanctuary/">성역</a><a href="arcana/">아르카나</a></nav>
 <script src="../core/kinojo-api.js?cache=2026062610&amp;reliability=2026103101"></script>

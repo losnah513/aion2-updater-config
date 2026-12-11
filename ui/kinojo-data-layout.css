@@ -1,0 +1,733 @@
+/* Common work surface for the public pages and the administration console. */
+body[data-kinojo-layout] {
+  --data-background: #f4f6fa;
+  --data-paper: #fff;
+  --data-row-hover: #eef4fc;
+  --data-header: #e9eff7;
+  --data-border: #d7e0ec;
+  --data-ink: #14243b;
+  --data-muted: #52647b;
+  --data-blue: #245aba;
+  --data-gutter: 24px;
+  --data-width: 1180px;
+  background: var(--data-background) !important;
+  color: var(--data-ink);
+}
+
+body[data-kinojo-layout] :is(
+  .card, [class$="-card"], [class*="-card "],
+  [class$="-panel"], [class*="-panel "],
+  [class$="-dialog"], [class*="-dialog "],
+  .kinojo-main-banner, .mobile-og-banner, .mobile-action, .kinojo-mobile-home-wrap
+) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body[data-kinojo-layout] :is(.kinojo-top-nav-link, .kinojo-menu-toggle, .kinojo-btn, .admin-btn, .arcana-btn, input, select, textarea) {
+  border-radius: 3px !important;
+}
+
+body[data-kinojo-layout] :is(
+  .ranking-wrap, .legion-tree-wrap, .roster-wrap, .sanctuary-management-wrap,
+  .kinojo-admin-console, .arcana-page, .arcana-layout
+) {
+  min-width: 0;
+  max-width: var(--data-width);
+}
+
+.kinojo-data-heading,
+.kinojo-home-intro {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 23px 0 18px;
+  border-bottom: 1px solid var(--data-border);
+  color: var(--data-ink);
+}
+
+.kinojo-data-heading h1,
+.kinojo-home-intro h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.045em;
+}
+
+.kinojo-home-intro p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--data-muted);
+}
+
+/* HOME uses two directory lists from the same data on both page routes. */
+[data-kinojo-layout="home"] :is(.wrap, .mobile-home-wrap) {
+  box-sizing: border-box;
+  width: min(100%, var(--data-width));
+  max-width: var(--data-width);
+  padding-inline: var(--data-gutter);
+  margin-inline: auto;
+}
+
+.kinojo-home-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  margin: 20px 0 28px;
+}
+
+.kinojo-home-workspace h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -.03em;
+  padding: 10px 0;
+  border-bottom: 2px solid var(--data-ink);
+}
+
+[data-kinojo-layout="home"] .kinojo-home-workspace .sanctuary-row,
+.kinojo-directory-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  background: var(--data-paper);
+}
+
+[data-kinojo-layout="home"] .kinojo-home-workspace .sanctuary-row {
+  min-height: calc(4 * 50px);
+  padding: 0;
+  max-width: none;
+}
+
+.kinojo-directory-list > a,
+.kinojo-sanctuary-link {
+  display: grid;
+  grid-template-columns: minmax(105px, .9fr) minmax(0, 1.4fr) 14px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 50px;
+  padding: 7px 14px;
+  gap: 10px;
+  border-bottom: 1px solid var(--data-border);
+  color: var(--data-ink);
+  text-decoration: none;
+  transition: var(--kinojo-button-motion);
+}
+
+.kinojo-directory-list > a span,
+.kinojo-sanctuary-order {
+  color: var(--data-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.kinojo-directory-list > a span:last-child,
+.kinojo-sanctuary-link > span:last-child {
+  justify-self: end;
+  color: var(--data-blue);
+  font-size: 19px;
+}
+
+.kinojo-sanctuary-link { grid-template-columns: 53px minmax(0, 1fr) 14px; }
+
+[data-kinojo-layout="home"] .kinojo-home-banner {
+  width: min(470px, 100%);
+  margin: 0 0 20px;
+}
+
+[data-kinojo-layout="home"] .kinojo-home-banner :is(.kinojo-main-banner, .mobile-og-banner) {
+  display: block;
+  width: 100%;
+  margin: 0;
+  background-color: var(--data-header);
+}
+
+[data-kinojo-layout="home"] .kinojo-home-banner .mobile-og-banner::after { display: none; }
+
+@media (hover: hover) {
+  .kinojo-directory-list > a:hover,
+  .kinojo-sanctuary-link:hover,
+  [data-kinojo-layout] .legion-tree-character:hover {
+    background: var(--data-row-hover);
+    color: var(--data-blue);
+  }
+}
+
+/* Ranking rows share fixed metric columns between PvE and PvP. */
+[data-kinojo-layout="ranking"] {
+  --rank-index: 32px;
+  --rank-class: 24px;
+  --rank-metric: clamp(56px, 7vw, 80px);
+  --rank-gap: 8px;
+}
+
+[data-kinojo-layout="ranking"] .ranking-toolbar {
+  border-radius: 0 !important;
+  border: 0;
+  border-block-end: 1px solid var(--data-border);
+  background: var(--data-paper);
+  box-shadow: none;
+}
+
+[data-kinojo-layout="ranking"] .ranking-board { gap: 18px; }
+
+[data-kinojo-layout="ranking"] .ranking-panel {
+  min-width: 0;
+  border: 0;
+  border-top: 2px solid var(--data-ink);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--data-paper);
+}
+
+[data-kinojo-layout="ranking"] .ranking-panel-head {
+  background: var(--data-paper);
+  border-bottom: 1px solid var(--data-border);
+  padding-inline: 12px;
+}
+
+[data-kinojo-layout="ranking"] .ranking-panel-chip { display: none; }
+
+[data-kinojo-layout="ranking"] .ranking-my-rank-jump {
+  margin-inline: 0;
+  border-width: 0 0 1px;
+  border-color: var(--data-border);
+  border-radius: 0;
+  background: var(--data-paper);
+  color: var(--data-blue);
+}
+
+.ranking-data-columns,
+[data-kinojo-layout="ranking"] .ranking-card-main {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--rank-index) var(--rank-class) minmax(0, 1fr) var(--rank-metric) var(--rank-metric);
+  gap: var(--rank-gap);
+  align-items: center;
+  padding-inline: 8px;
+}
+
+.ranking-data-columns {
+  min-height: 30px;
+  border-bottom: 1px solid var(--data-border);
+  background: var(--data-header);
+  color: var(--data-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: end;
+}
+
+.ranking-data-columns > :first-child,
+.ranking-data-columns > :nth-child(2) { text-align: start; }
+.ranking-data-columns > :nth-child(2) { grid-column: span 2; }
+
+[data-kinojo-layout="ranking"] .ranking-card-list { gap: 0; padding: 0; }
+[data-kinojo-layout="ranking"] .ranking-card {
+  border-width: 0 0 1px;
+  border-color: var(--data-border);
+  background: var(--data-paper) !important;
+  transition: background-color 150ms ease;
+}
+[data-kinojo-layout="ranking"] .ranking-card::after { display: none; }
+[data-kinojo-layout="ranking"] .ranking-card:is(:hover, :focus-visible, .is-my-rank-target) {
+  background: var(--data-row-hover) !important;
+  transform: none;
+}
+[data-kinojo-layout="ranking"] .ranking-card-main { height: auto; min-height: 54px; }
+[data-kinojo-layout="ranking"] .ranking-card-main .ranking-portrait { display: none; }
+[data-kinojo-layout="ranking"] .ranking-metrics,
+[data-kinojo-layout="ranking"] .ranking-card-main .ranking-metric { display: contents; }
+[data-kinojo-layout="ranking"] .ranking-metric-icon,
+[data-kinojo-layout="ranking"] .ranking-rank-crown { display: none; }
+[data-kinojo-layout="ranking"] .ranking-metric-content { text-align: end; font-variant-numeric: tabular-nums; }
+[data-kinojo-layout="ranking"] .ranking-metric-content strong { color: var(--data-ink); font-size: 13px; }
+[data-kinojo-layout="ranking"] .ranking-card-footer {
+  margin: 0;
+  padding: 3px 8px 6px calc(var(--rank-index) + var(--rank-class) + var(--rank-gap) * 2 + 8px);
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  gap: 6px;
+}
+[data-kinojo-layout="ranking"] .ranking-review-badge { background: transparent; border: 0; padding-inline: 0; }
+
+/* HOF keeps the existing metric groups, presented as adjoining leaderboard tables. */
+[data-kinojo-layout="hall"] .wrap {
+  width: min(calc(100% - 2 * var(--data-gutter)), var(--data-width)) !important;
+  margin-inline: auto !important;
+  padding-inline: 0 !important;
+}
+
+[data-kinojo-layout="hall"] .wrap > .banner {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  max-height: 110px;
+  overflow: hidden;
+  box-shadow: none;
+}
+[data-kinojo-layout="hall"] .wrap > .banner img {
+  display: block;
+  width: 100%;
+  max-height: 110px;
+  object-fit: cover;
+  object-position: center;
+}
+[data-kinojo-layout="hall"] .hof-v2-board {
+  gap: 1px;
+  background: var(--data-border);
+  border-block: 2px solid var(--data-ink);
+}
+[data-kinojo-layout="hall"] :is(.hof-v2-panel, .hof-v2-god, .hof-v2-family-champion, .chick-card, .hof-v2-my-current, .hof-v2-my-family, .hof-v2-my-rank, .hof-v2-login-guide, .hof-v2-my-state) {
+  border: 0;
+  border-radius: 0 !important;
+  background: var(--data-paper) !important;
+  box-shadow: none !important;
+}
+[data-kinojo-layout="hall"] :is(.hof-v2-panel-bg, .hof-v2-title-icon, .hof-v2-meter-wait)::before { box-shadow: none; }
+[data-kinojo-layout="hall"] .hof-v2-panel-bg { display: none; }
+[data-kinojo-layout="hall"] :is(.hof-v2-panel-head, .hof-v2-god-head, .hof-v2-my-current-head) {
+  border-bottom: 1px solid var(--data-border);
+  background: none;
+  color: var(--data-ink);
+}
+[data-kinojo-layout="hall"] .hof-v2-top3 { display: grid; gap: 0; }
+[data-kinojo-layout="hall"] :is(.hof-v2-top3-item, .hof-v2-my-row, .hof-v2-god-main, .hof-v2-family-body) {
+  min-width: 0;
+  border-width: 0 0 1px;
+  border-color: var(--data-border);
+  border-radius: 0 !important;
+  background: var(--data-paper) !important;
+  box-shadow: none !important;
+}
+[data-kinojo-layout="hall"] .hof-v2-top3-item:is(:hover, :focus-visible) { transform: none; background: var(--data-row-hover) !important; }
+[data-kinojo-layout="hall"] :is(.hof-v2-top3-score, .hof-v2-god-score, .hof-v2-family-score) { color: var(--data-blue); font-variant-numeric: tabular-nums; }
+
+/* Organization branches keep their hierarchy; each group reads as a list. */
+[data-kinojo-layout="tree"] :is(.legion-tree-viewer-card, .legion-tree-stage, .legion-tree-role, .legion-tree-group, .legion-tree-rank-block) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--data-paper) !important;
+}
+[data-kinojo-layout="tree"] .legion-tree-viewer-card { border-color: var(--data-border); }
+[data-kinojo-layout="tree"] .legion-tree-legion-head {
+  background: var(--data-header);
+  color: var(--data-ink);
+  border-bottom: 1px solid var(--data-border);
+}
+[data-kinojo-layout="tree"] :is(.legion-tree-role-plate, .legion-tree-affiliation-plate) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--data-ink);
+  background: var(--data-header);
+}
+[data-kinojo-layout="tree"] .legion-tree-member-grid { gap: 0 8px; }
+[data-kinojo-layout="tree"] .legion-tree-character {
+  background: var(--data-paper) !important;
+  border-width: 0 0 1px !important;
+  border-color: var(--data-border) !important;
+  border-radius: 0 !important;
+  color: var(--data-ink) !important;
+  box-shadow: none !important;
+}
+
+/* The roster remains a keyboard-operable list with a separate identity pane. */
+[data-kinojo-layout="roster"] .roster-viewer {
+  border-radius: 0 !important;
+  border: 0;
+  background: var(--data-paper);
+  box-shadow: none;
+}
+[data-kinojo-layout="roster"] .roster-heading { background: var(--data-header); border-radius: 0; }
+[data-kinojo-layout="roster"] .roster-heading h1 { color: var(--data-ink); }
+[data-kinojo-layout="roster"] .roster-body { background: var(--data-paper); }
+[data-kinojo-layout="roster"] .roster-wheel { padding-inline: 0; perspective: none; }
+[data-kinojo-layout="roster"] .roster-option { justify-content: stretch; }
+[data-kinojo-layout="roster"] .roster-name-card {
+  width: 100%;
+  max-width: none;
+  align-self: stretch;
+  margin: 0;
+  padding: 0 12px;
+  justify-content: start;
+  text-align: start;
+  border-width: 0 0 1px;
+  border-color: var(--data-border);
+  color: var(--data-ink);
+  background: var(--data-paper);
+  transform: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+[data-kinojo-layout="roster"] .roster-option[aria-selected="true"] .roster-name-card { background: var(--data-row-hover); }
+[data-kinojo-layout="roster"] :is(.roster-character, .roster-image, .roster-info) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: var(--data-paper);
+}
+[data-kinojo-layout="roster"] .roster-character { border-top: 1px solid var(--data-border); }
+[data-kinojo-layout="roster"] .roster-info { border-bottom: 1px solid var(--data-border); }
+/* Sanctuary schedules use a shared calendar grid. Teams and party members use rows. */
+[data-kinojo-layout="sanctuary"] .sanctuary-management-hero {
+  min-height: 0;
+  margin-bottom: 14px;
+  border: 0;
+  border-bottom: 1px solid var(--data-border);
+  border-radius: 0;
+  background: transparent;
+}
+[data-kinojo-layout="sanctuary"] :is(.sanctuary-management-hero-bg, .sanctuary-management-hero-fade) { display: none; }
+[data-kinojo-layout="sanctuary"] .sanctuary-management-hero-text {
+  padding: 14px 0 18px;
+  color: var(--data-ink);
+  text-shadow: none;
+}
+[data-kinojo-layout="sanctuary"] .sanctuary-management-hero h1 {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 750;
+}
+[data-kinojo-layout="sanctuary"] .sanctuary-management-hero-text p { color: var(--data-muted); }
+[data-kinojo-layout="sanctuary"] .sanctuary-management-overview { gap: 14px; }
+[data-kinojo-layout="sanctuary"] :is(.sanctuary-management-week-panel, .sanctuary-management-recruitment-panel, .sanctuary-management-team-panel) {
+  border: 0;
+  border-top: 2px solid var(--data-ink);
+  background: var(--data-paper);
+}
+[data-kinojo-layout="sanctuary"] .sanctuary-management-week { gap: 1px; background: var(--data-border); }
+[data-kinojo-layout="sanctuary"] .sanctuary-management-week-day {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--data-paper);
+}
+[data-kinojo-layout="sanctuary"] .sanctuary-management-week-day.is-today { background: var(--data-row-hover); }
+[data-kinojo-layout="sanctuary"] .sanctuary-management-team-list { gap: 0; padding-top: 0; }
+[data-kinojo-layout="sanctuary"] :is(.sanctuary-management-team-card, .sanctuary-management-force-card, .sanctuary-management-force-party) {
+  background: var(--data-paper) !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-kinojo-layout="sanctuary"] .sanctuary-management-team-card {
+  border-top: 1px solid var(--data-border);
+  padding-inline: 0;
+}
+[data-kinojo-layout="sanctuary"] :is(.sanctuary-management-team-title-band, .sanctuary-management-force-party-head) {
+  border-radius: 0;
+  background: var(--data-header) !important;
+  border-color: var(--data-border) !important;
+}
+[data-kinojo-layout="sanctuary"] .sanctuary-management-force-slot {
+  border: 0;
+  border-bottom: 1px solid var(--data-border);
+  border-radius: 0;
+  color: var(--data-ink);
+  background: var(--data-paper) !important;
+  box-shadow: none !important;
+}
+[data-kinojo-layout="sanctuary"] .sanctuary-management-force-slot:is(:hover, :focus-visible) {
+  background: var(--data-row-hover) !important;
+}
+[data-kinojo-layout="sanctuary"] .sanctuary-management-info-copy > p { display: none; }
+
+/* Arcana uses contiguous form sections and visible primary actions. */
+[data-kinojo-layout="arcana"] .arcana-page { margin-inline: auto; }
+[data-kinojo-layout="arcana"] .arcana-actionbar {
+  color: var(--data-ink);
+  border: 0;
+  border-bottom: 1px solid var(--data-border);
+  border-radius: 0;
+  background: var(--data-paper);
+  box-shadow: none;
+}
+[data-kinojo-layout="arcana"] :is(.arcana-version, .arcana-future-panel, .arcana-panel-message.is-default:not(.arcana-recommend-message)) {
+  display: none !important;
+}
+[data-kinojo-layout="arcana"] .arcana-top-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+[data-kinojo-layout="arcana"] :is(.arcana-panel, .arcana-skill-button, .arcana-card-slot) {
+  color: var(--data-ink);
+  background: var(--data-paper) !important;
+  border-color: var(--data-border) !important;
+}
+[data-kinojo-layout="arcana"] :is(.arcana-panel-title, .arcana-actions) {
+  border-bottom: 1px solid var(--data-border);
+  background: none;
+}
+[data-kinojo-layout="arcana"] :is(.arcana-btn-primary, .arcana-class-picker-button) {
+  background: var(--data-blue) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+[data-kinojo-layout="arcana-landing"] .mobile-wrap {
+  width: min(calc(100% - 2 * var(--data-gutter)), 700px);
+  max-width: 700px;
+  padding-inline: 0;
+  color: var(--data-ink);
+}
+[data-kinojo-layout="arcana-landing"] .mobile-action {
+  justify-content: space-between;
+  background: var(--data-paper);
+  color: var(--data-blue);
+  border: 0;
+  border-bottom: 1px solid var(--data-border);
+}
+
+/* Admin maintains the existing navigation actions in a durable PC side rail. */
+[data-kinojo-layout="admin"] .admin-shellbar {
+  background: var(--data-paper);
+  border-bottom: 1px solid var(--data-border);
+  color: var(--data-ink);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-kinojo-layout="admin"] :is(.admin-shellbar .admin-nav, .admin-top-subnav) { background: var(--data-paper); border-color: var(--data-border); }
+[data-kinojo-layout="admin"] :is(.admin-shellbar .admin-nav, .admin-top-subnav) button {
+  border-radius: 0;
+  color: var(--data-muted);
+  box-shadow: none;
+}
+[data-kinojo-layout="admin"] :is(.admin-shellbar .admin-nav, .admin-top-subnav) button.active {
+  background: var(--data-row-hover);
+  color: var(--data-blue);
+}
+[data-kinojo-layout="admin"] :is(.admin-card, .admin-summary-card) {
+  border: 0;
+  border-top: 2px solid var(--data-ink);
+  background: var(--data-paper);
+}
+[data-kinojo-layout="admin"] .admin-dashboard-grid {
+  gap: 1px;
+  background: var(--data-border);
+}
+[data-kinojo-layout="admin"] .admin-summary-card {
+  min-height: 116px;
+  padding: 12px 14px;
+}
+[data-kinojo-layout="admin"] .admin-mobile-launcher button {
+  aspect-ratio: auto;
+  min-height: 48px;
+  border-radius: 0;
+  border-width: 0 0 1px;
+  box-shadow: none;
+  background: var(--data-paper);
+}
+
+@media (min-width: 900px) {
+  [data-kinojo-layout="admin"] .admin-shellbar .admin-nav {
+    position: fixed;
+    inset: 54px auto 0 0;
+    box-sizing: border-box;
+    width: 176px;
+    height: auto;
+    padding: 10px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow-y: auto;
+    border-right: 1px solid var(--data-border);
+  }
+
+  [data-kinojo-layout="admin"] .admin-shellbar .admin-nav button {
+    flex: none;
+    min-height: 42px;
+    justify-content: flex-start;
+    padding-inline: 15px;
+    text-align: start;
+  }
+
+  [data-kinojo-layout="admin"] .admin-top-subnav { padding-inline-start: 190px; }
+  body[data-kinojo-layout="admin"] .kinojo-admin-console {
+    width: min(calc(100% - 212px), var(--data-width)) !important;
+    margin-inline: max(194px, calc((100% + 176px - var(--data-width)) / 2)) auto !important;
+    margin-top: 115px !important;
+  }
+}
+
+/* Static documents use the same reading surface without an enclosing card. */
+[data-kinojo-layout="document"] :is(.wrap, .mobile-wrap) {
+  box-sizing: border-box;
+  width: min(calc(100% - 2 * var(--data-gutter)), 790px);
+  max-width: 790px;
+  margin-inline: auto;
+}
+[data-kinojo-layout="document"] :is(.card, .mobile-hero) {
+  background: var(--data-paper);
+  color: var(--data-ink);
+  border: 0;
+  border-top: 2px solid var(--data-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-kinojo-layout="document"] .top { margin-inline: 0; padding-inline: 0; }
+[data-kinojo-layout="document"] .mobile-hero p { color: var(--data-muted); }
+
+@media (width < 900px) {
+  body[data-kinojo-layout] { --data-gutter: 12px; }
+  .kinojo-data-heading, .kinojo-home-intro { padding: 14px 0 12px; }
+  .kinojo-home-workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 12px; }
+  .kinojo-directory-list > a { padding-inline: 8px; }
+  [data-kinojo-layout="ranking"] { --rank-index: 30px; --rank-class: 21px; --rank-gap: 5px; }
+  [data-kinojo-layout="ranking"] .ranking-toolbar { position: static; }
+  [data-kinojo-layout="hall"] .wrap > .banner, [data-kinojo-layout="hall"] .wrap > .banner img { max-height: 68px; }
+  [data-kinojo-layout="sanctuary"] .sanctuary-management-overview { grid-template-columns: minmax(0, 1fr); }
+  [data-kinojo-layout="sanctuary"] .sanctuary-management-week { display: grid; grid-template-columns: minmax(0, 1fr); }
+  [data-kinojo-layout="sanctuary"] .sanctuary-management-week-day {
+    display: grid;
+    grid-template-columns: minmax(85px, 1fr) minmax(0, 3fr);
+    min-height: 34px;
+    align-items: start;
+    padding: 7px 9px;
+  }
+  [data-kinojo-layout="sanctuary"] .sanctuary-management-week-day > header { justify-content: start; gap: 8px; }
+  [data-kinojo-layout="arcana"] .arcana-top-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  [data-kinojo-layout="admin"] .admin-mobile-launcher { gap: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kinojo-directory-list > a, .kinojo-sanctuary-link, [data-kinojo-layout="ranking"] .ranking-card { transition: none; }
+}
+/* Use dashboard ordering even where legacy routes used fixed square boards. */
+body[data-kinojo-layout] .kinojo-top-nav-link.active {
+  border-radius: 0 !important;
+  box-shadow: inset 0 -2px var(--data-blue) !important;
+}
+body[data-kinojo-layout="ranking"] .ranking-board { --ranking-board-max: var(--data-width); height: clamp(460px, 67vh, 720px); }
+body[data-kinojo-layout="ranking"] .ranking-panel { grid-template-rows: auto auto auto minmax(0, 1fr); }
+body[data-kinojo-layout="hall"] .hof-v2-layout {
+  width: 100% !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  justify-items: stretch !important;
+}
+body[data-kinojo-layout="hall"] .hof-v2-board {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(3, auto) !important;
+  grid-template-areas: "pve pvp" "enhance growth" "meter ranking-link-card" !important;
+  gap: 1px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+body[data-kinojo-layout="hall"] .hof-v2-area { min-height: 0 !important; padding: 0 !important; background: var(--data-paper); }
+body[data-kinojo-layout="hall"] .hof-v2-area .hof-v2-panel { border: 0 !important; border-radius: 0 !important; }
+body[data-kinojo-layout="hall"] :is(.hof-v2-god, .hof-v2-family-champion, .hof-v2-ranking-link-inner) {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+}
+body[data-kinojo-layout="hall"] .hof-v2-top3-item.is-power-card {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 64px !important;
+  border-radius: 0 !important;
+}
+body[data-kinojo-layout="hall"] .hof-v2-right { width: 100%; }
+[data-kinojo-layout="roster"] .roster-wheel {
+  --roster-row-height: 50;
+  padding-block: 0 max(0px, calc(var(--wheel-height) - var(--roster-row-height) * 1px));
+}
+[data-kinojo-layout="roster"] .roster-option {
+  height: calc(var(--roster-row-height) * 1px);
+  scroll-snap-align: start;
+}
+[data-kinojo-layout="roster"] .roster-detail { padding-inline-start: 14px; }
+
+[data-kinojo-layout="admin"] .admin-summary-card::before { display: none; }
+[data-kinojo-layout="admin"] :is(.admin-shell-control, .admin-shell-logout) {
+  border: 1px solid var(--data-border);
+  border-radius: 3px;
+  background: var(--data-paper);
+  color: var(--data-blue);
+}
+[data-kinojo-layout="admin"] .admin-shell-control.close { color: #a33c49; }
+[data-kinojo-layout="admin"] .admin-shell-account > strong { color: var(--data-blue); }
+[data-kinojo-layout="admin"] .admin-shellbar .admin-nav button:hover { background: var(--data-row-hover); color: var(--data-blue); }
+[data-kinojo-layout="admin"] .admin-summary-card > strong { margin-top: 8px; font-variant-numeric: tabular-nums; }
+
+@media (width < 900px) {
+  body[data-kinojo-layout="hall"] .hof-v2-board {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    grid-template-areas: "pve" "pvp" "enhance" "growth" "meter" "ranking-link-card" !important;
+  }
+  [data-kinojo-layout="roster"] .roster-detail { padding-inline-start: 0; }
+}
+body[data-kinojo-layout="document"] :is(.wrap, .mobile-wrap) { padding-bottom: 95px; }
+body[data-kinojo-layout="document"] .wrap > .card { padding: 18px 16px; }
+body[data-kinojo-layout="document"] .wrap h1 { margin: 0 0 14px; color: var(--data-ink); }
+body[data-kinojo-layout="document"] .wrap p { color: var(--data-muted); font-size: 14px; line-height: 1.65; }
+body[data-kinojo-layout="document"] .wrap a { color: var(--data-blue); }
+
+body[data-kinojo-layout="home"] :is(.sanctuary-master-loading, .sanctuary-master-error),
+body[data-kinojo-layout="ranking"] :is(.ranking-loading, .ranking-empty),
+body[data-kinojo-layout] :is(.kinojo-staged-region-loader, .kinojo-staged-loading-region) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+body[data-kinojo-layout="ranking"] .ranking-toolbar :is(.ranking-class-tab, .ranking-search-submit, .ranking-search-reset, .kinojo-filter-switch) {
+  border-radius: 3px !important;
+}
+/* Keep chart and award snapshots compact on a small screen as well. */
+body[data-kinojo-layout="hall"] .hof-v2-area .hof-v2-god {
+  aspect-ratio: auto !important;
+  grid-template-columns: minmax(0, 1.1fr) minmax(112px, .9fr) !important;
+  grid-template-rows: auto auto auto !important;
+  grid-template-areas: "metric-head metric-head" "winner metric-value" "compare compare";
+  padding: 0 !important;
+}
+body[data-kinojo-layout="hall"] .hof-v2-god-head { grid-area: metric-head; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main {
+  grid-area: winner;
+  display: grid !important;
+  grid-template-columns: 26px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-content: center !important;
+  justify-items: start !important;
+  column-gap: 6px !important;
+  row-gap: 2px !important;
+  height: auto !important;
+  min-height: 68px !important;
+  aspect-ratio: auto !important;
+  padding: 8px 10px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+body[data-kinojo-layout="hall"] .hof-v2-god-main .hof-v2-god-portrait { display: none !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main .hof-v2-god-class { grid-area: 1 / 1 / 3 / 2 !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main .hof-v2-god-server { grid-area: 2 / 2 / 3 / 3 !important; justify-self: start !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main > strong { grid-area: 1 / 2 / 2 / 3 !important; font-size: 14px !important; text-align: start !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god .hof-v2-god-main.is-empty > strong { grid-area: 1 / 1 / 3 / 3 !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god-score {
+  grid-area: metric-value;
+  place-content: center end !important;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  border: 0 !important;
+}
+body[data-kinojo-layout="hall"] .hof-v2-god-score strong { font-size: 20px !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god-score span { color: var(--data-muted) !important; }
+body[data-kinojo-layout="hall"] .hof-v2-god-compare { grid-area: compare; }
+
+body[data-kinojo-layout="ranking"] :is(.ranking-board, .ranking-mobile-mode-tabs) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+body[data-kinojo-layout="ranking"] .ranking-mobile-mode-tabs button { border-radius: 0; box-shadow: none; }
+body[data-kinojo-layout="ranking"] .ranking-card-footer { background: transparent !important; }
+body[data-kinojo-layout="home"] :is(.sanctuary-master-loading, .sanctuary-master-error) {
+  min-height: 0;
+  border: 0;
+  margin: 0;
+  padding: 12px 14px;
+  align-self: start;
+  justify-self: start;
+}

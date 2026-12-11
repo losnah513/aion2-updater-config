@@ -67,23 +67,35 @@
 </style>
 <noscript><style>.kinojo-main-banner.is-manifest-pending>img{visibility:visible}</style></noscript>
 <link rel="stylesheet" href="ui/kinojo-home-bgm.css?cache=2026120604">
+<link rel="stylesheet" href="ui/kinojo-data-layout.css?v=2026121103">
 </head>
-<body class="kinojo-page-home" data-kinojo-page="home">
+<body class="kinojo-page-home" data-kinojo-page="home" data-kinojo-layout="home">
 <section class="kinojo-home-subbar kinojo-standard-subbar kinojo-attached-subbar" aria-label="HOME 보조 메뉴"></section>
 <main class="wrap kinojo-pc-banner-host kinojo-pc-standard-host">
   <aside class="kinojo-pc-banner-slot is-left" data-kinojo-pc-banner aria-hidden="true"></aside>
   <aside class="kinojo-pc-banner-slot is-right" data-kinojo-pc-banner aria-hidden="true"></aside>
-  <section class="hero">
-    <div class="eyebrow">✨ AION2 · KINOJO PORTAL</div>
-    <a class="kinojo-main-banner is-manifest-pending" href="hof/" aria-label="KINOJO INFO 명예의 전당 열기" aria-busy="true">
+  <div class="kinojo-home-intro"><h1>키노조 정보실</h1><p>아이온2 지켈 서버 깡 레기온</p></div>
+<div class="kinojo-home-workspace"><section class="kinojo-directory" aria-labelledby="kinojoDirectoryTitle">
+  <h2 id="kinojoDirectoryTitle">정보 조회</h2>
+  <div class="kinojo-directory-list">
+    <a href="hof/"><strong>명예의 전당</strong><span>전투력·성장·레기온 기록</span><span aria-hidden="true">›</span></a>
+    <a href="ranking/"><strong>레기온 순위</strong><span>PvE·PvP 전투력 순위</span><span aria-hidden="true">›</span></a>
+    <a href="legion-roster/"><strong>레기온 명부</strong><span>캐릭터와 본캐·부캐 정보</span><span aria-hidden="true">›</span></a>
+    <a href="legion-tree/"><strong>레기온 트리</strong><span>직급별 조직과 구성원</span><span aria-hidden="true">›</span></a>
+    <a href="arcana/"><strong>아르카나</strong><span>스킬과 카드 조합 시뮬레이터</span><span aria-hidden="true">›</span></a>
+  </div>
+</section>
+<section class="kinojo-sanctuary-directory" aria-labelledby="kinojoSanctuaryDirectoryTitle">
+  <h2 id="kinojoSanctuaryDirectoryTitle">성역</h2>
+  <div class="sanctuary-row" data-sanctuary-master-list="directory" data-sanctuary-base="sanctuary/">
+    <p class="sanctuary-master-loading" role="status">성역 목록을 불러오는 중입니다.</p>
+  </div>
+</section>
+</div>
+<section class="kinojo-home-banner" aria-label="키노조 배너"><a class="kinojo-main-banner is-manifest-pending" href="hof/" aria-label="KINOJO INFO 명예의 전당 열기" aria-busy="true">
       <img id="kinojo-main-banner-image" src="assets/images/common/kinojo-banner-placeholder.svg" width="1536" height="864" alt="KINOJO INFO 배너">
-    </a>
-    <p class="subtitle">아이온2 지켈 서버 깡 레기온의 비공식 정보 사이트입니다.</p>
-  </section>
-  <section class="sanctuary-row" aria-label="성역 파티 확인" data-sanctuary-master-list="desktop" data-sanctuary-base="sanctuary/">
-    <div class="sanctuary-master-loading">성역 목록을 불러오는 중입니다.</div>
-  </section>
-  <footer class="footer common-footer">
+    </a></section>
+<footer class="footer common-footer">
     <div class="footer-links">
       <button type="button" data-drawer="about">사이트 소개</button>
       <button type="button" data-drawer="terms">이용약관</button>

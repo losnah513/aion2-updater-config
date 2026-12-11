@@ -230,7 +230,22 @@
     });
   }
 
+
+  function renderDirectory(payload){
+    document.querySelectorAll('[data-sanctuary-master-list="directory"]').forEach(root=>{
+      const base = root.dataset.sanctuaryBase || 'sanctuary/';
+      root.innerHTML = payload.items.map(item=>{
+        const href = base+'?id='+encodeURIComponent(item.code);
+        return '<a class="kinojo-sanctuary-link" href="'+esc(href)+'">'
+          +'<span class="kinojo-sanctuary-order">성역 '+esc(item.order)+'</span>'
+          +'<strong>'+esc(item.name)+'</strong><span aria-hidden="true">›</span></a>';
+      }).join('');
+      root.dataset.sanctuaryMasterReady = 'true';
+    });
+  }
+
   function renderAll(payload){
+    renderDirectory(payload);
     renderDesktop(payload);
     renderMobile(payload);
     populateSelects(payload);
@@ -246,7 +261,7 @@
       const fresh = await load(true);
       renderAll(fresh);
     }catch(err){
-      if(!readCache()) showError(err?.message || String(err));
+      if(!readCache()) showError('성역 목록을 불러오지 못했습니다.');
     }
   }
 
