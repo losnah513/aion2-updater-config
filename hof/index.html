@@ -19,7 +19,7 @@
 <meta name="twitter:title" content="KINOJO INFO - 명예의 전당">
 <meta name="twitter:description" content="아이온2 KINOJO 레기온 비공식 정보 집계 사이트입니다. 전투력과 성장 기록, 추천 데이터를 기반으로 명예의 전당을 제공합니다.">
 <meta name="twitter:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg">
-<link href="./css/hall.css?cache=2026082501&familyChampions=2026103001&familyRankings=2026103001&amp;shell=2026121106" rel="stylesheet"/>
+<link href="./css/hall.css?cache=2026082501&familyChampions=2026103001&familyRankings=2026103001&amp;shell=2026121106&amp;tables=2026121201" rel="stylesheet"/>
 <link href="../ui/kinojo-layout.css?v=1.c2.04-ui-fix" rel="stylesheet"/>
 <link href="../ui/kinojo-components.css?cache=2026081219" rel="stylesheet"/>
 <link href="../ui/kinojo-common-ui.css?cache=2026082101&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107" rel="stylesheet"/>
@@ -29,18 +29,15 @@
 <link href="../ui/kinojo-character-detail-refresh.css?cache=2026081003" rel="stylesheet"/>
 <link href="../ui/kinojo-character-skill.css?cache=2026081001" rel="stylesheet"/>
 <link href="../ui/kinojo-character-daevanion.css?cache=2026081002" rel="stylesheet"/>
-<link href="../ui/kinojo-card-guards.css?v=1.c2.04-ui-fix" rel="stylesheet"/>
 <link href="../ui/kinojo-animations.css?cache=2026081003" rel="stylesheet"/>
 <link href="../ui/kinojo-staged-loading.css?cache=2026083001&amp;shell=2026121106" rel="stylesheet"/>
 <script src="../ui/kinojo-device-router.js?cache=2026120901" data-mobile-path="../m/hof/"></script>
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026081003">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
-<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-</head>
-<body class="kinojo-page-booting" data-kinojo-layout="hall">
+<link rel="stylesheet" href="../core/kinojo-motion.css?v=20261212"></head>
+<body class="kinojo-page-booting kv3" data-kinojo-layout="hall">
 <main class="wrap">
 <header class="kinojo-data-heading"><h1>명예의 전당</h1></header>
-<section class="banner"><img alt="Kinojo Hall of Fame" src="./assets/hall-banner-1280.webp" srcset="./assets/hall-banner-640.webp 640w, ./assets/hall-banner-1280.webp 1280w, ./assets/hall-banner-1920.webp 1920w" sizes="(max-width:1180px) calc(100vw - 24px), 1156px" width="1962" height="801" fetchpriority="high"/></section>
 <section class="chick-card" id="chickCard"><button aria-label="신입 병아리 접기" class="chick-close" id="chickCloseBtn" type="button">🐥</button><div class="chick-line"><div class="chick-head"><div class="chick-icon">🐥</div><div><div class="chick-title" id="chickTitle">신입 병아리</div><div class="chick-sub" id="chickSub">새로운 모험가들을 환영합니다!</div></div></div><div class="chick-tags" id="chickTags"></div></div></section>
 <section class="hof-filter-bar kinojo-standard-subbar" aria-label="명예의 전당 노출 범위">
   <div class="hof-filter-copy"><strong>랭킹 범위</strong><span id="hofFilterStatus">기본 레기온 · 본캐만</span></div>
@@ -50,7 +47,7 @@
   </div>
 </section>
 <section class="section" id="suggestionBox" style="display:none;margin-bottom:12px"><div class="section-head"><h2>💡 아이디어 제안 및 건의</h2><span class="section-note">운영자 검토 후 반영</span></div><div class="list"><input class="search" id="suggestTitle" placeholder="항목 이름"/><input class="search" id="suggestProposer" placeholder="제안자"/><textarea class="search" id="suggestMemo" placeholder="기준 설명" rows="3"></textarea><div class="suggest-actions"><button class="btn" id="submitSuggestBtn">제안 보내기</button><button class="btn" id="cancelSuggestBtn" type="button">취소</button></div></div></section>
-<div class="loading" id="app"><div><div class="loader-ring"></div><div id="loaderText">명예의 전당 데이터를 불러오는 중...</div></div></div>
+<div id="app" aria-busy="true"></div>
 <section aria-hidden="true" class="reaction-popover" id="reactionPopover">
 <div class="reaction-popover-body">
 <button aria-label="닫기" class="reaction-close" id="reactionCloseBtn" type="button">×</button>
@@ -99,12 +96,13 @@
 <script src="../ui/kinojo-character-detail-refresh.js?cache=2026090901"></script>
 <script src="../ui/kinojo-character-skill-bridge.js?cache=2026083001&amp;reliability=2026103101"></script>
 <script src="../ui/kinojo-character-daevanion-bridge.js?cache=2026081002"></script>
+<script src="../core/kinojo-motion.js?v=20261212"></script>
 <script src="./js/hall-state.js?cache=2026080101"></script>
-<script src="./js/hall-render.js?cache=2026082811&familyChampions=2026103001&familyRankings=2026103001&amp;powerUnits=2026103101&amp;shell=2026121106"></script>
-<script src="./js/hall-data.js?cache=2026082501&familyChampions=2026103001&familyRankings=2026103001"></script>
-<script src="./js/hall-reactions.js?cache=2026072806&familyChampions=2026103001"></script>
+<script src="./js/hall-render.js?cache=2026082811&familyChampions=2026103001&familyRankings=2026103001&amp;powerUnits=2026103101&amp;shell=2026121106&amp;tables=2026121201&amp;weeklyEmpty=2026121101"></script>
+<script src="./js/hall-data.js?cache=2026082501&familyChampions=2026103001&familyRankings=2026103001&amp;tables=2026121201"></script>
+<script src="./js/hall-reactions.js?cache=2026072806&familyChampions=2026103001&amp;tables=2026121201"></script>
 <script src="./js/hall-suggestions.js?cache=2026062922"></script>
-<script src="./js/hall-events.js?cache=2026081218&familyRankings=2026103001&amp;reliability=2026103101"></script>
+<script src="./js/hall-events.js?cache=2026081218&familyRankings=2026103001&amp;reliability=2026103101&amp;tables=2026121201"></script>
 <script src="./js/app.js?cache=2026082501"></script>
 <script src="../ui/kinojo-pc-banners.js?cache=2026090902&retirement=2026100701&amp;shell=2026121107"></script>
 <script defer src="../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
