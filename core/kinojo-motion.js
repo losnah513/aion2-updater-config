@@ -1,7 +1,9 @@
 (() => {
   'use strict';
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  const classes=Object.freeze(['검성','수호성','궁성','살성','마도성','정령성','치유성','호법성','권성']);
+  const jobs=Object.freeze({검성:'gladiator',수호성:'templar',궁성:'ranger',살성:'assassin',마도성:'sorcerer',정령성:'elementalist',치유성:'cleric',호법성:'chanter',권성:'fighter'});
+  const classes=Object.freeze(Object.keys(jobs));
+  const scriptUrl=document.currentScript?.src;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const number=value=>value==null||value===''?NaN:Number(String(value).replace(/,/g,''));
   const full=value=>Number.isFinite(number(value))?Math.trunc(number(value)).toLocaleString('ko-KR'):'–';
@@ -10,10 +12,10 @@
     if(!Number.isFinite(n))return '–';
     const a=Math.abs(n);
     const text=a>=1e6?(Math.floor(a/1e4)/100).toFixed(2)+'M':a>=1e3?(Math.floor(a/100)/10).toFixed(1)+'K':String(Math.trunc(a));
-    return (n<0?'−':n>0&&signed?'+':'')+text;
+    return (n<0?'-':n>0&&signed?'+':'')+text;
   }
   function classIcon(name){
-    const icon=window.KinojoCharacterProfileImage?.classIconFor?.(name);
+    const icon=scriptUrl&&jobs[name]?new URL('../assets/images/classes/class_icon_'+jobs[name]+'.png',scriptUrl).href:window.KinojoCharacterProfileImage?.classIconFor?.(name);
     return '<span class="v3-class" role="img" aria-label="'+esc(name)+'" title="'+esc(name)+'">'
       +(icon?'<img src="'+esc(icon)+'" alt="" width="20" height="20" loading="lazy">':esc(String(name||'').slice(0,1)))+'</span>';
   }
@@ -85,7 +87,7 @@
     }
   }
   const scrolls=new Map();
-  const resize=new ResizeObserver(entries=>entries.forEach(({target})=>scrolls.get(target)?.()));
+  const resize=new ResizeObserver(entries=>entries.forEach(({target})=>{scrolls.get(target)?.();scrolls.get(target.parentElement)?.();}));
   function fades(list,box,horizontal=false){
     if(!list||!box||scrolls.has(list))return;
     box.classList.add('v3-fades');
@@ -206,6 +208,10 @@
     const play=root.querySelector('[data-bgm-play]'), options=root.querySelector('.kinojo-bgm-track-tools');
     if(!inner||!track||!lyrics||!line||!audio||!play||!fullLyrics||!options)return;
     root.dataset.v3Bgm='true';
+    const volume=root.querySelector('.kinojo-bgm-compact-volume');
+    const hideVolume=()=>{if(volume)volume.open=false;};
+    matchMedia('(width < 900px)').addEventListener('change',hideVolume);
+    hideVolume();
     lyrics.classList.add('v3-bgm-lyrics'); lyrics.setAttribute('aria-live','off');
     track.insertAdjacentElement('afterend',lyrics);
     track.insertAdjacentHTML('afterbegin','<span class="v3-eq" aria-hidden="true"><i></i><i></i><i></i></span>');
@@ -227,12 +233,33 @@
     for(const event of ['timeupdate','loadedmetadata','play','pause','emptied'])audio.addEventListener(event,playback);
     playback();
   }
+  function autoFade(target){
+    if(target.hasAttribute('data-k-scroll')||target.classList.contains('v3-fades')||scrolls.has(target))return;
+    const style=getComputedStyle(target);
+    const horizontal=!/auto|scroll/.test(style.overflowY)&&/auto|scroll/.test(style.overflowX);
+    if(!horizontal&&!/auto|scroll/.test(style.overflowY))return;
+    if(!target.getClientRects().length)return;
+    const update=()=>{
+      const before=horizontal?target.scrollLeft:target.scrollTop;
+      const size=horizontal?target.clientWidth:target.clientHeight;
+      const total=horizontal?target.scrollWidth:target.scrollHeight;
+      target.toggleAttribute('data-v3-auto-scroll',total>size+2);
+      target.style.setProperty('--v3-auto-angle',horizontal?'90deg':'180deg');
+      target.style.setProperty('--v3-mask-start',before>2?'0':'1');
+      target.style.setProperty('--v3-mask-end',before+size<total-2?'0':'1');
+    };
+    target.addEventListener('scroll',update,{passive:true});
+    scrolls.set(target,update);
+    resize.observe(target);
+    update();
+  }
   let queued=false;
   function scan(){
     queued=false;
     if(!document.body?.classList.contains('kv3'))return;
     document.querySelectorAll('[data-k-equal],.v3-seg,.kinojo-top-nav').forEach(equal);
     document.querySelectorAll('[data-k-scroll]').forEach(list=>fades(list,list.parentElement,list.hasAttribute('data-k-horizontal')));
+    document.querySelectorAll('dialog[open],dialog[open] > div,.kinojo-drawer-nav,.kinojo-page-filter-panel,.kinojo-bgm-compact-panel').forEach(autoFade);
     for(const [node,update] of scrolls){if(node.isConnected)update();else{scrolls.delete(node);resize.unobserve(node);}}
     bgm(document.querySelector('.kinojo-bgm-compact'));
   }

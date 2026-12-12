@@ -7,7 +7,7 @@
 <title>KINOJO INFO - 레기온 전체 순위</title>
 <meta name="description" content="아이온2 KINOJO 레기온의 PVE/PVP 전체 순위 모바일 페이지입니다."/>
 <link rel="canonical" href="https://kinojo.info/ranking/"/>
-<link href="../../ranking/css/ranking.css?cache=2026121102" rel="stylesheet"/>
+<link href="../../ranking/css/ranking.css?cache=2026121201" rel="stylesheet"/>
 <link href="../mobile.css?cache=2026071906&retirement=2026100701" rel="stylesheet"/>
 <link href="../../ui/kinojo-layout.css?v=1.c2.04-ui-fix" rel="stylesheet"/>
 <link href="../../ui/kinojo-components.css?cache=2026081218" rel="stylesheet"/>
@@ -22,8 +22,8 @@
 <link rel="stylesheet" href="../../ui/kinojo-event-notice.css?cache=2026081003">
 <link rel="stylesheet" href="../../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-</head>
-<body class="kinojo-page-ranking is-mobile-ranking kinojo-page-booting" data-kinojo-layout="ranking">
+<link rel="stylesheet" href="../../core/kinojo-motion.css?v=20261212"></head>
+<body class="kinojo-page-ranking is-mobile-ranking kinojo-page-booting kv3" data-kinojo-layout="ranking">
 <main class="ranking-wrap">
   <header class="kinojo-data-heading"><h1>레기온 순위</h1></header>
   <section class="ranking-toolbar" aria-label="순위 검색 및 필터">
@@ -51,12 +51,10 @@
   </section>
   <div class="ranking-workspace">
     <div class="ranking-controls">
-      <div class="ranking-mode-tabs" role="group" aria-label="전투력 기준 선택">
+      <div class="ranking-mode-tabs v3-seg" data-k-equal role="group" aria-label="전투력 기준 선택">
         <button data-mobile-mode="PVE" type="button" aria-pressed="true">PvE</button>
         <button data-mobile-mode="PVP" type="button" aria-pressed="false">PvP</button>
       </div>
-      <button class="ranking-my-rank" data-my-rank="PVE" type="button">내 순위로</button>
-      <small class="ranking-my-feedback" role="status"></small>
     </div>
     <section class="ranking-board" id="rankingBoard" aria-busy="true">
       <div class="ranking-loading" role="status">레기온 순위를 불러오는 중…</div>
@@ -86,11 +84,12 @@
 <script src="../../ui/kinojo-character-detail-refresh.js?cache=2026090901"></script>
 <script src="../../ui/kinojo-character-skill-bridge.js?cache=2026083001&amp;reliability=2026103101"></script>
 <script src="../../ui/kinojo-character-daevanion-bridge.js?cache=2026081002"></script>
-<script src="../../ranking/js/ranking-utils.js?cache=2026080104"></script>
-<script src="../../ranking/js/ranking-data.js?cache=2026082501"></script>
-<script src="../../ranking/js/ranking-card.js?cache=2026082122&amp;dataLayout=2026121103&amp;table=2026121101"></script>
-<script src="../../ranking/js/ranking-render.js?cache=2026082501&amp;dataLayout=2026121103&amp;table=2026121101"></script>
-<script src="../../ranking/js/ranking-events.js?cache=2026082501&amp;table=2026121102"></script>
+<script src="../../core/kinojo-motion.js?v=20261212"></script>
+<script src="../../ranking/js/ranking-utils.js?cache=2026080104&amp;v3=2026121201"></script>
+<script src="../../ranking/js/ranking-data.js?cache=2026082501&amp;v3=2026121201"></script>
+<script src="../../ranking/js/ranking-card.js?cache=2026082122&amp;dataLayout=2026121103&amp;table=2026121101&amp;v3=2026121201"></script>
+<script src="../../ranking/js/ranking-render.js?cache=2026082501&amp;dataLayout=2026121103&amp;table=2026121101&amp;v3=2026121201"></script>
+<script src="../../ranking/js/ranking-events.js?cache=2026082501&amp;table=2026121102&amp;v3=2026121201"></script>
 <script src="../../ranking/js/ranking-app.js?cache=2026082122"></script>
 <script defer src="../../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../../ui/kinojo-bgm-navigation.js?cache=2026111603"></script>

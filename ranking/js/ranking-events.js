@@ -8,10 +8,11 @@
   const Ranking = window.KinojoRanking = window.KinojoRanking || {};
   const U = Ranking.utils;
   const D = Ranking.data;
+  const M = window.KinojoMotion;
   const scrollPositions = { PVE:0, PVP:0 };
   const expandedRows = { PVE:null, PVP:null };
   let pendingReload = null;
-  const compactTable = window.matchMedia('(width < 900px)');
+  const compactTable = window.matchMedia('(max-width:760px)');
   const myCharactersState = { token:'', data:null, promise:null };
 
   function cardTarget(card){
@@ -130,32 +131,24 @@
     return null;
   }
   function markOwnedCards(){
-    const characters = myCharactersState.data || [];
-    document.querySelectorAll('.ranking-detail-card').forEach(card => {
-      card.classList.toggle('is-my-character', characters.some(character => sameCharacter(card, character)));
-    });
+    const logged=!!currentSessionToken();
+    const characters=logged?myCharactersState.data||[]:[];
+    for(const button of document.querySelectorAll('[data-my-rank]')){
+      const mode=button.dataset.myRank;
+      const card=findOwnedCard(mode,characters);
+      button.disabled=!card||D.state.loading;
+      button.title=!logged?'로그인하면 내 순위로 바로 이동할 수 있어요':card?'내 순위로':'지금 목록에 내 캐릭터가 없어요';
+    }
   }
-  function setMyRankFeedback(mode, message, state){
-    const button = document.querySelector('[data-my-rank="'+mode+'"]');
-    const status = document.querySelector('.ranking-my-feedback');
-    if(!button || !status) return;
-    button.dataset.state = state || '';
-    status.textContent = message || '';
+  function refreshOwned(){
+    markOwnedCards();
+    if(currentSessionToken())void loadOwnCharacters().then(markOwnedCards).catch(markOwnedCards);
   }
-  function scrollToCard(mode, card){
-    const list = document.querySelector('[data-scroll-list="'+mode+'"]');
-    if(!list || !card) return;
-    const listRect = list.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    const target = list.scrollTop + cardRect.top - listRect.top - Math.max(10,(list.clientHeight - card.offsetHeight) / 2);
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    card.classList.add('is-my-rank-target');
-    card.querySelector('[data-ranking-expand]')?.focus({preventScroll:true});
-    list.scrollTo({top:Math.max(0,target),left:0,behavior});
-    scrollPositions[mode] = Math.max(0,target);
-    setTimeout(() => card.classList.remove('is-my-rank-target'), 2200);
+  function focusMyRank(mode){
+    const card=findOwnedCard(mode,myCharactersState.data||[]);
+    const list=document.querySelector('[data-scroll-list="'+mode+'"]');
+    if(currentSessionToken()&&list&&card)M.arrive(list,card);
   }
-
   function isVisibleScrollList(list){
     const panel = list?.closest('.ranking-panel');
     return !!panel && getComputedStyle(panel).display !== 'none';
@@ -204,13 +197,13 @@
       expandedRows.PVE = expandedRows.PVP = null;
     }
     D.state.loading = true;
-    const myRank = document.querySelector('[data-my-rank]');
-    if(myRank) myRank.disabled = true;
+    const stop=M.progress(options?.button);
+    markOwnedCards();
     const board = U.$('rankingBoard');
     if(append) board?.classList.add('is-appending');
     else Ranking.render.renderLoading();
     try{
-      const data = await D.fetchRanking({append,force:!!options?.force});
+      const data = await D.fetchRanking({append,force:!!options?.force,all:!append&&D.needsAll(),cancelled:()=>!!pendingReload});
       if(pendingReload) return false;
       D.state.data = data;
       Ranking.render.render(expandedRows);
@@ -229,7 +222,8 @@
       return false;
     }finally{
       D.state.loading = false;
-      if(myRank) myRank.disabled = false;
+      stop();
+      refreshOwned();
       board?.classList.remove('is-appending');
       if(pendingReload){
         const next = pendingReload;
@@ -239,152 +233,114 @@
     }
   }
 
-  async function focusMyRank(mode){
-    setMyRankFeedback(mode,'찾는 중…','loading');
-    try{
-      const characters = await loadOwnCharacters();
-      if(!characters.length){
-        setMyRankFeedback(mode,'연결된 캐릭터 없음','empty');
-        return;
-      }
-      let card = findOwnedCard(mode, characters);
-      while(!card && D.hasMore()){
-        if(!D.advancePage()) break;
-        const loaded = await loadRanking({append:true,triggerMode:mode});
-        if(!loaded) break;
-        card = findOwnedCard(mode, characters);
-      }
-      markOwnedCards();
-      if(D.state.mobileMode !== mode) return;
-      if(!card){
-        setMyRankFeedback(mode,'현재 조건에 순위 없음','empty');
-        return;
-      }
-      const rank = card.querySelector('.ranking-rank-current')?.textContent?.trim();
-      setMyRankFeedback(mode,(rank && rank !== '-' ? rank+'위로 이동' : '내 캐릭터로 이동'),'found');
-      scrollToCard(mode, card);
-    }catch(error){
-      const loginRequired = error?.code === 'LOGIN_REQUIRED';
-      setMyRankFeedback(mode,loginRequired ? '로그인 필요' : '확인 실패','error');
-      if(loginRequired) window.KinojoAuth?.openLoginModal?.();
-      else window.KinojoToast?.error?.(error?.message || '내 캐릭터 순위를 확인하지 못했습니다.');
-    }
-  }
-
   function syncTableColumns(){
     for(const cell of document.querySelectorAll('.ranking-table td[colspan]')){
-      cell.colSpan = compactTable.matches ? 3 : 8;
+      cell.colSpan = compactTable.matches ? 4 : 6;
     }
   }
 
   function bindDynamicEvents(){
     syncTableColumns();
-    const retry = document.querySelector('[data-ranking-retry]');
-    if(retry) retry.onclick = () => loadRanking({force:true});
-    const tabs = U.$('rankingClassTabs');
-    if(tabs){
-      tabs.querySelectorAll('button').forEach(btn => {
-        btn.onclick = () => {
-          D.setClass(btn.dataset.class || '전체');
-          loadRanking();
-        };
-      });
-    }
-
-    document.querySelectorAll('[data-my-rank]').forEach(button => {
-      button.onclick = event => {
-        event.stopPropagation();
-        focusMyRank(button.dataset.myRank === 'PVP' ? 'PVP' : 'PVE');
-      };
-    });
-
-    document.querySelectorAll('.ranking-detail-card').forEach(row => {
-      const expand = row.querySelector('[data-ranking-expand]');
-      const detail = document.getElementById(expand.getAttribute('aria-controls'));
-      const panel = row.closest('.ranking-panel');
-      const mode = panel.dataset.panel;
-      function toggleDetail(){
-        panel.querySelector('[data-ranking-expand][aria-expanded="true"]')?.setAttribute('aria-expanded','false');
-        panel.querySelector('.ranking-row-detail:not([hidden])')?.setAttribute('hidden','');
-        const open = expandedRows[mode] !== row.dataset.rowKey;
-        expandedRows[mode] = open ? row.dataset.rowKey : null;
-        expand.setAttribute('aria-expanded',String(open));
-        detail.hidden = !open;
-      }
-      row.onclick = toggleDetail;
-      detail.querySelector('[data-ranking-open-character]').onclick = () => openCharacterDetail(row);
-    });
-    markOwnedCards();
     bindPanelScrolls();
+    markOwnedCards();
+    M.refresh();
   }
 
   function bindStaticEvents(){
-    compactTable.addEventListener('change',syncTableColumns);
-    const search = U.$('rankingSearch');
-    const include = U.$('rankingIncludeSubs');
-    const includeAllLegions = U.$('rankingIncludeAllLegions');
-    const searchBtn = U.$('rankingSearchBtn');
-    const resetBtn = U.$('rankingResetBtn');
-    if(search){
-      search.addEventListener('keydown', event => {
-        if(event.key === 'Enter'){
-          D.setSearch(search.value.trim());
-          loadRanking();
-        }
-      });
+    compactTable.addEventListener('change',()=>{syncTableColumns();restoreScrollPositions();});
+    const root=document.querySelector('.ranking-toolbar');
+    root.innerHTML='<div class="v3-filter"><div class="v3-filter-line"><span class="v3-filter-label">캐릭터</span>'
+      +M.searchHtml('rankingSearch','rankingSearchBtn')
+      +'<label class="v3-select"><select id="rankingSort" aria-label="정렬"><option value="desc">전투력 높은 순</option><option value="asc">전투력 낮은 순</option></select></label>'
+      +'<label class="v3-check"><input id="rankingRising" type="checkbox"><i aria-hidden="true"></i>오늘 상승한 캐릭터만</label>'
+      +'<label class="v3-check"><input id="rankingIncludeAllLegions" type="checkbox"><i aria-hidden="true"></i>전체 레기온</label>'
+      +'<button class="v3-text" id="rankingResetBtn" data-ranking-reset type="button">초기화</button></div>'
+      +'<div class="v3-filter-line"><span class="v3-filter-label">클래스</span><div class="v3-chip-wrap"><div class="v3-chips" id="rankingClassTabs" data-k-scroll data-k-horizontal data-k-equal></div></div></div></div>';
+    const controls=document.querySelector('.ranking-controls');
+    const scope=document.createElement('div');
+    scope.className='v3-seg ranking-scope';
+    scope.setAttribute('data-k-equal','');
+    scope.innerHTML='<button type="button" data-ranking-subs="false" aria-pressed="true">본캐만</button><button type="button" data-ranking-subs="true" aria-pressed="false">부캐 포함</button>';
+    const splitLayout=matchMedia('(min-width:1024px)');
+    function placeScope(){
+      const heading=document.querySelector('.kinojo-page-heading');
+      const filter=heading?.querySelector('.kinojo-page-filter');
+      if(splitLayout.matches&&filter){
+        if(scope.parentElement!==heading)filter.before(scope);
+      }else if(scope.parentElement!==controls)controls.prepend(scope);
     }
-    if(include){
-      include.addEventListener('change', () => {
-        D.setIncludeSubs(include.checked);
-        loadRanking();
-      });
+    splitLayout.addEventListener('change',()=>{placeScope();M.refresh();});
+    const form=root.querySelector('form'), rising=U.$('rankingRising'), all=U.$('rankingIncludeAllLegions'), sort=U.$('rankingSort');
+    function sync(){
+      placeScope();
+      M.filterCount(Number(!!D.state.search)+D.state.classes.size+Number(D.state.rising)+Number(D.state.includeAllLegions));
+      scope.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String((btn.dataset.rankingSubs==='true')===D.state.includeSubs)));
+      M.refresh();
     }
-    if(includeAllLegions){
-      includeAllLegions.addEventListener('change', () => {
-        D.setIncludeAllLegions(includeAllLegions.checked);
-        loadRanking();
-      });
-    }
-    if(searchBtn){
-      searchBtn.addEventListener('click', () => {
-        D.setSearch(search?.value.trim() || '');
-        loadRanking();
-      });
-    }
-    if(resetBtn){
-      resetBtn.addEventListener('click', () => {
-        D.reset();
-        if(search) search.value = '';
-        if(include) include.checked = false;
-        if(includeAllLegions) includeAllLegions.checked = false;
-        loadRanking();
-      });
-    }
-    document.querySelectorAll('[data-mobile-mode]').forEach(btn => {
-      btn.addEventListener('click', () => {
+    function update(){D.resetResult();sync();void loadRanking();}
+    M.bindSearch(form,value=>{D.setSearch(value);sync();void loadRanking({button:U.$('rankingSearchBtn')});});
+    rising.onchange=()=>{D.state.rising=rising.checked;update();};
+    all.onchange=()=>{D.setIncludeAllLegions(all.checked);update();};
+    sort.onchange=()=>{D.state.direction={PVE:sort.value,PVP:sort.value};update();};
+    root.addEventListener('click',event=>{
+      const button=event.target.closest('[data-class]');
+      if(!button)return;
+      const name=button.dataset.class;
+      if(D.state.classes.has(name))D.state.classes.delete(name);else D.state.classes.add(name);
+      button.setAttribute('aria-pressed',String(D.state.classes.has(name)));
+      update();
+    });
+    document.addEventListener('click',event=>{
+      const btn=event.target.closest('[data-ranking-reset],[data-ranking-subs],[data-ranking-retry],[data-ranking-sort],[data-my-rank],[data-ranking-open-character],button[data-mobile-mode]');
+      if(btn?.hasAttribute('data-ranking-reset')){
+        D.reset();form.reset();U.$('rankingSearch').dispatchEvent(new Event('input'));rising.checked=all.checked=false;sort.value='desc';
+        Ranking.render.renderClassTabs();update();return;
+      }
+      if(btn?.hasAttribute('data-ranking-subs')){
+        const next=btn.dataset.rankingSubs==='true';
+        if(next!==D.state.includeSubs){D.setIncludeSubs(next);update();}
+        return;
+      }
+      if(btn?.hasAttribute('data-ranking-retry')){void loadRanking({force:true,button:btn});return;}
+      if(btn?.hasAttribute('data-ranking-sort')){
+        const mode=btn.dataset.rankingSort;
+        D.state.direction[mode]=D.state.direction[mode]==='asc'?'desc':'asc';
+        sort.value=D.state.direction[mode];update();return;
+      }
+      if(btn?.hasAttribute('data-my-rank')){focusMyRank(btn.dataset.myRank);return;}
+      if(btn?.hasAttribute('data-ranking-open-character')){openCharacterDetail(btn.closest('tr').previousElementSibling);return;}
+      if(btn?.hasAttribute('data-mobile-mode')){
+        const previous=D.state.mobileMode,next=btn.dataset.mobileMode;
+        if(previous===next)return;
         captureScrollPositions();
-        D.state.mobileMode = btn.dataset.mobileMode === 'PVP' ? 'PVP' : 'PVE';
-        document.querySelectorAll('[data-mobile-mode]').forEach(item => item.setAttribute('aria-pressed',String(item === btn)));
-        const myRank = document.querySelector('[data-my-rank]');
-        myRank.dataset.myRank = D.state.mobileMode;
-        setMyRankFeedback(D.state.mobileMode,'','');
-        const board = U.$('rankingBoard');
-        if(board) board.dataset.mobileMode = D.state.mobileMode;
+        const old=[...document.querySelectorAll('[data-panel="'+previous+'"] [data-v3-power]')];
+        const values=new Map(old.map(cell=>[cell.closest('tr').dataset.rowKey,Number(cell.dataset.v3Power)]));
+        D.state.mobileMode=next;
+        controls.querySelectorAll('[data-mobile-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item===btn)));
+        const board=U.$('rankingBoard');
+        board.dataset.mobileMode=next;
+        const panel=board.querySelector('[data-panel="'+next+'"]');
+        M.animateRows(panel);
+        panel?.querySelectorAll('[data-v3-power]').forEach((cell,i)=>M.countTo(cell,values.get(cell.closest('tr').dataset.rowKey)??Number(old[i]?.dataset.v3Power),Number(cell.dataset.v3Power)));
+        M.refresh();
         requestAnimationFrame(restoreScrollPositions);
-      });
+        return;
+      }
+      const row=event.target.closest('.ranking-detail-card');
+      if(!row)return;
+      const panel=row.closest('.ranking-panel'),mode=panel.dataset.panel;
+      const previous=panel.querySelector('[data-v3-row][data-v3-open]');
+      if(previous&&previous!==row)M.toggle(previous,false);
+      const open=expandedRows[mode]!==row.dataset.rowKey;
+      expandedRows[mode]=open?row.dataset.rowKey:null;
+      M.toggle(row,open);
+      if(open)void M.leaders().then(lead=>M.applyLeaders(row.nextElementSibling,lead));
     });
-    window.addEventListener('kinojo:auth-changed', () => {
-      myCharactersState.token = '';
-      myCharactersState.data = null;
-      myCharactersState.promise = null;
-      document.querySelectorAll('[data-my-rank]').forEach(button => {
-        button.dataset.state = '';
-        const status = document.querySelector('.ranking-my-feedback');
-        if(status) status.textContent = '';
-      });
-      markOwnedCards();
+    new MutationObserver(sync).observe(document.body,{childList:true});
+    window.addEventListener('kinojo:auth-changed',()=>{
+      myCharactersState.token='';myCharactersState.data=null;myCharactersState.promise=null;refreshOwned();
     });
+    sync();
   }
-
   Ranking.events = { bindStaticEvents, bindDynamicEvents, loadRanking, focusMyRank };
 })();

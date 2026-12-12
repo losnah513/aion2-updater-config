@@ -14,6 +14,9 @@
     page: 1,
     pageSize: 20,
     className: '전체',
+    classes: new Set(),
+    rising: false,
+    direction: {PVE:'desc',PVP:'desc'},
     search: '',
     includeSubs: false,
     includeAllLegions: false,
@@ -118,7 +121,27 @@
     }
     throw lastError || new Error('레기온 순위를 불러오지 못했습니다.');
   }
+  function needsAll(){
+    return state.classes.size>0||state.rising||Object.values(state.direction).includes('asc');
+  }
+  function visibleRows(mode,data=state.data){
+    const filtered=rows(data,mode).filter(row=>{
+      const item=U.normalizeRow(row,mode);
+      return (!state.classes.size||state.classes.has(item.className))&&(!state.rising||item.powerDelta>0);
+    });
+    return state.direction[mode]==='asc'?filtered.slice().reverse():filtered;
+  }
   async function fetchRanking(options){
+    if(options?.all){
+      let snapshot=await fetchPage(1,{force:!!options.force});
+      const pages=Math.ceil(Math.max(total(snapshot,'PVE'),total(snapshot,'PVP'))/state.pageSize);
+      for(let page=2;page<=pages;page++){
+        if(options.cancelled?.())return snapshot;
+        snapshot=mergePageData(snapshot,await fetchPage(page));
+      }
+      state.page=Math.max(1,pages);
+      return snapshot;
+    }
     const append = !!options?.append;
     const pageData = await fetchPage(state.page,{force:!!options?.force});
     return append ? mergePageData(state.data, pageData) : pageData;
@@ -140,11 +163,11 @@
   function setClass(value){ state.className = U.text(value, '전체'); resetResult(); }
   function setIncludeSubs(value){ state.includeSubs = !!value; resetResult(); }
   function setIncludeAllLegions(value){ state.includeAllLegions = !!value; resetResult(); }
-  function reset(){ state.className = '전체'; state.search = ''; state.includeSubs = false; state.includeAllLegions = false; resetResult(); }
+  function reset(){ state.classes.clear();state.rising=false;state.direction={PVE:'desc',PVP:'desc'}; state.className = '전체'; state.search = ''; state.includeSubs = false; state.includeAllLegions = false; resetResult(); }
 
   Ranking.data = {
     state,
-    fetchRanking,
+    fetchRanking, visibleRows, needsAll, resetResult,
     totalPages,
     hasMore,
     advancePage,
