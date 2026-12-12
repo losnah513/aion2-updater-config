@@ -69,69 +69,6 @@ body[data-kinojo-layout] :is(
 }
 
 
-/* Sanctuary schedules use a shared calendar grid. Teams and party members use rows. */
-[data-kinojo-layout="sanctuary"] .sanctuary-management-hero {
-  min-height: 0;
-  margin-bottom: 14px;
-  border: 0;
-  border-bottom: 1px solid var(--data-border);
-  border-radius: 0;
-  background: transparent;
-}
-[data-kinojo-layout="sanctuary"] :is(.sanctuary-management-hero-bg, .sanctuary-management-hero-fade) { display: none; }
-[data-kinojo-layout="sanctuary"] .sanctuary-management-hero-text {
-  padding: 14px 0 18px;
-  color: var(--data-ink);
-  text-shadow: none;
-}
-[data-kinojo-layout="sanctuary"] .sanctuary-management-hero h1 {
-  font-size: clamp(24px, 3vw, 34px);
-  font-weight: 750;
-}
-[data-kinojo-layout="sanctuary"] .sanctuary-management-hero-text p { color: var(--data-muted); }
-[data-kinojo-layout="sanctuary"] .sanctuary-management-overview { gap: 14px; }
-[data-kinojo-layout="sanctuary"] :is(.sanctuary-management-week-panel, .sanctuary-management-recruitment-panel, .sanctuary-management-team-panel) {
-  border: 0;
-  border-top: 2px solid var(--data-ink);
-  background: var(--data-paper);
-}
-[data-kinojo-layout="sanctuary"] .sanctuary-management-week { gap: 1px; background: var(--data-border); }
-[data-kinojo-layout="sanctuary"] .sanctuary-management-week-day {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: var(--data-paper);
-}
-[data-kinojo-layout="sanctuary"] .sanctuary-management-week-day.is-today { background: var(--data-row-hover); }
-[data-kinojo-layout="sanctuary"] .sanctuary-management-team-list { gap: 0; padding-top: 0; }
-[data-kinojo-layout="sanctuary"] :is(.sanctuary-management-team-card, .sanctuary-management-force-card, .sanctuary-management-force-party) {
-  background: var(--data-paper) !important;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-[data-kinojo-layout="sanctuary"] .sanctuary-management-team-card {
-  border-top: 1px solid var(--data-border);
-  padding-inline: 0;
-}
-[data-kinojo-layout="sanctuary"] :is(.sanctuary-management-team-title-band, .sanctuary-management-force-party-head) {
-  border-radius: 0;
-  background: var(--data-header) !important;
-  border-color: var(--data-border) !important;
-}
-[data-kinojo-layout="sanctuary"] .sanctuary-management-force-slot {
-  border: 0;
-  border-bottom: 1px solid var(--data-border);
-  border-radius: 0;
-  color: var(--data-ink);
-  background: var(--data-paper) !important;
-  box-shadow: none !important;
-}
-[data-kinojo-layout="sanctuary"] .sanctuary-management-force-slot:is(:hover, :focus-visible) {
-  background: var(--data-row-hover) !important;
-}
-[data-kinojo-layout="sanctuary"] .sanctuary-management-info-copy > p { display: none; }
-
 /* Arcana uses contiguous form sections and visible primary actions. */
 [data-kinojo-layout="arcana"] .arcana-page { margin-inline: auto; }
 [data-kinojo-layout="arcana"] .arcana-actionbar {
@@ -227,24 +164,6 @@ body[data-kinojo-layout] :is(
   overflow-wrap: anywhere;
 }
 
-[data-kinojo-layout="sanctuary"] .sanctuary-management-subbar-state {
-  grid-template-rows: auto auto;
-  align-content: center;
-  padding-block: 2px;
-}
-
-[data-kinojo-layout="sanctuary"] .sanctuary-management-subbar-state strong { grid-row: auto; }
-[data-kinojo-layout="sanctuary"] .sanctuary-management-subbar-state :is(small, em) { grid-column: 1 / -1; }
-[data-kinojo-layout="sanctuary"] .sanctuary-management-subbar-state :is(span, small, em) {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-[data-kinojo-layout="sanctuary"] :is(#sanctuaryManagementConnectionTitle, #sanctuaryManagementConnectionMessage) {
-  display: none;
-}
-
 @media (min-width: 900px) {
   [data-kinojo-layout="admin"] .admin-shellbar .admin-nav {
     position: fixed;
@@ -298,16 +217,6 @@ body[data-kinojo-layout] :is(
 @media (width < 900px) {
   body[data-kinojo-layout] { --data-gutter: 12px; }
   .kinojo-data-heading { padding: 14px 0 12px; }
-  [data-kinojo-layout="sanctuary"] .sanctuary-management-overview { grid-template-columns: minmax(0, 1fr); }
-  [data-kinojo-layout="sanctuary"] .sanctuary-management-week { display: grid; grid-template-columns: minmax(0, 1fr); }
-  [data-kinojo-layout="sanctuary"] .sanctuary-management-week-day {
-    display: grid;
-    grid-template-columns: minmax(85px, 1fr) minmax(0, 3fr);
-    min-height: 34px;
-    align-items: start;
-    padding: 7px 9px;
-  }
-  [data-kinojo-layout="sanctuary"] .sanctuary-management-week-day > header { justify-content: start; gap: 8px; }
   [data-kinojo-layout="arcana"] .arcana-top-grid { grid-template-columns: minmax(0, 1fr) !important; }
   [data-kinojo-layout="admin"] .admin-mobile-launcher { gap: 0; }
 

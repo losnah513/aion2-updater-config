@@ -20,6 +20,7 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic');
       assert.equal(await page.locator('#treeName').textContent(),'깡');
       await member.click();
       await tree.locator('.tree-detail').waitFor({timeout:3000});
+      assert.equal(await tree.locator('.tree-detail [data-v3-metric=pve] i').evaluate(el=>getComputedStyle(el,'::after').backgroundColor),'rgb(59, 130, 246)');
       await page.keyboard.press('Escape');
       assert.equal(await member.getAttribute('aria-expanded'),'false');
       await page.click('#treeIn');

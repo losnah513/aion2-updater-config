@@ -107,7 +107,7 @@ html:has(.kv3)::-webkit-scrollbar,.kv3 ::-webkit-scrollbar{display:none}
 .v3-bar{display:grid;grid-template-columns:28px minmax(10px,1fr) 45px minmax(54px,auto);align-items:center;gap:5px;font-variant-numeric:tabular-nums}
 .v3-bar i{position:relative;background:#1f2937;height:5px;overflow:hidden}
 .v3-bar i::after{content:"";position:absolute;inset:0;background:#3b82f6;transform-origin:left;transform:scaleX(0);transition:transform .6s var(--v3-ease) .12s}
-.v3-bar:nth-child(2) i::after{background:#e5e7eb}
+.v3-bar[data-v3-metric="pvp"] i::after{background:#e5e7eb}
 .v3-detail[data-v3-open] .v3-bar i::after{transform:scaleX(var(--ratio))}
 .v3-bar b,.v3-bar strong{text-align:end;white-space:nowrap}
 .v3-detail-inner .v3-btn{justify-self:start;background:none;border-color:#374151;color:#f3f4f6}
