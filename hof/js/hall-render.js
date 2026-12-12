@@ -25,6 +25,7 @@ function hofNumberLike(value){
   return Number.isFinite(n)?n:'';
 }
 function hofPowerShort(value){
+  if(window.KinojoMotion)return window.KinojoMotion.power(hofNumberLike(value));
   const formatter=window.KinojoPowerFormat;
   if(formatter&&typeof formatter.short==='function')return formatter.short(value);
   const n=hofNumberLike(value);
@@ -109,9 +110,6 @@ function hofRankSummaryText(item,metric){
   if(cls)bits.push(cls);
   return bits.filter(Boolean).join(' · ');
 }
-function hofRankMedal(rank){
-  return '<span class="hof-v2-medal hof-v2-medal-'+rank+'" aria-label="'+rank+'위"><span>'+rank+'</span></span>';
-}
 function hofRankPortrait(item,rank,size){
   const url=profileImageUrlFor(item);
   const name=hofCharName(item)||'?';
@@ -169,151 +167,97 @@ function hofMetricIconHtml(metric){
   }
   return '<span class="hof-v2-title-icon">'+escapeHtml(hofMetricIcon(metric))+'</span>';
 }
-function hofMetricToneLabel(metric){
-  if(metric==='enhance')return 'ENHANCE GOD';
-  if(metric==='growth')return 'GROWTH GOD';
-  if(metric==='pve')return 'PVE TOP 3';
-  if(metric==='pvp')return 'PVP TOP 3';
-  if(metric==='like')return 'LIKE TOP 3';
-  if(metric==='dislike')return 'DISLIKE TOP 3';
-  return 'KINOJO HALL';
+function hofTableAvatar(item){
+  const url=profileImageUrlFor(item);
+  return url
+    ? '<img class="hof-avatar" src="'+escapeHtml(url)+'" alt="" width="40" height="40" loading="lazy" decoding="async" data-hof-avatar>'
+    : '<span class="hof-avatar" aria-hidden="true">'+escapeHtml(hofCharName(item).slice(0,1))+'</span>';
 }
 
-function hofIsPowerMetric(metric){
-  return metric==='pve'||metric==='pvp';
+const hofMotion=window.KinojoMotion;
+const hofFilters={query:'',classes:new Set()};
+
+function hofMatches(item){
+  if(!item||!hofCharName(item))return false;
+  const query=hofFilters.query.toLowerCase();
+  return (!hofFilters.classes.size||hofFilters.classes.has(hofClassName(item)))&&
+    (!query||[hofCharName(item),hofOwnerName(item),hofServerName(item)].some(value=>value.toLowerCase().includes(query)));
 }
-function hofClassBadge(item){
-  const cls=hofClassName(item);
-  return cls?'<span class="hof-v2-class-badge">'+escapeHtml(cls)+'</span>':'';
+
+function hofTableIdentity(item,id){
+  const name=hofCharName(item);
+  const className=hofClassName(item);
+  const role=item.isMain===true?'본캐':item.isMain===false?'부캐':'';
+  const legion=hofFirstDefined(item.rankingLegionName,item.ranking_legion_name,item.legionName,item.legion_name);
+  const tag=[legion,hofServerName(item)].filter(Boolean).join(' · ');
+  return '<div class="hof-identity">'+hofMotion.classIcon(className)
+    +(includeSubs&&role?'<span class="hof-role'+(item.isMain===true?' is-main':'')+'">'+role+'</span>':'')
+    +'<button type="button" class="hof-character-link" data-v3-expand aria-expanded="false" aria-controls="'+id+'" title="'+escapeHtml(name)+'">'+escapeHtml(name)+'</button>'
+    +(tag?'<span class="hof-tags" title="'+escapeHtml(tag)+'">'+escapeHtml(tag)+'</span>':'')
+    +'</div>';
 }
-function hofClassIcon(item){
-  const cls=hofClassName(item);
-  const helper=window.KinojoCharacterProfileImage;
-  const icon=cls&&helper&&typeof helper.classIconFor==='function'
-    ?String(helper.classIconFor(cls)||'').trim()
-    :'';
-  if(!icon)return '';
-  return '<span class="hof-v2-class-icon" aria-label="'+escapeHtml(cls)+'" title="'+escapeHtml(cls)+'">'
-    +'<img src="'+escapeHtml(icon)+'" alt="" loading="lazy" decoding="async" onerror="this.parentElement.hidden=true">'
-    +'</span>';
+
+function hofTableRow(item,metric,index,{family,top,weeklyTitle}={}){
+  const isPower=top||family==='power'||metric==='growth';
+  const raw=family==='power'?item.familyPower:family==='alts'?item.altCount:hofMetricRawValue(item,metric);
+  const score=isPower&&raw!==''&&raw!=null?hofMotion.power(raw,metric==='growth')
+    :family==='alts'?Number(raw||0).toLocaleString('ko-KR')+'명':hofMetricValue(item,metric);
+  const rank=item.rank||index+1;
+  const missing=family==='power'?Math.max(0,(item.familyCharacterCount||0)-(item.knownPowerCount||0)):0;
+  const name=hofCharName(item);
+  const id='hof-detail-'+metric+'-'+index;
+  const charId=item.characterId||item.character_id||'';
+  const serverId=item.serverId||item.server_id||'';
+  const action='<button type="button" class="v3-btn" data-character="'+escapeHtml(name)+'" data-character-id="'+escapeHtml(charId)+'" data-server-id="'+escapeHtml(serverId)+'">캐릭터 상세 ›</button>';
+  return '<tr class="v3-row'+(top&&Number(rank)===1?' v3-first':'')+'" data-v3-row data-hof-id="'+escapeHtml(charId)+'" data-hof-server="'+escapeHtml(serverId)+'">'
+    +'<th scope="row" class="hof-rank v3-rank"'+(top&&rank<=3?' data-medal="'+rank+'"':'')+'>'+escapeHtml(weeklyTitle||rank)+'</th>'
+    +'<td class="hof-photo">'+hofTableAvatar(item)+'</td>'
+    +'<td class="hof-character">'+hofTableIdentity(item,id)
+    +(missing?'<small>전투력 미확인 '+missing+'명 제외</small>':'')+'</td>'
+    +'<td class="hof-score"'+(isPower&&raw!==''?' title="'+escapeHtml(hofMotion.full(raw))+'"':'')+'><strong>'+escapeHtml(score||'–')+'</strong></td>'
+    +'<td class="hof-arrow"><span class="v3-arrow" aria-hidden="true">›</span></td></tr>'
+    +hofMotion.detail({id,columns:5,name,profile:profileImageUrlFor(item),
+      review:hofFirstDefined(item.rankReviewText,item.rank_review_text,item.review),
+      meta:[['클래스',hofClassName(item)],['서버',hofServerName(item)],['부문 기록',raw!==''?hofMotion.full(raw):null]],
+      pve:hofMetricRawValue(item,'pve'),pvp:hofMetricRawValue(item,'pvp'),footer:action});
 }
-function hofOwnerBadge(item){
-  if(item?.isMain===true)return '<span class="hof-v2-owner-badge is-main">본캐</span>';
-  if(item?.isMain===false)return '<span class="hof-v2-owner-badge">부캐</span>';
-  return '';
+
+function hofEmpty(failed){
+  if(failed)return '순위를 불러오지 못했습니다.';
+  if(hofFilters.query||hofFilters.classes.size)return '조건에 맞는 캐릭터가 없어요 · <button type="button" class="v3-text" data-hof-reset>필터 초기화</button>';
+  return '집계된 순위가 없습니다.';
 }
-function hofPowerScore(score){
-  return '<strong class="hof-v2-top3-score is-power">'
-    +'<img class="hof-v2-power-icon" src="'+HOF_POWER_ICON+'" alt="" aria-hidden="true" loading="lazy" decoding="async">'
-    +'<span>'+escapeHtml(score)+'</span>'
-    +'</strong>';
+
+function hofRankingTable({title,metric,items,limit,family,failed=false}){
+  const top=metric==='pve'||metric==='pvp';
+  const column=family==='power'?'합산 전투력':family==='alts'?'부캐 수':'전투력';
+  const rows=items.slice(0,limit).map((item,index)=>hofMatches(item)?hofTableRow(item,metric,index,{family,top}):'').join('');
+  return '<section class="hof-ranking-section" data-hof-panel="'+metric+'">'
+    +'<header class="hof-panel-head"><h2 id="hof-title-'+metric+'">'+title+'</h2>'
+    +(top?'<button type="button" class="v3-btn" data-hof-my-rank="'+metric+'" disabled title="로그인하면 내 순위로 바로 이동할 수 있어요">내 순위로</button>':'')+'</header>'
+    +'<div class="hof-scroll-box"><div class="hof-scroll" data-k-scroll tabindex="0" aria-label="'+title+' 목록">'
+    +'<table class="hof-ranking-table'+(top?' hof-top-table':'')+'" aria-labelledby="hof-title-'+metric+'">'
+    +'<thead><tr><th scope="col" class="hof-rank">순위</th><th scope="col" class="hof-photo"><span class="hof-visually-hidden">사진</span></th><th scope="col" class="hof-character">캐릭터</th><th scope="col" class="hof-score">'+column+'</th><th scope="col" class="hof-arrow"><span class="hof-visually-hidden">펼치기</span></th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="5" class="hof-table-empty">'+hofEmpty(failed)+'</td></tr>')+'</tbody></table></div></div>'
+    +(family?'<div class="hof-table-actions"><button type="button" class="v3-btn" data-hof-family-ranking="'+family+'" aria-label="'+title+' 더보기">더보기</button></div>':'')
+    +'</section>';
 }
-function hofPowerInfo(item,name,server){
-  return '<span class="hof-v2-top3-info is-power">'
-    +'<span class="hof-v2-power-class-slot">'+hofClassIcon(item)+'</span>'
-    +'<span class="hof-v2-top3-name-row"><span class="hof-v2-top3-name">'+escapeHtml(name)+'</span><span class="hof-v2-top3-server">['+escapeHtml(server)+']</span><span class="hof-v2-owner-slot">'+hofOwnerBadge(item)+'</span></span>'
-    +'</span>';
+
+function hofWeeklyTable(){
+  const rows=[['강화의 신','enhance'],['성장의 신','growth']].map(([title,metric])=>{
+    const winner=hofWeeklyItems(metric).find(item=>hofCharName(item));
+    return winner&&hofMatches(winner)?hofTableRow(winner,metric,0,{weeklyTitle:title})
+      :'<tr><th scope="row" class="hof-rank">'+title+'</th><td colspan="4" class="hof-table-empty">'+(winner?hofEmpty(false):'집계 대기')+'</td></tr>';
+  }).join('');
+  return '<section class="hof-ranking-section"><h2 id="hof-title-weekly">이번 주 기록</h2>'
+    +'<table class="hof-ranking-table hof-weekly-table" aria-labelledby="hof-title-weekly"><tbody>'+rows+'</tbody></table></section>';
 }
-function hofPowerAside(score){
-  return '<span class="hof-v2-top3-aside">'+hofPowerScore(score)+'</span>';
+function hofWeeklyItems(metric){
+  const isEnhance=metric==='enhance';
+  const items=isEnhance?hallData?.weeklyAwards?.bulkUp:hallData?.weeklyAwards?.growthKing;
+  const winner=isEnhance?hallData?.summarySections?.enhanceGod:hallData?.summarySections?.growthGod;
+  return items?.length?items:winner?[winner]:[];
 }
-function hofPowerPortrait(item){
-  return '<span class="hof-v2-power-portrait">'+hofRankPortrait(item,0,'power-card')+'</span>';
-}
-function hofPowerRank(rank){
-  return '<span class="hof-v2-power-rank rank-'+rank+'" aria-label="'+rank+'위"><strong>'+rank+'</strong></span>';
-}
-function hofTop3Card(item,index,metric){
-  const rank=Number(hofFirstDefined(item?.rank,item?.rankNo,item?.rank_no,0))||index+1;
-  const isPower=hofIsPowerMetric(metric);
-  if(!item){
-    if(isPower){
-      return '<div class="hof-v2-top3-item rank-'+rank+' is-empty is-power-card">'
-        +hofPowerRank(rank)
-        +hofPowerInfo(null,'데이터 대기','-')
-        +hofPowerAside('-')
-        +'<span class="hof-v2-power-portrait is-empty"><span class="hof-v2-empty-dot">-</span></span>'
-        +'</div>';
-    }
-    const emptyScore='<strong class="hof-v2-top3-score"><small>'+escapeHtml(hofMetricLabel(metric))+'</small>-</strong>';
-    if(rank===1)return '<div class="hof-v2-top3-item rank-1 is-empty"><span class="hof-v2-portrait-wrap is-empty"><span class="hof-v2-empty-dot">1</span></span><span class="hof-v2-top3-info"><span class="hof-v2-top3-name">데이터 대기</span><span class="hof-v2-top3-meta">집계 준비 중</span></span>'+emptyScore+'</div>';
-    return '<div class="hof-v2-top3-item rank-'+rank+' is-empty is-compact-rank"><span class="hof-v2-row-medal"><span>'+rank+'</span></span><span class="hof-v2-top3-info"><span class="hof-v2-top3-name">데이터 대기</span><span class="hof-v2-top3-meta">집계 준비 중</span></span>'+emptyScore+'</div>';
-  }
-  const name=hofCharName(item)||'-';
-  const server=hofServerName(item)||'지켈';
-  const summary=hofRankSummaryText(item,metric);
-  const score=hofMetricValue(item,metric)||'-';
-  const exactPower=isPower?hofPowerFull(hofMetricRawValue(item,metric)):'';
-  const commonAttrs=' data-character="'+escapeHtml(name)+'" data-hof-metric="'+escapeHtml(metric)+'" data-hof-rank="'+rank+'" data-hof-score="'+escapeHtml(score)+'"'+(exactPower?' title="정확한 전투력 '+escapeHtml(exactPower)+'"':'')+' aria-label="'+escapeHtml(name)+' 상세 보기"';
-  if(isPower){
-    return '<button type="button" class="hof-v2-top3-item rank-'+rank+' is-power-card"'+commonAttrs+'>'
-      +hofPowerRank(rank)
-      +hofPowerInfo(item,name,server)
-      +hofPowerAside(score)
-      +hofPowerPortrait(item)
-      +'</button>';
-  }
-  const info='<span class="hof-v2-top3-info"><span class="hof-v2-top3-name-row">'+hofClassIcon(item)+'<span class="hof-v2-top3-name">'+escapeHtml(name)+'</span></span><span class="hof-v2-top3-meta">'+escapeHtml(summary||server)+'</span>'+(rank===1?'<span class="hof-v2-badge-line">'+hofOwnerBadge(item)+'</span>':'')+'</span>';
-  const scoreArea='<strong class="hof-v2-top3-score"><small>'+escapeHtml(hofMetricLabel(metric))+'</small>'+escapeHtml(score)+'</strong>';
-  if(rank===1){
-    return '<button type="button" class="hof-v2-top3-item rank-1"'+commonAttrs+'>'
-      + '<span class="hof-v2-portrait-wrap">'+hofRankPortrait(item,rank,'small')+hofRankMedal(rank)+'</span>'
-      + info+scoreArea
-      + '</button>';
-  }
-  return '<button type="button" class="hof-v2-top3-item rank-'+rank+' is-compact-rank"'+commonAttrs+'>'
-    + '<span class="hof-v2-row-medal hof-v2-row-medal-'+rank+'"><span>'+rank+'</span></span>'
-    + info+scoreArea
-    + '</button>';
-}
-function hofWidePanel(title,note,list,metric){
-  const items=(list||[]).slice(0,3);
-  const compactTitle=(metric==='pve')?'PVE TOP3':(metric==='pvp')?'PVP TOP3':(metric==='like')?'좋아요 TOP3':title.replace(' 랭킹',' TOP3');
-  return '<section class="hof-v2-panel hof-v2-wide '+hofBackgroundClass(metric)+'" data-hof-panel="'+escapeHtml(metric)+'">'
-    + '<div class="hof-v2-panel-bg" aria-hidden="true"></div>'
-    + '<div class="hof-v2-panel-head is-compact"><h2>'+hofMetricIconHtml(metric)+escapeHtml(compactTitle)+'</h2></div>'
-    + '<div class="hof-v2-top3">'+[0,1,2].map(i=>hofTop3Card(items[i],i,metric)).join('')+'</div>'
-    + '</section>';
-}
-function hofGodHeroCard(title,note,item,metric){
-  const safeItem=item||null;
-  const hasItem=!!(safeItem&&hofCharName(safeItem));
-  const name=hasItem?hofCharName(safeItem):'집계 대기';
-  const score=hasItem?(hofMetricValue(safeItem,metric)||'-'):'-';
-  const deltaLabel=metric==='enhance'?'주간 아이템레벨 증가':'주간 전투력 증가';
-  const compare=hofFirstDefined(safeItem?.growthRateLabel,safeItem?.growth_rate_label,safeItem?.rateLabel,safeItem?.rate_label,safeItem?.weekCompareLabel,safeItem?.week_compare_label,'');
-  const bodyTag=hasItem?'button':'div';
-  const bodyAttrs=hasItem?' type="button" data-character="'+escapeHtml(name)+'" data-hof-metric="'+escapeHtml(metric)+'" data-hof-rank="1" data-hof-score="'+escapeHtml(score)+'" aria-label="'+escapeHtml(name)+' 상세 보기"':'';
-  const criterionId='hofCriterion-'+metric;
-  const period=hallData?.rankingPeriod||hallData?.weeklyPeriod||{};
-  const start=hofFormatKstDate(period.startAt||period.start_at);const end=hofFormatKstDate(period.endAt||period.end_at);
-  const criterion=start&&end?start+' ~ '+end+' 직전':'매주 수요일 새 집계를 시작합니다.';
-  return '<section class="hof-v2-panel hof-v2-god '+hofBackgroundClass(metric)+'" data-hof-panel="'+escapeHtml(metric)+'">'
-    + '<div class="hof-v2-panel-bg" aria-hidden="true"></div>'
-    + '<div class="hof-v2-god-head is-compact"><h2>'+hofMetricIconHtml(metric)+escapeHtml(title)+'</h2><button type="button" class="hof-v2-card-info" data-hof-period-toggle data-hof-period-target="'+criterionId+'" aria-controls="'+criterionId+'" aria-expanded="false">i</button><div class="hof-v2-card-info-popover" id="'+criterionId+'" hidden aria-hidden="true"><strong>집계 기준</strong><span>'+escapeHtml(criterion)+'</span><small>Asia/Seoul · 시작 포함, 종료 미포함</small></div></div>'
-    + '<'+bodyTag+' class="hof-v2-god-main'+(hasItem?'':' is-empty')+'"'+bodyAttrs+'>'
-    + (hasItem?'<span class="hof-v2-god-class">'+hofClassIcon(safeItem)+'</span><span class="hof-v2-god-portrait">'+hofRankPortrait(safeItem,1,'large')+'</span><span class="hof-v2-god-server">'+escapeHtml(hofServerName(safeItem)||'지켈')+'</span><strong>'+escapeHtml(name)+'</strong>':'<strong class="hof-v2-waiting-copy">집계 대기</strong>')
-    + '</'+bodyTag+'>'
-    + (hasItem?'<div class="hof-v2-god-score"><strong>'+escapeHtml(score)+'</strong><span>'+deltaLabel+'</span></div>'+(compare?'<div class="hof-v2-god-compare"><span>전주 대비</span><strong>'+escapeHtml(compare)+'</strong></div>':''):'')
-    + '</section>';
-}
-function hofFamilyChampionCard(title,item,metric){
-  const isPower=metric==='allForOne',hasItem=!!(item&&hofCharName(item));
-  const label=isPower?'본캐 + 부캐 PVE 합산':'연결된 부캐 수';
-  const score=hasItem?(isPower?hofPowerShort(item.familyPower):Number(item.altCount||0).toLocaleString('ko-KR')+'명'):'-';
-  const detail=hasItem?(isPower?'본캐 1명 · 부캐 '+Number(item.altCount||0)+'명':'본캐 제외 · 연결된 부캐 기준'):'';
-  const missing=hasItem&&isPower?Math.max(0,Number(item.familyCharacterCount||0)-Number(item.knownPowerCount||0)):0;
-  const exact=hasItem&&isPower?'정확한 합산 전투력 '+hofPowerFull(item.familyPower):label+' '+score;
-  const tag=hasItem?'button':'div';
-  const attrs=hasItem?' type="button" data-character="'+escapeHtml(hofCharName(item))+'" data-character-id="'+escapeHtml(item.characterId||item.character_id||'')+'" data-server-id="'+escapeHtml(item.serverId||item.server_id||'')+'" aria-label="'+escapeHtml(hofCharName(item)+' · '+exact+' · 상세 보기')+'" title="'+escapeHtml(exact)+'"':'';
-  return '<section class="hof-v2-panel hof-v2-family-champion '+(isPower?'is-family-power':'is-family-count')+'" data-hof-panel="'+metric+'">'
-    +'<div class="hof-v2-panel-head is-compact"><h2>'+title+'</h2><span class="hof-v2-family-label">'+label+'</span><button type="button" class="hof-family-open" data-hof-family-ranking="'+(isPower?'power':'alts')+'" aria-label="'+title+' 전체 순위 보기">전체 순위 보기</button></div>'
-    +'<'+tag+' class="hof-v2-family-body'+(hasItem?'':' is-empty')+'"'+attrs+'>'
-    +(hasItem?'<span class="hof-v2-family-identity"><span class="hof-v2-family-name">'+hofClassIcon(item)+'<strong>'+escapeHtml(hofCharName(item))+'</strong></span><small>['+escapeHtml(hofServerName(item)||'서버 미확인')+'] · 본캐</small><span class="hof-v2-family-detail">'+escapeHtml(detail)+'</span>'+(missing?'<span class="hof-v2-family-missing">PVE 미확인 '+missing+'명 제외</span>':'')+'</span><span class="hof-v2-family-score"><strong>'+escapeHtml(score)+'</strong><small>'+(isPower?'PVE 합산 전투력':'부캐')+'</small></span><span class="hof-v2-family-portrait">'+hofRankPortrait(item,0,'family')+'</span>':'<strong>집계 대기</strong>')
-    +'</'+tag+'></section>';
-}
-function hofAllForOnePanel(){return hofFamilyChampionCard('ALL FOR ONE',hallData?.summarySections?.allForOne,'allForOne');}
-function hofOneForAllPanel(){return hofFamilyChampionCard('ONE FOR ALL',hallData?.summarySections?.oneForAll,'oneForAll');}
 function hofFormatKstDate(value){
   if(!value)return '';
   const date=new Date(value);
@@ -335,22 +279,6 @@ function hofCollectionPeriodBar(){
     + '<div class="hof-v2-period-popover" id="hofPeriodPopover" role="dialog" aria-label="주간 집계 기준" aria-hidden="true" hidden>'
     + '<strong>아이온 주간 집계</strong><p>'+escapeHtml(detail)+'</p><span>Asia/Seoul · 시작 시각 포함, 종료 시각 미포함</span>'
     + '</div></div>';
-}
-function hofV2Layout(){
-  const s=hallData?.summarySections||{};
-  const pveList=s.pveTop||s.pveTop3||hallData?.pveTop||hallData?.pveTop3||[];
-  const pvpList=s.pvpTop||s.pvpTop3||hallData?.pvpTop||hallData?.pvpTop3||[];
-  return '<div class="hof-v2-layout">'
-    + '<div class="hof-v2-board">'
-    + '<div class="hof-v2-area hof-v2-area-meter">'+hofAllForOnePanel()+'</div>'
-    + '<div class="hof-v2-area hof-v2-area-pve">'+hofWidePanel('PVE 랭킹','PVE TOP 3',pveList,'pve')+'</div>'
-    + '<div class="hof-v2-area hof-v2-area-pvp">'+hofWidePanel('PVP 랭킹','PVP TOP 3',pvpList,'pvp')+'</div>'
-    + '<div class="hof-v2-area hof-v2-area-enhance">'+hofGodHeroCard('강화의 신','최고 강화 기록',s.enhanceGod || hallData?.weeklyAwards?.bulkUp?.[0], 'enhance')+'</div>'
-    + '<div class="hof-v2-area hof-v2-area-growth">'+hofGodHeroCard('성장의 신','이번주 성장량',s.growthGod || hallData?.weeklyAwards?.growthKing?.[0], 'growth')+'</div>'
-    + '<div class="hof-v2-area hof-v2-area-ranking-link-card">'+hofOneForAllPanel()+'</div>'
-    + '</div>'
-    + '<div class="hof-v2-right">'+hofMyRankingPanel()+'</div>'
-    + '</div>';
 }
 function hofMyRankingPanel(){
   const isLoggedIn=!!(window.KinojoAuth&&typeof window.KinojoAuth.getSession==='function'&&window.KinojoAuth.getSession());
@@ -395,7 +323,7 @@ function hofMyRankingPanel(){
   const family=foundByMetric.familyPve;
   const familyHtml='<section class="hof-v2-my-family" data-hof-metric="familyPve"><div><strong>본캐 + 부캐 PVE 합산</strong><b>'+(family?Number(family.rank).toLocaleString('ko-KR')+'위':'순위 없음')+'</b></div><strong title="'+escapeHtml(family?hofPowerFull(family.familyPower):'')+'">'+escapeHtml(family?hofPowerShort(family.familyPower):'-')+'</strong><small>'+(family?'본캐 1명 · 부캐 '+Number(family.altCount||0)+'명 · 조회 시점 기준':'확인된 PVE 전투력이 없습니다.')+'</small></section>';
   const stateHtml=!isLoggedIn?''
-    :isLoading?'<div class="hof-v2-my-state is-loading" role="status">'+kinojoCardSpinner('내 랭킹 집계를 불러오는 중')+'</div>'
+    :isLoading?'<div class="hof-v2-my-state is-loading" role="status">'+(window.KinojoMotion?.skeleton(2)||'')+'</div>'
     :isFailure?'<div class="hof-v2-my-state is-error" role="alert"><strong>내 랭킹을 불러오지 못했습니다.</strong><button type="button" onclick="reloadHallAfterAuthChange()">다시 조회</button></div>'
     :isEmpty?'<div class="hof-v2-my-state is-empty" role="status"><strong>집계된 내 순위가 없습니다.</strong><span>현재 스냅샷과 선택한 랭킹 범위를 확인해 주세요.</span></div>'
     :isStale?'<div class="hof-v2-my-state is-stale" role="status"><strong>저장된 내 랭킹</strong><span>'+escapeHtml(personalState.message||'최신 조회에 실패해 마지막 정상 집계를 표시합니다.')+'</span><button type="button" onclick="reloadHallAfterAuthChange()">다시 조회</button></div>'
@@ -414,6 +342,8 @@ function setHallSlot(id,html){
   el.classList.add('is-rendering');
   el.innerHTML=html;
   window.KinojoStagedLoading?.ready?.(el);
+  hofMotion.animateRows(el);
+  hofMotion.refresh();
   requestAnimationFrame(()=>{
     el.classList.remove('is-rendering');
     el.classList.add('is-ready');
@@ -423,31 +353,30 @@ function setHallSlot(id,html){
 function bindHallAfterSlot(){
   bindHallDynamicEvents();
   bindCharacterButtons();
-  requestAnimationFrame(applyOverflowMarquee);
-}
 
-function compactImageList(paths){
-  return [...new Set((paths||[]).filter(Boolean))];
 }
 
 function hallSlotTasks(){
-  const s=hallData?.summarySections||{};
-  const images=[];
-  ['likesTop','dislikesTop','pveTop','pvpTop'].forEach(key=>{
-    (s[key]||[]).forEach(item=>{ if(item?.profileImageUrl)images.push(item.profileImageUrl); });
-  });
-  [s.growthGod,s.enhanceGod].forEach(item=>{ if(item?.profileImageUrl)images.push(item.profileImageUrl); });
-  const pveList=s.pveTop||s.pveTop3||hallData?.pveTop||hallData?.pveTop3||[];
-  const pvpList=s.pvpTop||s.pvpTop3||hallData?.pvpTop||hallData?.pvpTop3||[];
+  const summary=hallData?.summarySections||{};
+  const family=typeof getHallFamilyPreview==='function'?getHallFamilyPreview(!!includeAllLegions):{};
   return [
-    {id:'hallSlotMeter',images:compactImageList([s.allForOne?.profileImageUrl]),render:()=>hofAllForOnePanel()},
-    {id:'hallSlotPve',images:compactImageList(pveList.map(item=>item?.profileImageUrl)),render:()=>hofWidePanel('PVE 랭킹','PVE TOP 3',pveList,'pve')},
-    {id:'hallSlotPvp',images:compactImageList(pvpList.map(item=>item?.profileImageUrl)),render:()=>hofWidePanel('PVP 랭킹','PVP TOP 3',pvpList,'pvp')},
-    {id:'hallSlotEnhance',images:compactImageList([s.enhanceGod?.profileImageUrl]),render:()=>hofGodHeroCard('강화의 신','최고 강화 기록',s.enhanceGod || hallData?.weeklyAwards?.bulkUp?.[0], 'enhance')},
-    {id:'hallSlotGrowth',images:compactImageList([s.growthGod?.profileImageUrl]),render:()=>hofGodHeroCard('성장의 신','이번주 성장량',s.growthGod || hallData?.weeklyAwards?.growthKing?.[0], 'growth')},
-    {id:'hallSlotRankingLink',images:compactImageList([s.oneForAll?.profileImageUrl]),render:()=>hofOneForAllPanel()},
-    {id:'hallSlotMyRank',images:compactImageList(images),render:()=>hofMyRankingPanel()}
+    {id:'hallSlotPve',group:'top',table:{title:'PvE TOP3',metric:'pve',items:summary.pveTop||summary.pveTop3||hallData?.pveTop||hallData?.pveTop3||[],limit:3}},
+    {id:'hallSlotPvp',group:'top',table:{title:'PvP TOP3',metric:'pvp',items:summary.pvpTop||summary.pvpTop3||hallData?.pvpTop||hallData?.pvpTop3||[],limit:3}},
+    {id:'hallSlotEnhance',group:'weekly',render:hofWeeklyTable},
+    {id:'hallSlotMeter',group:'category',table:{title:'ALL FOR ONE',metric:'allForOne',family:'power',limit:5,items:family.power?.items||(summary.allForOne?[summary.allForOne]:[]),failed:family.power?.failed}},
+    {id:'hallSlotRankingLink',group:'category',table:{title:'ONE FOR ALL',metric:'oneForAll',family:'alts',limit:5,items:family.alts?.items||(summary.oneForAll?[summary.oneForAll]:[]),failed:family.alts?.failed}},
+    {id:'hallSlotMyRank',group:'personal',render:hofMyRankingPanel}
   ];
+}
+
+function hofV2Layout(pending=false,showSpinners=false){
+  const tasks=hallSlotTasks();
+  const slot=task=>'<div id="'+task.id+'"'+(pending?' class="hall-slot is-pending"':'')+'>'
+    +(pending?(showSpinners?hofMotion.skeleton(task.table?.limit||2):''):task.table?hofRankingTable(task.table):task.render())
+    +'</div>';
+  const group=name=>tasks.filter(task=>task.group===name).map(slot).join('');
+  return '<div class="hof-layout"><div class="hof-table-grid" aria-label="전투력 TOP3">'+group('top')+'</div>'
+    +group('weekly')+'<div class="hof-table-grid" aria-label="가족 랭킹">'+group('category')+'</div>'+group('personal')+'</div>';
 }
 
 function hallShellExists(){
@@ -456,48 +385,24 @@ function hallShellExists(){
 
 function renderHallShell(showSpinners){
   app.className='';
-  const slotClass='hall-slot is-pending';
-  const spinner=showSpinners?kinojoCardSpinner('영역 불러오는 중'):'';
-  app.innerHTML='<div class="hof-v2-shell"><div class="hof-v2-layout"><div class="hof-v2-board">'
-    +'<div id="hallSlotMeter" class="hof-v2-area hof-v2-area-meter '+slotClass+'">'+spinner+'</div>'
-    +'<div id="hallSlotPve" class="hof-v2-area hof-v2-area-pve '+slotClass+'">'+spinner+'</div>'
-    +'<div id="hallSlotPvp" class="hof-v2-area hof-v2-area-pvp '+slotClass+'">'+spinner+'</div>'
-    +'<div id="hallSlotEnhance" class="hof-v2-area hof-v2-area-enhance '+slotClass+'">'+spinner+'</div>'
-    +'<div id="hallSlotGrowth" class="hof-v2-area hof-v2-area-growth '+slotClass+'">'+spinner+'</div>'
-    +'<div id="hallSlotRankingLink" class="hof-v2-area hof-v2-area-ranking-link-card '+slotClass+'">'+spinner+'</div>'
-    +'</div><div class="hof-v2-right"><div id="hallSlotMyRank" class="'+slotClass+'">'+spinner+'</div></div></div></div>';
-  hallSlotTasks().forEach(task=>window.KinojoStagedLoading?.region?.('#'+task.id,task.id));
+  app.setAttribute('aria-busy',String(!!showSpinners));
+  app.innerHTML=hofV2Layout(true,showSpinners);
+  hofMotion.refresh();
 }
 
-function renderHallSlots(options={}){
+function renderHallSlots(){
   if(!hallData)return;
-  const progressive=options.progressive===true;
-  const token=(window.__KINOJO_HALL_RENDER_TOKEN__||0)+1;
-  window.__KINOJO_HALL_RENDER_TOKEN__=token;
-
-  hallSlotTasks().forEach((task,index)=>{
-    const draw=()=>{
-      if(token!==window.__KINOJO_HALL_RENDER_TOKEN__)return;
-      setHallSlot(task.id,task.render());
-      bindHallAfterSlot();
-    };
-
-    if(progressive){
-      const wait=typeof preloadImages==='function'?preloadImages(task.images):Promise.resolve();
-      window.setTimeout(()=>{
-        wait.then(()=>window.requestAnimationFrame(draw)).catch(()=>window.requestAnimationFrame(draw));
-      },index*35);
-      return;
-    }
-
-    draw();
-  });
+  for(const task of hallSlotTasks()){
+    setHallSlot(task.id,task.table?hofRankingTable(task.table):task.render());
+  }
+  app.setAttribute('aria-busy','false');
+  bindHallAfterSlot();
+  if(typeof loadHallFamilyPreviews==='function')loadHallFamilyPreviews();
 }
-
 function renderReactionOnly(){
   if(!hallData)return;
   if(!hallShellExists())return render({initial:false});
-  renderHallSlots({progressive:false});
+  renderHallSlots();
 }
 
 function render(options={}){
@@ -508,5 +413,5 @@ function render(options={}){
   if(initial){
     renderHallShell(showSpinners);
   }
-  renderHallSlots({progressive:initial && showSpinners});
+  renderHallSlots();
 }

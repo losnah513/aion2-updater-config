@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
  const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
   if(pathname==='/hof/family-test'){
-   res.setHeader('content-type','text/html');res.end('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui/kinojo-common-ui.css"><link rel="stylesheet" href="/ui/kinojo-components.css"><link rel="stylesheet" href="/hof/css/hall.css"><body class="kinojo-page-hall"><main id="app"></main><script src="/hof/js/hall-state.js"></script><script src="/hof/js/hall-data.js"></script><script src="/hof/js/hall-render.js"></script><script src="/hof/js/hall-reactions.js"></script><script src="/hof/js/hall-events.js"></script></body></html>');return;
+   res.setHeader('content-type','text/html');res.end('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui/kinojo-common-ui.css"><link rel="stylesheet" href="/ui/kinojo-components.css"><link rel="stylesheet" href="/hof/css/hall.css"><link rel="stylesheet" href="/core/kinojo-motion.css"><body class="kinojo-page-hall kv3"><main id="app"></main><script src="/core/kinojo-motion.js"></script><script src="/hof/js/hall-state.js"></script><script src="/hof/js/hall-data.js"></script><script src="/hof/js/hall-render.js"></script><script src="/hof/js/hall-reactions.js"></script><script src="/hof/js/hall-events.js"></script></body></html>');return;
   }
   const file=path.join(root,pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
   fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'content-type':({'.js':'text/javascript','.css':'text/css','.png':'image/png'})[path.extname(file)]||'application/octet-stream'});res.end(e?'':b);});
@@ -25,20 +25,20 @@ const root=path.resolve(__dirname,'..');
    hallPersonalState={status:'ready'};
    window.__familyFixture.myRanking={familyPve:{rank:8,familyPower:4567890,altCount:5},pve:{rank:11,item:make('나의본캐',700)}};
    window.__calls=[];window.__pending=[];
-   window.KinojoSupabase={rpc:(name,args)=>{window.__calls.push({name,args});return new Promise((resolve,reject)=>window.__pending.push({resolve,reject}));}};
+   window.KinojoSupabase={rpc:(name,args)=>{if(name==='kinojo_web_get_legion_ranking')return Promise.resolve({ok:true,pveItems:[{pve_power_total:1200000}],pvpItems:[{pvp_power_total:900000}]});window.__calls.push({name,args});return new Promise((resolve,reject)=>window.__pending.push({resolve,reject}));}};
    window.bindInlineSuggestionPanel=()=>{};bindHallStaticEvents();
    hallData=structuredClone(window.__familyFixture);app.innerHTML=hofV2Layout();
    window.openReactionModal=(item)=>{window.__opened=item;};bindCharacterButtons();
   });
   const a=page.locator('[data-hof-panel="allForOne"]'),b=page.locator('[data-hof-panel="oneForAll"]');
-  assert.equal(await page.locator('.hof-v2-family-champion').count(),2);assert.match(await a.innerText(),/ALL FOR ONE/);assert.match(await a.innerText(),/12\.000M/);
+  assert.equal(await page.locator('.hof-ranking-section:has([data-hof-family-ranking])').count(),2);assert.match(await a.innerText(),/ALL FOR ONE/);assert.match(await a.innerText(),/12\.00M/);assert.equal(await a.locator('.v3-row .hof-score').first().getAttribute('title'),'12,000,345');
   assert.match(await a.innerText(),/미확인 2명 제외/);assert.match(await b.innerText(),/ONE FOR ALL/);assert.match(await b.innerText(),/12명/);
-  assert.equal(await a.locator('button').count(),2);assert.equal(await b.locator('button').count(),2);
+  assert.equal(await a.locator('button:visible').count(),2);assert.equal(await b.locator('button:visible').count(),2);
   assert.equal(await page.getByText('DPS TOP3',{exact:true}).count(),0);assert.equal(await page.getByText('레기온 랭킹 바로가기',{exact:true}).count(),0);
-  assert.equal(await page.locator('.is-power-card').count(),6,'PVE/PVP TOP3 retained');
-  await b.locator('.hof-v2-family-body').click();assert.equal(await page.evaluate(()=>window.__opened.characterId),200,'winner identity is stable across same names on other servers');
+  assert.equal(await page.locator('.hof-table-grid:first-child tbody .hof-character-link').count(),6,'PVE/PVP TOP3 retained');
+  await b.locator('.hof-character-link').click(); await b.locator('.v3-detail[data-v3-open] [data-character]').click();assert.equal(await page.evaluate(()=>window.__opened.characterId),200,'winner identity is stable across same names on other servers');
   assert.equal(await page.locator('[data-hof-metric="like"],[data-hof-metric="dislike"]').count(),0);
-  assert.match(await page.locator('.hof-v2-my-family').innerText(),/8위/);assert.match(await page.locator('.hof-v2-my-family').innerText(),/4\.568M/);
+  assert.match(await page.locator('.hof-v2-my-family').innerText(),/8위/);assert.match(await page.locator('.hof-v2-my-family').innerText(),/4\.56M/);
   assert.equal(await page.evaluate(()=>__calls.length),0,'whole ranking must not prefetch');
   await a.locator('[data-hof-family-ranking]').click();
   const dialog=page.locator('#hofFamilyRankingDialog');
@@ -54,17 +54,36 @@ const root=path.resolve(__dirname,'..');
   await b.locator('[data-hof-family-ranking]').click();assert.equal(await page.evaluate(()=>__calls.at(-1).args.p_metric),'alts');
   await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});await page.evaluate(()=>__pending.shift().resolve({ok:true,page:1,total:0,items:[]}));
   assert.equal(await page.locator('#hofFamilyRankingDialog').count(),0,'closed late responses cannot reopen dialog');
-  const bounds=await page.evaluate(()=>{const board=document.querySelector('.hof-v2-board').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth,ratio:board.width/board.height,cards:[...document.querySelectorAll('.hof-v2-family-body')].map(el=>({overflow:el.scrollWidth>el.clientWidth+1,height:el.getBoundingClientRect().height}))};});
-  assert.equal(bounds.overflow,false,JSON.stringify({width,bounds}));assert(bounds.cards.every(c=>!c.overflow&&c.height>=44),JSON.stringify({width,bounds}));
-  if(width>760)assert(Math.abs(bounds.ratio-1)<0.01,'desktop square board preserved');
+  const geometry=await page.evaluate(()=>{
+    const top=document.querySelector('.hof-table-grid');
+    const rows=[...top.querySelectorAll('tbody .v3-row')];
+    const weekly=[...document.querySelectorAll('.hof-weekly-table .hof-score strong')];
+    return {
+      overflow:document.documentElement.scrollWidth>innerWidth,
+      columns:getComputedStyle(top).gridTemplateColumns.split(' ').length,
+      rows:rows.map(row=>{
+        const avatar=row.querySelector('.hof-avatar').getBoundingClientRect();
+        const score=row.querySelector('.hof-score').getBoundingClientRect();
+        return {w:avatar.width,h:avatar.height,before:avatar.right<score.left,height:row.getBoundingClientRect().height};
+      }),
+      scores:weekly.map(score=>{
+        const text=score.getBoundingClientRect();
+        const cell=score.parentElement.getBoundingClientRect();
+        return text.top>=cell.top&&text.bottom<=cell.bottom&&text.left>=cell.left&&text.right<=cell.right;
+      })
+    };
+  });
+  assert.equal(geometry.overflow,false,JSON.stringify({width,geometry}));
+  assert.equal(geometry.columns,width>=900?2:1);
+  assert.equal(geometry.rows.length,6);
+  assert.ok(geometry.rows.every(row=>row.w===40&&row.h===40&&row.before&&Math.abs(row.height-56)<1));
+  assert.deepEqual(geometry.scores,[true,true]);
   if(process.env.HOF_SCREENSHOT_DIR){await page.mouse.move(1,1);await page.evaluate(()=>hideCharacterPreview_());fs.mkdirSync(process.env.HOF_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.HOF_SCREENSHOT_DIR,'hof-family-'+width+'.png'),fullPage:true});}
   await page.evaluate(()=>{window.KinojoAuth=null;hallData.summarySections.allForOne=null;hallData.summarySections.oneForAll=null;app.innerHTML=hofV2Layout();});
-  assert.equal(await page.locator('.hof-v2-family-body.is-empty').count(),2);
+  assert.equal(await page.locator('.hof-ranking-section:has([data-hof-family-ranking]) .hof-table-empty').count(),2);
   await page.evaluate(()=>{hallData=structuredClone(window.__familyFixture);hallData.summarySections.oneForAll.name='<img src=x onerror="window.__xss=1">';app.innerHTML=hofV2Layout();});
   assert.equal(await page.evaluate(()=>window.__xss),undefined);assert.deepEqual(errors,[]);await page.close();
  }
- console.log('PASS: actual HOF render/data/reaction roads, two single-person cards, exact PVE score, missing values, alt count, stable identity, escaped text/empty states, PC/Fold/mobile/landscape and square-board geometry');
+ console.log('PASS: Hall of Fame tables, scores, responsive avatars, and family records.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
-
-

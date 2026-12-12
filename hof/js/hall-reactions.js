@@ -16,7 +16,14 @@ function getVisitorId(){let id=localStorage.getItem("kinojoVisitorId");if(!id){i
 function findHallCharacterByName(name,characterId=0,serverId=0){
   const target=String(name||"").trim();
   if(!target)return {name:""};
+  const family=typeof getHallFamilyPreview==='function'?getHallFamilyPreview(!!includeAllLegions):{};
   const groups=[
+    family.power?.items,
+    family.alts?.items,
+    hallData?.summarySections?.pveTop,
+    hallData?.summarySections?.pvpTop,
+    hofWeeklyItems('enhance'),
+    hofWeeklyItems('growth'),
     [hallData?.summarySections?.allForOne,hallData?.summarySections?.oneForAll].filter(Boolean),
     hallData?.overallAll,
     hallData?.overallMain,
@@ -33,7 +40,7 @@ function findHallCharacterByName(name,characterId=0,serverId=0){
     hallData?.mvp?[hallData.mvp]:[]
   ];
   for(const group of groups){
-    const found=(group||[]).find(item=>String(item?.name||"").trim()===target&&(!Number(characterId)||Number(item.characterId||item.character_id)===Number(characterId))&&(!Number(serverId)||Number(item.serverId||item.server_id)===Number(serverId)));
+    const found=(group||[]).find(item=>hofCharName(item)===target&&(!Number(characterId)||Number(item.characterId||item.character_id)===Number(characterId))&&(!Number(serverId)||Number(item.serverId||item.server_id)===Number(serverId)));
     if(found)return found;
   }
   return {name:target};
