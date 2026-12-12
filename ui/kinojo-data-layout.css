@@ -52,8 +52,7 @@ body[data-kinojo-layout] :is(
   max-width: var(--data-width);
 }
 
-.kinojo-data-heading,
-.kinojo-home-intro {
+.kinojo-data-heading {
   box-sizing: border-box;
   margin: 0;
   padding: 23px 0 18px;
@@ -61,8 +60,7 @@ body[data-kinojo-layout] :is(
   color: var(--data-ink);
 }
 
-.kinojo-data-heading h1,
-.kinojo-home-intro h1 {
+.kinojo-data-heading h1 {
   margin: 0;
   font-size: clamp(24px, 3vw, 36px);
   font-weight: 750;
@@ -70,101 +68,7 @@ body[data-kinojo-layout] :is(
   letter-spacing: -.045em;
 }
 
-.kinojo-home-intro p {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--data-muted);
-}
-
-/* HOME uses two directory lists from the same data on both page routes. */
-[data-kinojo-layout="home"] :is(.wrap, .mobile-home-wrap) {
-  box-sizing: border-box;
-  width: min(100%, var(--data-width));
-  max-width: var(--data-width);
-  padding-inline: var(--data-gutter);
-  margin-inline: auto;
-}
-
-.kinojo-home-workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 28px;
-  margin: 20px 0 28px;
-}
-
-.kinojo-home-workspace h2 {
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.3;
-  letter-spacing: -.03em;
-  padding: 10px 0;
-  border-bottom: 2px solid var(--data-ink);
-}
-
-[data-kinojo-layout="home"] .kinojo-home-workspace .sanctuary-row,
-.kinojo-directory-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  margin: 0;
-  background: var(--data-paper);
-}
-
-[data-kinojo-layout="home"] .kinojo-home-workspace .sanctuary-row {
-  min-height: calc(4 * 50px);
-  padding: 0;
-  max-width: none;
-}
-
-.kinojo-directory-list > a,
-.kinojo-sanctuary-link {
-  display: grid;
-  grid-template-columns: minmax(105px, .9fr) minmax(0, 1.4fr) 14px;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: 50px;
-  padding: 7px 14px;
-  gap: 10px;
-  border-bottom: 1px solid var(--data-border);
-  color: var(--data-ink);
-  text-decoration: none;
-  transition: var(--kinojo-button-motion);
-}
-
-.kinojo-directory-list > a span,
-.kinojo-sanctuary-order {
-  color: var(--data-muted);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.kinojo-directory-list > a span:last-child,
-.kinojo-sanctuary-link > span:last-child {
-  justify-self: end;
-  color: var(--data-blue);
-  font-size: 19px;
-}
-
-.kinojo-sanctuary-link { grid-template-columns: 53px minmax(0, 1fr) 14px; }
-
-[data-kinojo-layout="home"] .kinojo-home-banner {
-  width: min(470px, 100%);
-  margin: 0 0 20px;
-}
-
-[data-kinojo-layout="home"] .kinojo-home-banner :is(.kinojo-main-banner, .mobile-og-banner) {
-  display: block;
-  width: 100%;
-  margin: 0;
-  background-color: var(--data-header);
-}
-
-[data-kinojo-layout="home"] .kinojo-home-banner .mobile-og-banner::after { display: none; }
-
 @media (hover: hover) {
-  .kinojo-directory-list > a:hover,
-  .kinojo-sanctuary-link:hover,
   [data-kinojo-layout] .legion-tree-character:hover {
     background: var(--data-row-hover);
     color: var(--data-blue);
@@ -473,9 +377,7 @@ body[data-kinojo-layout] :is(
 
 @media (width < 900px) {
   body[data-kinojo-layout] { --data-gutter: 12px; }
-  .kinojo-data-heading, .kinojo-home-intro { padding: 14px 0 12px; }
-  .kinojo-home-workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 12px; }
-  .kinojo-directory-list > a { padding-inline: 8px; }
+  .kinojo-data-heading { padding: 14px 0 12px; }
   [data-kinojo-layout="sanctuary"] .sanctuary-management-overview { grid-template-columns: minmax(0, 1fr); }
   [data-kinojo-layout="sanctuary"] .sanctuary-management-week { display: grid; grid-template-columns: minmax(0, 1fr); }
   [data-kinojo-layout="sanctuary"] .sanctuary-management-week-day {
@@ -513,7 +415,6 @@ body[data-kinojo-layout] :is(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kinojo-directory-list > a, .kinojo-sanctuary-link { transition: none; }
 }
 /* Use dashboard ordering even where legacy routes used fixed square boards. */
 [data-kinojo-layout="roster"] .roster-wheel {
@@ -545,15 +446,3 @@ body[data-kinojo-layout="document"] .wrap > .card { padding: 18px 16px; }
 body[data-kinojo-layout="document"] .wrap h1 { margin: 0 0 14px; color: var(--data-ink); }
 body[data-kinojo-layout="document"] .wrap p { color: var(--data-muted); font-size: 14px; line-height: 1.65; }
 body[data-kinojo-layout="document"] .wrap a { color: var(--data-blue); }
-
-body[data-kinojo-layout="home"] :is(.sanctuary-master-loading, .sanctuary-master-error),
-/* Keep chart and award snapshots compact on a small screen as well. */
-
-body[data-kinojo-layout="home"] :is(.sanctuary-master-loading, .sanctuary-master-error) {
-  min-height: 0;
-  border: 0;
-  margin: 0;
-  padding: 12px 14px;
-  align-self: start;
-  justify-self: start;
-}

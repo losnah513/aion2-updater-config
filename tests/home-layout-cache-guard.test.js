@@ -6,12 +6,12 @@ const root = path.resolve(__dirname, '..');
 const home = fs.readFileSync(path.join(root, 'home.html'), 'utf8');
 
 assert.ok(
-  home.includes('ui/info-home.css?cache=2026090902'),
+  home.includes('ui/info-home.css?cache=2026121301'),
   'Home stylesheet cache key must advance when the hero layout contract changes'
 );
 assert.match(
   home,
-  /<style data-kinojo-home-critical>[\s\S]*?\.kinojo-main-banner\{[\s\S]*?width:min\(960px,100%\);[\s\S]*?\.kinojo-main-banner>img\{[\s\S]*?width:100%;[\s\S]*?aspect-ratio:16\/9;/,
+  /<style data-kinojo-home-critical>[\s\S]*?\.kinojo-home-banner img\{[^}]*width:100%;height:260px;object-fit:cover/,
   'Home must keep the main banner bounded while external CSS is stale or delayed'
 );
 
