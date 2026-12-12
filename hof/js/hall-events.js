@@ -88,25 +88,74 @@ function openHallFamilyRanking(metric,opener){
   dialog.showModal();fetchPage(1);
 }
 
+function bindHofFilters(){
+  const root=document.querySelector('.hof-filter-bar');
+  if(!root)return;
+  const scopes='<div class="v3-seg" data-k-equal><button type="button" data-hof-subs="false">본캐만</button><button type="button" data-hof-subs="true">부캐 포함</button></div>';
+  root.innerHTML='<div class="v3-filter"><div class="v3-filter-line"><span class="v3-filter-label">캐릭터</span>'
+    +hofMotion.searchHtml('hofV3Search','hofV3SearchButton')+scopes
+    +'<label class="v3-check"><input id="hofIncludeAllLegions" type="checkbox"><i aria-hidden="true"></i>전체 레기온</label>'
+    +'<button type="button" class="v3-text" data-hof-reset>초기화</button></div>'
+    +'<div class="v3-filter-line"><span class="v3-filter-label">클래스</span><div class="v3-chip-wrap"><div class="v3-chips" data-k-scroll data-k-horizontal data-k-equal>'
+    +hofMotion.classes.map(name=>'<button type="button" class="v3-chip" data-hof-class="'+escapeHtml(name)+'">'+hofMotion.classIcon(name)+escapeHtml(name)+'</button>').join('')
+    +'</div></div></div></div>';
+  const all=root.querySelector('#hofIncludeAllLegions');
+  function sync(){
+    all.checked=includeAllLegions;
+    root.querySelectorAll('[data-hof-subs]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.hofSubs==='true')===includeSubs)));
+    root.querySelectorAll('[data-hof-class]').forEach(b=>b.setAttribute('aria-pressed',String(hofFilters.classes.has(b.dataset.hofClass))));
+    hofMotion.filterCount(Number(!!hofFilters.query)+hofFilters.classes.size+Number(includeAllLegions)+Number(includeSubs));
+    hofMotion.refresh();
+  }
+  const form=root.querySelector('form');
+  hofMotion.bindSearch(form,async value=>{
+    const stop=hofMotion.progress(form.querySelector('.v3-go'));
+    hofFilters.query=value;
+    sync();
+    try{renderHallSlots();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
+    finally{stop();}
+  });
+  all.addEventListener('change',()=>{includeAllLegions=all.checked;sync();void load();});
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-hof-subs],[data-hof-class],[data-hof-reset]');
+    if(!button)return;
+    if(button.hasAttribute('data-hof-reset')){
+      const changed=includeSubs||includeAllLegions;
+      includeSubs=includeAllLegions=false;
+      hofFilters.query='';hofFilters.classes.clear();form.reset();
+      form.querySelector('input').dispatchEvent(new Event('input'));
+      sync();if(changed)void load();else renderHallSlots();
+    }else if(button.hasAttribute('data-hof-subs')){
+      const next=button.dataset.hofSubs==='true';
+      if(next===includeSubs)return;
+      includeSubs=next;sync();void load();
+    }else{
+      const name=button.dataset.hofClass;
+      if(hofFilters.classes.has(name))hofFilters.classes.delete(name);else hofFilters.classes.add(name);
+      sync();renderHallSlots();
+    }
+  });
+  new MutationObserver(sync).observe(document.body,{childList:true});
+  sync();
+}
+
+function hofUpdateMyRank(){
+  const logged=!!window.KinojoAuth?.getSession?.();
+  for(const button of document.querySelectorAll('[data-hof-my-rank]')){
+    const owned=hofFindMyMetric(button.dataset.hofMyRank)?.item;
+    const id=owned?.characterId||owned?.character_id;
+    const server=owned?.serverId||owned?.server_id;
+    const row=logged&&id&&server?[...button.closest('section').querySelectorAll('[data-v3-row]')].find(el=>el.dataset.hofId===String(id)&&el.dataset.hofServer===String(server)):null;
+    button.disabled=!row;
+    button.title=!logged?'로그인하면 내 순위로 바로 이동할 수 있어요':row?'내 순위로':'지금 목록에 내 캐릭터가 없어요';
+    button.onclick=row?()=>hofMotion.arrive(button.closest('section').querySelector('.hof-scroll'),row):null;
+  }
+}
 function bindHallStaticEvents(){
   if(window.__KINOJO_HALL_STATIC_EVENTS_BOUND__)return;
   window.__KINOJO_HALL_STATIC_EVENTS_BOUND__=true;
 
-  const includeSubsToggle=document.getElementById('hofIncludeSubs');
-  const includeAllLegionsToggle=document.getElementById('hofIncludeAllLegions');
-  const filterStatus=document.getElementById('hofFilterStatus');
-  const syncFilterStatus=()=>{
-    if(filterStatus)filterStatus.textContent=(includeAllLegions?'전체 레기온':'기본 레기온')+' · '+(includeSubs?'부캐 포함':'본캐만');
-  };
-  if(includeSubsToggle){
-    includeSubsToggle.checked=includeSubs;
-    includeSubsToggle.addEventListener('change',()=>{includeSubs=includeSubsToggle.checked;syncFilterStatus();load();});
-  }
-  if(includeAllLegionsToggle){
-    includeAllLegionsToggle.checked=includeAllLegions;
-    includeAllLegionsToggle.addEventListener('change',()=>{includeAllLegions=includeAllLegionsToggle.checked;syncFilterStatus();load();});
-  }
-  syncFilterStatus();
+  bindHofFilters();
 
   const footerSuggestBtn=document.getElementById('footerSuggestBtn');
   if(footerSuggestBtn)footerSuggestBtn.addEventListener('click',function(e){
@@ -142,6 +191,15 @@ function bindHallStaticEvents(){
   });
 
   document.addEventListener('click',function(e){
+    const row=e.target.closest('.hof-layout [data-v3-row]');
+    if(row){
+      const open=!row.hasAttribute('data-v3-open');
+      const previous=row.closest('tbody').querySelector('[data-v3-row][data-v3-open]');
+      if(previous&&previous!==row)hofMotion.toggle(previous,false);
+      hofMotion.toggle(row,open);
+      if(open)void hofMotion.leaders().then(lead=>hofMotion.applyLeaders(row.nextElementSibling,lead));
+      return;
+    }
     const familyButton=e.target.closest('[data-hof-family-ranking]');
     if(familyButton){openHallFamilyRanking(familyButton.dataset.hofFamilyRanking,familyButton);return;}
     const toggle=e.target.closest('[data-hof-period-toggle]');

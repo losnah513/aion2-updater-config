@@ -21,27 +21,17 @@
 .hof-ranking-table {
   width: 100%;
   table-layout: fixed;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   border-block: 1px solid var(--hof-line);
   font-size: 14px;
 }
 .hof-ranking-table th, .hof-ranking-table td { text-align: start; padding: 6px 8px; }
-.hof-ranking-table thead { background: var(--hof-row); color: var(--hof-muted); font-size: 12px; }
-.hof-ranking-table tbody tr { border-top: 1px solid var(--hof-line); }
-.hof-ranking-table tbody tr:nth-child(even) { background: var(--hof-row); }
-.hof-ranking-table tbody tr:focus-within { background: var(--hof-row); }
+.hof-ranking-table thead th { position:sticky;top:0;z-index:2;background:#fff;color:var(--hof-muted);font-size:11px;height:34px;letter-spacing:.05em;border-block-end:1px solid var(--hof-line); }
 .hof-ranking-table .hof-rank { width: 40px; text-align: center; }
 .hof-ranking-table .hof-photo { width: 56px; }
-.hof-top-table tbody :is(th,td) { height: 56px; box-sizing: border-box; }
-.hof-first .hof-rank { position: relative; }
-.hof-first .hof-rank::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 2px;
-  background: var(--hof-link);
-}
+.hof-ranking-table .hof-arrow { width: 23px; padding-inline: 4px; }
+.hof-top-table tbody .v3-row > :is(th,td) { height: 56px; box-sizing: border-box; }
 .hof-weekly-table .hof-rank { width: 120px; text-align: start; }
 .hof-ranking-table .hof-score {
   width: 26%;
@@ -50,7 +40,7 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.hof-ranking-table td.hof-score { color: var(--hof-link); }
+.hof-ranking-table td.hof-score { color: #111827; }
 .hof-ranking-table .hof-table-empty { padding-block: 14px; text-align: center; color: var(--hof-muted); }
 
 .hof-avatar {
@@ -65,17 +55,6 @@
   font-size: 13px;
 }
 .hof-identity { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.hof-class {
-  display: grid;
-  place-items: center;
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
-  background: var(--hof-row);
-  color: var(--hof-muted);
-  font-size: 11px;
-}
-.hof-class img { width: 20px; height: 20px; object-fit: contain; }
 .hof-role {
   box-sizing: border-box;
   flex: 0 0 30px;
@@ -199,10 +178,22 @@ body.reaction-popover-open::before { content: ""; position: fixed; inset: 0; z-i
   .hof-ranking-table .hof-photo { width: 50px; }
   .hof-ranking-table .hof-score { width: 98px; }
   .hof-weekly-table .hof-rank { width: 66px; }
-  .hof-identity { display: grid; grid-template-columns: 20px 30px minmax(0,1fr); gap: 2px 4px; }
+  .hof-identity { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 2px 4px; }
+  .hof-identity:has(.hof-role) { grid-template-columns: 20px 30px minmax(0,1fr); }
   .hof-tags { grid-column: 1 / -1; }
 }
 
+.hof-panel-head{display:flex;align-items:center;gap:8px;padding-block-end:6px}
+.hof-panel-head h2{padding:0}
+.hof-panel-head button{margin-inline-start:auto}
+.hof-scroll{max-height:450px;overflow:auto;overscroll-behavior:contain}
+.hof-scroll:has(.v3-top-table){max-height:340px}
+.hof-scroll-box{border:1px solid var(--hof-line)}
+.hof-ranking-table .v3-row>th,.hof-ranking-table .v3-row>td{border:0}
+.hof-ranking-table[data-more-start] thead th{box-shadow:0 2px 7px -6px #0f172a}
+.kv3 .hof-filter-bar{position:static;display:block;background:#fff;border:0;padding:0}
+.kv3 .hof-filter-bar .v3-filter{padding:4px}
+@media(max-width:760px){.hof-ranking-table .hof-score{width:76px}.hof-ranking-table .hof-arrow{width:15px}}
 .hof-family-dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-sizing:border-box;border:1px solid #ccd6f0;padding:0;color:#182641;background:white;overflow:auto}
 .hof-family-dialog::backdrop{background:#15213e88}.hof-family-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px;border-bottom:1px solid #e1e7f2}.hof-family-dialog h2{font-size:20px;margin:0}.hof-family-dialog header p{font-size:12px;margin:7px 0 0;color:#64748b}
 .hof-family-dialog button{cursor:pointer;border:1px solid #ccd6f0;background:white;color:#244cda;padding:9px 12px;white-space:nowrap}.hof-family-dialog button:disabled{opacity:.4;cursor:default}.hof-family-dialog [data-family-content]{padding:16px}

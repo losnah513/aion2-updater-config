@@ -259,12 +259,13 @@ async function refreshHallPersonalRanking(requestSeq=hallLoadRequestSeq){
   return false;
 }
 async function load({force=false}={}){
+  const stopProgress=window.KinojoMotion?.progress();
   const requestSeq=++hallLoadRequestSeq;
   const fresh=force?null:readHallCache();
   const stale=fresh?null:readHallStaleCache();
   const fallback=fresh||stale;
   if(fallback)applyHallData(fallback,{fromCache:true,initial:true});
-  else{renderHallLoadingLayout();startLoadingText();}
+  else renderHallLoadingLayout();
   const key=hallCacheKey();
   if(!hallLoadInFlight||hallLoadInFlight.key!==key||force)hallLoadInFlight={key,promise:fetchHallDataWithRetry()};
   try{
@@ -285,7 +286,7 @@ async function load({force=false}={}){
     app.className="";
     app.innerHTML='<div class="hof-v2-load-error"><strong>명예의 전당 데이터를 불러오지 못했습니다.</strong><button type="button" onclick="load({force:true})">다시 불러오기</button></div>';
     return false;
-  }finally{if(hallLoadInFlight?.key===key)hallLoadInFlight=null;}
+  }finally{stopProgress?.();if(hallLoadInFlight?.key===key)hallLoadInFlight=null;}
 }
 async function reloadHallAfterAuthChange(){
   clearTimeout(hallAuthReloadTimer);
