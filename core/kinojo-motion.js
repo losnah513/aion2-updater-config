@@ -228,14 +228,14 @@
     const idle=document.createElement('p');idle.className='v3-lyrics-idle';idle.textContent='재생하면 가사가 여기에 나와요';
     lyrics.append(idle);
     function cue(){
-      idle.hidden=!line.hidden;
-      idle.textContent=audio.paused?'재생하면 가사가 여기에 나와요':'가사 없는 곡';
+      idle.hidden=!audio.paused||!line.hidden;
       if(line.hidden)return;
       line.classList.remove('v3-lyric-enter'); void line.offsetWidth; line.classList.add('v3-lyric-enter');
     }
     new MutationObserver(cue).observe(line,{childList:true,attributes:true,attributeFilter:['hidden']});
     function playback(){root.style.setProperty('--v3-play',Number.isFinite(audio.duration)&&audio.duration>0?audio.currentTime/audio.duration:0);if(line.hidden)cue();}
     for(const event of ['timeupdate','loadedmetadata','play','pause','emptied'])audio.addEventListener(event,playback);
+    cue();
     playback();
   }
   function autoFade(target){

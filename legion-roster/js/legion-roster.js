@@ -8,7 +8,43 @@
   const search=el('rosterQuery').firstElementChild;
   search.id='rosterSearch';
   search.querySelector('.v3-clear').id='rosterSearchReset';
-  let job='';
+  let job='',kind='all';
+  const filters=document.querySelector('.kinojo-page-filter');
+  const panel=filters.querySelector('.kinojo-page-filter-panel');
+  const rosterViewport=document.querySelector('.roster-viewer');
+  const addButton=el('rosterAdd'),addPanel=el('rosterAddPanel');
+  function setAddOpen(open){
+    addPanel.hidden=!open;
+    addButton.setAttribute('aria-expanded',String(open));
+    if(open){
+      filters.open=false;
+      el('legionTreeMainName').focus({preventScroll:true});
+    }else{
+      el('legionTreeSearchResults').hidden=true;
+    }
+  }
+  addButton.addEventListener('click',()=>setAddOpen(addPanel.hidden));
+  addPanel.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&el('legionTreeSearchResults').hidden){
+      setAddOpen(false);addButton.focus();
+    }
+  });
+  function fitFilters(){
+    rosterViewport.style.setProperty('--filter-space',(filters.open?panel.offsetHeight:0)+'px');
+  }
+  new ResizeObserver(fitFilters).observe(panel);
+  filters.addEventListener('toggle',()=>{
+    if(filters.open)setAddOpen(false);
+    fitFilters();
+  });
+  const kinds=el('rosterKinds');
+  kinds.addEventListener('click',event=>{
+    const chip=event.target.closest('[data-kind]');
+    if(!chip||chip.dataset.kind===kind)return;
+    kind=chip.dataset.kind;
+    for(const item of kinds.children)item.setAttribute('aria-pressed',String(item===chip));
+    search.requestSubmit();
+  });
   const chips=el('rosterClasses');
   for(const name of ['',...motion.classes]){
     const chip=button(name||'전체');
@@ -221,7 +257,7 @@
       card.className='roster-identity';
       card.innerHTML=motion.classIcon(row.className)+'<span class="roster-kind">'+(row.isMain?'본캐':'부캐')+'</span>';
       if(row.hasLibraryImage===true){
-        const dot=document.createElement('span');dot.className='roster-image-dot';dot.setAttribute('aria-hidden','true');card.append(dot);
+        const dot=document.createElement('span');dot.className='roster-image-dot';dot.title='등록된 이미지 있음';dot.setAttribute('aria-hidden','true');card.append(dot);
         option.title='등록된 이미지 있음';option.setAttribute('aria-label',option.getAttribute('aria-label')+' · 등록된 이미지 있음');
       }
       const name=document.createElement('strong');
@@ -243,8 +279,10 @@
     const token=append?listRevision:++listRevision,scope=currentScope;
     if(!append){selectionRevision++;listCursor=null;items=[];count=0;renderOptions()}
     listBusy=true;wheel.setAttribute('aria-busy','true');
+    motion.filterCount(Number(el('rosterScope').checked)+Number(kind!=='all'));
     const done=motion.progress(append?null:el('rosterSubmit'));
     el('rosterStatus').textContent='';
+    if(!append)el('rosterCount').textContent='';
     if(!append){wheel.scrollTop=0;wheel.innerHTML=motion.skeleton(22);}
     try{
       const matches=[];
@@ -256,7 +294,9 @@
         p_query:activeQuery,p_cursor:cursor,p_limit:50
         });
         if(token!==listRevision||scope!==currentScope)return;
-        matches.push(...data.items.filter(row=>!job||row.className===job));
+        matches.push(...data.items.filter(row=>
+          (!job||row.className===job)&&(kind==='all'||row.isMain===(kind==='main'))
+        ));
         cursor=data.nextCursor;
       }while(cursor&&matches.length<50);
       if(token!==listRevision||scope!==currentScope)return;
@@ -265,7 +305,9 @@
       if(!append)selected=0;
       if(restoreId){const index=items.findIndex(row=>row.characterId===restoreId);if(index>=0)selected=index;else if(listCursor)queueMicrotask(()=>loadList(true,restoreId));}
       renderOptions();
-      el('rosterStatus').textContent=items.length?(job?items.length+(listCursor?'+':''):data.total)+'명':(activeQuery?'조회 결과가 없습니다.':'등록된 캐릭터가 없습니다.');
+      const total=job||kind!=='all'?items.length+(listCursor?'+':''):data.total;
+      el('rosterCount').textContent=total+'명';
+      el('rosterStatus').textContent=items.length?'':activeQuery||job||kind!=='all'?'조회 결과가 없습니다.':'등록된 캐릭터가 없습니다.';
       if(restoreId&&selected>=0)options[selected]?.scrollIntoView({block:'nearest'});
       if(openSingle&&activeQuery&&items.length===1&&!listCursor)move(0,true);
       return true;

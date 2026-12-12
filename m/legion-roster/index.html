@@ -30,20 +30,15 @@
 </head>
 <body class="kv3 kinojo-page-legion-roster kinojo-page-mobile" data-kinojo-layout="roster">
 
-  <section class="hof-filter-bar kinojo-standard-subbar roster-subbar" aria-label="명부 보기 및 캐릭터 추가">
-    <div class="roster-subbar-inner">
+  <section class="hof-filter-bar kinojo-standard-subbar roster-filters" aria-label="명부 필터">
     <label class="kinojo-filter-switch"><span id="rosterScopeLabel">전체</span><input id="rosterScope" type="checkbox" aria-label="전체 레기온 명부 보기"/><span class="kinojo-filter-switch-track" aria-hidden="true"><span class="kinojo-filter-switch-knob"></span></span><span id="rosterLegionScopeLabel">레기온별</span></label>
-    <div class="legion-tree-subbar-fields">
-      <input class="kinojo-input legion-tree-subbar-field" id="legionTreeMainName" type="text" maxlength="180" placeholder="본캐이름[서버]" autocomplete="off" aria-label="본캐 이름과 서버" aria-describedby="legionTreeStatus"/>
-      <input class="kinojo-input legion-tree-subbar-field" id="legionTreeAltName" type="text" maxlength="180" placeholder="부캐이름[서버]" autocomplete="off" aria-label="부캐 이름과 서버" aria-describedby="legionTreeStatus"/>
+    <div id="rosterKinds" class="v3-chips" data-k-equal role="group" aria-label="캐릭터 구분">
+      <button type="button" class="v3-chip" data-kind="all" aria-pressed="true">전체</button>
+      <button type="button" class="v3-chip" data-kind="main" aria-pressed="false">본캐</button>
+      <button type="button" class="v3-chip" data-kind="alt" aria-pressed="false">부캐</button>
     </div>
-    <div class="legion-tree-subbar-actions"><button class="kinojo-btn" id="legionTreeSearchBtn" type="button" disabled>조회</button></div>
+    <button type="button" class="v3-btn" id="rosterAdd" data-kinojo-heading-action aria-expanded="false" aria-controls="rosterAddPanel" hidden>캐릭터 추가</button>
     <button class="kinojo-btn" id="rosterFamilyEdit" type="button" data-kinojo-heading-action hidden>본캐·부캐 연결</button>
-    <div class="legion-tree-subbar-feedback">
-      <span class="legion-tree-subbar-status" id="legionTreeStatus" aria-live="polite"></span>
-      <ol class="legion-tree-add-progress" id="legionTreeAddProgress" aria-label="캐릭터 추가 진행 상태" aria-busy="false" hidden></ol>
-    </div>
-    </div>
   </section>
   <section class="legion-tree-search-results" id="legionTreeSearchResults" role="dialog" aria-modal="false" aria-label="캐릭터 조회 결과" hidden>
     <div class="legion-tree-search-groups">
@@ -59,9 +54,23 @@
 
   <main class="roster-wrap">
     <section class="roster-viewer" aria-label="레기온 명부">
+      <section class="roster-subbar" id="rosterAddPanel" aria-label="캐릭터 추가" hidden>
+        <div class="roster-subbar-inner">
+          <div class="legion-tree-subbar-fields">
+            <input class="kinojo-input legion-tree-subbar-field" id="legionTreeMainName" type="text" maxlength="180" placeholder="본캐이름[서버]" autocomplete="off" aria-label="본캐 이름과 서버" aria-describedby="legionTreeStatus"/>
+            <input class="kinojo-input legion-tree-subbar-field" id="legionTreeAltName" type="text" maxlength="180" placeholder="부캐이름[서버]" autocomplete="off" aria-label="부캐 이름과 서버" aria-describedby="legionTreeStatus"/>
+          </div>
+          <div class="legion-tree-subbar-actions"><button class="kinojo-btn" id="legionTreeSearchBtn" type="button" disabled>조회</button></div>
+
+          <div class="legion-tree-subbar-feedback">
+            <span class="legion-tree-subbar-status" id="legionTreeStatus" aria-live="polite"></span>
+            <ol class="legion-tree-add-progress" id="legionTreeAddProgress" aria-label="캐릭터 추가 진행 상태" aria-busy="false" hidden></ol>
+          </div>
+          </div>
+      </section>
       <header class="roster-heading">
         <button class="roster-legion-nav" id="rosterPrev" aria-label="이전 레기온" type="button"><span aria-hidden="true">‹</span><span id="rosterPrevName">키나노동조합</span></button>
-        <h1 id="rosterTitle">깡</h1>
+        <div class="roster-title"><h1 id="rosterTitle">깡</h1><span id="rosterCount"></span></div>
         <button class="roster-legion-nav" id="rosterNext" aria-label="다음 레기온" type="button"><span id="rosterNextName">낮</span><span aria-hidden="true">›</span></button>
       </header>
       <div class="roster-tools">
@@ -71,7 +80,7 @@
       <div class="roster-body" id="rosterBody">
         <section class="roster-selector" id="rosterSelector" aria-label="캐릭터 명단 선택">
           <div class="roster-results" id="rosterResults" aria-label="조회 결과"></div>
-          <div class="roster-columns"><span>캐릭터</span><span>클래스</span><span>레기온</span><span>서버</span></div><div class="roster-wheel-window"><div class="roster-wheel" id="rosterWheel" data-k-scroll role="listbox" aria-label="캐릭터 명단" tabindex="0"></div></div>
+          <div class="roster-columns"><span>캐릭터 <small class="roster-legend">이미지 등록</small></span><span>클래스</span><span>레기온</span><span>서버</span></div><div class="roster-wheel-window"><div class="roster-wheel" id="rosterWheel" data-k-scroll role="listbox" aria-label="캐릭터 명단" tabindex="0"></div></div>
           <p class="roster-status" id="rosterStatus" role="status"></p>
         </section>
         <section class="roster-detail" id="rosterDetail" aria-hidden="true" inert aria-label="선택 캐릭터의 본캐와 부캐">

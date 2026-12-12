@@ -341,8 +341,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       'rgb(124, 142, 170) rgb(244, 246, 250)');
     const artworkY = (await artwork.boundingBox()).y;
     assert.deepEqual(await body.locator('[data-bgm-lyrics-row]').allTextContents(),
-      ['<전주 중>','첫 번째 가사','<간주 중>',...followingLines.map((_,i)=>'가사 '+(i+1)),'<후주 중>']);
-    assert.equal(await body.locator('[aria-current="true"]').textContent(),'<전주 중>');
+      ['♪ 전주 ♪','첫 번째 가사','♪ 간주 ♪',...followingLines.map((_,i)=>'가사 '+(i+1)),'♪ 후주 ♪']);
+    assert.equal(await body.locator('[aria-current="true"]').textContent(),'♪ 전주 ♪');
     assert.equal(lyricsRequests,readsBefore+1);
     assert.equal(await lyricsPage.locator('audio').evaluate(audio=>audio.paused),true);
     await lyricsPage.keyboard.press('Escape');
@@ -371,7 +371,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     assert.equal(footFill,'50.0%');
     assert.equal(await activeLine.locator('span').first().evaluate(el=>el.style.getPropertyValue('--bgm-fill')),footFill);
     await jumpTo(1.8);
-    await waitLine('<간주 중>');
+    await waitLine('♪ 간주 ♪');
     assert.equal(await secondary.isVisible(),false);
     const surpriseLine=body.getByText('가사 24',{exact:true});
     await jumpTo(6.5);
@@ -397,10 +397,10 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
         bounds.bottom<=dialog.getBoundingClientRect().bottom+1;
     }),true);
     await lyricsPage.locator('audio').evaluate(audio=>audio.play());
-    await waitLine('<후주 중>');
+    await waitLine('♪ 후주 ♪');
     await lyricsPage.locator('audio').evaluate(audio=>audio.pause());
     await jumpTo(0);
-    await waitLine('<전주 중>');
+    await waitLine('♪ 전주 ♪');
     assert.equal(await scrollBody.evaluate(el=>el.scrollTop),0);
     await lyricsPage.keyboard.press('Escape');
     await lyricsDialog.waitFor({state:'hidden'});

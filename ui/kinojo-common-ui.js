@@ -395,7 +395,7 @@
 
     const filter=q('.hof-filter-bar,.ranking-toolbar,.sanctuary-management-page-bar');
     if(filter){
-      const headingAction=filter.querySelector('[data-kinojo-heading-action]');
+      const headingActions=filter.querySelectorAll('[data-kinojo-heading-action]');
       filter.classList.remove('kinojo-attached-subbar','kinojo-standard-subbar');
       const details=document.createElement('details');
       details.className='kinojo-page-filter';
@@ -411,7 +411,7 @@
       panel.append(mobileTime,filter);
       details.append(summary,panel);
       heading.append(details);
-      if(headingAction)heading.append(headingAction);
+      heading.append(...headingActions);
       new MutationObserver(()=>{mobileTime.textContent=time.textContent;}).observe(time,{childList:true,characterData:true,subtree:true});
       details.addEventListener('keydown',event=>{
         if(event.key==='Escape'&&details.open){details.open=false;summary.focus();event.stopPropagation();}
