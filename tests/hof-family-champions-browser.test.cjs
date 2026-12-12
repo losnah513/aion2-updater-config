@@ -56,6 +56,17 @@ const root=path.resolve(__dirname,'..');
   assert.ok(geometry.rows.every(row=>row.w===40&&row.h===40&&row.before&&Math.abs(row.height-56)<1));
   assert.deepEqual(geometry.scores,[true,true]);
   if(process.env.HOF_SCREENSHOT_DIR){await page.mouse.move(1,1);await page.evaluate(()=>hideCharacterPreview_());fs.mkdirSync(process.env.HOF_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.HOF_SCREENSHOT_DIR,'hof-family-'+width+'.png'),fullPage:true});}
+  await page.evaluate(()=>{
+   hallData.summarySections.enhanceGod=null;
+   app.innerHTML=hofV2Layout();
+  });
+  const weekly=page.getByRole('table',{name:'이번 주 기록'});
+  const enhance=weekly.getByRole('row',{name:/강화의 신/});
+  const growth=weekly.getByRole('row',{name:/성장의 신/});
+  assert.equal(await enhance.getByRole('cell',{name:'집계 대기',exact:true}).count(),1);
+  assert.match(await growth.innerText(),/\+12,500/);
+  assert.equal(await a.getByRole('button',{name:'합산전투력최고본캐'}).count(),1);
+  assert.equal(await b.getByRole('button',{name:'부캐최다본캐'}).count(),1);
   await page.evaluate(()=>{hallData.summarySections.allForOne=null;hallData.summarySections.oneForAll=null;app.innerHTML=hofV2Layout();});
   assert.equal(await page.locator('.hof-ranking-section:has([data-hof-family-ranking]) .hof-table-empty').count(),2);
   await page.evaluate(()=>{hallData=structuredClone(window.__familyFixture);hallData.summarySections.oneForAll.name='<img src=x onerror="window.__xss=1">';app.innerHTML=hofV2Layout();});

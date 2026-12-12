@@ -227,7 +227,7 @@ function hofWeeklyTable(){
   const rows=[['강화의 신','enhance'],['성장의 신','growth']].map(([title,metric])=>{
     const winner=hofWeeklyItems(metric).find(item=>hofCharName(item));
     return winner?hofTableRow(winner,metric,0,{weeklyTitle:title})
-      :'<tr><th scope="row" class="hof-rank">'+title+'</th><td colspan="3" class="hof-table-empty">집계된 순위가 없습니다.</td></tr>';
+      :'<tr><th scope="row" class="hof-rank">'+title+'</th><td colspan="3" class="hof-table-empty">집계 대기</td></tr>';
   }).join('');
   return '<section class="hof-ranking-section"><h2 id="hof-title-weekly">이번 주 기록</h2>'
     +'<table class="hof-ranking-table hof-weekly-table" aria-labelledby="hof-title-weekly"><tbody>'+rows+'</tbody></table></section>';
