@@ -74,4 +74,34 @@ assert.match(board.innerHTML, /aria-expanded="false" aria-controls="ranking-deta
 assert.match(board.innerHTML, /id="ranking-detail-PVE-0"><td colspan="6"><div class="v3-detail" aria-hidden="true" inert/);
 assert.match(board.innerHTML, /data-ranking-open-character/);
 assert.ok(board.innerHTML.indexOf('>123.4K<') < board.innerHTML.indexOf('>456.1K<'), 'Server order remains intact');
-console.log('PASS: v3 motion and ranking table contracts');
+
+async function verifyCacheScope(){
+  const cache=new Map();
+  const calls=[];
+  let release;
+  sandbox.window.KinojoCache={
+    getSession:key=>cache.get(key),
+    setSession:(key,value)=>cache.set(key,value)
+  };
+  sandbox.window.KinojoSupabase={
+    rpc(_name,params){
+      calls.push(params.p_search);
+      if(params.p_search==='첫째')return new Promise(resolve=>{release=resolve;});
+      return Promise.resolve({ok:true,pveItems:[{character_name:'둘째'}]});
+    }
+  };
+  rank.data.setSearch('첫째');
+  const first=rank.data.fetchRanking({all:true,cancelled:()=>true});
+  rank.data.setSearch('둘째');
+  release({ok:true,pveTotalCount:40,pveItems:[{character_name:'첫째'}]});
+  await first;
+  assert.equal(rank.data.state.page,1);
+  const second=await rank.data.fetchRanking();
+  assert.equal(second.pveItems[0].character_name,'둘째');
+  assert.deepEqual(calls,['첫째','둘째']);
+}
+
+verifyCacheScope().then(
+  ()=>console.log('PASS: v3 motion and ranking table contracts'),
+  error=>{console.error(error);process.exitCode=1;}
+);

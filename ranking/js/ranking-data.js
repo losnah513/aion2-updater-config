@@ -1,7 +1,7 @@
 /*
  * KINOJO Ranking Data
  * 역할: Server Engine 050 RPC 호출과 표시용 페이지 누적 상태만 관리합니다.
- * 규칙: 웹 자체 순위 계산·정렬·필터링 금지. Server가 반환한 20명 단위 결과를 순서대로 이어 붙여 표시합니다.
+ * 서버 순위 번호를 유지하고, 정렬·필터에 필요한 전체 결과는 페이지별로 읽습니다.
  */
 (function(){
   'use strict';
@@ -13,7 +13,6 @@
   const state = {
     page: 1,
     pageSize: 20,
-    className: '전체',
     classes: new Set(),
     rising: false,
     direction: {PVE:'desc',PVP:'desc'},
@@ -25,34 +24,24 @@
     mobileMode: 'PVE'
   };
 
-  function cacheKey(page){
-    return ['ranking', Number(page || state.page), state.pageSize, state.className, state.search, state.includeSubs ? 'subs' : 'main', state.includeAllLegions ? 'all-legions' : 'default-legions'].join('::');
+  function cacheKey(params){
+    return ['ranking', params.p_page, params.p_page_size, params.p_class_name, params.p_search, params.p_include_subs ? 'subs' : 'main', params.p_include_all_legions ? 'all-legions' : 'default-legions'].join('::');
   }
-  function lastGoodKey(page){ return LAST_GOOD_PREFIX+'::'+cacheKey(page); }
-  function readLastGood(page){
+  function readLastGood(key){
     try{
-      const raw = sessionStorage.getItem(lastGoodKey(page));
+      const raw = sessionStorage.getItem(key);
       if(!raw) return null;
       const saved = JSON.parse(raw);
       if(!saved?.savedAt || !saved?.data || Date.now()-saved.savedAt>LAST_GOOD_TTL_MS){
-        sessionStorage.removeItem(lastGoodKey(page));
+        sessionStorage.removeItem(key);
         return null;
       }
       return saved.data;
     }catch(_err){ return null; }
   }
-  function writeLastGood(page,data){
-    if(!data || data.ok===false) return data;
-    try{ sessionStorage.setItem(lastGoodKey(page),JSON.stringify({savedAt:Date.now(),data})); }catch(_err){}
-    return data;
-  }
-  function readCache(page){
-    if(!window.KinojoCache) return null;
-    return window.KinojoCache.getSession(cacheKey(page));
-  }
-  function writeCache(page, data){
-    if(!window.KinojoCache) return data;
-    return window.KinojoCache.setSession(cacheKey(page), data, 45 * 1000);
+  function writeLastGood(key,data){
+    if(!data || data.ok===false) return;
+    try{ sessionStorage.setItem(key,JSON.stringify({savedAt:Date.now(),data})); }catch(_err){}
   }
   function rows(data, mode){
     return Array.isArray(mode === 'PVP' ? data?.pvpItems : data?.pveItems)
@@ -85,19 +74,21 @@
   function delay(ms){ return new Promise(resolve=>setTimeout(resolve,ms)); }
   async function fetchPage(page,{force=false}={}){
     const pageNo = Math.max(1, Number(page || 1));
-    const cached = force ? null : readCache(pageNo);
-    if(cached){publishServerTime(cached);return cached;}
-    if(!window.KinojoSupabase || typeof window.KinojoSupabase.rpc !== 'function'){
-      throw new Error('Server Engine 연결을 확인해 주세요.');
-    }
     const params = {
       p_page: pageNo,
       p_page_size: state.pageSize,
       p_include_subs: state.includeSubs,
       p_include_all_legions: state.includeAllLegions,
-      p_class_name: state.className,
+      p_class_name: '전체',
       p_search: state.search
     };
+    const key = cacheKey(params);
+    const lastGood = LAST_GOOD_PREFIX+'::'+key;
+    const cached = force ? null : window.KinojoCache?.getSession(key);
+    if(cached){publishServerTime(cached);return cached;}
+    if(typeof window.KinojoSupabase?.rpc !== 'function'){
+      throw new Error('Server Engine 연결을 확인해 주세요.');
+    }
     let lastError = null;
     for(const wait of [0,350,900]){
       if(wait) await delay(wait);
@@ -105,12 +96,13 @@
         const data = await window.KinojoSupabase.rpc('kinojo_web_get_legion_ranking', params);
         if(!data || data.ok === false) throw new Error(data?.message || data?.error || '레기온 순위 응답이 실패했습니다.');
         const fresh = Object.assign({},data,{_kinojoStale:false,_kinojoStaleReason:''});
-        writeLastGood(pageNo,fresh);
+        writeLastGood(lastGood,fresh);
         publishServerTime(fresh);
-        return writeCache(pageNo,fresh);
+        window.KinojoCache?.setSession(key,fresh,45 * 1000);
+        return fresh;
       }catch(err){ lastError=err; }
     }
-    const fallback = readLastGood(pageNo);
+    const fallback = readLastGood(lastGood);
     if(fallback){
       const stale = Object.assign({},fallback,{
         _kinojoStale:true,
@@ -139,7 +131,7 @@
         if(options.cancelled?.())return snapshot;
         snapshot=mergePageData(snapshot,await fetchPage(page));
       }
-      state.page=Math.max(1,pages);
+      if(!options.cancelled?.())state.page=Math.max(1,pages);
       return snapshot;
     }
     const append = !!options?.append;
@@ -160,10 +152,9 @@
   function loadedCount(mode){ return rows(state.data, mode).length; }
   function resetResult(){ state.page = 1; state.data = null; }
   function setSearch(value){ state.search = U.text(value); resetResult(); }
-  function setClass(value){ state.className = U.text(value, '전체'); resetResult(); }
   function setIncludeSubs(value){ state.includeSubs = !!value; resetResult(); }
   function setIncludeAllLegions(value){ state.includeAllLegions = !!value; resetResult(); }
-  function reset(){ state.classes.clear();state.rising=false;state.direction={PVE:'desc',PVP:'desc'}; state.className = '전체'; state.search = ''; state.includeSubs = false; state.includeAllLegions = false; resetResult(); }
+  function reset(){ state.classes.clear();state.rising=false;state.direction={PVE:'desc',PVP:'desc'}; state.search = ''; state.includeSubs = false; state.includeAllLegions = false; resetResult(); }
 
   Ranking.data = {
     state,
@@ -175,7 +166,6 @@
     loadedCount,
     total,
     setSearch,
-    setClass,
     setIncludeSubs,
     setIncludeAllLegions,
     reset
