@@ -3,12 +3,34 @@
   'use strict';
   const el=id=>document.getElementById(id),wheel=el('rosterWheel');
   if(!wheel)return;
+  const motion=window.KinojoMotion;
+  el('rosterQuery').innerHTML=motion.searchHtml('rosterName','rosterSubmit');
+  const search=el('rosterQuery').firstElementChild;
+  search.id='rosterSearch';
+  search.querySelector('.v3-clear').id='rosterSearchReset';
+  let job='';
+  const chips=el('rosterClasses');
+  for(const name of ['',...motion.classes]){
+    const chip=button(name||'전체');
+    chip.className='v3-chip';
+    chip.dataset.job=name;
+    if(name)chip.insertAdjacentHTML('afterbegin',motion.classIcon(name));
+    chip.setAttribute('aria-pressed',String(!name));
+    chips.append(chip);
+    chip.addEventListener('click',()=>{
+      if(job===name)return;
+      job=name;
+      for(const sibling of chips.children)sibling.setAttribute('aria-pressed',String(sibling===chip));
+      chip.scrollIntoView({block:'nearest',inline:'nearest'});
+      search.requestSubmit();
+    });
+  }
   const body=el('rosterBody'),detail=el('rosterDetail'),selector=el('rosterSelector');
   let legions=['깡','낮','밤','키나노동조합'],items=[],options=[],count=0;
   const step=Number(getComputedStyle(wheel).getPropertyValue('--roster-row-height'))||80;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),narrow=matchMedia('(max-width:700px)');
-  let legion=0,selected=0,confirmed=-1,frame=0,settle=0,composing=false;
-  let interacting=false,pendingOpen=false,revision=0,timers=[],audio=null,targetIndex=null;
+  let legion=0,selected=0,confirmed=-1,composing=false;
+  let revision=0,timers=[],audio=null;
   const scopes=new Map();
   const label=i=>items[i]?.name||'';
   let listRevision=0,selectionRevision=0,listCursor=null,familyCursor=null,listBusy=false,familyBusy=false,activeQuery='';
@@ -26,9 +48,10 @@
   detail.append(prevFamily);
   function updateFamilyHint(){
     const family=el('rosterFamily');
+    if(!family.clientWidth){prevFamily.hidden=moreFamily.hidden=true;return;}
     const last=family.lastElementChild,frame=family.getBoundingClientRect();
-    moreFamily.hidden=!body.classList.contains('has-selection')||!(familyCursor||(last&&last.getBoundingClientRect().right>frame.right+1));
-    prevFamily.hidden=!body.classList.contains('has-selection')||!(activeFamily>0||(family.firstElementChild&&family.firstElementChild.getBoundingClientRect().left<frame.left-1));
+    moreFamily.hidden=!body.classList.contains('has-selection')||!(familyCursor||(last&&last.getBoundingClientRect().right>frame.right+Math.max(1,frame.width*.02)));
+    prevFamily.hidden=!body.classList.contains('has-selection')||!(activeFamily>0||family.scrollLeft>family.clientWidth/2);
   }
   function selectFamily(index,scroll=false){
     const family=el('rosterFamily'),cards=Array.from(family.children);if(!cards.length)return;
@@ -39,8 +62,8 @@
   }
   async function moveFamily(direction){
     const intent=++horizontalIntent;
-    if(interacting||confirmed!==selected||!body.classList.contains('has-selection')){
-      wheel.scrollTo({top:(targetIndex??selected)*step,behavior:'instant'});draw();pendingOpen=true;finish();
+    if(confirmed!==selected||!body.classList.contains('has-selection')){
+      move(selected,true);
     }
     await detailReady;if(intent!==horizontalIntent||!body.classList.contains('has-selection'))return;
     const token=selectionRevision;
@@ -187,50 +210,69 @@
     wheel.replaceChildren();count=items.length;
     items.forEach((row,i)=>{
       const option=document.createElement('div'),card=document.createElement('span');
-      option.className='roster-option';option.id='roster-option-'+i;option.dataset.characterId=row.characterId;
+      option.className='roster-option v3-row '+(row.isMain?'is-main':'is-alt');option.dataset.v3Row='';option.id='roster-option-'+i;option.dataset.characterId=row.characterId;
       option.setAttribute('role','option');
       option.setAttribute('aria-label',row.name+' · '+serverLabel(row)+' · '+row.characterId);
-      card.className='roster-name-card';
+      card.className='roster-identity';
+      card.innerHTML=motion.classIcon(row.className)+'<span class="roster-kind">'+(row.isMain?'본캐':'부캐')+'</span>';
       if(row.hasLibraryImage===true){
         const dot=document.createElement('span');dot.className='roster-image-dot';dot.setAttribute('aria-hidden','true');card.append(dot);
         option.title='등록된 이미지 있음';option.setAttribute('aria-label',option.getAttribute('aria-label')+' · 등록된 이미지 있음');
       }
-      const name=document.createElement('strong'),caption=document.createElement('small');
-      name.textContent=row.name;caption.textContent=serverLabel(row)+' · '+(row.className||'직업 미확인');
-      card.append(name,caption);option.append(card);wheel.append(option);
+      const name=document.createElement('strong');
+      name.textContent=row.name;name.title=row.name;card.append(name);
+      option.append(card);
+      for(const text of [row.className,row.legion,serverLabel(row)]){
+        const cell=document.createElement('small');
+        cell.textContent=text||'–';option.append(cell);
+      }
+      wheel.append(option);
       option.addEventListener('click',()=>move(i,true));
     });
     options=Array.from(wheel.children);
-    wheel.tabIndex=count?0:-1;resize();
+    wheel.tabIndex=count?0:-1;
+    draw();motion.animateRows(wheel);
   }
   async function loadList(append=false,restoreId=null,openSingle=false){
     if(append&&(!listCursor||listBusy))return;
     const token=append?listRevision:++listRevision,scope=currentScope;
     if(!append){selectionRevision++;listCursor=null;items=[];count=0;renderOptions()}
     listBusy=true;wheel.setAttribute('aria-busy','true');
-    el('rosterStatus').textContent='명부를 불러오는 중입니다.';
+    const done=motion.progress(append?null:el('rosterSubmit'));
+    el('rosterStatus').textContent='';
+    if(!append){wheel.scrollTop=0;wheel.innerHTML=motion.skeleton(22);}
     try{
-      const data=await request('kinojo_web_roster_list_v465',{
+      const matches=[];
+      let cursor=append?listCursor:null,data;
+      // DB465 pages by character, so continue until the filtered page is full.
+      do{
+        data=await request('kinojo_web_roster_list_v465',{
         p_mode:el('rosterScope').checked?'all':'legion',p_legion:legions[legion],
-        p_query:activeQuery,p_cursor:append?listCursor:null,p_limit:50
-      });
+        p_query:activeQuery,p_cursor:cursor,p_limit:50
+        });
+        if(token!==listRevision||scope!==currentScope)return;
+        matches.push(...data.items.filter(row=>!job||row.className===job));
+        cursor=data.nextCursor;
+      }while(cursor&&matches.length<50);
       if(token!==listRevision||scope!==currentScope)return;
       if(Array.isArray(data.legions)&&data.legions.length===4)legions=data.legions;
-      items=append?items.concat(data.items):data.items;listCursor=data.nextCursor;
+      items=append?items.concat(matches):matches;listCursor=data.nextCursor;
       if(!append)selected=0;
       if(restoreId){const index=items.findIndex(row=>row.characterId===restoreId);if(index>=0)selected=index;else if(listCursor)queueMicrotask(()=>loadList(true,restoreId));}
       renderOptions();
-      el('rosterStatus').textContent=data.total?data.total+'명':(activeQuery?'조회 결과가 없습니다.':'등록된 캐릭터가 없습니다.');
-      if(openSingle&&items.length===1&&!listCursor)move(0,true);
+      el('rosterStatus').textContent=items.length?(job?items.length+(listCursor?'+':''):data.total)+'명':(activeQuery?'조회 결과가 없습니다.':'등록된 캐릭터가 없습니다.');
+      if(restoreId&&selected>=0)options[selected]?.scrollIntoView({block:'nearest'});
+      if(openSingle&&activeQuery&&items.length===1&&!listCursor)move(0,true);
       return true;
     }catch(error){
       if(token!==listRevision||scope!==currentScope)return;
       if(append&&error.message==='ROSTER_CURSOR_EXPIRED'){
         window.KinojoCache?.clear('roster:465:');listBusy=false;return loadList(false,items[selected]?.characterId);
       }
+      if(!append)wheel.replaceChildren();
       el('rosterStatus').textContent='명부를 불러오지 못했습니다. 조회를 눌러 다시 시도하세요.';
       return false;
-    }finally{if(token===listRevision){listBusy=false;wheel.setAttribute('aria-busy','false')}}
+    }finally{done();if(token===listRevision){listBusy=false;wheel.setAttribute('aria-busy','false')}}
   }
   function renderFamily(rows,append=false){
     const family=el('rosterFamily');if(!append){familyGeneration++;imageObserver.disconnect();family.replaceChildren();family.scrollLeft=0;activeFamily=0}
@@ -251,9 +293,11 @@
         const line=document.createElement('span'),icon=document.createElement('img'),value=document.createElement('b');
         icon.src='https://assets.playnccdn.com/static-aion2/characters/img/info/profile_'+file+'_icon_pc.png';icon.alt=alt;icon.width=18;icon.height=18;
         value.textContent=row[key]===null||row[key]===undefined?'—':Number(row[key]).toLocaleString('ko-KR');
+        if(key==='combatPower'){value.title=value.textContent;value.textContent=motion.power(row[key]);}
         line.append(icon,value);metrics.append(line);
       }
-      info.append(kind,heading,server,metrics);article.append(image,info);family.append(article);
+      heading.insertBefore(kind,name);
+      info.append(heading,server,metrics);article.append(image,info);family.append(article);
       library(article,image,row,items[selected].characterId,familyGeneration);
       if(append)article.classList.add('is-card-visible','is-image-visible');
     });
@@ -263,21 +307,22 @@
   async function showDetail(){
     const row=items[selected];if(!row)return;
     const token=++selectionRevision,scope=currentScope;
-    cancelTransition();el('rosterStatus').textContent=row.name+' 정보를 불러오는 중입니다.';
+    cancelTransition();
+    const done=motion.progress();
     try{
       const data=await request('kinojo_web_roster_family_v465',{p_character_id:row.characterId,p_cursor:null,p_limit:20});
       if(token!==selectionRevision||scope!==currentScope||items[selected]?.characterId!==row.characterId)return;
       if(data.selectedCharacterId!==row.characterId)throw new Error('ROSTER_RESPONSE_INVALID');
       familyCursor=data.nextCursor;renderFamily(data.items);
       el('rosterDetailNote').textContent=data.relationshipState==='OK'?'': '본캐 연결 정보를 확인할 수 없습니다.';
-      el('rosterStatus').textContent=row.name+' · '+serverLabel(row);
+
       animateDetail();
       updateFamilyHint();
     }catch(error){
       if(token!==selectionRevision||scope!==currentScope)return;
       el('rosterStatus').textContent='캐릭터 정보를 불러오지 못했습니다. 캐릭터를 다시 선택하세요.';
       body.classList.remove('has-selection');detail.inert=true;
-    }
+    }finally{done()}
   }
   async function loadFamilyPage(){
     if(familyLoad)return familyLoad;
@@ -348,11 +393,11 @@
     }else{
       body.classList.remove('is-detail');selector.inert=false;
     }
-    const start=narrow.matches?380:0;
-    cards.forEach((card,index)=>later(()=>card.classList.add('is-card-visible'),start+index*160));
-    const imageStart=start+Math.max(0,cards.length-1)*160+280;
+    const start=narrow.matches?150:0;
+    cards.forEach((card,index)=>later(()=>card.classList.add('is-card-visible'),start+index*30));
+    const imageStart=start+Math.max(0,cards.length-1)*30+90;
     later(()=>{body.dataset.phase='images'},imageStart);
-    cards.forEach((card,index)=>later(()=>card.classList.add('is-image-visible'),imageStart+index*140));
+    cards.forEach((card,index)=>later(()=>card.classList.add('is-image-visible'),imageStart+index*30));
   }
   function revealAll(){
     if(confirmed<0)return;
@@ -360,67 +405,37 @@
     Array.from(el('rosterFamily').children).forEach(card=>card.classList.add('is-card-visible','is-image-visible'));
   }
   function back(){
-    cancelTransition();selectionRevision++;pendingOpen=false;interacting=false;clearTimeout(settle);
-    body.classList.remove('is-detail');body.classList.add('is-returning');
-    selector.inert=false;detail.inert=narrow.matches;
-    detail.setAttribute('aria-hidden',String(narrow.matches));
+    cancelTransition();selectionRevision++;
+    body.classList.remove('is-detail','has-selection');body.classList.add('is-returning');
+    selector.inert=false;detail.inert=true;
+    detail.setAttribute('aria-hidden','true');
     requestAnimationFrame(()=>{resize();wheel.focus({preventScroll:true})});
     later(()=>body.classList.remove('is-returning'),380);
   }
 
   function draw(){
-    frame=0;
-    if(!wheel.clientHeight||!count){wheel.removeAttribute('aria-activedescendant');return;}
-    const position=wheel.scrollTop/step;
-    const nearest=Math.max(0,Math.min(count-1,Math.round(position)));
-    if(interacting&&nearest!==selected)tick(Math.abs(nearest-selected));
-    selected=nearest;
-    options.forEach((option,i)=>{
-      const distance=Math.abs(i-position),card=option.firstElementChild;
-      card.style.setProperty('--depth',(-Math.min(distance,4)*95)+'px');
-      card.style.setProperty('--scale',Math.max(.72,1-distance*.065));
-      card.style.setProperty('--opacity',Math.max(.12,1-distance*.22));
-      option.style.zIndex=String(10-Math.min(9,Math.round(distance)));
-      option.setAttribute('aria-selected',String(i===nearest));
-    });
-    wheel.setAttribute('aria-activedescendant',options[nearest].id);
-  }
-  function finish(){
-    draw();
-    const top=selected*step;
-    if(Math.abs(wheel.scrollTop-top)>1){wheel.scrollTo({top,behavior:'instant'});draw()}
-    const open=pendingOpen||(!narrow.matches&&interacting&&confirmed!==selected);
-    pendingOpen=false;interacting=false;targetIndex=null;
-    if(open)detailReady=showDetail();
-    if(count&&selected>=count-5)loadList(true);
+    if(!count){wheel.removeAttribute('aria-activedescendant');return;}
+    options.forEach((option,i)=>option.setAttribute('aria-selected',String(i===selected)));
+    wheel.setAttribute('aria-activedescendant',options[selected].id);
   }
   function move(index,open=false){
-    if(!count)return;selectionRevision++;
-    unlock();interacting=true;pendingOpen=open;
+    if(!count)return;
+    unlock();
     const next=Math.max(0,Math.min(count-1,index));
-    targetIndex=next;
-    if(!wheel.clientHeight){
-      if(next!==selected)tick(Math.abs(next-selected));selected=next;targetIndex=null;interacting=false;pendingOpen=false;
-      detailReady=showDetail();return;
-    }
-    wheel.scrollTo({top:next*step,behavior:reduced.matches?'instant':'smooth'});
-    if(reduced.matches)draw();
-    clearTimeout(settle);settle=setTimeout(finish,reduced.matches?0:180);
+    if(selected!==next)tick(1);
+    selected=next;
+    draw();
+    options[next].scrollIntoView({block:'nearest'});
+    if(open||!narrow.matches)detailReady=showDetail();
+    else selectionRevision++;
+    if(next>=count-5)void loadList(true);
   }
-  function resize(){
-    if(!wheel.clientHeight)return;
-    wheel.style.setProperty('--wheel-height',wheel.clientHeight+'px');
-    wheel.scrollTop=(targetIndex??selected)*step;draw();
-  }
+  function resize(){draw();}
   wheel.addEventListener('scroll',()=>{
-    if(!frame)frame=requestAnimationFrame(draw);
-    clearTimeout(settle);settle=setTimeout(finish,160);
+    if(wheel.scrollTop+wheel.clientHeight>=wheel.scrollHeight-step*3)void loadList(true);
   },{passive:true});
-  ['pointerdown','wheel','touchstart'].forEach(type=>wheel.addEventListener(type,()=>{
-    unlock();interacting=true;targetIndex=null;selectionRevision++;
-  },{passive:true}));
   wheel.addEventListener('keydown',event=>{
-    const current=targetIndex??selected;
+    const current=selected;
     const targets={ArrowDown:current+1,ArrowUp:current-1,Home:0,End:count-1,PageDown:current+3,PageUp:current-3};
     if(event.key in targets){event.preventDefault();move(targets[event.key])}
     if(event.key==='Enter'||event.key===' '){event.preventDefault();move(current,true)}
@@ -430,13 +445,13 @@
     if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.isComposing||event.target.closest('input,textarea,select,[contenteditable="true"]'))return;
     if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();void moveFamily(event.key==='ArrowLeft'?-1:1)}
     else if(event.key==='ArrowUp'||event.key==='ArrowDown'){
-      event.preventDefault();move((targetIndex??selected)+(event.key==='ArrowUp'?-1:1),true);
+      event.preventDefault();move((selected)+(event.key==='ArrowUp'?-1:1),true);
     }
   });
   function renderScope(){
     scopes.set(currentScope,{characterId:items[selected]?.characterId,query:activeQuery});
     currentScope=scopeKey();const saved=scopes.get(currentScope);
-    cancelTransition();clearTimeout(settle);interacting=false;pendingOpen=false;confirmed=-1;targetIndex=null;
+    cancelTransition();confirmed=-1;
     const all=el('rosterScope').checked;
     el('rosterScopeLabel').classList.toggle('is-active',all);
     el('rosterLegionScopeLabel').classList.toggle('is-active',!all);
@@ -447,7 +462,7 @@
     body.classList.remove('has-selection','is-detail');
     body.dataset.phase='idle';selector.inert=false;detail.inert=true;detail.setAttribute('aria-hidden','true');
     selected=0;activeQuery=saved?.query??'';
-    el('rosterName').value=saved?.query??'';
+    el('rosterName').value=saved?.query??'';el('rosterName').dispatchEvent(new Event('input'));
     el('rosterResults').replaceChildren();loadList(false,saved?.characterId);
   }
   el('rosterPrev').addEventListener('click',()=>{legion=(legion+3)%4;renderScope()});
@@ -457,8 +472,8 @@
   body.addEventListener('keydown',e=>{if(e.key==='Escape'&&body.classList.contains('is-detail')){e.preventDefault();back()}});
   el('rosterName').addEventListener('compositionstart',()=>{composing=true});
   el('rosterName').addEventListener('compositionend',()=>{composing=false});
-  el('rosterSearch').addEventListener('submit',event=>{
-    event.preventDefault();if(composing)return;
+  motion.bindSearch(search,()=>{
+    if(composing)return;
     activeQuery=el('rosterName').value.trim();
     cancelTransition();body.classList.remove('has-selection','is-detail');selector.inert=false;detail.inert=true;
     window.KinojoCache?.clear('roster:465:');
@@ -469,8 +484,11 @@
     el('rosterSearch').requestSubmit();
   });
   narrow.addEventListener('change',()=>{
-    cancelTransition();selector.inert=false;body.classList.remove('is-detail');
-    detail.inert=narrow.matches||confirmed<0;detail.setAttribute('aria-hidden',String(detail.inert));
+    cancelTransition();
+    const active=body.classList.contains('has-selection');
+    selector.inert=narrow.matches&&active;
+    body.classList.toggle('is-detail',selector.inert);
+    detail.inert=!active;detail.setAttribute('aria-hidden',String(detail.inert));
     revealAll();
     resize();
   });

@@ -417,16 +417,12 @@
         if(event.key==='Escape'&&details.open){details.open=false;summary.focus();event.stopPropagation();}
       });
     }else{
-      const details=document.createElement('details');
-      details.className='kinojo-page-filter kinojo-page-time-only';
-      const summary=document.createElement('summary');
-      summary.textContent='조회 시각';
-      const panel=document.createElement('span');
-      panel.className='kinojo-page-filter-panel';
-      panel.textContent=timeText;
-      details.append(summary,panel);
-      heading.append(details);
-      new MutationObserver(()=>{panel.textContent=time.textContent;}).observe(time,{childList:true,characterData:true,subtree:true});
+      const compact=document.createElement('small');
+      compact.className='kinojo-page-mobile-time';
+      const sync=()=>{compact.textContent=time.textContent.match(/\d{2}\/\d{2}\/\d{2} \d{2}:\d{2}/)?.[0]||'';};
+      sync();
+      new MutationObserver(sync).observe(time,{childList:true,characterData:true,subtree:true});
+      heading.append(compact);
     }
     q('.kinojo-home-subbar')?.remove();
     content.append(heading,main);

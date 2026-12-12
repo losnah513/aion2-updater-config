@@ -113,42 +113,6 @@ body[data-kinojo-layout] :is(
   mask-image: none;
 }
 
-/* The roster remains a keyboard-operable list with a separate identity pane. */
-[data-kinojo-layout="roster"] .roster-viewer {
-  border-radius: 0 !important;
-  border: 0;
-  background: var(--data-paper);
-  box-shadow: none;
-}
-[data-kinojo-layout="roster"] .roster-heading { background: var(--data-header); border-radius: 0; }
-[data-kinojo-layout="roster"] .roster-heading h1 { color: var(--data-ink); }
-[data-kinojo-layout="roster"] .roster-body { background: var(--data-paper); }
-[data-kinojo-layout="roster"] .roster-wheel { padding-inline: 0; perspective: none; }
-[data-kinojo-layout="roster"] .roster-option { justify-content: stretch; }
-[data-kinojo-layout="roster"] .roster-name-card {
-  width: 100%;
-  max-width: none;
-  align-self: stretch;
-  margin: 0;
-  padding: 0 12px;
-  justify-content: start;
-  text-align: start;
-  border-width: 0 0 1px;
-  border-color: var(--data-border);
-  color: var(--data-ink);
-  background: var(--data-paper);
-  transform: none !important;
-  opacity: 1 !important;
-  filter: none !important;
-}
-[data-kinojo-layout="roster"] .roster-option[aria-selected="true"] .roster-name-card { background: var(--data-row-hover); }
-[data-kinojo-layout="roster"] :is(.roster-character, .roster-image, .roster-info) {
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background-color: var(--data-paper);
-}
-[data-kinojo-layout="roster"] .roster-character { border-top: 1px solid var(--data-border); }
-[data-kinojo-layout="roster"] .roster-info { border-bottom: 1px solid var(--data-border); }
 /* Sanctuary schedules use a shared calendar grid. Teams and party members use rows. */
 [data-kinojo-layout="sanctuary"] .sanctuary-management-hero {
   min-height: 0;
@@ -394,9 +358,6 @@ body[data-kinojo-layout] :is(
 
 
 
-  [data-kinojo-layout="roster"] .is-image-visible .roster-image { clip-path: inset(0 -44px); }
-  [data-kinojo-layout="roster"] .roster-image-prev { left: -44px; }
-  [data-kinojo-layout="roster"] .roster-image-next { right: -44px; }
 
   [data-kinojo-layout="admin"] :is(.banner-context-shell, .bew-flow) {
     grid-template-columns: minmax(0, 1fr);
@@ -417,15 +378,6 @@ body[data-kinojo-layout] :is(
 @media (prefers-reduced-motion: reduce) {
 }
 /* Use dashboard ordering even where legacy routes used fixed square boards. */
-[data-kinojo-layout="roster"] .roster-wheel {
-  --roster-row-height: 50;
-  padding-block: 0 max(0px, calc(var(--wheel-height) - var(--roster-row-height) * 1px));
-}
-[data-kinojo-layout="roster"] .roster-option {
-  height: calc(var(--roster-row-height) * 1px);
-  scroll-snap-align: start;
-}
-[data-kinojo-layout="roster"] .roster-detail { padding-inline-start: 14px; }
 
 [data-kinojo-layout="admin"] .admin-summary-card::before { display: none; }
 [data-kinojo-layout="admin"] :is(.admin-shell-control, .admin-shell-logout) {
@@ -439,7 +391,6 @@ body[data-kinojo-layout] :is(
 [data-kinojo-layout="admin"] .admin-summary-card > strong { margin-top: 8px; font-variant-numeric: tabular-nums; }
 
 @media (width < 900px) {
-  [data-kinojo-layout="roster"] .roster-detail { padding-inline-start: 0; }
 }
 body[data-kinojo-layout="document"] :is(.wrap, .mobile-wrap) { padding-bottom: 95px; }
 body[data-kinojo-layout="document"] .wrap > .card { padding: 18px 16px; }
