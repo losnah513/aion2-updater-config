@@ -141,9 +141,6 @@ body:not(.kinojo-page-admin) {
 .kinojo-topbar .kinojo-top-nav,
 .kinojo-topbar .kinojo-top-page strong { color: var(--kinojo-ink); }
 
-.mobile-home-page .mobile-home-wrap { width: 100%; max-width: 620px; }
-.kinojo-page-home .hero,
-.mobile-home-page .mobile-feature-card,
 .kinojo-sanctuary-management-page .sanctuary-management-hero {
   border-color: var(--kinojo-line);
   border-radius: 14px;
@@ -229,49 +226,10 @@ body:not(.kinojo-page-admin) :is(.sanctuary-management-week-panel, .sanctuary-ma
   box-shadow: none !important;
 }
 .kinojo-home-bgm button { transition: var(--kinojo-button-motion); }
-.mobile-home-page :is(.mobile-feature-hall, .mobile-feature-arcana) {
-  background: var(--kinojo-surface);
-  border: 1px solid var(--kinojo-line);
-  border-radius: 14px;
-  transition: var(--kinojo-button-motion);
-}
-.mobile-home-page :is(.mobile-feature-hall, .mobile-feature-arcana) :is(.mobile-card-bg, .mobile-card-shade) {
-  display: none;
-}
-.mobile-home-page .mobile-card-copy strong { color: var(--kinojo-ink); text-shadow: none; }
-.mobile-home-page .mobile-card-copy span { color: var(--kinojo-muted); text-shadow: none; }
-.mobile-home-page .mobile-card-enter {
-  color: var(--kinojo-accent);
-  background: var(--kinojo-accent-soft);
-  border-color: var(--kinojo-line);
-}
-@media (hover: hover) {
-  .mobile-home-page :is(.mobile-feature-hall, .mobile-feature-arcana):hover {
-    background: var(--kinojo-accent-soft);
-    border-color: var(--kinojo-focus);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .kinojo-home-bgm button,
-  .mobile-home-page :is(.mobile-feature-hall, .mobile-feature-arcana) { transition: none; }
-}
-
-.kinojo-page-home .kinojo-main-banner {
-  width: min(720px, 100%, calc(56svh * 16 / 9));
-  border-color: var(--kinojo-line);
-  transition: var(--kinojo-button-motion);
+  .kinojo-home-bgm button { transition: none; }
 }
 .kinojo-visitor-statusbar .visit-text { white-space: nowrap; }
-@media (hover: hover) {
-  .kinojo-page-home .kinojo-main-banner:hover {
-    border-color: var(--kinojo-focus);
-    filter: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kinojo-page-home .kinojo-main-banner { transition: none; }
-}
-
 
 /* Public page frame. Slots enter the grid only after the player has media. */
 .kinojo-shell-page {

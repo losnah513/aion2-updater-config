@@ -20,20 +20,21 @@
 <meta name="twitter:description" content="아이온2 지켈 서버 깡 레기온의 비공식 정보 사이트입니다.">
 <meta name="twitter:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg">
 <link rel="stylesheet" href="../ui/kinojo-common-ui.css?cache=2026081205&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107">
-<link rel="stylesheet" href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107">
-<link rel="stylesheet" href="mobile.css?cache=2026072201&retirement=2026100701&amp;simple=2026121102">
-<link rel="stylesheet" href="../ui/kinojo-sanctuary-cards.css?cache=2026081222&amp;reliability=2026103101">
+<link rel="stylesheet" href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107&amp;home=2026121301">
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026081003">
-<style data-kinojo-home-banner-boot>
-  .mobile-og-banner.is-manifest-pending{background:#eaf0f7}
+<style data-kinojo-home-critical>
+  html,body{margin:0}
   .mobile-og-banner.is-manifest-pending>img{visibility:hidden}
+  .kinojo-home-banner img{display:block;width:100%;height:260px;object-fit:cover}
 </style>
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
-<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
+<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107&amp;home=2026121301">
+<link rel="stylesheet" href="../core/kinojo-motion.css?v=20261212">
+<link rel="stylesheet" href="../ui/info-home.css?cache=2026121301">
 </head>
-<body class="mobile-home-page" data-kinojo-layout="home">
+<body class="kv3 mobile-home-page" data-kinojo-layout="home">
 <main class="mobile-wrap mobile-home-wrap">
-  <div class="kinojo-home-intro"><h1>키노조 정보실</h1><p>아이온2 지켈 서버 깡 레기온</p></div>
+  <div class="kinojo-home-intro"><h1>키노조 정보실</h1><span class="home-meta">아이온2 · 지켈 서버 · 깡 레기온</span></div>
 <div class="kinojo-home-workspace"><section class="kinojo-directory" aria-labelledby="kinojoDirectoryTitle">
   <h2 id="kinojoDirectoryTitle">정보 조회</h2>
   <div class="kinojo-directory-list">
@@ -45,17 +46,21 @@
   </div>
 </section>
 <section class="kinojo-sanctuary-directory" aria-labelledby="kinojoSanctuaryDirectoryTitle">
-  <h2 id="kinojoSanctuaryDirectoryTitle">성역</h2>
+  <div class="home-heading"><h2 id="kinojoSanctuaryDirectoryTitle">성역</h2><a href="sanctuary/?view=schedule">이번 주 일정 ›</a></div>
+  <p class="home-schedule-status home-error" role="alert" hidden>이번 주 일정을 불러오지 못했습니다.</p>
   <div class="sanctuary-row" data-sanctuary-master-list="directory" data-sanctuary-base="sanctuary/">
-    <p class="sanctuary-master-loading" role="status">성역 목록을 불러오는 중입니다.</p>
+    <div class="sanctuary-master-loading" role="status" aria-label="성역 목록 불러오는 중"></div>
   </div>
 </section>
-</div>
-<section class="kinojo-home-banner" aria-label="키노조 배너" hidden><a class="mobile-og-banner is-manifest-pending" href="hof/" aria-label="KINOJO INFO 대표 배너" aria-busy="true">
+<section class="kinojo-home-banner" aria-label="키노조 배너" hidden><h2>레기온</h2><a class="mobile-og-banner is-manifest-pending" href="hof/" aria-label="KINOJO INFO 대표 배너" aria-busy="true">
       <img id="kinojo-main-banner-image" src="../assets/images/common/kinojo-banner-placeholder.svg" width="1536" height="864" alt="KINOJO INFO 배너">
     </a></section>
+<section class="home-weekly" aria-labelledby="homeWeeklyTitle">
+  <div class="home-heading"><h2 id="homeWeeklyTitle">이번 주 요약</h2><a href="hof/">명예의 전당 ›</a></div>
+  <div id="homeRecords" aria-busy="true"></div>
+</section>
+</div>
 </main>
-<nav class="mobile-bottom-nav" aria-label="모바일 하단 메뉴"><a class="is-active" href="index.html">메인</a><a href="hof/">명예</a><a href="sanctuary/">성역</a><a href="arcana/">아르카나</a></nav>
 <script src="../core/kinojo-api.js?cache=2026062610&amp;reliability=2026103101"></script>
 <script src="../core/kinojo-cache.js?cache=2026062610"></script>
 <script src="../core/kinojo-permissions.js?cache=2026071517"></script>
@@ -64,7 +69,7 @@
 <script src="../core/kinojo-route-guard.js?cache=2026090701"></script>
 <script src="../core/kinojo-debug.js?cache=2026062610"></script>
 <script src="../core/kinojo-logger.js?cache=2026062610"></script>
-<script src="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107"></script>
+<script src="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;home=2026121301"></script>
 <script src="../ui/kinojo-admin-panel.js?cache=2026071712"></script>
 <script src="../core/kinojo-supabase-client.js?cache=2026080205&amp;reliability=2026103101"></script>
 <script src="../ui/kinojo-banner-runtime.js?cache=2026090902&retirement=2026100701"></script>
@@ -74,8 +79,6 @@
 <script src="../core/kinojo-auth-service.js?cache=2026081801"></script>
 <script src="../core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601"></script>
 <script src="../ui/kinojo-event-notice.js?cache=2026081003"></script>
-<script src="mobile-sanctuary-carousel.js?cache=2026081218"></script>
-<script src="mobile-home.js?cache=2026062610"></script>
 <script>
   (() => {
     const banner = document.getElementById('kinojo-main-banner-image');
@@ -119,6 +122,8 @@
   })();
 </script>
 
+<script defer src="../core/kinojo-motion.js?v=20261212"></script>
+<script defer src="../ui/info-home.js?v=2026121301"></script>
 <script defer src="../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603"></script>
 </body>

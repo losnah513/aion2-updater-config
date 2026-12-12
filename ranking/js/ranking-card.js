@@ -24,10 +24,13 @@
       'server-id':item.serverId,'char-key':item.charKey,'profile-image':item.profile,'detail-url':item.detailUrl,
       'pve-power':item.pvePower||'','pvp-power':item.pvpPower||''};
     const data=Object.entries(attrs).map(([name,val])=>' data-'+name+'="'+esc(val)+'"').join('');
-    const movement=item.rankChangeStatus==='NEW'?'NEW':item.rankChange?' '+(item.rankChangeStatus==='DOWN'?'▼':'▲')+' '+Math.abs(item.rankChange):'–';
+    const change = item.rankChangeStatus === 'NEW' ? 'new'
+      : !item.rankChange ? 'same' : item.rankChangeStatus === 'DOWN' ? 'down' : 'up';
+    const movement = change === 'new' ? 'NEW' : change === 'same' ? '–'
+      : (change === 'down' ? '▼ ' : '▲ ') + Math.abs(item.rankChange);
     return '<tr class="ranking-row ranking-detail-card v3-row" data-v3-row'+(open?' data-v3-open':'')+data+'>'
       +'<th scope="row" class="ranking-rank-current v3-rank"'+(item.rank>0&&item.rank<=3?' data-medal="'+item.rank+'"':'')+'>'+esc(item.rank||'–')+'</th>'
-      +'<td class="ranking-wide ranking-delta">'+movement+'</td>'
+      +'<td class="ranking-wide ranking-delta" data-change="'+change+'">'+movement+'</td>'
       +'<td><div class="ranking-identity">'+M.classIcon(item.className)
       +(Ranking.data.state.includeSubs&&role?'<span class="ranking-role'+(item.isMain===true?' is-main':'')+'">'+role+'</span>':'')
       +'<button type="button" class="ranking-name" data-ranking-expand data-v3-expand aria-expanded="'+open+'" aria-controls="'+id+'" title="'+esc(item.name)+'">'+esc(item.name)+'</button>'

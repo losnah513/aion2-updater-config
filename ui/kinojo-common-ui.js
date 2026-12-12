@@ -319,8 +319,7 @@
     const date=value instanceof Date?value:new Date(value);
     if(!Number.isFinite(date.getTime()))return '';
     const part=n=>String(n).padStart(2,'0');
-    const hour=date.getHours();
-    return part(date.getFullYear()%100)+'/'+part(date.getMonth()+1)+'/'+part(date.getDate())+'-'+(hour<12?'오전':'오후')+'-'+part(hour%12||12)+':'+part(date.getMinutes())+':'+part(date.getSeconds());
+    return part(date.getFullYear()%100)+'/'+part(date.getMonth()+1)+'/'+part(date.getDate())+' '+part(date.getHours())+':'+part(date.getMinutes());
   }
   function setPageTime(detail){
     const info=pageInfo();
@@ -384,6 +383,8 @@
     const title=existing||document.createElement('h1');
     if(!existing)title.textContent=info.label;
     heading.append(title);
+    const meta=previous?.querySelector('.home-meta');
+    if(meta)heading.append(meta);
     if(previous&&!previous.children.length)previous.remove();
 
     const time=document.createElement('small');

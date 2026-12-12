@@ -28,6 +28,10 @@ body.kinojo-page-ranking{margin:0}
 .ranking-rank-current{text-align:center;font-weight:800}
 .ranking-power{font-weight:800;font-size:15px}
 .ranking-delta{color:#52647a;font-size:12px;white-space:nowrap}
+.ranking-delta[data-change="up"]{color:#16a34a}
+.ranking-delta[data-change="down"]{color:#dc2626}
+.ranking-delta[data-change="same"]{color:#6b7280}
+.ranking-delta[data-change="new"]{color:var(--v3-blue)}
 .ranking-delta .up{color:#20744a}.ranking-delta .down{color:#a33434}
 .ranking-identity{display:flex;align-items:center;min-width:0;gap:6px}
 .ranking-role{box-sizing:border-box;display:block;flex:0 0 30px;text-align:center;color:#52647a;font-size:11px;border:1px solid #e5e7eb}
