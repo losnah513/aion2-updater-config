@@ -35,7 +35,7 @@ html:has(.kv3)::-webkit-scrollbar,.kv3 ::-webkit-scrollbar{display:none}
 .v3-filter{display:grid;gap:8px;min-width:0;width:100%}
 .v3-filter-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-width:0}
 .v3-filter-label{width:72px;flex:none;font-size:12px;font-weight:700;color:var(--v3-muted)}
-.v3-search{height:40px;width:min(320px,100%);display:flex;align-items:center;gap:5px;min-width:0;border:1px solid var(--v3-line);background:#fff;padding:3px}
+.v3-search{box-sizing:border-box;height:40px;width:min(320px,100%);display:flex;align-items:center;gap:5px;min-width:0;border:1px solid var(--v3-line);background:#fff;padding:3px}
 .v3-search:focus-within,.v3-select select:focus-visible{border-color:var(--v3-blue);outline:3px solid #2563eb20;outline-offset:0}
 .v3-search svg{width:16px;height:16px;margin:0 5px;flex:none;color:var(--v3-muted)}
 .kv3 .v3-search input{height:100%;flex:1;min-width:0;border:0;outline:0;background:none;font-size:13px}

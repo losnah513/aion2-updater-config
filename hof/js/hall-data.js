@@ -13,33 +13,6 @@ function hallBuildUrl(action,params={}){
   return base+(base.includes('?')?'&':'?')+q.toString();
 }
 
-function startLoadingText(){
-  stopLoadingText();
-  const messages=["명예의 전당 데이터를 불러오는 중","엠블럼을 준비하는 중","레기온 기록을 확인하는 중","순위표를 정리하는 중"];
-  loadingStep=0;
-  const target=()=>{
-    const el=document.getElementById("loaderText");
-    if(!el)return;
-    const msg=messages[Math.floor(loadingStep/4)%messages.length];
-    const dots=".".repeat(loadingStep%4);
-    el.textContent=msg+dots;
-    loadingStep++;
-  };
-  target();
-  loadingTimer=setInterval(target,360);
-}
-
-function stopLoadingText(){
-  if(loadingTimer){
-    clearInterval(loadingTimer);
-    loadingTimer=null;
-  }
-}
-
-
-function kinojoCardSpinner(label){
-  return '<div class="kinojo-card-loading"><span class="kinojo-spinner" aria-hidden="true"><span></span></span><span>'+escapeHtml(label||'불러오는 중')+'</span></div>';
-}
 function renderHallLoadingLayout(){
   renderHallShell(true);
 }
@@ -176,7 +149,6 @@ function applyHallData(data,{fromCache=false,initial=false,skipIfSame=false}={})
   hallData=data;
   // Hall 응답의 visitStats는 공통 방문자바를 덮어쓰지 않는다.
   if(hallData?.updatedAt)window.dispatchEvent(new CustomEvent('kinojo:page-time',{detail:{value:hallData.updatedAt,label:fromCache?'최종 조회(캐시)':'최종 조회'}}));
-  stopLoadingText();
   render({initial:initial,showSpinners:initial});
   return true;
 }
@@ -219,7 +191,6 @@ async function refreshHallPersonalRanking(requestSeq=hallLoadRequestSeq){
   hallPersonalState={status:"loading",message:"내 랭킹 집계를 불러오는 중입니다."};
   if(hallData)hallData={...hallData,myRanking:null};
   renderHallPersonalSlot();
-  window.KinojoStagedLoading?.region?.('#hallSlotMyRank','내 랭킹');
   let lastError=null;
   try{
     let personal=null;
@@ -282,8 +253,8 @@ async function load({force=false}={}){
       void refreshHallPersonalRanking(requestSeq);
       return true;
     }
-    stopLoadingText();
     app.className="";
+    app.setAttribute("aria-busy","false");
     app.innerHTML='<div class="hof-v2-load-error"><strong>명예의 전당 데이터를 불러오지 못했습니다.</strong><button type="button" onclick="load({force:true})">다시 불러오기</button></div>';
     return false;
   }finally{stopProgress?.();if(hallLoadInFlight?.key===key)hallLoadInFlight=null;}

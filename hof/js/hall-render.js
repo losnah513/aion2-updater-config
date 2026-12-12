@@ -323,7 +323,7 @@ function hofMyRankingPanel(){
   const family=foundByMetric.familyPve;
   const familyHtml='<section class="hof-v2-my-family" data-hof-metric="familyPve"><div><strong>본캐 + 부캐 PVE 합산</strong><b>'+(family?Number(family.rank).toLocaleString('ko-KR')+'위':'순위 없음')+'</b></div><strong title="'+escapeHtml(family?hofPowerFull(family.familyPower):'')+'">'+escapeHtml(family?hofPowerShort(family.familyPower):'-')+'</strong><small>'+(family?'본캐 1명 · 부캐 '+Number(family.altCount||0)+'명 · 조회 시점 기준':'확인된 PVE 전투력이 없습니다.')+'</small></section>';
   const stateHtml=!isLoggedIn?''
-    :isLoading?'<div class="hof-v2-my-state is-loading" role="status">'+kinojoCardSpinner('내 랭킹 집계를 불러오는 중')+'</div>'
+    :isLoading?'<div class="hof-v2-my-state is-loading" role="status">'+(window.KinojoMotion?.skeleton(2)||'')+'</div>'
     :isFailure?'<div class="hof-v2-my-state is-error" role="alert"><strong>내 랭킹을 불러오지 못했습니다.</strong><button type="button" onclick="reloadHallAfterAuthChange()">다시 조회</button></div>'
     :isEmpty?'<div class="hof-v2-my-state is-empty" role="status"><strong>집계된 내 순위가 없습니다.</strong><span>현재 스냅샷과 선택한 랭킹 범위를 확인해 주세요.</span></div>'
     :isStale?'<div class="hof-v2-my-state is-stale" role="status"><strong>저장된 내 랭킹</strong><span>'+escapeHtml(personalState.message||'최신 조회에 실패해 마지막 정상 집계를 표시합니다.')+'</span><button type="button" onclick="reloadHallAfterAuthChange()">다시 조회</button></div>'
@@ -385,6 +385,7 @@ function hallShellExists(){
 
 function renderHallShell(showSpinners){
   app.className='';
+  app.setAttribute('aria-busy',String(!!showSpinners));
   app.innerHTML=hofV2Layout(true,showSpinners);
   hofMotion.refresh();
 }
@@ -394,6 +395,7 @@ function renderHallSlots(){
   for(const task of hallSlotTasks()){
     setHallSlot(task.id,task.table?hofRankingTable(task.table):task.render());
   }
+  app.setAttribute('aria-busy','false');
   bindHallAfterSlot();
   if(typeof loadHallFamilyPreviews==='function')loadHallFamilyPreviews();
 }
