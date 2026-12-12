@@ -10,18 +10,18 @@ for (const file of ['ranking/index.html','m/ranking/index.html']) {
   assert.match(html, /class="ranking-toolbar"/);
   assert.match(html, /data-mobile-mode="PVE"[^>]+aria-pressed="true"/);
   assert.match(html, /data-mobile-mode="PVP"[^>]+aria-pressed="false"/);
-  assert.match(html, /data-my-rank="PVE"/);
-  assert.match(html, /ranking\.css\?cache=2026121102/);
+  assert.match(html, /core\/kinojo-motion\.js/);
+  assert.match(html, /ranking\.css\?cache=2026121201/);
   assert.doesNotMatch(html, /(?:ranking-card|ranking-responsive|kinojo-card-guards)\.css/);
 }
 const css = read('ranking/css/ranking.css');
 assert.match(css, /100dvh[^;]+--kinojo-bgm-bar-height/);
-assert.match(css, /\.ranking-scroll\s*\{[^}]+overflow: auto/);
-assert.match(css, /\.ranking-table thead th\s*\{[^}]+position: sticky/);
-assert.match(css, /\.ranking-row\s*>[^}]+height: 40px/);
-assert.match(css, /\.ranking-class-emblem\s*\{[^}]+flex: 0 0 20px/);
-assert.match(css, /\.ranking-role\s*\{[^}]+flex: 0 0 30px/);
-assert.doesNotMatch(css, /ranking-card-main|box-shadow|border-radius/);
+assert.match(css, /\.ranking-scroll\s*\{[^}]+overflow:\s*auto/);
+assert.match(css, /\.ranking-table thead th\s*\{[^}]*position:\s*sticky/);
+assert.match(css, /\.ranking-row\s*>[^}]+height:\s*39px/);
+assert.match(read('core/kinojo-motion.css'), /\.v3-class\{width:20px;height:20px/);
+assert.match(css, /\.ranking-role\s*\{[^}]+flex:\s*0 0 30px/);
+assert.doesNotMatch(css, /ranking-card-main|border-radius/);
 assert.doesNotMatch(read('ui/kinojo-data-layout.css'), /data-kinojo-layout="ranking"/);
 
 const events = read('ranking/js/ranking-events.js');
@@ -30,8 +30,8 @@ assert.match(events, /invokeEdgeFunction\('kinojo-member-profile',\{action:'char
 assert.match(events, /normalizeServerId\(card\?\.dataset\?\.serverId\) === normalizeServerId\(character\?\.serverId\)/);
 assert.match(events, /normalizeIdentity\(card\?\.dataset\?\.charName\) === normalizeIdentity\(character\?\.characterName\)/);
 assert.match(events, /loadRanking\(\{append:true,triggerMode:mode\}\)/);
-assert.match(events, /openCharacterDetail\(row\)/);
-assert.match(events, /cell.colSpan = compactTable.matches \? 3 : 8/);
+assert.match(events, /openCharacterDetail\(btn.closest/);
+assert.match(events, /cell.colSpan = compactTable.matches \? 4 : 6/);
 
 const rows = [{
   rank_no: 7, character_name: '테스트<&', main_character_name: '테스트본캐', is_main: false,
@@ -43,25 +43,65 @@ const rows = [{
 }, {rank_no:9, character_name:'둘째', pve_power_total:456123}];
 const board = {innerHTML:'', dataset:{}, setAttribute(){}, classList:{toggle(){}}};
 const sandbox = {
-  document:{getElementById:id=>id==='rankingBoard'?board:null},
-  window:{
-    KinojoRanking:{data:{state:{data:{pveItems:rows,pvpItems:rows},mobileMode:'PVE'}}},
-    KinojoCharacterProfileImage:{classIconFor:()=>'/class.png'}
-  }
+  document:{readyState:'loading',addEventListener(){},querySelectorAll:()=>[],getElementById:id=>id==='rankingBoard'?board:null},
+  matchMedia:()=>({matches:true}),
+  ResizeObserver:class{observe(){}},
+  requestAnimationFrame(){},
+  window:{KinojoRanking:{},KinojoCharacterProfileImage:{classIconFor:()=>'/class.png'}}
 };
 vm.createContext(sandbox);
-for (const file of ['ranking-utils','ranking-card','ranking-render']) {
+vm.runInContext(read('core/kinojo-motion.js'),sandbox);
+for (const file of ['ranking-utils','ranking-data','ranking-card','ranking-render']) {
   vm.runInContext(read('ranking/js/'+file+'.js'), sandbox);
 }
-sandbox.window.KinojoRanking.render.render({PVE:null,PVP:null});
-assert.match(board.innerHTML, /aria-sort="descending">전투력/);
-assert.match(board.innerHTML, /장비 Lv\.<\/th>.*Lv 증감<\/th>/);
-assert.match(board.innerHTML, /ranking-class-emblem.*ranking-role">부캐.*ranking-name.*테스트&lt;&amp;.*ranking-tags.*깡 · 지켈/);
-assert.match(board.innerHTML, />123,456<.*>-323<.*>321<.*>\+12</);
-assert.match(board.innerHTML, />95,011<.*>287</);
+const rank=sandbox.window.KinojoRanking;
+const M=sandbox.window.KinojoMotion;
+assert.deepEqual([M.power(1277515),M.power(999950),M.power(-14099,true),M.power(306,true)],['1.27M','999.9K','-14.0K','+306']);
+assert.equal(M.classes.at(-1),'권성');
+rank.data.state.data={pveItems:rows,pvpItems:rows};
+rank.render.render({PVE:null,PVP:null});
+assert.match(board.innerHTML, /data-panel="PVE".*data-panel="PVP"/);
+assert.doesNotMatch(board.innerHTML, /ranking-role|<th[^>]*>장비 Lv/);
+rank.data.state.includeSubs=true;
+rank.render.render({PVE:null,PVP:null});
+assert.match(board.innerHTML, /data-my-rank="PVE"[^>]*disabled/);
+assert.match(board.innerHTML, /aria-sort="descending"/);
+assert.match(board.innerHTML, /v3-class.*ranking-role">부캐.*ranking-name.*테스트&lt;&amp;.*ranking-tags.*깡 · 지켈/);
+assert.match(board.innerHTML, />123\.4K<.*>-323<.*>321<.*>12</);
+assert.match(board.innerHTML, />95\.0K<.*>287</);
 assert.match(board.innerHTML, /오늘도 &lt;기록&gt; 유지/);
 assert.match(board.innerHTML, /aria-expanded="false" aria-controls="ranking-detail-PVE-0"/);
-assert.match(board.innerHTML, /id="ranking-detail-PVE-0" hidden/);
+assert.match(board.innerHTML, /id="ranking-detail-PVE-0"><td colspan="6"><div class="v3-detail" aria-hidden="true" inert/);
 assert.match(board.innerHTML, /data-ranking-open-character/);
-assert.ok(board.innerHTML.indexOf('>123,456<') < board.innerHTML.indexOf('>456,123<'), 'Server order must remain intact');
-console.log('PASS: ranking table contract, server order, and escaped detail fields');
+assert.ok(board.innerHTML.indexOf('>123.4K<') < board.innerHTML.indexOf('>456.1K<'), 'Server order remains intact');
+
+async function verifyCacheScope(){
+  const cache=new Map();
+  const calls=[];
+  let release;
+  sandbox.window.KinojoCache={
+    getSession:key=>cache.get(key),
+    setSession:(key,value)=>cache.set(key,value)
+  };
+  sandbox.window.KinojoSupabase={
+    rpc(_name,params){
+      calls.push(params.p_search);
+      if(params.p_search==='첫째')return new Promise(resolve=>{release=resolve;});
+      return Promise.resolve({ok:true,pveItems:[{character_name:'둘째'}]});
+    }
+  };
+  rank.data.setSearch('첫째');
+  const first=rank.data.fetchRanking({all:true,cancelled:()=>true});
+  rank.data.setSearch('둘째');
+  release({ok:true,pveTotalCount:40,pveItems:[{character_name:'첫째'}]});
+  await first;
+  assert.equal(rank.data.state.page,1);
+  const second=await rank.data.fetchRanking();
+  assert.equal(second.pveItems[0].character_name,'둘째');
+  assert.deepEqual(calls,['첫째','둘째']);
+}
+
+verifyCacheScope().then(
+  ()=>console.log('PASS: v3 motion and ranking table contracts'),
+  error=>{console.error(error);process.exitCode=1;}
+);
