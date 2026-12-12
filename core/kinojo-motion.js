@@ -235,10 +235,11 @@
   }
   function autoFade(target){
     if(target.hasAttribute('data-k-scroll')||target.classList.contains('v3-fades')||scrolls.has(target))return;
+    if(!target.getClientRects().length)return;
+    if(target.scrollHeight<=target.clientHeight+2&&target.scrollWidth<=target.clientWidth+2)return;
     const style=getComputedStyle(target);
     const horizontal=!/auto|scroll/.test(style.overflowY)&&/auto|scroll/.test(style.overflowX);
     if(!horizontal&&!/auto|scroll/.test(style.overflowY))return;
-    if(!target.getClientRects().length)return;
     const update=()=>{
       const before=horizontal?target.scrollLeft:target.scrollTop;
       const size=horizontal?target.clientWidth:target.clientHeight;
@@ -259,7 +260,7 @@
     if(!document.body?.classList.contains('kv3'))return;
     document.querySelectorAll('[data-k-equal],.v3-seg,.kinojo-top-nav').forEach(equal);
     document.querySelectorAll('[data-k-scroll]').forEach(list=>fades(list,list.parentElement,list.hasAttribute('data-k-horizontal')));
-    document.querySelectorAll('dialog[open],dialog[open] > div,.kinojo-drawer-nav,.kinojo-page-filter-panel,.kinojo-bgm-compact-panel').forEach(autoFade);
+    document.body.querySelectorAll('main,section,article,aside,div,ul,ol,nav,dialog,menu,table,tbody').forEach(autoFade);
     for(const [node,update] of scrolls){if(node.isConnected)update();else{scrolls.delete(node);resize.unobserve(node);}}
     bgm(document.querySelector('.kinojo-bgm-compact'));
   }
