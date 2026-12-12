@@ -49,9 +49,14 @@
   function updateFamilyHint(){
     const family=el('rosterFamily');
     if(!family.clientWidth){prevFamily.hidden=moreFamily.hidden=true;return;}
-    const last=family.lastElementChild,frame=family.getBoundingClientRect();
-    moreFamily.hidden=!body.classList.contains('has-selection')||!(familyCursor||(last&&last.getBoundingClientRect().right>frame.right+Math.max(1,frame.width*.02)));
-    prevFamily.hidden=!body.classList.contains('has-selection')||!(activeFamily>0||family.scrollLeft>family.clientWidth/2);
+    // Mobile snaps one character at a time. During a smooth transition the
+    // scroll offset can lag behind the selected character.
+    const active=body.classList.contains('has-selection');
+    const hasNext=narrow.matches
+      ? activeFamily+1<family.children.length
+      : family.scrollLeft+family.clientWidth<family.scrollWidth-1;
+    moreFamily.hidden=!active||!(familyCursor||hasNext);
+    prevFamily.hidden=!active||!(activeFamily>0||(!narrow.matches&&family.scrollLeft>1));
   }
   function selectFamily(index,scroll=false){
     const family=el('rosterFamily'),cards=Array.from(family.children);if(!cards.length)return;
@@ -287,7 +292,7 @@
       const iconUrl=window.KinojoCommonUI?.classIconFor(row.className);
       if(iconUrl){const icon=document.createElement('img');icon.src=iconUrl;icon.alt=row.className;icon.width=22;icon.height=22;heading.append(icon)}
       const name=document.createElement('span');name.textContent=row.name;name.title=row.name;heading.append(name);
-      const server=document.createElement('small');server.className='roster-server';server.textContent=serverLabel(row);
+      const server=document.createElement('small');server.className='roster-server';server.textContent=[row.legion,serverLabel(row)].filter(Boolean).join(' · ');
       const metrics=document.createElement('div');metrics.className='roster-metrics';
       for(const [key,alt,file] of [['itemLevel','아이템레벨','level'],['combatPower','전투력','power']]){
         const line=document.createElement('span'),icon=document.createElement('img'),value=document.createElement('b');
@@ -297,12 +302,21 @@
         line.append(icon,value);metrics.append(line);
       }
       heading.insertBefore(kind,name);
-      info.append(heading,server,metrics);article.append(image,info);family.append(article);
+      info.append(heading,server,metrics);
+      // DB465 exposes the latest PvE snapshot only.
+      const bar=document.createElement('div');
+      bar.className='v3-bar';
+      bar.dataset.v3Metric='pve';
+      bar.dataset.power=row.combatPower??'';
+      bar.innerHTML='<span>PvE 1위 대비</span><i></i><b>–</b>';
+      info.append(bar);
+      article.append(image,info);family.append(article);
       library(article,image,row,items[selected].characterId,familyGeneration);
       if(append)article.classList.add('is-card-visible','is-image-visible');
     });
     Array.from(family.children).forEach((card,i)=>card.style.zIndex=String(family.children.length-i));
     selectFamily(activeFamily);
+    motion.leaders().then(lead=>motion.applyLeaders(family,lead));
   }
   async function showDetail(){
     const row=items[selected];if(!row)return;
@@ -337,6 +351,13 @@
     finally{familyLoad=null;updateFamilyHint()}
     })();return familyLoad;
   }
+  el('rosterFamily').addEventListener('scrollend',event=>{
+    const family=event.currentTarget;
+    if(!narrow.matches||!family.clientWidth||!family.children.length)return;
+    const start=family.getBoundingClientRect().left;
+    const snapped=Array.from(family.children).findIndex(child=>Math.abs(child.getBoundingClientRect().left-start)<2);
+    if(snapped>=0&&snapped!==activeFamily)selectFamily(snapped);
+  });
   el('rosterFamily').addEventListener('scroll',()=>{
     const family=el('rosterFamily');updateFamilyHint();
     if(family.scrollLeft+family.clientWidth>=family.scrollWidth-100)void loadFamilyPage();
@@ -430,7 +451,7 @@
     else selectionRevision++;
     if(next>=count-5)void loadList(true);
   }
-  function resize(){draw();}
+  function resize(){draw();updateFamilyHint();}
   wheel.addEventListener('scroll',()=>{
     if(wheel.scrollTop+wheel.clientHeight>=wheel.scrollHeight-step*3)void loadList(true);
   },{passive:true});
@@ -481,6 +502,7 @@
   });
   el('rosterSearch').addEventListener('reset',()=>{
     el('rosterName').value='';composing=false;
+    el('rosterName').dispatchEvent(new Event('input'));
     el('rosterSearch').requestSubmit();
   });
   narrow.addEventListener('change',()=>{

@@ -519,7 +519,9 @@
     scheduleCommonNotifications_(info);
     window.addEventListener('kinojo:auth-changed',()=>{syncAuthRequiredUi_();setTimeout(()=>loadSanctuaryAlert_(info,0),20);scheduleCommonNotifications_(info);});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadCommonNotificationSummary_(info,{notify:true})});
-    setTimeout(()=>loadCommonVisits(info),40);
+    // The shared header can execute before the page's RPC client is ready.
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>loadCommonVisits(info),{once:true});
+    else setTimeout(()=>loadCommonVisits(info),40);
     setTimeout(()=>loadDocumentServerTime_(info),1200);
   }
   function ensureMyInfoStyles(){
