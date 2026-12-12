@@ -77,12 +77,12 @@ html:has(.kv3)::-webkit-scrollbar,.kv3 ::-webkit-scrollbar{display:none}
 .v3-fades[data-more-start]::before,.v3-fades[data-more-end]::after{opacity:1}
 .v3-document-fades{position:fixed;inset:var(--kinojo-shell-top,56px) 0 var(--kinojo-bgm-bar-height,0px);pointer-events:none;z-index:4}
 .v3-row> :is(td,th){transition:background var(--v3-fast);background-color:#fff}
-.v3-row:is(:hover,:focus-within)[data-v3-row]> :is(td,th){background-color:var(--v3-tint)}
+.v3-row:hover[data-v3-row]> :is(td,th){background-color:var(--v3-tint)}
 .v3-row:active> :is(td,th){background-color:#e5efff}
 .v3-row{cursor:pointer}
 .v3-row>:first-child{position:relative}
 .v3-row>:first-child::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--v3-blue);transform:scaleY(0);transition:transform var(--v3-normal) var(--v3-ease);pointer-events:none}
-.v3-row:is(:hover,:focus-within,.v3-first,.v3-arrived)>:first-child::before{transform:scaleY(1)}
+.v3-row:is(:hover,.v3-first,.v3-arrived)>:first-child::before{transform:scaleY(1)}
 .v3-row:hover [data-v3-expand],.v3-row.v3-arrived [data-v3-expand]{color:var(--v3-blue)}
 .v3-arrow{opacity:0;display:inline-block;color:var(--v3-blue);transform:translateX(-4px);transition:opacity var(--v3-normal),transform var(--v3-normal) var(--v3-ease)}
 .v3-row:is(:hover,:focus-within,[data-v3-open]) .v3-arrow{opacity:1;transform:none}
