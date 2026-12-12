@@ -170,7 +170,7 @@ function hofMetricIconHtml(metric){
 function hofTableAvatar(item){
   const url=profileImageUrlFor(item);
   return url
-    ? '<img class="hof-avatar" src="'+escapeHtml(url)+'" alt="" width="40" height="40" loading="lazy" decoding="async">'
+    ? '<img class="hof-avatar" src="'+escapeHtml(url)+'" alt="" width="40" height="40" loading="lazy" decoding="async" data-hof-avatar>'
     : '<span class="hof-avatar" aria-hidden="true">'+escapeHtml(hofCharName(item).slice(0,1))+'</span>';
 }
 

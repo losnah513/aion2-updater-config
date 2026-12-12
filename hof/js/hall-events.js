@@ -156,6 +156,15 @@ function bindHallStaticEvents(){
   window.__KINOJO_HALL_STATIC_EVENTS_BOUND__=true;
 
   bindHofFilters();
+  document.addEventListener('error',event=>{
+    const image=event.target;
+    if(!image.matches?.('[data-hof-avatar]'))return;
+    const fallback=document.createElement('span');
+    fallback.className='hof-avatar';
+    fallback.setAttribute('aria-hidden','true');
+    fallback.textContent=image.closest('tr')?.querySelector('[data-v3-expand]')?.textContent.trim().slice(0,1)||'';
+    image.replaceWith(fallback);
+  },true);
 
   const footerSuggestBtn=document.getElementById('footerSuggestBtn');
   if(footerSuggestBtn)footerSuggestBtn.addEventListener('click',function(e){
