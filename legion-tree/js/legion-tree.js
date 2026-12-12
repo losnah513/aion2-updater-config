@@ -166,6 +166,7 @@
   function normalStatusMessage(){
     if(serverReferenceError)return serverReferenceError;
     if(rosterMode)return '';
+    if(treeView)return /최근 정상|재연결|실패|못했/.test(treeStatusMessage)?treeStatusMessage:'';
     return serverReferenceReady?`이름만 입력하면 모든 활성 서버 · 이름[서버약칭]은 해당 서버 · ${treeStatusMessage}`:treeStatusMessage;
   }
 
@@ -248,7 +249,7 @@
     const main=q('#legionTreeMainName'),alt=q('#legionTreeAltName');
     if(search)search.disabled=busy||!serverReferenceReady||!allowed;
     if(add)add.disabled=busy||!allowed||!hasRequiredSelection();
-    if(edit)edit.disabled=busy||!currentTreeModel||!allowed;
+    if(edit){edit.hidden=!allowed;edit.disabled=busy||!currentTreeModel||!allowed;}
     if(main)main.disabled=busy||!allowed;
     if(alt)alt.disabled=busy||!allowed;
   }
@@ -596,7 +597,7 @@
     const image=icon
       ?`<img src="${esc(icon)}" alt="" loading="lazy"/>`
       :'<span class="legion-tree-class-fallback" aria-hidden="true">?</span>';
-    return `<button class="legion-tree-character ${member.isMain?'is-main':'is-alt'}${currentAccountCharacter?' is-current-account':''}" type="button" data-character-id="${member.characterId}" data-character-name="${esc(member.characterName)}" data-class-name="${esc(member.className)}" data-is-main="${member.isMain?'true':'false'}" data-main-character-id="${member.mainCharacterId||''}" data-main-character-name="${esc(owner)}" data-server-id="${member.serverId||''}" data-server-name="${esc(member.serverName)}" data-combat-power="${member.combatPower??''}" data-current-account-character="${currentAccountCharacter?'true':'false'}" title="${esc(member.characterName)}" aria-label="${esc(member.characterName)} · ${esc(member.className||'클래스 정보 없음')} · ${esc(kind)}${currentAccountCharacter?' · 내 캐릭터':''}"><span class="legion-tree-kind" title="${esc(kind)}">${esc(kind)}</span>${image}<span class="legion-tree-name${nameOverflow?' is-faded':''}" data-name-overflow="${nameOverflow?'true':'false'}">${esc(member.characterName)}</span></button>`;
+    return `<button class="legion-tree-character ${member.isMain?'is-main':'is-alt'}${currentAccountCharacter?' is-current-account':''}" type="button" data-character-id="${member.characterId}" data-character-name="${esc(member.characterName)}" data-class-name="${esc(member.className)}" data-is-main="${member.isMain?'true':'false'}" data-main-character-id="${member.mainCharacterId||''}" data-main-character-name="${esc(owner)}" data-server-id="${member.serverId||''}" data-server-name="${esc(member.serverName)}" data-combat-power="${member.combatPower??''}" data-current-account-character="${currentAccountCharacter?'true':'false'}" aria-expanded="false" title="${esc(member.characterName)}" aria-label="${esc(member.characterName)} · ${esc(member.className||'클래스 정보 없음')} · ${esc(kind)}${currentAccountCharacter?' · 내 캐릭터':''}">${image}<span class="legion-tree-kind" title="${esc(kind)}">${member.isMain?'본캐':'부캐'}</span><span class="legion-tree-name${nameOverflow?' is-faded':''}" data-name-overflow="${nameOverflow?'true':'false'}">${esc(member.characterName)}</span><small class="tree-power">${window.KinojoMotion?.power(member.combatPower)||''}</small></button>`;
   }
 
   function refreshCurrentAccountHighlights(){
@@ -778,7 +779,7 @@
       section.hidden=!active;
       section.setAttribute('aria-hidden',active?'false':'true');
     });
-    if(resetScroll)root.scrollTop=0;
+    if(resetScroll){root.scrollTop=0;root.scrollLeft=0;}
     const active=legions[activeLegionIndex];
     const previous=legions[(activeLegionIndex-1+count)%count];
     const next=legions[(activeLegionIndex+1)%count];
@@ -804,6 +805,7 @@
     root.dataset.activeLegionName=text(active?.dataset?.legionName,120);
     const status=q('#legionTreeViewerStatus');
     if(status)status.textContent=`${root.dataset.activeLegionName} 레기온 · ${activeLegionIndex+1}/${count}`;
+    treeView?.sync(active);
     if(animate&&count>1)animateViewerCard(direction||1);
     if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(updateViewerFade);
     else updateViewerFade();
@@ -873,9 +875,10 @@
       treeStatusMessage='레기온 데이터를 확인하는 중…';
       refreshStatus();
     }
+    const done=background?null:window.KinojoMotion?.progress();
     if(root&&!background&&!currentTreeModel){
       root.setAttribute('aria-busy','true');
-      root.innerHTML='<div class="legion-tree-load-state">Server 레기온 데이터를 불러오는 중…</div>';
+      root.innerHTML=window.KinojoMotion?.skeleton(18)||'<div class="legion-tree-load-state">레기온 데이터를 불러오는 중…</div>';
     }
     try{
       const api=window.KinojoSupabase;
@@ -941,7 +944,7 @@
       if(transientTreeReadError(error))scheduleTreeRecovery();
       console.warn('[KINOJO][LegionTree] tree load failed',error);
       return null;
-    }
+    }finally{done?.();}
   }
 
   async function loadServerReference(){
@@ -1187,20 +1190,182 @@
     window.addEventListener('resize',updateViewerFade,{passive:true});
     root?.addEventListener('click',event=>{
       const card=event.target?.closest?.('.legion-tree-character');
-      if(card)openCharacterDetail(card);
+      if(card)treeView?treeView.expand(card):openCharacterDetail(card);
     });
     root?.addEventListener('keydown',event=>{
-      if(event.key!=='Enter'&&event.key!==' ')return;
+      if(treeView||event.key!=='Enter'&&event.key!==' ')return;
       const card=event.target?.closest?.('.legion-tree-character');
       if(!card)return;
       event.preventDefault();
       openCharacterDetail(card);
     });
-    window.addEventListener('kinojo:auth-changed',()=>{syncManagementControls();refreshStatus();refreshCurrentAccountHighlights();});
+    window.addEventListener('kinojo:auth-changed',()=>{syncManagementControls();refreshStatus();refreshCurrentAccountHighlights();treeView?.updateMine();});
     syncManagementControls();
   }
 
+  function createTreeView(){
+    const motion=window.KinojoMotion, root=q('#legionTreeRoot'), viewer=q('#legionTreeViewer');
+    const filter=q('.kinojo-page-filter'), panel=filter.querySelector('.kinojo-page-filter-panel');
+    const jobs=q('#treeJobs'), mine=q('#treeMine'), search=q('#treeQuery');
+    let active, selected, detail, job='', query='', zoom=100;
+    const fold=()=>{
+      selected?.setAttribute('aria-expanded','false');
+      detail?.remove();
+      selected=detail=null;
+    };
+    function expand(card){
+      const close=card===selected;
+      fold();
+      if(close)return;
+      selected=card;
+      const data=card.dataset, target=characterTargetFromCard(card);
+      detail=document.createElement('div');
+      detail.className='tree-detail';
+      const label=[target.className,data.isMain==='true'?'본캐':target.owner?target.owner+'의 부캐':'부캐',
+        [target.legionName,target.server].filter(Boolean).join(' · ')].filter(Boolean);
+      detail.innerHTML='<div><strong>'+esc(target.name)+'</strong><span>'+esc(label.join(' · '))+'</span></div>'
+        +'<div class="v3-bar" data-v3-metric="pve"><span>PvE</span><i></i><b>–</b><strong>'+motion.full(data.combatPower)+'</strong></div>'
+        +'<button type="button" class="v3-btn">캐릭터 상세</button>';
+      const current=detail;
+      current.querySelector('button').addEventListener('click',()=>openCharacterDetail(card));
+      current.querySelector('.v3-bar').dataset.power=data.combatPower;
+      current.querySelector('.v3-bar').title='키노조 PvE 1위 대비';
+      motion.leaders().then(lead=>motion.applyLeaders(current,lead));
+      card.setAttribute('aria-expanded','true');
+      // Insert the disclosure after the entire visible row, preserving grid order.
+      const top=card.offsetTop;
+      let anchor=card;
+      for(let next=card.nextElementSibling;next;next=next.nextElementSibling){
+        if(next.hidden)continue;
+        if(next.offsetTop!==top)break;
+        anchor=next;
+      }
+      anchor.after(current);
+      current.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+    function updateMine(){
+      mine.disabled=!root.querySelector('.is-current-account');
+    }
+    function apply(){
+      if(!active)return;
+      fold();
+      let total=0,main=0;
+      const filtered=Boolean(query||job);
+      for(const card of active.querySelectorAll('.legion-tree-character')){
+        card.classList.add('v3-row');
+        const data=card.dataset;
+        const match=(!job||data.className===job)&&(!query||data.characterName.toLocaleLowerCase().includes(query));
+        card.hidden=!match;
+        if(!card.querySelector('.tree-tag')){
+          const tag=document.createElement('span');
+          tag.className='tree-tag';
+          tag.textContent=[active.dataset.legionName,data.serverName].filter(Boolean).join(' · ');
+          card.querySelector('.tree-power').before(tag);
+        }
+        if(match){total++;if(data.isMain==='true')main++;}
+      }
+      q('#treeStat').textContent=filtered?'검색 결과 '+total+'명':'본캐 '+main+' · 부캐 '+(total-main);
+      motion.filterCount(Number(!!query)+Number(!!job));
+      motion.animateRows(active);
+      motion.refresh();
+    }
+    function resetPosition(){
+      root.scrollTo(0,0);
+    }
+    function sync(section){
+      active=section;
+      q('#treeName').textContent=section.dataset.legionName;
+      q('#treeMeta').textContent=section.querySelector('.legion-tree-legion-meta small').textContent;
+      apply();updateMine();horizontalFade();
+    }
+    function fit(){
+      viewer.style.setProperty('--panel-height',(filter.open?panel.offsetHeight:0)+'px');
+      root.style.setProperty('--tree-width',root.clientWidth+'px');
+      horizontalFade();
+      motion.refresh();
+    }
+    new ResizeObserver(fit).observe(panel);
+    new ResizeObserver(fit).observe(root);
+    function horizontalFade(){
+      const before=root.scrollLeft>1,after=root.scrollLeft+root.clientWidth<root.scrollWidth-1;
+      root.style.setProperty('--left-edge',before?'transparent':'black');
+      root.style.setProperty('--right-edge',after?'transparent':'black');
+    }
+    root.addEventListener('scroll',horizontalFade,{passive:true});
+    filter.addEventListener('toggle',fit);
+    search.innerHTML=motion.searchHtml('treeSearch','treeSubmit');
+    motion.bindSearch(search.firstElementChild,value=>{query=value.toLocaleLowerCase();apply();resetPosition();});
+    function selectJob(value){
+      job=value;
+      for(const chip of jobs.children)chip.setAttribute('aria-pressed',String(chip.dataset.job===job));
+      apply();resetPosition();
+    }
+    for(const name of ['',...motion.classes]){
+      const chip=document.createElement('button');
+      chip.className='v3-chip';chip.type='button';chip.dataset.job=name;
+      chip.innerHTML=name?motion.classIcon(name)+esc(name):'전체';
+      chip.setAttribute('aria-pressed',String(!name));
+      chip.addEventListener('click',()=>selectJob(name));
+      jobs.append(chip);
+    }
+    mine.addEventListener('click',()=>{
+      const card=active?.querySelector('.is-current-account')||root.querySelector('.is-current-account');
+      if(!card)return;
+      query='';q('#treeSearch').value='';q('#treeSearch').dispatchEvent(new Event('input'));
+      selectJob('');
+      showLegionAt(Number(card.closest('[data-legion-index]').dataset.legionIndex));
+      filter.open=false;
+      card.focus({preventScroll:true});
+      card.scrollIntoView({block:'center',inline:'center'});
+      motion.arrive(root,card);
+    });
+    function resize(value){
+      const ratio=value/zoom;
+      const anchorX=root.clientWidth<600?0:root.clientWidth/2;
+      const x=(root.scrollLeft+anchorX)*ratio-anchorX;
+      const y=(root.scrollTop+root.clientHeight/2)*ratio-root.clientHeight/2;
+      zoom=value;
+      root.style.setProperty('--tree-zoom',zoom/100);
+      q('#treeReset').textContent=zoom+'%';
+      q('#treeOut').disabled=zoom<=75;
+      q('#treeIn').disabled=zoom>=200;
+      root.scrollTo(x,y);
+      horizontalFade();
+      motion.refresh();
+    }
+    q('#treeIn').addEventListener('click',()=>resize(Math.min(200,zoom+25)));
+    q('#treeOut').addEventListener('click',()=>resize(Math.max(75,zoom-25)));
+    q('#treeReset').addEventListener('click',()=>{resize(100);resetPosition();});
+    root.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&selected){selected.focus();fold();}
+      if(zoom>100&&['ArrowLeft','ArrowRight'].includes(event.key)){
+        event.preventDefault();root.scrollBy(event.key==='ArrowLeft'?-72:72,0);
+      }
+    });
+    let drag;
+    root.addEventListener('pointerdown',event=>{
+      if(event.pointerType!=='mouse'||event.button!==0)return;
+      drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:root.scrollLeft,top:root.scrollTop};
+    });
+    root.addEventListener('pointermove',event=>{
+      if(!drag||event.pointerId!==drag.id||!(event.buttons&1))return;
+      const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+      if(!root.hasPointerCapture(drag.id)){
+        if(Math.hypot(dx,dy)<6)return;
+        root.setPointerCapture(drag.id);root.classList.add('panning');
+      }
+      root.scrollTo(drag.left-dx,drag.top-dy);
+    });
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(type,()=>{
+      drag=null;root.classList.remove('panning');
+    });
+    fit();
+    return {sync,expand,updateMine};
+  }
+
+  let treeView;
   function start(){
+    if(q('#treeQuery')&&window.KinojoMotion)treeView=createTreeView();
     bindPage();
     if(!rosterMode){
       document.addEventListener('visibilitychange',refreshVisibleTree);

@@ -19,29 +19,44 @@
   <link href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107" rel="stylesheet"/>
   <link href="../ui/kinojo-pc-banners.css?cache=2026090102&amp;shell=2026121107" rel="stylesheet"/>
   <link href="../ui/kinojo-staged-loading.css?cache=2026083001&amp;shell=2026121106" rel="stylesheet"/>
-<link href="./css/legion-tree.css?cache=2026090707&candidateClass=2026103001" rel="stylesheet"/>
+<link href="./css/legion-tree.css?cache=2026090707&candidateClass=2026103001&amp;tree=20261213" rel="stylesheet"/>
 <script src="../ui/kinojo-device-router.js?cache=2026120901" data-mobile-path="../m/legion-tree/"></script>
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026081003"/>
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
+<link rel="stylesheet" href="../core/kinojo-motion.css?v=20261213"/>
 </head>
-<body class="kinojo-page-legion-tree" data-kinojo-layout="tree">
-  <section class="hof-filter-bar legion-tree-subbar kinojo-standard-subbar" aria-label="레기온 조직도 도구">
-    <div class="legion-tree-subbar-actions"><button class="kinojo-btn secondary" id="legionTreeEditBtn" type="button" disabled>조직도 편집</button></div>
-    <span class="legion-tree-subbar-status" id="legionTreeStatus" aria-live="polite">레기온 데이터를 불러오는 중…</span>
+<body class="kv3 kinojo-page-legion-tree" data-kinojo-layout="tree">
+  <section class="hof-filter-bar tree-filters" aria-label="구성원 필터">
+    <div id="treeQuery"></div>
+    <div class="v3-chip-wrap"><div id="treeJobs" class="v3-chips" data-k-scroll data-k-horizontal data-k-equal aria-label="클래스"></div></div>
+    <button class="v3-btn" id="legionTreeEditBtn" type="button" data-kinojo-heading-action hidden disabled>조직도 편집</button>
   </section>
 
 <main class="legion-tree-wrap">
   <header class="kinojo-data-heading"><h1>레기온 트리</h1></header>
   <section class="legion-tree-viewer" id="legionTreeViewer" aria-label="레기온 조직도 뷰어">
-    <button class="legion-tree-viewer-nav is-previous" id="legionTreePrevBtn" type="button" aria-controls="legionTreeRoot" aria-label="이전 레기온" disabled><span class="legion-tree-viewer-nav-icon" aria-hidden="true">‹</span><strong class="legion-tree-viewer-nav-name" id="legionTreePrevName" aria-hidden="true">이전 레기온</strong></button>
+    <div class="tree-navigation">
+      <button class="legion-tree-viewer-nav is-previous" id="legionTreePrevBtn" type="button" aria-controls="legionTreeRoot" aria-label="이전 레기온" disabled><span class="legion-tree-viewer-nav-icon" aria-hidden="true">‹</span><strong class="legion-tree-viewer-nav-name" id="legionTreePrevName" aria-hidden="true">이전 레기온</strong></button>
+      <div class="tree-title"><strong id="treeName"></strong><span id="treeMeta"></span></div>
+      <button class="legion-tree-viewer-nav is-next" id="legionTreeNextBtn" type="button" aria-controls="legionTreeRoot" aria-label="다음 레기온" disabled><strong class="legion-tree-viewer-nav-name" id="legionTreeNextName" aria-hidden="true">다음 레기온</strong><span class="legion-tree-viewer-nav-icon" aria-hidden="true">›</span></button>
+    </div>
+    <div class="tree-tools">
+      <span class="tree-stat" id="treeStat"></span>
+      <button type="button" id="treeMine" class="v3-btn" disabled>내 캐릭터</button>
+      <div class="tree-zoom" role="group" aria-label="조직도 배율">
+        <button type="button" aria-label="축소" id="treeOut">−</button>
+        <button type="button" aria-label="원래 크기와 위치로" id="treeReset" title="원래 크기와 위치로">100%</button>
+        <button type="button" aria-label="확대" id="treeIn">+</button>
+      </div>
+    </div>
+    <span id="legionTreeStatus" role="status"></span>
     <div class="legion-tree-viewer-card" id="legionTreeViewerCard">
-      <section class="legion-tree-data-list" id="legionTreeRoot" aria-live="polite" aria-busy="true">
-        <div class="legion-tree-load-state">Server 레기온 데이터를 불러오는 중…</div>
+      <section class="legion-tree-data-list" id="legionTreeRoot" tabindex="0" data-k-scroll aria-live="polite" aria-busy="true">
+        <div class="legion-tree-load-state" aria-label="레기온 데이터를 불러오는 중"></div>
       </section>
       <div class="legion-tree-viewer-fade" id="legionTreeViewerFade" data-visible="false" aria-hidden="true"></div>
     </div>
-    <button class="legion-tree-viewer-nav is-next" id="legionTreeNextBtn" type="button" aria-controls="legionTreeRoot" aria-label="다음 레기온" disabled><strong class="legion-tree-viewer-nav-name" id="legionTreeNextName" aria-hidden="true">다음 레기온</strong><span class="legion-tree-viewer-nav-icon" aria-hidden="true">›</span></button>
     <p class="legion-tree-viewer-status" id="legionTreeViewerStatus" aria-live="polite"></p>
   </section>
 
@@ -69,8 +84,9 @@
 <script src="../core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601"></script>
 <script src="../ui/kinojo-event-notice.js?cache=2026081003"></script>
 <script src="../ui/kinojo-pc-banners.js?cache=2026090902&retirement=2026100701&amp;shell=2026121107"></script>
+<script src="../core/kinojo-motion.js?v=20261213"></script>
 <script src="./js/legion-tree-editor.js?cache=2026090105"></script>
-  <script src="./js/legion-tree.js?cache=2026090802&candidateClass=2026103001"></script>
+  <script src="./js/legion-tree.js?cache=2026090802&candidateClass=2026103001&amp;tree=20261213"></script>
 <script defer src="../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603"></script>
 </body>

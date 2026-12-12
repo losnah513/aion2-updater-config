@@ -68,50 +68,6 @@ body[data-kinojo-layout] :is(
   letter-spacing: -.045em;
 }
 
-@media (hover: hover) {
-  [data-kinojo-layout] .legion-tree-character:hover {
-    background: var(--data-row-hover);
-    color: var(--data-blue);
-  }
-}
-
-/* Organization branches keep their hierarchy; each group reads as a list. */
-[data-kinojo-layout="tree"] :is(.legion-tree-viewer-card, .legion-tree-stage, .legion-tree-role, .legion-tree-group, .legion-tree-rank-block) {
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: var(--data-paper) !important;
-}
-[data-kinojo-layout="tree"] .legion-tree-viewer-card { border-color: var(--data-border); }
-[data-kinojo-layout="tree"] .legion-tree-legion-head {
-  background: var(--data-header);
-  color: var(--data-ink);
-  border-bottom: 1px solid var(--data-border);
-}
-[data-kinojo-layout="tree"] :is(.legion-tree-role-plate, .legion-tree-affiliation-plate) {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  color: var(--data-ink);
-  background: var(--data-header);
-}
-[data-kinojo-layout="tree"] .legion-tree-member-grid { gap: 0 8px; }
-[data-kinojo-layout="tree"] .legion-tree-character {
-  background: var(--data-paper) !important;
-  border-width: 0 0 1px !important;
-  border-color: var(--data-border) !important;
-  border-radius: 0 !important;
-  color: var(--data-ink) !important;
-  box-shadow: none !important;
-  height: auto;
-  min-height: 40px;
-}
-[data-kinojo-layout="tree"] .legion-tree-name {
-  max-width: none;
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  mask-image: none;
-}
 
 /* Sanctuary schedules use a shared calendar grid. Teams and party members use rows. */
 [data-kinojo-layout="sanctuary"] .sanctuary-management-hero {
