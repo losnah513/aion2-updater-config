@@ -423,7 +423,7 @@ assert.strictEqual((nameStateMarkup.match(/class="legion-tree-character is-main"
 assert.strictEqual((nameStateMarkup.match(/class="legion-tree-character is-alt"/g) || []).length, 4);
 assert(nameStateMarkup.includes('data-is-main="false" data-main-character-id="701" data-main-character-name="가나다라마"'));
 assert(nameStateMarkup.includes('<span class="legion-tree-kind" title="본캐">본캐</span>'));
-assert(nameStateMarkup.includes('<span class="legion-tree-kind" title="가나다라마의-부캐">가나다라마의-부캐</span>'));
+assert(nameStateMarkup.includes('<span class="legion-tree-kind" title="가나다라마의-부캐">부캐</span>'));
 
 window.KinojoAuth = { getAccount() { return { mainCharacterName: '가나다라마' }; } };
 const ownerHighlightMarkup = window.KinojoLegionTree.renderTreeMarkup(
@@ -519,43 +519,22 @@ assert(departmentMarkup.includes('운영원'));
 assert(departmentMarkup.includes('기본군단병'));
 assert(departmentMarkup.includes('독립원'));
 
-const nameBaseRule = css.match(/\.legion-tree-name\{([^}]*)\}/);
-const nameFadeRule = css.match(/\.legion-tree-name\.is-faded\{([^}]*)\}/);
-assert(nameBaseRule && nameBaseRule[1].includes('max-width:5em'));
-assert(nameBaseRule && !nameBaseRule[1].includes('mask-image'));
-assert(nameFadeRule && nameFadeRule[1].includes('-webkit-mask-image:linear-gradient'));
-assert(nameFadeRule && nameFadeRule[1].includes('mask-image:linear-gradient'));
-assert(!nameBaseRule[1].includes('text-overflow:ellipsis'));
-assert(css.includes('.legion-tree-member-grid{width:min(100%,652px);display:grid;grid-template-columns:repeat(auto-fit,124px)'));
-assert(css.includes('.legion-tree-character.is-current-account{box-shadow:0 0 0 1px rgba(149,255,74,.96),0 0 9px rgba(125,255,58,.56)'));
-assert(css.includes('.legion-tree-kind{position:absolute'));
-assert(css.includes('max-width:calc(100% - 8px)'));
-assert(!css.includes('.legion-tree-member-grid[data-member-count='));
-assert(!css.includes('.legion-tree-member-grid[data-branch-count='));
+// The v3 rows share a responsive grid; long names remain available in the title and detail.
+assert(css.includes('.legion-tree-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'));
+assert(css.includes('.legion-tree-member-grid{display:grid;grid-template-columns:repeat(auto-fit'));
+assert(css.includes('.legion-tree-character.is-current-account{background:var(--v3-tint)'));
+assert(css.includes('.legion-tree-kind{flex:0 0 30px'));
 assert(css.includes('grid-template-columns:repeat(var(--legion-tree-role-count,1),minmax(0,1fr))'));
-assert(css.includes('.legion-tree-stage-roles:not([data-role-count="1"])>.legion-tree-role:not(:last-child):after'));
-assert(!css.includes('.legion-tree-stage-roles:not([data-role-count="1"]):before'));
-assert(!css.includes('.legion-tree-department-card'));
 assert(css.includes('.legion-tree-rank-branch'));
 assert(css.includes('.legion-tree-affiliation-plate'));
-assert(css.includes('.legion-tree-viewer-card{position:relative;height:clamp('));
-assert(css.includes('calc(100dvh - 141px - var(--kinojo-notice-actual-height,47px))'));
-assert(css.includes('.legion-tree-viewer-nav{position:relative;z-index:6;width:176px'));
-assert(css.includes('.legion-tree-viewer-nav:before{content:""'));
-assert(css.includes('transition:transform .42s'));
-assert(css.includes('.legion-tree-viewer-nav-name{position:relative;z-index:1'));
-assert(css.includes('font-size:13px'));
-assert(css.includes('.legion-tree-legion-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)'));
-assert(css.includes('@keyframes legion-tree-viewer-turn-next'));
-assert(css.includes('@keyframes legion-tree-viewer-turn-previous'));
+assert(css.includes('.legion-tree-viewer-card{position:relative;min-height:0;flex:1'));
+assert(css.includes('100dvh - var(--kinojo-shell-top'));
 assert(css.includes('scrollbar-width:none'));
-assert(css.includes('.legion-tree-viewer-fade[data-visible="true"]{opacity:1}'));
-const mobileCss = css.slice(css.indexOf('@media(max-width:640px)'));
-assert(mobileCss.includes('.legion-tree-member-grid{gap:13px 7px}'));
-assert(mobileCss.includes('.legion-tree-viewer{grid-template-columns:32px minmax(0,1fr) 32px'));
-assert(mobileCss.includes('calc(100dvh - 203px - var(--kinojo-notice-actual-height,51px))'));
-assert(mobileCss.includes('.legion-tree-viewer-nav{width:104px;height:46px}'));
-assert(mobileCss.includes('.legion-tree-viewer-nav-name{padding:0 5px;font-size:11px}'));
+assert(css.includes('@keyframes tree-next')&&css.includes('@keyframes tree-prev'));
+assert(css.includes('zoom:var(--tree-zoom,1)'));
+assert(css.includes('.legion-tree-stage-roles{grid-template-columns:1fr}'));
+assert(css.includes('.legion-tree-viewer-nav{width:78px'));
+assert(!css.includes('box-shadow:'));
 
 const viewerLegions = names.map(legionName => fakeElement({ dataset: { legionName }, hidden: false }));
 const viewerRoot = fakeElement({
@@ -718,7 +697,8 @@ window.KinojoSupabase = {
     assert(!html.includes('id="legionTreeRaceAsmodian"'));
     assert(!html.includes('id="legionTreeServer"'));
 
-    assert(html.includes('Server 레기온 데이터를 불러오는 중'));
+    assert(html.includes('레기온 데이터를 불러오는 중'));
+    for(const id of ['treeIn','treeOut','treeReset','treeJobs','treeQuery','treeMine'])assert(html.includes('id="'+id+'"'));
     assert(!html.includes('data-preview-card'));
     assert(!html.includes('본캐예시'));
     assert(html.includes('kinojo-character-reaction.css?cache=2026090701'));

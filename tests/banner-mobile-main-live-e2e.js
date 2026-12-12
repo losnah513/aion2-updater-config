@@ -113,6 +113,13 @@ async function waitBanner(page){
   });
 }
 
+function assertCollapsedBanner(state,label){
+  assert.equal(state.height,0,label+' leaves no gap before approval');
+  assert.equal(state.width,0,label+' does not expose the placeholder');
+  assert.equal(state.sideSlots,0,label+' SIDE DOM');
+  assert.deepEqual(state.sideResources,[],label+' SIDE resources');
+}
+
 function assertVisibleBanner(state,label){
   assert.ok(state.src,label+' src');
   assert.ok(state.width>0&&state.height>0,label+' geometry '+state.width+'x'+state.height);
@@ -165,7 +172,7 @@ async function waitAlt(page,expected,timeout=6000){
       const response=await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
       assert.ok(response&&response.status()>=200&&response.status()<400,'slow-live HTTP '+response?.status());
       const first=await waitBanner(page);
-      assert.ok(first.width>0&&first.height>0,'slow pending geometry '+first.width+'x'+first.height);
+      assertCollapsedBanner(first,'slow pending');
       assert.ok(isFallback(first.src),'slow pending source must remain the SEO fallback: '+first.src);
       assert.equal(first.visibility,'hidden','slow pending fallback visibility');
       assert.equal(first.pending,true,'slow pending class');
@@ -191,25 +198,25 @@ async function waitAlt(page,expected,timeout=6000){
       }else{
         await page.waitForFunction(()=>document.querySelector('#kinojo-main-banner-image')?.src.includes('/assets/images/common/kinojo-banner-placeholder.svg'),{timeout:5000});
         const settled=await waitBanner(page);
-        assertVisibleBanner(settled,'slow inactive settled');
+        assertCollapsedBanner(settled,'slow inactive settled');
         assert.ok(isFallback(settled.src),'slow inactive must keep fallback '+settled.src);
         assert.ok(settled.complete&&settled.naturalWidth>0,'slow inactive fallback loaded');
-        console.log('PASS mobile slow Manifest hidden fallback -> inactive visible fallback');
+        console.log('PASS mobile slow Manifest hidden fallback -> inactive collapsed banner');
       }
       await page.close();
     }
 
-    // 2) Initial Server failure: fallback remains visible and Browser does not invent schedule/random state.
+    // 2) Initial Server failure: banner region remains collapsed and Browser does not invent schedule/random state.
     {
       const scenario={mode:'server-fail'};
       const page=await configurePage(browser,scenario);
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
       await sleep(1200);
       const state=await waitBanner(page);
-      assertVisibleBanner(state,'server failure');
+      assertCollapsedBanner(state,'server failure');
       assert.ok(isFallback(state.src),'server failure fallback '+state.src);
       assert.ok(state.complete&&state.naturalWidth>0,'server failure fallback loaded');
-      console.log('PASS mobile Server failure keeps kinojo-og fallback');
+      console.log('PASS mobile Server failure keeps the neutral fallback hidden');
       await page.close();
     }
 
@@ -220,7 +227,7 @@ async function waitAlt(page,expected,timeout=6000){
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
       await sleep(1500);
       const state=await waitBanner(page);
-      assertVisibleBanner(state,'preload failure');
+      assertCollapsedBanner(state,'preload failure');
       assert.ok(isFallback(state.src),'preload failure fallback '+state.src);
       assert.ok(state.complete&&state.naturalWidth>0,'preload failure fallback loaded');
       console.log('PASS mobile preload failure keeps fallback without blank');

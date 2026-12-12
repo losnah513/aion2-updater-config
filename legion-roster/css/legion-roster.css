@@ -43,8 +43,8 @@ body.kinojo-page-legion-roster { margin:0; padding-bottom:var(--kinojo-bgm-bar-h
 .roster-detail-heading strong { color:white }
 .roster-back { color:white; width:68px; border-color:#445269 }
 .roster-detail-note { color:#ced6e1 }
-.roster-family { flex:1; min-height:0; display:flex; container-type:size; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; margin-inline:32px; justify-content:safe center; gap:16px }
-.roster-character { display:flex; flex:0 0 max(168px,calc((100% - 32px)/3)); flex-direction:column; min-width:0; align-items:center; justify-content:center; scroll-snap-align:start }
+.roster-detail .roster-family { flex:1; min-height:0; display:flex; container-type:size; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; margin-inline:32px; justify-content:safe center; gap:16px; mask-image:none }
+.roster-character { display:flex; flex:0 0 calc((100% - 32px)/3); flex-direction:column; min-width:0; align-items:center; justify-content:center; scroll-snap-align:start }
 .roster-image { width:calc(100% - 56px); height:clamp(60px,100cqh - 112px,420px); position:relative; flex:none; display:grid; place-items:center }
 .roster-image-open { display:grid; place-items:center; border:0; background:none; padding:0; cursor:zoom-in; width:100%; height:100%; min-height:0; min-width:0; grid-template:100% / 100% }
 .roster-image-open img:not([src]) { visibility:hidden }
@@ -79,10 +79,16 @@ body.kinojo-page-legion-roster { margin:0; padding-bottom:var(--kinojo-bgm-bar-h
   .roster-tools { grid-template-columns:100%; gap:8px; padding:8px 0 }
   .roster-legion-nav { width:96px }
 }
+@container (max-width:565px){
+  .roster-family > .roster-character { flex-basis:calc((100% - 16px)/2) }
+}
+@container (max-width:365px){
+  .roster-family > .roster-character { flex-basis:100% }
+}
 @media(max-width:700px){
   .roster-body.has-selection { grid-template-columns:100% }
   .is-detail .roster-selector { display:none }
-  .roster-character { flex-basis:100%; max-width:100% }
+  .roster-family > .roster-character { flex-basis:100%; max-width:100% }
   .roster-info { padding-inline:16px }
 }
 .roster-lightbox{box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:12px 12px 96px;border:0;background:#090d16f5;color:#fff;overflow:hidden}
