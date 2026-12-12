@@ -568,7 +568,7 @@
     const first = sequence.findIndex(cue => cue.segments.length);
     const last = sequence.findLastIndex(cue => cue.segments.length);
     return sequence.map((cue, i) => cue.segments.length ? cue : {
-      ...cue, instrumental: i < first ? '<전주 중>' : i > last ? '<후주 중>' : '<간주 중>'
+      ...cue, instrumental: i < first ? '♪ 전주 ♪' : i > last ? '♪ 후주 ♪' : '♪ 간주 ♪'
     }).filter((cue, i, rows) => !cue.instrumental || cue.instrumental !== rows[i - 1]?.instrumental);
   }
   function setLyricColor(element, color) {

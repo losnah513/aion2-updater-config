@@ -395,7 +395,7 @@
 
     const filter=q('.hof-filter-bar,.ranking-toolbar,.sanctuary-management-page-bar');
     if(filter){
-      const headingAction=filter.querySelector('[data-kinojo-heading-action]');
+      const headingActions=filter.querySelectorAll('[data-kinojo-heading-action]');
       filter.classList.remove('kinojo-attached-subbar','kinojo-standard-subbar');
       const details=document.createElement('details');
       details.className='kinojo-page-filter';
@@ -411,22 +411,18 @@
       panel.append(mobileTime,filter);
       details.append(summary,panel);
       heading.append(details);
-      if(headingAction)heading.append(headingAction);
+      heading.append(...headingActions);
       new MutationObserver(()=>{mobileTime.textContent=time.textContent;}).observe(time,{childList:true,characterData:true,subtree:true});
       details.addEventListener('keydown',event=>{
         if(event.key==='Escape'&&details.open){details.open=false;summary.focus();event.stopPropagation();}
       });
     }else{
-      const details=document.createElement('details');
-      details.className='kinojo-page-filter kinojo-page-time-only';
-      const summary=document.createElement('summary');
-      summary.textContent='조회 시각';
-      const panel=document.createElement('span');
-      panel.className='kinojo-page-filter-panel';
-      panel.textContent=timeText;
-      details.append(summary,panel);
-      heading.append(details);
-      new MutationObserver(()=>{panel.textContent=time.textContent;}).observe(time,{childList:true,characterData:true,subtree:true});
+      const compact=document.createElement('small');
+      compact.className='kinojo-page-mobile-time';
+      const sync=()=>{compact.textContent=time.textContent.match(/\d{2}\/\d{2}\/\d{2} \d{2}:\d{2}/)?.[0]||'';};
+      sync();
+      new MutationObserver(sync).observe(time,{childList:true,characterData:true,subtree:true});
+      heading.append(compact);
     }
     q('.kinojo-home-subbar')?.remove();
     content.append(heading,main);
@@ -523,7 +519,9 @@
     scheduleCommonNotifications_(info);
     window.addEventListener('kinojo:auth-changed',()=>{syncAuthRequiredUi_();setTimeout(()=>loadSanctuaryAlert_(info,0),20);scheduleCommonNotifications_(info);});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadCommonNotificationSummary_(info,{notify:true})});
-    setTimeout(()=>loadCommonVisits(info),40);
+    // The shared header can execute before the page's RPC client is ready.
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>loadCommonVisits(info),{once:true});
+    else setTimeout(()=>loadCommonVisits(info),40);
     setTimeout(()=>loadDocumentServerTime_(info),1200);
   }
   function ensureMyInfoStyles(){

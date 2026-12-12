@@ -20,6 +20,7 @@ const root=path.resolve(__dirname,'..');
   page.on('pageerror',e=>errors.push(e.message));
   let rpcCalls=0;
   const fixture=Array.from({length:55},(_,i)=>({characterId:String(i+1),name:'명단 카드 '+String(i+1).padStart(2,'0'),serverId:2002,serverName:'지켈',className:'궁성',legion:'깡',isMain:i===0,hasLibraryImage:i<2}));
+  fixture[54].className='권성';
   fixture[0].name='매우긴캐릭터이름표시검증용캐릭터';
   fixture[3]={...fixture[3],name:fixture[1].name,serverId:2003,serverName:'다른 서버'};
   const imageBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=','base64');
@@ -51,12 +52,10 @@ const root=path.resolve(__dirname,'..');
   await page.goto(base+(width<1000?'/m':'')+'/legion-roster/',{waitUntil:'networkidle'});
   await page.waitForFunction(()=>document.querySelectorAll('.roster-option').length>1);
   assert.equal(await page.getByText('최신 PVE',{exact:true}).count(),0);
-  const barFits=await page.evaluate(()=>{
-    const b=document.querySelector('.roster-subbar').getBoundingClientRect();
-    return [...document.querySelectorAll('.roster-subbar .kinojo-filter-switch,.roster-subbar input.kinojo-input,.roster-subbar button')].filter(el=>el.getClientRects().length).every(el=>{
-      const r=el.getBoundingClientRect();return r.top>=b.top&&r.bottom<=b.bottom+1&&r.left>=b.left&&r.right<=b.right;
-    });
-  });assert.ok(barFits,'all controls must fit inside subbar');
+  assert.equal(await page.locator('#rosterAdd').isVisible(),false);
+  assert.equal(await page.locator('#rosterAddPanel').isVisible(),false);
+  assert.equal(await page.locator('.kinojo-page-filter #legionTreeMainName').count(),0);
+  assert.equal(await page.locator('.roster-legend').textContent(),'이미지 등록');
   assert.equal(await page.locator('#rosterDetail').isVisible(),false);
   assert.deepEqual(await page.evaluate(()=>feedback),{sounds:0,vibrations:0});
   assert.equal(await page.locator('#rosterSound,#rosterVibration').count(),0);
@@ -102,14 +101,22 @@ const root=path.resolve(__dirname,'..');
   await page.keyboard.press('ArrowUp');
   await page.waitForFunction(name=>document.querySelector('#rosterSelected').textContent===name,selectedName);
   await page.waitForFunction(()=>document.querySelectorAll('.is-image-visible').length===document.querySelectorAll('.roster-character').length);
-  assert.ok(await page.locator('.roster-image').evaluateAll(els=>els.every(el=>{
-    const r=el.getBoundingClientRect();return Math.abs(r.width/r.height-300/715)<.005;
-  })),'image aperture must preserve 300:715 ratio');
+  assert.ok(await page.locator('.roster-info').evaluateAll(infos=>infos.every(info=>
+    [...info.querySelectorAll('.roster-metrics b,.v3-bar b')].every(value=>
+      value.getBoundingClientRect().right<=info.getBoundingClientRect().right-5
+    ))),'metrics fit inside the character pane');
   if(!process.env.ROSTER_LIVE_DATA){
     const main=page.locator('.roster-character').nth(0),alt=page.locator('.roster-character').nth(1),empty=page.locator('.roster-character').nth(2);
     await main.scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>document.querySelector('.roster-image-open')?.dataset.assetId==='1');
     assert.equal(await main.locator('.roster-image-prev,.roster-image-next').count(),2);
+    await main.locator('.roster-image-open img').evaluate(img=>img.decode());
+    assert.ok(await main.evaluate(article=>{
+      const img=article.querySelector('.roster-image-open img'),r=img.getBoundingClientRect();
+      return r.height>0&&Math.abs(r.width/r.height-img.naturalWidth/img.naturalHeight)<.01&&
+        article.querySelector('.roster-image-prev').getBoundingClientRect().right<=r.left+1&&
+        article.querySelector('.roster-image-next').getBoundingClientRect().left>=r.right-1;
+    }),'image uses its natural ratio and separate arrow controls');
     assert.equal(await alt.locator('.roster-image-prev,.roster-image-next').count(),0);
     assert.equal(await empty.locator('.roster-image img,.roster-image button').count(),0);
     await empty.scrollIntoViewIfNeeded();
@@ -168,6 +175,7 @@ const root=path.resolve(__dirname,'..');
   await page.waitForFunction(()=>document.querySelector('#rosterBody').classList.contains('has-selection'));
   if(width<=700){await page.locator('#rosterBack').click();await page.waitForTimeout(450)}
   await page.locator('.kinojo-page-filter > summary').click();
+  await page.waitForFunction(()=>document.querySelector('.kinojo-page-filter-panel').getBoundingClientRect().bottom<=document.querySelector('.roster-heading').getBoundingClientRect().top+1);
   await page.locator('label:has(#rosterScope)').click();await page.waitForFunction(()=>document.querySelector('#rosterWheel').getAttribute('aria-busy')==='false');
   await page.locator('label:has(#rosterScope)').click();await page.waitForFunction(()=>document.querySelector('#rosterWheel').getAttribute('aria-busy')==='false');
   await page.locator('.kinojo-page-filter > summary').click();
@@ -199,6 +207,13 @@ const root=path.resolve(__dirname,'..');
     await page.locator('#rosterName').fill('');await page.locator('#rosterSearch button[type="submit"]').click();
     await page.waitForFunction(()=>document.querySelectorAll('.roster-option').length===50);await page.waitForTimeout(500);
     assert.equal(await page.locator('.roster-option').count(),50);
+    assert.equal(await page.locator('#rosterName').getAttribute('maxlength'),'16');
+    assert.deepEqual(await page.locator('.roster-option .roster-kind').evaluateAll(nodes=>nodes.slice(0,2).map(n=>n.textContent)),['본캐','부캐']);
+    await page.locator('#rosterClasses [data-job="권성"]').click();
+    await page.locator('.roster-option[data-character-id="55"]').waitFor({state:'attached'});
+    assert.equal(await page.locator('.roster-option').count(),1,'filter finds characters beyond the first page');
+    await page.locator('#rosterClasses [data-job=""]').click();
+    await page.waitForFunction(()=>document.querySelectorAll('.roster-option').length===50);
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.locator('#rosterWheel').focus();await page.keyboard.press('End');
     await page.waitForFunction(()=>document.querySelectorAll('.roster-option').length===55);
@@ -211,7 +226,8 @@ const root=path.resolve(__dirname,'..');
   assert.equal(metrics.overflow,0);if(!process.env.ROSTER_LIVE_DATA)assert.ok(metrics.images>=1&&metrics.images<=2);assert.deepEqual(errors,[]);
   if(!process.env.ROSTER_LIVE_DATA&&(width===1920||width===390)){
     await page.locator('.kinojo-page-filter > summary').click();
-    await page.waitForFunction(()=>document.querySelector('#legionTreeStatus').textContent.includes('관리 권한'));
+    assert.equal(await page.locator('#rosterAdd').isVisible(),false);
+    assert.equal(await page.locator('#legionTreeMainName').isVisible(),false);
     assert.ok(await page.locator('#legionTreeSearchBtn').isDisabled());
     await page.evaluate(()=>{
       window.addFixture={search:0,add:0,fail:true};
@@ -232,6 +248,14 @@ const root=path.resolve(__dirname,'..');
       };
       window.dispatchEvent(new Event('kinojo:auth-changed'));
     });
+    await page.locator('#rosterAdd').click();
+    assert.ok(await page.locator('#rosterAddPanel').isVisible());
+    assert.ok(await page.locator('#rosterAddPanel').evaluate(panel=>{
+      const b=panel.getBoundingClientRect();
+      return [...panel.querySelectorAll('input,button')].every(el=>{
+        const r=el.getBoundingClientRect();return r.left>=b.left&&r.right<=b.right+1&&r.top>=b.top&&r.bottom<=b.bottom+1;
+      });
+    }),'all add controls fit inside the management panel');
     await page.locator('#legionTreeSearchBtn').click();assert.equal(await page.evaluate(()=>addFixture.search),0);
     await page.locator('#legionTreeMainName').fill('추가본캐');await page.locator('#legionTreeAltName').fill('추가부캐');
     await page.locator('#legionTreeSearchBtn').click();

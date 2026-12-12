@@ -165,7 +165,7 @@
 
   function normalStatusMessage(){
     if(serverReferenceError)return serverReferenceError;
-    if(rosterMode)return canManageLegionTree()?'캐릭터 추가 · 이름 또는 이름[서버약칭]을 입력하세요.':'캐릭터 추가는 관리 권한이 필요합니다.';
+    if(rosterMode)return '';
     return serverReferenceReady?`이름만 입력하면 모든 활성 서버 · 이름[서버약칭]은 해당 서버 · ${treeStatusMessage}`:treeStatusMessage;
   }
 
@@ -234,6 +234,15 @@
 
   function syncManagementControls(){
     const allowed=canManageLegionTree();
+    const trigger=q('#rosterAdd');
+    if(trigger){
+      trigger.hidden=!allowed;
+      if(!allowed){
+        trigger.setAttribute('aria-expanded','false');
+        q('#rosterAddPanel').hidden=true;
+        q('#legionTreeSearchResults').hidden=true;
+      }
+    }
     const busy=searchRequestRunning||addRequestRunning;
     const search=q('#legionTreeSearchBtn'),add=q('#legionTreeAddBtn'),edit=q('#legionTreeEditBtn');
     const main=q('#legionTreeMainName'),alt=q('#legionTreeAltName');

@@ -130,6 +130,7 @@ html:has(.kv3)::-webkit-scrollbar,.kv3 ::-webkit-scrollbar{display:none}
 .kv3 .kinojo-bgm-compact .kinojo-bgm-inner{position:relative;gap:6px}
 .kv3 .kinojo-bgm-compact .kinojo-bgm-track{display:flex;align-items:center;flex:0 1 200px;min-width:0}
 .kv3 .v3-bgm-lyrics{height:auto;padding:0 8px;flex:1;min-width:0;text-align:center;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.kv3 .v3-bgm-lyrics p[hidden]{display:none!important}
 .kv3 .v3-bgm-lyrics p{font-size:14px;font-weight:700;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
 .kv3 .v3-bgm-lyrics [data-bgm-lyric-secondary]{font-size:11px;color:#6b7280}
 .kv3 .v3-bgm-lyrics [data-bgm-lyric-word]{color:transparent;background:linear-gradient(90deg,#111827 var(--bgm-fill,0%),#a0aaba var(--bgm-fill,0%));background-clip:text}

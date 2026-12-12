@@ -60,23 +60,27 @@ async function snapshot(page){
     await page.waitForSelector('#kinojo-main-banner-image',{timeout:15000});
     const pending=await snapshot(page);
     assert.ok(pending.src.includes(FALLBACK),'pending source must remain SEO fallback '+pending.src);
-    assert.ok(pending.width>0&&pending.height>0,'pending banner must reserve layout geometry');
+    assert.equal(pending.height,0,'unapproved banner must not leave an empty region');
     assert.equal(pending.visibility,'hidden','campaign images must wait for Server approval');
     assert.equal(pending.pending,true,'pending state class');
     assert.equal(pending.ariaBusy,'true','pending accessibility state');
 
     await page.waitForFunction(()=>window.KinojoBannerRuntime?.peekManifest?.('HOME','MAIN')!==null,{timeout:20000});
     const manifest=await page.evaluate(()=>window.KinojoBannerRuntime.peekManifest('HOME','MAIN'));
-    await page.waitForFunction(()=>!document.querySelector('.kinojo-main-banner')?.classList.contains('is-manifest-pending'),{timeout:10000});
-    const settled=await snapshot(page);
-    assert.equal(settled.visibility,'visible','settled banner visibility');
-    assert.equal(settled.pending,false,'settled pending state');
-    assert.equal(settled.ariaBusy,null,'settled accessibility state');
     if(manifest.active){
+      await page.waitForFunction(()=>!document.querySelector('.kinojo-main-banner')?.classList.contains('is-manifest-pending'),{timeout:10000});
+    }
+    const settled=await snapshot(page);
+    if(manifest.active){
+      assert.ok(settled.width>0&&settled.height>0,'approved banner must be visible');
+      assert.equal(settled.visibility,'visible','settled banner visibility');
+      assert.equal(settled.pending,false,'settled pending state');
+      assert.equal(settled.ariaBusy,null,'settled accessibility state');
       const canonical=String(manifest.playlist?.[0]?.imageUrl||'');
       assert.equal(settled.src,await page.evaluate(url=>window.KinojoBannerRuntime.deliveryImageUrl(url),canonical),'active first image must use the approved delivery URL for the Server Manifest item');
     }else{
-      assert.ok(settled.src.includes(FALLBACK),'inactive Manifest must reveal fallback');
+      assert.equal(settled.height,0,'inactive banner must leave no gap');
+      assert.ok(settled.src.includes(FALLBACK),'inactive Manifest must retain neutral source');
     }
     console.log('KINOJO PC HOME delayed Manifest first-paint E2E: PASS');
     await page.close();
