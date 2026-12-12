@@ -169,7 +169,7 @@
     });
   }
   function maybeLoadMore(mode, list){
-    if(D.state.loading || !D.hasMore() || D.loadedCount(mode) >= D.total(D.state.data, mode)) return;
+    if(list.hasAttribute('data-v3-arriving') || D.state.loading || !D.hasMore() || D.loadedCount(mode) >= D.total(D.state.data, mode)) return;
     if(list.scrollHeight - list.scrollTop - list.clientHeight > 120) return;
     if(D.advancePage()) loadRanking({append:true,triggerMode:mode});
   }
@@ -177,6 +177,11 @@
     document.querySelectorAll('[data-scroll-list]').forEach(list => {
       const mode = list.dataset.scrollList === 'PVP' ? 'PVP' : 'PVE';
       if(isVisibleScrollList(list)) list.scrollTop = scrollPositions[mode] || 0;
+      list.addEventListener('wheel',event=>{if(event.deltaY>0)maybeLoadMore(mode,list);},{passive:true});
+      list.addEventListener('touchend',()=>maybeLoadMore(mode,list),{passive:true});
+      list.addEventListener('keydown',event=>{
+        if(['ArrowDown','PageDown','End'].includes(event.key))maybeLoadMore(mode,list);
+      });
       list.addEventListener('scroll', () => {
         scrollPositions[mode] = list.scrollTop;
         maybeLoadMore(mode, list);

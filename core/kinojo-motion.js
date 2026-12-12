@@ -133,22 +133,27 @@
     if(!row)return;
     destinations.get(scroller)?.();
     row.classList.remove('v3-arrived');
-    const prior=row.v3ArrivalTimer;
-    if(prior)clearTimeout(prior);
+    scroller.setAttribute('data-v3-arriving','');
     const bounds=row.getBoundingClientRect(),view=scroller.getBoundingClientRect();
     const top=Math.max(0,Math.min(scroller.scrollHeight-scroller.clientHeight,scroller.scrollTop+bounds.top-view.top-(scroller.clientHeight-bounds.height)/2));
     let timer;
-    const cancel=()=>{scroller.removeEventListener('scrollend',finish);clearTimeout(timer);};
-    function finish(){
-      cancel();
+    function clear(){
+      scroller.removeEventListener('scrollend',finish);
+      clearTimeout(timer);
+      scroller.removeAttribute('data-v3-arriving');
       destinations.delete(scroller);
-      if(!row.isConnected)return;
+      row.classList.remove('v3-arrived');
+    }
+    function finish(){
+      scroller.removeEventListener('scrollend',finish);
+      clearTimeout(timer);
+      if(!row.isConnected){clear();return;}
       row.querySelector('[data-v3-expand]')?.focus({preventScroll:true});
       row.classList.add('v3-arrived');
-      row.v3ArrivalTimer=setTimeout(()=>row.classList.remove('v3-arrived'),reduce.matches?1700:3400);
+      timer=setTimeout(clear,reduce.matches?1700:3400);
     }
+    destinations.set(scroller,clear);
     if(reduce.matches||Math.abs(scroller.scrollTop-top)<1){scroller.scrollTop=top;finish();return;}
-    destinations.set(scroller,cancel);
     scroller.addEventListener('scrollend',finish,{once:true});
     timer=setTimeout(finish,700);
     scroller.scrollTo({top,behavior:'smooth'});
