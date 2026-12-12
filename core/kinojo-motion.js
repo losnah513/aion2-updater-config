@@ -283,7 +283,7 @@
       const a=e.target.closest('a[href]');
       if(!e.defaultPrevented&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&a&&a.target!=='_blank'&&a.origin===location.origin&&a.pathname!==location.pathname)progress();
     });
-    addEventListener('pageshow',()=>{const bar=document.querySelector('.v3-progress');if(bar){delete bar.dataset.active;bar.dataset.pending='0';}refresh();});
+    addEventListener('pageshow',event=>{const bar=document.querySelector('.v3-progress');if(event.persisted&&bar){delete bar.dataset.active;bar.dataset.pending='0';}refresh();});
     documentFades();
     refresh();
   }
