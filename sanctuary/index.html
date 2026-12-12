@@ -18,22 +18,24 @@
 <link href="../ui/kinojo-components.css?cache=2026082103" rel="stylesheet"/>
 <link href="../ui/kinojo-staged-loading.css?cache=2026083001&amp;shell=2026121106" rel="stylesheet"/>
 <link href="../ui/kinojo-sanctuary-navigation.css?cache=2026082603" rel="stylesheet"/>
-<link href="../sanctuary-management/css/sanctuary-management.css?cache=2026082903&amp;canonical=2026083001&amp;stage8=2026083016&amp;stage10=2026083102&amp;bossRoles=2026101503&amp;scheduleYear=2026103001&amp;reliability=2026103101" rel="stylesheet"/>
+<link href="../sanctuary-management/css/sanctuary-management.css?cache=2026082903&amp;canonical=2026083001&amp;stage8=2026083016&amp;stage10=2026083102&amp;bossRoles=2026101503&amp;scheduleYear=2026103001&amp;reliability=2026103101&amp;scope=20261214" rel="stylesheet"/>
 <link href="../sanctuary-management/css/sanctuary-management-draft.css?cache=2026083106&amp;canonical=2026083030&amp;stage8=2026083030&amp;stage9=2026083001&amp;randomalt=2026083101&amp;stage10=2026083102&amp;linkedAltLayout=2026090101&amp;familyMessage=2026090101&amp;sanctuary4Difficulty=2026090111&amp;stage13=2026090801&amp;bossRoles=2026101503&amp;scheduleYear=2026103001&amp;balancedTeams=2026110601&amp;editorLayout=2026121102" rel="stylesheet"/>
-<link href="../sanctuary-management/css/sanctuary-management-support.css?cache=2026090101&amp;canonical=2026083007&amp;stage77=2026083001&amp;stage8=2026083016&amp;stage9=2026083001&amp;stage10=2026083102&amp;stage11=2026083105&amp;stage12=2026090101&amp;altDetail=2026090101&amp;slotRelation=2026090110&amp;sanctuary4Difficulty=2026090111&amp;familyHover=2026090801&amp;bossRoles=2026101505" rel="stylesheet"/>
+<link href="../sanctuary-management/css/sanctuary-management-support.css?cache=2026090101&amp;canonical=2026083007&amp;stage77=2026083001&amp;stage8=2026083016&amp;stage9=2026083001&amp;stage10=2026083102&amp;stage11=2026083105&amp;stage12=2026090101&amp;altDetail=2026090101&amp;slotRelation=2026090110&amp;sanctuary4Difficulty=2026090111&amp;familyHover=2026090801&amp;bossRoles=2026101505&amp;scope=20261214" rel="stylesheet"/>
 <link href="../sanctuary-management/css/sanctuary-management-inline-slot.css?cache=2026090101" rel="stylesheet"/>
 <link href="../sanctuary-management/css/sanctuary-management-copy.css?cache=2026083001" rel="stylesheet"/>
 <link href="../ui/kinojo-pc-banners.css?cache=2026090102&amp;shell=2026121107" rel="stylesheet"/>
 <link href="../ui/kinojo-event-notice.css?cache=2026081003" rel="stylesheet"/>
 <script src="../ui/kinojo-device-router.js?cache=2026120901" data-mobile-path="../m/sanctuary/"></script>
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
-<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
+<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107&amp;public=20261214">
+<link rel="stylesheet" href="../core/kinojo-motion.css?v=20261214"/>
+<link rel="stylesheet" href="../sanctuary/css/public.css?v=20261214"/>
 </head>
-<body class="kinojo-page-booting kinojo-sanctuary-management-page" data-kinojo-layout="sanctuary">
+<body class="kv3 san-v3 kinojo-page-booting kinojo-sanctuary-management-page" data-kinojo-layout="sanctuary">
   <section class="sanctuary-management-page-bar" aria-label="성역 선택">
     <div class="sanctuary-management-page-bar-shell">
       <div class="sanctuary-management-scope-shell" id="sanctuaryManagementScopeShell">
-        <div class="sanctuary-management-scope" id="sanctuaryManagementScope" role="group" aria-label="성역 선택"><span aria-hidden="true" style="min-height:32px">성역 불러오는 중…</span></div>
+        <div class="sanctuary-management-scope v3-seg" data-k-equal id="sanctuaryManagementScope" role="group" aria-label="성역 선택"><span aria-hidden="true" style="min-height:32px">성역 불러오는 중…</span></div>
       </div>
       <div class="sanctuary-management-subbar-status" id="sanctuaryManagementStatusShell" aria-label="성역 Server 상태">
         <button type="button" class="sanctuary-management-subbar-state sanctuary-management-connection-card" id="sanctuaryManagementConnectionCard" data-state="loading" aria-disabled="true" tabindex="-1"><strong id="sanctuaryManagementConnectionState">확인 중</strong><span id="sanctuaryManagementConnectionTitle">연결 상태</span><small id="sanctuaryManagementConnectionMessage">Server 확인 중</small></button>
@@ -128,5 +130,7 @@
   <script src="../ui/kinojo-pc-banners.js?cache=2026090902&retirement=2026100701&amp;shell=2026121107"></script>
 <script defer src="../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603"></script>
+<script src="../core/kinojo-motion.js?v=20261213"></script>
+<script src="../sanctuary/js/public.js?v=20261214"></script>
 </body>
 </html>
