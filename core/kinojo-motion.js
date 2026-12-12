@@ -277,6 +277,11 @@
     addEventListener('scroll',documentFades,{passive:true});
     addEventListener('resize',refresh,{passive:true});
     document.addEventListener('toggle',refresh,true);
+    document.addEventListener('error',event=>{
+      const image=event.target;
+      if(!image.matches?.('.v3-profile'))return;
+      image.remove();
+    },true);
     document.fonts?.ready.then(refresh);
     new MutationObserver(events=>{if(events.some(e=>!e.target.closest?.('.v3-bgm-lyrics')))refresh();documentFades();}).observe(document.body,{childList:true,subtree:true});
     document.addEventListener('click',e=>{

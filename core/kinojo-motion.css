@@ -129,13 +129,13 @@ html:has(.kv3)::-webkit-scrollbar,.kv3 ::-webkit-scrollbar{display:none}
 }
 .kv3 .kinojo-bgm-compact .kinojo-bgm-inner{position:relative;gap:6px}
 .kv3 .kinojo-bgm-compact .kinojo-bgm-track{display:flex;align-items:center;flex:0 1 200px;min-width:0}
-.kv3 .v3-bgm-lyrics{flex:1;min-width:0;text-align:center;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.kv3 .v3-bgm-lyrics{height:auto;padding:0 8px;flex:1;min-width:0;text-align:center;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
 .kv3 .v3-bgm-lyrics p{font-size:14px;font-weight:700;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
 .kv3 .v3-bgm-lyrics [data-bgm-lyric-secondary]{font-size:11px;color:#6b7280}
 .kv3 .v3-bgm-lyrics [data-bgm-lyric-word]{color:transparent;background:linear-gradient(90deg,#111827 var(--bgm-fill,0%),#a0aaba var(--bgm-fill,0%));background-clip:text}
 .kv3 .v3-bgm-lyrics [data-bgm-instrumental],.kv3 .v3-bgm-lyrics .v3-lyrics-idle{color:#6b7280}
 .kv3 .v3-bgm-lyrics .v3-lyric-enter{animation:v3-rise var(--v3-slow) var(--v3-ease)}
-.v3-bgm-progress{position:absolute;inset:0 0 auto;height:2px;transform:scaleX(var(--v3-play,0));transform-origin:left;background:var(--v3-blue);pointer-events:none}
+.v3-bgm-progress{position:absolute;inset:0 auto auto calc(50% - 50vw);width:100vw;height:2px;transform:scaleX(var(--v3-play,0));transform-origin:left;background:var(--v3-blue);pointer-events:none}
 .v3-eq{display:inline-flex;gap:2px;margin-inline-end:4px}
 .v3-eq i{width:2px;height:9px;background:var(--v3-blue);transform:scaleY(.35)}
 .kv3 [data-home-bgm]:has([data-playing=true]) .v3-eq i{animation:v3-eq .65s ease-in-out alternate infinite}
