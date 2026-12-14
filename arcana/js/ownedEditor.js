@@ -24,18 +24,23 @@ ArcanaApp.ownedEditor = {
     }
     if (!root.childElementCount) {
       root.innerHTML = `
-        <div class="arcana-owned-tabs" role="group" aria-label="아르카나 종류"></div>
-        <div class="arcana-owned-pages">
-          <div class="arcana-owned-page">
-            <div class="arcana-board-heading"><h3></h3><span class="arcana-card-growth" role="status"></span></div>
-            <div class="arcana-owned-slots" role="group" aria-label="보유 카드 슬롯"></div>
-            <p class="arcana-card-warning" role="status" hidden></p>
+        <div class="arcana-owned-layout">
+          <div class="arcana-owned-tabs" role="group" aria-label="아르카나 종류"></div>
+          <div class="arcana-owned-pages">
+            <div class="arcana-owned-page">
+              <div class="arcana-owned-page-heading"><h3></h3><span class="arcana-card-growth" role="status"></span></div>
+              <div class="arcana-owned-slots" role="group" aria-label="보유 카드 슬롯"></div>
+              <p class="arcana-card-warning" role="status" hidden></p>
+            </div>
           </div>
         </div>
       `;
       const tabs = root.querySelector('.arcana-owned-tabs');
       for (const name of state.arcanaTypes) {
-        const button = editor.button(name, () => editor.switchCard(name));
+        const label = document.createElement('span');
+        label.className = 'arcana-segment-label';
+        label.textContent = name;
+        const button = editor.button(label, () => editor.switchCard(name));
         button.dataset.arcanaType = name;
         tabs.append(button);
       }
@@ -68,8 +73,8 @@ ArcanaApp.ownedEditor = {
     warning.textContent = badCard?.reason || invalidSlots[0]?.reason || '';
     page.querySelectorAll('.arcana-owned-slots button').forEach((button, index) => {
       const slot = slots[index];
-      const label = ArcanaApp.skillSelector.createLabel(slot.skill || '스킬 입력');
       if (slot.skill) {
+        const label = ArcanaApp.skillSelector.createLabel(slot.skill);
         const text = document.createElement('span');
         text.className = 'arcana-active-text';
         text.classList.toggle('has-prefix', label.classList.contains('has-prefix'));
@@ -78,11 +83,7 @@ ArcanaApp.ownedEditor = {
         level.textContent = `[LV. ${slot.level}]`;
         text.append(label, level);
         button.replaceChildren(text);
-      } else {
-        const detail = document.createElement('small');
-        detail.textContent = '비어 있음';
-        button.replaceChildren(label, detail);
-      }
+      } else button.replaceChildren();
       button.setAttribute('aria-label', `${index + 1}번 슬롯, ${slot.skill || '스킬 입력'}, ${slot.skill ? slot.level + '레벨' : '비어 있음'}`);
       button.setAttribute('aria-expanded', editor.editing?.index === index);
       button.classList.toggle('has-error', invalidSlots.some(item => item.slotIndex === index));
@@ -192,6 +193,7 @@ ArcanaApp.ownedEditor = {
     if (!anchor) return;
     editor.editing = null;
     editor.dialog.hidden = true;
+    document.querySelector('.arcana-page').style.removeProperty('--arcana-slot-scroll-room');
     anchor.setAttribute('aria-expanded', 'false');
     if (restoreFocus) anchor.focus({ preventScroll: true });
   },
@@ -201,7 +203,7 @@ ArcanaApp.ownedEditor = {
     if (!editor.editing) return;
     const { anchor } = editor.editing;
     const dialog = editor.dialog;
-    const rect = anchor.getBoundingClientRect();
+    let rect = anchor.getBoundingClientRect();
     const width = document.documentElement.clientWidth;
     const screenHeight = document.documentElement.clientHeight;
     const footer = document.querySelector('.kinojo-home-bgm')?.getBoundingClientRect();
@@ -210,20 +212,36 @@ ArcanaApp.ownedEditor = {
       editor.close();
       return;
     }
-    const leftSide = rect.left > width - rect.right;
-    const available = leftSide ? rect.left : width - rect.right;
-    const popupWidth = Math.min(264, available - 14);
-    const popupHeight = Math.min(310, height - 16);
+    const gap = 8;
+    if (animate && height - rect.bottom - gap * 2 < 190) {
+      const toolbar = document.querySelector('.arcana-workspace-header').getBoundingClientRect();
+      const move = Math.ceil(Math.min(220 - (height - rect.bottom - gap * 2), rect.top - toolbar.bottom - gap));
+      if (move > 0) {
+        const page = document.querySelector('.arcana-page');
+        const scroll = document.scrollingElement;
+        const room = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop;
+        if (room < move) page.style.setProperty('--arcana-slot-scroll-room', `${Math.ceil(move - room)}px`);
+        window.scrollBy({ top: move, behavior: 'instant' });
+        rect = anchor.getBoundingClientRect();
+      }
+    }
+    const popupWidth = Math.min(264, width - gap * 2);
+    const top = rect.bottom + gap;
+    const popupHeight = Math.min(310, height - top - gap);
+    if (popupHeight < 100) {
+      editor.close();
+      return;
+    }
     Object.assign(dialog.style, {
       width: `${popupWidth}px`,
       height: `${popupHeight}px`,
-      left: `${leftSide ? rect.left - popupWidth - 8 : rect.right + 8}px`,
-      top: `${Math.max(8, Math.min(rect.top, height - popupHeight - 8))}px`
+      left: `${Math.max(gap, Math.min(rect.left, width - popupWidth - gap))}px`,
+      top: `${top}px`
     });
     editor.updateHint();
     if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       dialog.getAnimations().forEach(animation => animation.cancel());
-      dialog.animate([{ clipPath: leftSide ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }],
+      dialog.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }],
         { duration: 200, easing: 'ease-out' });
     }
   },

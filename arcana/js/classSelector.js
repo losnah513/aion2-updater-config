@@ -51,15 +51,62 @@ ArcanaApp.classSelector = {
     for (const button of picker.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', button.dataset.classKey === state.currentClassKey);
     }
+    const trigger = document.getElementById('arcanaMobileClassButton');
+    const selectedClass = ArcanaApp.classService.getItem(state.currentClassKey);
+    const triggerIcon = trigger.querySelector('img');
+    trigger.querySelector('span').textContent = selectedClass?.name || '클래스 선택';
+    trigger.setAttribute('aria-label', selectedClass ? '클래스 선택, 현재 ' + selectedClass.name : '클래스 선택');
+    triggerIcon.hidden = !selectedClass;
+    if (selectedClass) triggerIcon.src = selectedClass.icon;
     document.getElementById('arcanaMainLayout').hidden = !state.hasSelectedClass;
     document.getElementById('arcanaClassPrompt').hidden = state.hasSelectedClass;
   },
 
   bind() {
-    document.getElementById('arcanaClassPicker').addEventListener('click', event => {
+    const picker = document.getElementById('arcanaClassPicker');
+    const rail = picker.parentElement;
+    const trigger = document.getElementById('arcanaMobileClassButton');
+    const dialog = document.getElementById('arcanaMobileClassDialog');
+    const options = document.getElementById('arcanaMobileClassOptions');
+    const mobile = matchMedia('(max-width: 760px)');
+    picker.addEventListener('click', event => {
       const button = event.target.closest('button[data-class-key]:enabled');
-      if (button) ArcanaApp.classSelector.choose(button.dataset.classKey);
+      if (!button || ArcanaApp.classSelector.changingClass) return;
+      if (dialog.open) dialog.close();
+      ArcanaApp.classSelector.choose(button.dataset.classKey);
     });
+    const updateEdges = () => {
+      rail.toggleAttribute('data-more-left', picker.scrollLeft > 1);
+      rail.toggleAttribute('data-more-right', picker.scrollWidth - picker.clientWidth - picker.scrollLeft > 1);
+    };
+    picker.addEventListener('scroll', updateEdges, { passive: true });
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(picker);
+    for (const button of picker.children) observer.observe(button);
+
+    const placePicker = () => {
+      if (mobile.matches) options.append(picker);
+      else {
+        if (dialog.open) dialog.close();
+        rail.append(picker);
+      }
+      updateEdges();
+    };
+    mobile.addEventListener('change', placePicker);
+    placePicker();
+    trigger.addEventListener('click', () => {
+      if (dialog.open || ArcanaApp.classSelector.changingClass) return;
+      ArcanaApp.ownedEditor.close();
+      dialog.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
+      const selected = picker.querySelector('[aria-pressed="true"]') || picker.querySelector('button:enabled');
+      selected?.focus({ preventScroll: true });
+    });
+    document.getElementById('arcanaMobileClassClose').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', 'false'));
   },
 
   async choose(nextKey) {
@@ -84,12 +131,15 @@ ArcanaApp.classSelector = {
       selector.clearSavedPanels();
       ArcanaApp.tabs.showPanel('arcanaSkillsTab', false);
       ArcanaApp.ui.renderAll();
-      await ArcanaApp.skillSelector.ensureIconData();
-      ArcanaApp.skillSelector.refreshIcons();
+      ArcanaApp.skillSelector.ensureIconData().then(() => {
+        if (state.currentClassKey === nextKey) ArcanaApp.skillSelector.refreshIcons();
+      });
     } finally {
       picker.removeAttribute('aria-busy');
       selector.changingClass = false;
-      picker.querySelector('[data-class-key="' + nextKey + '"]').focus({ preventScroll: true });
+      const trigger = document.getElementById('arcanaMobileClassButton');
+      const focusTarget = trigger.getClientRects().length ? trigger : picker.querySelector('[data-class-key="' + nextKey + '"]');
+      focusTarget?.focus({ preventScroll: true });
     }
   },
 

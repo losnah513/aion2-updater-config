@@ -31,14 +31,20 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121402">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121403">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
   <div class="arcana-page kinojo-integrated-page">
     <header class="arcana-workspace-header">
       <h1>아르카나 스킬 시뮬레이터</h1>
-      <h2 id="arcanaClassTitle">클래스 선택</h2>
-      <div id="arcanaClassPicker" class="arcana-class-deck" role="group" aria-labelledby="arcanaClassTitle"></div>
+      <div class="arcana-class-rail">
+        <div id="arcanaClassPicker" class="arcana-class-deck" role="group" aria-label="클래스 선택"></div>
+      </div>
+      <button id="arcanaMobileClassButton" class="arcana-choice" type="button" aria-haspopup="dialog" aria-controls="arcanaMobileClassDialog" aria-expanded="false">
+        <img alt="" hidden>
+        <span>클래스 선택</span>
+        <span class="arcana-class-trigger-arrow" aria-hidden="true"></span>
+      </button>
     </header>
 
     <p id="arcanaClassPrompt" class="arcana-class-prompt">상단에서 클래스를 선택하면 스킬과 설정이 표시됩니다.</p>
@@ -121,15 +127,25 @@
   <script src="js/loadingOverlay.js"></script>
   <script src="js/simulator.js"></script>
   <script src="js/recommendation.js"></script>
-  <script src="js/classSelector.js?v=2026121401"></script>
+  <script src="js/classSelector.js?v=2026121403"></script>
   <script src="js/tabs.js?v=2026121401"></script>
   <script src="js/confirmModal.js"></script>
   <script src="js/cardEditor.js?v=2026121401"></script>
-  <script src="js/ownedEditor.js?v=2026121401"></script>
-  <script src="js/equipmentEditor.js?v=2026121401"></script>
+  <script src="js/ownedEditor.js?v=2026121403"></script>
+  <script src="js/equipmentEditor.js?v=2026121403"></script>
   <script src="js/skillSelector.js?v=2026121401"></script>
   <script src="js/ui.js?v=2026121401"></script>
   <script src="js/app.js?v=2026121401"></script>
+
+  <dialog id="arcanaMobileClassDialog" class="arcana-class-dialog" aria-labelledby="arcanaMobileClassTitle">
+    <section>
+      <header>
+        <h2 id="arcanaMobileClassTitle">클래스 선택</h2>
+        <button id="arcanaMobileClassClose" class="arcana-choice" type="button" aria-label="클래스 선택창 닫기">×</button>
+      </header>
+      <div id="arcanaMobileClassOptions"></div>
+    </section>
+  </dialog>
 
   <div id="arcanaConfirmModal" class="arcana-confirm-modal" hidden aria-hidden="true">
     <div class="arcana-confirm-card" role="dialog" aria-modal="true" aria-labelledby="arcanaConfirmTitle">

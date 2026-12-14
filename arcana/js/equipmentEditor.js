@@ -32,7 +32,10 @@ ArcanaApp.equipmentEditor = {
         button.type = 'button';
         button.className = 'arcana-choice';
         button.dataset.ringKey = key;
-        button.textContent = name;
+        const label = document.createElement('span');
+        label.className = 'arcana-segment-label';
+        label.textContent = name;
+        button.append(label);
         button.addEventListener('click', () => {
           editor.activeKey = key;
           ArcanaApp.panelLock.showMessage('equipmentOptions');
