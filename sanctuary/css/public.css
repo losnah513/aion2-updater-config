@@ -274,7 +274,13 @@
 .san-v3 .sanctuary-management-draft-slot-grid{grid-template-rows:repeat(5,1fr);gap:0 14px}
 .san-v3 .sanctuary-management-draft-layer .sanctuary-management-draft-slot{height:100%;background:#f7f9fc;border:1px solid transparent}
 .san-v3 .sanctuary-management-draft-layer .sanctuary-management-draft-slot.is-occupied{background:white;border-bottom-color:#dbe4f1}
-.san-v3 .sanctuary-management-draft-layer .sanctuary-management-draft-slot:is([aria-pressed=true],:enabled:hover){background:#edf4ff;border-color:#2563eb}
+.san-v3 .sanctuary-management-draft-layer:not(.is-slot-dragging) .sanctuary-management-draft-slot:is([aria-pressed=true],:enabled:hover){background:#edf4ff;border-color:#2563eb}
+.san-v3 [data-draft-slot][data-occupied=true][data-placement-locked=false]{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.san-v3 [data-draft-slot] img{-webkit-user-drag:none}
+.san-v3 .is-slot-dragging [data-draft-slot]{cursor:grabbing;transition:none}
+.san-v3 .is-slot-dragging [data-draft-slot].is-dragging{opacity:.45}
+.san-v3 .is-slot-dragging .sanctuary-management-draft-slot.is-drop-target{outline:3px solid #2563eb;outline-offset:-3px;background:#dfebff}
+.san-drag-label{position:fixed;top:0;left:0;z-index:2147483647;pointer-events:none;background:#164bc6;color:white;padding:6px 10px;font-size:13px;font-weight:700;white-space:nowrap;max-width:calc(100vw - 8px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
 .san-v3 .sanctuary-management-draft-slot:before{display:none}
 .san-v3 .sanctuary-management-draft-slot .sanctuary-management-draft-character-icon,.san-v3 .sanctuary-management-draft-character-icon img,.san-v3 .sanctuary-management-candidate-card .sanctuary-management-candidate-avatar{width:21px;height:21px}
 .san-v3 .sanctuary-management-draft-slot-copy{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
