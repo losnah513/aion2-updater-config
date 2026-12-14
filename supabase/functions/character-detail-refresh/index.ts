@@ -13,7 +13,7 @@ const CORS: Record<string,string> = {
   "cache-control":"no-store",
   "x-content-type-options":"nosniff"
 };
-const API_VERSION="305.8";
+const API_VERSION="305.9";
 const CONTRACT="302";
 const SUPABASE_URL=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 const SERVICE_ROLE_KEY=String(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
@@ -186,7 +186,7 @@ function profilePayload(infoPayload:Record<string,any>,equipmentPayload:Record<s
   const info=object(infoPayload),profile=object(info.profile),statList=Array.isArray(info.stat?.statList)?info.stat.statList:[];
   const itemLevelRow=statList.find((row:any)=>clean(row?.type,80).toLowerCase()==="itemlevel");
   const skills=(Array.isArray(equipmentPayload.skill?.skillList)?equipmentPayload.skill.skillList:[]).map((source:any)=>{const row=object(source);return{
-    id:positiveInt(row.id),name:clean(row.name,160),category:clean(row.category,80),level:Number(row.level||0),acquired:Number(row.acquired||0),equip:Number(row.equip||0)===1,icon:clean(row.icon,1600)
+    id:positiveInt(row.id),name:clean(row.name,160),category:clean(row.category,80),level:row.skillLevel==null&&row.level==null?null:Number(row.skillLevel??row.level),acquired:Number(row.acquired||0),equip:Number(row.equip||0)===1,icon:clean(row.icon,1600)
   };});
   const items=equipmentItems(equipmentPayload);
   return {
@@ -497,13 +497,35 @@ async function startAction(body:Record<string,any>){
   return {...result,identity:{characterMasterId:master.id,serverId:master.server_id,characterId,characterName:master.character_name}};
 }
 
+// Only use bonuses captured by this completed job. The latest tables may
+// already contain a different refresh, including a partial one.
+async function arcanaSkillSources(job:Record<string,any>){
+  if(job.status!=="completed")return null;
+  const filter={character_master_id:"eq."+job.character_master_id,refresh_job_id:"eq."+job.id};
+  const [items,boards]=await Promise.all([
+    dbRows("character_equipment_detail_latest",{...filter,select:"category,options:raw_payload->subSkills"}),
+    dbRows("character_daevanion_detail_latest",{...filter,select:"effects:raw_payload->openSkillEffectList"})
+  ]);
+  if(items.length!==job.equipment_targets?.length || boards.length!==job.daevanion_targets?.length ||
+     boards.some((b:any)=>!Array.isArray(b.effects)) ||
+     items.some((i:any)=>i.options!=null&&!Array.isArray(i.options)))return null;
+  return {
+    boardCount:boards.length,
+    effects:boards.flatMap((b:any)=>b.effects.map((e:any)=>e.desc)),
+    options:items.flatMap((i:any)=>(i.options||[]).map((s:any)=>({
+      name:s.name,level:s.level,arcana:i.category==="arcana"
+    })))
+  };
+}
+
 async function overviewAction(body:Record<string,any>){
   const master=await findMaster(body);
   const jobs=await dbRows("character_detail_refresh_jobs",{select:"*",character_master_id:`eq.${master.id}`,status:"in.(completed,partial_failed)",order:"completed_at.desc",limit:"1"});
   const job=jobs[0];
   if(!job||!job.base_info_payload||!job.base_equipment_payload)return {ok:true,available:false,characterMasterId:master.id};
   const arcanaRows=await dbRows("character_equipment_detail_latest",{select:"raw_payload",character_master_id:`eq.${master.id}`,category:"eq.arcana",order:"slot_pos.asc",limit:"10"});
-  return {ok:true,available:true,apiVersion:API_VERSION,source:"KINOJO_MANUAL_DETAIL_REFRESH",...profilePayload(object(job.base_info_payload),object(job.base_equipment_payload),master,job),arcanaSetEffects:arcanaSetEffects(arcanaRows),
+  const skillSources=body.includeSkillSources===true?await arcanaSkillSources(job):undefined;
+  return {ok:true,available:true,skillSources,apiVersion:API_VERSION,source:"KINOJO_MANUAL_DETAIL_REFRESH",...profilePayload(object(job.base_info_payload),object(job.base_equipment_payload),master,job),arcanaSetEffects:arcanaSetEffects(arcanaRows),
     detailSnapshot:{createdAt:job.completed_at||job.updated_at},equipmentDetailStored:true};
 }
 

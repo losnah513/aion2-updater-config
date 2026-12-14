@@ -103,8 +103,12 @@ async function checkCharacterImport(page, root, mobile){
         ok:true,available:true,
         detailRefresh:{jobId:job.id,refreshedAt:new Date().toISOString()},
         profile:{className:alt?'정령성':'검성',characterName:alt?'테스트 부캐':'테스트 본캐'},
-        skills:alt?[{name:'소환 : 불의 정령',level:12},{name:'냉기 충격',level:17}]:
-          [{name:'예리한 일격',level:18},{name:'절단의 맹타',level:13}]
+        skillSources:alt?{effects:['소환 : 불의 정령 +2','냉기 충격 +4'],options:[{name:'냉기 충격',level:3,arcana:true}]}:
+          {effects:['예리한 일격 +2','예리한 일격 +2','절단의 맹타 +4','테스트 패시브 +1'],
+           options:[{name:'예리한 일격',level:1,arcana:false},{name:'예리한 일격',level:3,arcana:true}]},
+        skills:alt?[{name:'소환 : 불의 정령',level:12,category:'Active'},{name:'냉기 충격',level:17,category:'Active'}]:
+          [{name:'예리한 일격',level:18,category:'Active'},{name:'절단의 맹타',level:13,category:'Active'},
+           {name:'테스트 패시브',level:3,category:'Passive'}]
       };
     }};
   });
@@ -118,10 +122,17 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
   const skill=page.locator('.arcana-active-choice[data-skill="예리한 일격"]');
-  assert.match(await skill.textContent(),/현재 18/);
+  assert.match(await skill.textContent(),/기준 14/);
+  const basis=page.locator('#arcanaSkillBasis');
+  assert.match(await basis.locator('summary').textContent(),/10레벨 미만 2개/);
+  await basis.locator('summary').click();
+  assert.deepEqual(await basis.locator('tbody tr').nth(1).locator('td').allTextContents(),['액티브','절단의 맹타','9/10','+1','+4','13']);
+  assert.deepEqual(await basis.locator('tbody tr').nth(2).locator('td').allTextContents(),['패시브','테스트 패시브','2/10','+8','+1','3']);
+  await basis.locator('summary').click();
+  assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.getBudget({'예리한 일격':20,'절단의 맹타':16}).used),9);
   assert.ok(await page.locator('.arcana-active-choice[data-skill="도약 찍기"]').isDisabled());
   await skill.click();
-  assert.match(await skill.textContent(),/현재 18 → 20/);
+  assert.match(await skill.textContent(),/기준 14 → 20/);
   await page.locator('#arcanaSaveCharacterLevels').click();
   if(mobile)await page.locator('#arcanaAnalysisTab').click();
   await page.locator('#arcanaRunSimulation').click();
@@ -130,7 +141,7 @@ async function checkCharacterImport(page, root, mobile){
     const result=ArcanaApp.state.recommendationMeta.rows.find(row=>row.skill==='예리한 일격');
     return {current:result.current,bonus:result.bonus,final:result.finalLevel,missing:ArcanaApp.state.recommendationMeta.rows.some(row=>row.skill==='도약 찍기')};
   });
-  assert.deepEqual(main,{current:18,bonus:0,final:20,missing:false});
+  assert.deepEqual(main,{current:10,bonus:4,final:20,missing:false});
   await open.click();
   const list=await dialog.locator('.arcana-import-character').allTextContents();
   assert.match(list[0],/테스트 본캐.*본캐/);
@@ -138,7 +149,8 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.getByRole('button',{name:/테스트 부캐/}).click();
   await dialog.waitFor({state:'hidden'});
   const alt=page.locator('.arcana-active-choice[data-skill="소환: 불의 정령"]');
-  assert.match(await alt.textContent(),/현재 12/);
+  assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.cost('소환: 불의 정령',20)),8);
+  assert.match(await alt.textContent(),/기준 12/);
   assert.equal(await alt.getAttribute('data-level'),'0');
   const requests=await page.evaluate(()=>window.arcanaFixtureRequests);
   assert.ok(requests.some(row=>row[0]==='kinojo-member-profile'&&row[2]==='fixture-session'));

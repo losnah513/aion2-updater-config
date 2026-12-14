@@ -487,3 +487,12 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   .arcana-kinojo-synced :is(.arcana-choice, .arcana-class-choice-name::after, .arcana-class-choice-content, .arcana-slot-viewport::after, .arcana-segment-label, .arcana-class-rail::before, .arcana-class-rail::after),
   .arcana-kinojo-synced :is(.arcana-ring-tabs, .arcana-owned-tabs) .arcana-choice::after { transition: none; }
 }
+
+#arcanaSkillBasis { margin: 8px 0; font-size: 13px; color: var(--arcana-ink); }
+#arcanaSkillBasis summary { cursor: pointer; font-weight: 700; color: var(--arcana-accent); padding: 8px 0; }
+#arcanaSkillBasis p { color: var(--arcana-muted); line-height: 1.5; margin: 4px 0 10px; }
+#arcanaSkillBasis table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: clamp(11px, 3vw, 13px); }
+#arcanaSkillBasis :is(td, th) { padding: 6px 2px; text-align: center; border-bottom: 1px solid var(--arcana-border); }
+#arcanaSkillBasis :is(td, th):nth-child(2) { text-align: left; }
+#arcanaSkillBasis .under-trained { background: #fff8e9; }
+#arcanaSkillBasis .under-trained td:nth-child(4) { color: var(--arcana-level20); font-weight: 700; }

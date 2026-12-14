@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121406">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121408">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
   <div class="arcana-page kinojo-integrated-page">
@@ -53,6 +53,14 @@
       <p id="arcanaImportSource" role="status" hidden></p>
       <button id="arcanaImportClear" class="arcana-btn arcana-btn-ghost" type="button" hidden>직접 입력</button>
     </section>
+    <details id="arcanaSkillBasis" hidden>
+      <summary>기본 스킬 투자 확인</summary>
+      <p>기본은 공식 레벨에서 장비·아르카나·데바니온을 뺀 추정치예요. 기준은 기본에 보드 효과를 더한 값이에요. 남은 수치는 기본 10까지의 차이예요.</p>
+      <table>
+        <thead><tr><th>구분</th><th>스킬</th><th>기본</th><th>남은</th><th>보드</th><th>기준</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
     <main id="arcanaMainLayout" class="arcana-workspace" hidden>
       <div id="arcanaMobileTabs" class="arcana-mobile-tabs" role="tablist" aria-label="아르카나 설정">
         <button id="arcanaSkillsTab" type="button" role="tab" aria-selected="true" aria-controls="arcanaSkillsPanel">스킬</button>
@@ -127,20 +135,20 @@
   <script src="js/config.js"></script>
   <script src="js/api.js?v=2026121405"></script>
   <script src="js/classService.js?v=2026121401"></script>
-  <script src="js/skillTargetRules.js"></script>
+  <script src="js/skillTargetRules.js?v=2026121408"></script>
   <script src="js/panelLock.js?v=2026121401"></script>
   <script src="js/loadingOverlay.js"></script>
-  <script src="js/simulator.js"></script>
-  <script src="js/recommendation.js?v=2026121405"></script>
+  <script src="js/simulator.js?v=2026121408"></script>
+  <script src="js/recommendation.js?v=2026121408"></script>
   <script src="js/classSelector.js?v=2026121405"></script>
   <script src="js/tabs.js?v=2026121401"></script>
   <script src="js/confirmModal.js"></script>
   <script src="js/cardEditor.js?v=2026121401"></script>
   <script src="js/ownedEditor.js?v=2026121404"></script>
   <script src="js/equipmentEditor.js?v=2026121403"></script>
-  <script src="js/skillSelector.js?v=2026121407"></script>
+  <script src="js/skillSelector.js?v=2026121408"></script>
   <script src="js/ui.js?v=2026121401"></script>
-  <script src="js/characterImport.js?v=2026121406"></script>
+  <script src="js/characterImport.js?v=2026121408"></script>
   <script src="js/app.js?v=2026121405"></script>
 
   <dialog id="arcanaImportDialog" class="arcana-class-dialog arcana-import-dialog" aria-labelledby="arcanaImportTitle">

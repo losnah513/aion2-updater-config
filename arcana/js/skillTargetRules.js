@@ -13,6 +13,17 @@ ArcanaApp.skillTargetRules = {
   maxLevel20: 7,
   priorityVisibleCount: 5,
 
+  basis(skill) {
+    const profile = ArcanaApp.state?.importedCharacter;
+    return profile ? profile.levels[skill] : 14;
+  },
+
+  cost(skill, target) {
+    if (!Number(target)) return 0;
+    const basis = ArcanaApp.skillTargetRules.basis(skill);
+    return Number.isFinite(basis) ? Math.max(0, Number(target) - basis) : Infinity;
+  },
+
   getCounts(targetSkillLevels = {}) {
     const values = Object.values(targetSkillLevels || {}).map(Number);
     return {
@@ -23,10 +34,22 @@ ArcanaApp.skillTargetRules = {
 
   getBudget(targetSkillLevels = {}) {
     const counts = ArcanaApp.skillTargetRules.getCounts(targetSkillLevels);
-    const used = (counts.level20 * ArcanaApp.skillTargetRules.pointFor20) + (counts.level16 * ArcanaApp.skillTargetRules.pointFor16);
+    const used = Object.entries(targetSkillLevels || {}).reduce((sum, [name, target]) =>
+      sum + ArcanaApp.skillTargetRules.cost(name, target), 0);
     const remaining = Math.max(0, ArcanaApp.skillTargetRules.totalBudget - used);
-    const max16ByCurrent20 = Math.max(0, Math.floor((ArcanaApp.skillTargetRules.totalBudget - (counts.level20 * ArcanaApp.skillTargetRules.pointFor20)) / ArcanaApp.skillTargetRules.pointFor16));
+    const profile = ArcanaApp.state?.importedCharacter;
+    let max16ByCurrent20 = Math.max(0, Math.floor((ArcanaApp.skillTargetRules.totalBudget - (counts.level20 * ArcanaApp.skillTargetRules.pointFor20)) / ArcanaApp.skillTargetRules.pointFor16));
 
+    if (profile) {
+      let left = remaining;
+      max16ByCurrent20 = counts.level16;
+      const costs = Object.keys(profile.levels).filter(skill => !targetSkillLevels[skill])
+        .map(skill => ArcanaApp.skillTargetRules.cost(skill, 16)).sort((a,b) => a-b);
+      for (const cost of costs) {
+        if (cost > left) break;
+        if (cost > 0) { left -= cost; max16ByCurrent20++; }
+      }
+    }
     return {
       ...counts,
       used,
@@ -51,7 +74,7 @@ ArcanaApp.skillTargetRules = {
     }
 
     if (budget.used > ArcanaApp.skillTargetRules.totalBudget) {
-      return { ok: false, reason: '현재 20레벨 목표 개수 기준으로 16레벨 목표를 더 선택할 수 없어요.' };
+      return { ok: false, reason: '남은 포인트로는 이 스킬의 목표 레벨을 선택할 수 없어요.' };
     }
 
     return { ok: true, budget };
@@ -80,6 +103,7 @@ ArcanaApp.skillTargetRules = {
 
   getGuideText(targetSkillLevels = {}) {
     const budget = ArcanaApp.skillTargetRules.getBudget(targetSkillLevels);
+    if (ArcanaApp.state?.importedCharacter) return '사용 ' + budget.used + '/42점 · 남은 ' + budget.remaining + '점';
     if (budget.level20 >= 7) {
       return '20레벨 7개 선택 완료 / 16레벨 추가 선택 불가';
     }
