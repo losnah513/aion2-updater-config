@@ -441,6 +441,22 @@ async function main(){
     assert.match(joint[0],/흉갑/);
     assert.deepEqual(joint[1],[32,36]);
     assert.match(joint[2],/42점/);
+    const priority = await page.evaluate(()=>{
+      const types=['성배','양피지','나침반','종','거울','천칭'];
+      const pools=ArcanaApp.classSelector.buildArcanaSkillRules(['A','B','C','D','E','F','G'],['P','Q']);
+      const rings={ring1:['B','C','D','E'].map(skill=>({skill,level:1})),ring2:[]};
+      const solve=(cards,base,allowed=pools)=>ArcanaApp.gearPlan.solve({
+        types,gear:{},rings,cards,pools:allowed,targets:[{skill:'A',base,goal:16}]
+      }).meta.changes;
+      const current={성배:[{skill:'A',level:4}]};
+      const full={성배:[{skill:'A',level:1},{skill:'B',level:4},{skill:'C',level:3},{skill:'D',level:1}]};
+      return [solve(current,11),solve(current,12),solve(full,14,{성배:['A','B','C','D']})];
+    });
+    assert.deepEqual(priority,[
+      {total:1,cards:1,rings:0,gear:0},
+      {total:0,cards:0,rings:0,gear:0},
+      {total:1,cards:0,rings:1,gear:0}
+    ]);
     await mobile.setViewportSize({width:390,height:844});
     await checkCharacterImport(mobile,root,true);
     assert.deepEqual(errors,[]);

@@ -50,6 +50,12 @@ ArcanaApp.gearPlan = {
     const names = new Set(targets.map(t=>t.skill));
     const other = original.map(list=>list.filter(s=>!names.has(s.skill)).sort((a,b)=>a.level-b.level));
     const gearKeys = Object.keys(this.gearNames).filter(k=>gear[k]);
+    // Lexicographic cost: total edits, other equipment edits, ring edits.
+    // One fewer edit always wins, even over keeping every equipped item.
+    const ringRadix = caps[6] + caps[7] + 1;
+    const gearRadix = gearKeys.length * targets.filter(t=>t.passive).length + 1;
+    const cost = (count, gearCount, ringCount) =>
+      (count * gearRadix + gearCount) * ringRadix + ringCount;
     const activeNeed = targets.filter(t=>!t.passive).reduce((n,t)=>n+Math.max(0,t.goal-t.base),0);
     let shared = 0;
     const tasks = [];
@@ -85,7 +91,11 @@ ArcanaApp.gearPlan = {
           if(baseline[i].has(skill) && values[i]!==baseline[i].get(skill)) lost.push(i);
         }
         const added = put.filter(([i,v])=>baseline[i].get(skill)!==v).length;
-        options.push({put,add,lost,excess,score:add+Math.max(lost.length,added)});
+        const lostRings = lost.filter(i=>i>=6).length;
+        const newRings = put.filter(([i,v])=>i>=6 && baseline[i].get(skill)!==v).length;
+        options.push({put,add,excess,
+          lower:cost(add+lost.length,add,lostRings),
+          score:cost(add+Math.max(lost.length,added),add,Math.max(lostRings,newRings))});
       }
       enumerate(0,0);
       options.sort((a,b)=>a.score-b.score || a.excess-b.excess || a.put.length-b.put.length);
@@ -97,7 +107,7 @@ ArcanaApp.gearPlan = {
     const used = parts.map(()=>0), growth = parts.map(()=>0), chosen=[];
     let best=null, attempts=0, limited=false;
     const minimum = [0];
-    for(const t of tasks.slice().reverse()) minimum.unshift(minimum[0]+Math.min(...t.options.map(o=>o.add+o.lost.length)));
+    for(const t of tasks.slice().reverse()) minimum.unshift(minimum[0]+Math.min(...t.options.map(o=>o.lower)));
     // Upper bound per remaining destination (one slot per skill). This
     // prunes e.g. two compass skills that cannot spend all nine points.
     const availability = tasks.map((_,index)=>parts.map((k,i)=>tasks.slice(index)
@@ -109,7 +119,7 @@ ArcanaApp.gearPlan = {
     function visit(index,lower) {
       if(limited || lower+minimum[index]>=(best?.score??Infinity)) return;
       if(index===tasks.length) {
-        let score=0;
+        let cardCount=0,ringCount=0;
         const result=parts.map((p,i)=>{
           const list=[];
           for(let j=0;j<tasks.length;j++) {
@@ -121,11 +131,15 @@ ArcanaApp.gearPlan = {
             if(list.length===caps[i])break;
             if(slot.level-1<=left){ list.push(slot); left-=slot.level-1; }
           }
-          score+=Math.max(original[i].length,list.length)-list.filter(x=>baseline[i].get(x.skill)===x.level).length;
+          const edits=Math.max(original[i].length,list.length)-list.filter(x=>baseline[i].get(x.skill)===x.level).length;
+          if(i<6)cardCount+=edits;
+          else ringCount+=edits;
           return list;
         });
-        score+=chosen.reduce((n,o)=>n+o.add,0);
-        if(!best || score<best.score) best={score,result,chosen:chosen.slice()};
+        const gearCount=chosen.reduce((n,o)=>n+o.add,0);
+        const count=cardCount+ringCount+gearCount;
+        const score=cost(count,gearCount,ringCount);
+        if(!best || score<best.score) best={score,count,cardCount,ringCount,gearCount,result,chosen:chosen.slice()};
         return;
       }
       let room=0, hash=0;
@@ -141,7 +155,7 @@ ArcanaApp.gearPlan = {
       }
       for(const opt of tasks[index].options){
         if(++attempts>limit){limited=true;return;}
-        const bound=lower+opt.add+opt.lost.length;
+        const bound=lower+opt.lower;
         if(bound+minimum[index+1]>=(best?.score??Infinity))continue;
         if(opt.put.some(([i,v])=>used[i]>=caps[i] || growth[i]+v-1>5)) continue;
         for(const [i,v] of opt.put){used[i]++;growth[i]+=v-1;}
@@ -174,9 +188,13 @@ ArcanaApp.gearPlan = {
       const name=i<6?parts[i]:'반지 '+(i-5);
       advice.push(name+' · '+(before.map(format).join(', ')||'빈 슬롯')+' → '+(after.map(format).join(', ')||'목표 외 자유 옵션'));
     }
-    advice.unshift(best.score ? (limited?'찾은 조합':'변경 제안')+' · 옵션 '+best.score+'곳 변경' : '현재 옵션을 모두 유지해도 목표를 달성해요.');
+    advice.unshift(best.count
+      ? (limited?'탐색 한도 내 제안':'변경 제안')+' · 옵션 '+best.count+'곳 변경'
+        +' (아르카나 '+best.cardCount+' · 반지 '+best.ringCount+' · 기타 장비 '+best.gearCount+')'
+      : '현재 옵션을 모두 유지해도 목표를 달성해요.');
     advice.push('입력한 반지 칸 수와 장착 부위 기준이에요. 장비 +1은 기존 옵션을 교체할 수 있다는 가정이며, 재설정 비용은 포함하지 않아요.');
-    return {cards:Object.fromEntries(types.map((k,i)=>[k,best.result[i]])),meta:{rows,advice,ok:true,gearPlan:true},limited};
+    return {cards:Object.fromEntries(types.map((k,i)=>[k,best.result[i]])),meta:{rows,advice,ok:true,gearPlan:true,
+      changes:{total:best.count,cards:best.cardCount,rings:best.ringCount,gear:best.gearCount}},limited};
   }
 };
 
