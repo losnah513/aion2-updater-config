@@ -121,6 +121,18 @@ async function run(browser, width, reference, mode) {
     await click('.san-entry header button');
     await click('#sanEditCurrent');
     await page.locator('[data-sanctuary-edit-team]:visible').first().click();
+    const seats=await page.locator('[data-draft-slot]').evaluateAll(nodes=>nodes.map(node=>{
+      const seat=node.getBoundingClientRect();
+      const control=node.parentElement.querySelector('[data-slot-class-open]').getBoundingClientRect();
+      const icon=node.querySelector('.sanctuary-management-draft-character-icon img');
+      return {height:seat.height,center:Math.abs(control.y+control.height/2-seat.y-seat.height/2),
+        size:Math.min(control.width,control.height),icon:icon?.getBoundingClientRect().width};
+    }));
+    assert.equal(seats.length,10);
+    assert(seats.every(s=>s.height===seats[0].height&&s.center<1&&s.size>=36));
+    assert(seats[0].icon>=30);
+    await click('[data-slot-class-open]');
+    await click('[data-slot-class="ALL"]');
     const first=page.locator('[data-draft-slot][data-slot-number="1"]');
     const second=page.locator('[data-draft-slot][data-slot-number="2"]');
     await first.click();

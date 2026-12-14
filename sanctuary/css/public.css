@@ -280,7 +280,7 @@
 @media(max-width:900px){.san-v3 .sanctuary-management-force-slot{min-height:44px}}
 
 /* Team editor */
-.san-v3 .sanctuary-management-draft-frame{width:min(1200px,100%);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
+.san-v3 .sanctuary-management-draft-frame{width:min(1200px,100%);height:min(820px,calc(100dvh - 16px));max-height:calc(100dvh - 16px)}
 .san-v3 .sanctuary-management-composer-title{background:linear-gradient(90deg,#0b162b,#0b162b80),var(--san-art,none) center/cover,#142441;color:white}
 .san-v3 .sanctuary-management-composer-title :is(h2,label>span){color:white}
 .san-v3 .sanctuary-management-composer-title input{background:#ffffff12;border-color:#ffffff63;color:white}
@@ -293,7 +293,7 @@
 .san-v3 .sanctuary-management-force-list [data-draft-force][aria-pressed=true]{background:#142441;color:white}
 .san-v3 .sanctuary-management-force-list [data-draft-add-force] small{display:none}
 .san-v3 .sanctuary-management-roster{padding:6px 12px}
-.san-v3 .sanctuary-management-draft-slot-grid{grid-template-rows:repeat(5,1fr);gap:0 14px}
+.san-v3 .sanctuary-management-draft-slot-grid{grid-template-rows:repeat(5,var(--seat-height,68px));gap:0 14px}
 .san-v3 .sanctuary-management-draft-layer .sanctuary-management-draft-slot{height:100%;background:#f7f9fc;border:1px solid transparent}
 .san-v3 .sanctuary-management-draft-layer .sanctuary-management-draft-slot.is-occupied{background:white;border-bottom-color:#dbe4f1}
 .san-v3 .sanctuary-management-draft-layer:not(.is-slot-dragging) .sanctuary-management-draft-slot:is([aria-pressed=true],:enabled:hover){background:#edf4ff;border-color:#2563eb}
@@ -304,7 +304,7 @@
 .san-v3 .is-slot-dragging .sanctuary-management-draft-slot.is-drop-target{outline:3px solid #2563eb;outline-offset:-3px;background:#dfebff}
 .san-drag-label{position:fixed;top:0;left:0;z-index:2147483647;pointer-events:none;background:#164bc6;color:white;padding:6px 10px;font-size:13px;font-weight:700;white-space:nowrap;max-width:calc(100vw - 8px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
 .san-v3 .sanctuary-management-draft-slot:before{display:none}
-.san-v3 .sanctuary-management-draft-slot .sanctuary-management-draft-character-icon,.san-v3 .sanctuary-management-draft-character-icon img,.san-v3 .sanctuary-management-candidate-card .sanctuary-management-candidate-avatar{width:21px;height:21px}
+.san-v3 .sanctuary-management-candidate-card .sanctuary-management-candidate-avatar{width:21px;height:21px}
 .san-v3 .sanctuary-management-draft-slot-copy{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 .san-v3 .sanctuary-management-draft-slot-copy small{margin-left:auto}
 .san-kind{font:600 10px sans-serif;background:#eef3fa;color:#45618b;margin-right:5px;padding:2px}
@@ -341,7 +341,7 @@
  .san-v3 .sanctuary-management-save-row>div:last-child button{flex:auto;padding:0 5px;font-size:12px}
 }
 
-.san-v3 .sanctuary-management-roster{grid-template-rows:auto minmax(305px,1fr) auto}
+.san-v3 .sanctuary-management-roster{grid-template-rows:auto calc(5 * var(--seat-height,68px)) auto;align-content:start;overflow-y:auto}
 .san-v3 .sanctuary-management-roster :is(.sanctuary-management-slot-remove,.sanctuary-management-slot-lock){display:none}
 .san-v3 .sanctuary-management-party-labels span small{color:#647998;font-weight:500;font-size:11px}
 .san-selection{display:flex;gap:5px;align-items:center;height:40px;font-size:12px}
@@ -355,7 +355,53 @@
 .san-v3 [data-editor-panel=schedule] .sanctuary-management-builder-side{background:#101f3680;display:grid;align-items:end;z-index:30;padding:0}
 .san-v3 [data-editor-panel=schedule] .sanctuary-management-composer{display:grid;pointer-events:none;isolation:isolate}
 .san-v3 [data-editor-panel=schedule] .sanctuary-management-builder-side>.sanctuary-management-schedule-panel{max-height:min(100%,545px);margin:0 auto;align-self:end}
-.san-v3 .sanctuary-management-slot-class-trigger{min-width:28px;min-height:28px;font-size:10px}
+.san-v3 .sanctuary-management-draft-slot-shell>.sanctuary-management-slot-class-trigger{
+ top:50%;right:5px;transform:translateY(-50%);width:40px;height:40px;padding:0;border:1px solid #cbd7e6;background:white;color:#344963;filter:none;touch-action:pan-y
+}
+.san-v3 .sanctuary-management-slot-class-picker{background:white;box-shadow:none;border:1px solid #b9c9de}
+.san-v3 .sanctuary-management-slot-class-picker :is(b,span){font-size:13px;font-weight:650}
+.san-v3 .sanctuary-management-slot-class-picker img{width:32px;height:32px}
+.san-v3 .sanctuary-management-draft-slot-copy strong:not(:has(.sg-name)){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.san-v3 .sanctuary-management-slot-class-trigger b{font-size:12px;line-height:1}
+.san-v3 .sanctuary-management-slot-class-trigger span{display:none}
+.san-v3 .sanctuary-management-slot-class-trigger img{width:30px;height:30px}
+.san-v3 .sanctuary-management-draft-slot-shell>.sanctuary-management-slot-class-trigger:is(:hover,[aria-expanded=true]){color:#1752b7;border-color:#2563eb;background:#edf4ff}
+.san-v3 .sanctuary-management-draft-slot-shell:not(.is-class-slot)>.sanctuary-management-draft-slot{
+ grid-template-columns:34px minmax(0,1fr);padding:4px 50px 4px 6px;gap:6px;border-bottom-color:#dbe4f1
+}
+.san-v3 .sanctuary-management-draft-slot-shell:not(.is-class-slot) .sanctuary-management-draft-character-icon,
+.san-v3 .sanctuary-management-draft-character-icon img{width:34px;height:34px}
+.san-v3 .sanctuary-management-roster .san-selection:has(button){position:sticky;bottom:0;z-index:6;background:white}
+.san-v3 .sanctuary-management-draft-slot-shell.is-class-slot>.sanctuary-management-draft-slot{padding-right:46px}
+.san-v3 .sanctuary-management-draft-slot-shell.is-class-slot .sanctuary-management-draft-character-icon{display:none}
+.san-v3 .sanctuary-management-draft-slot-shell.is-class-slot>.sanctuary-management-slot-class-trigger>*{opacity:1}
+.san-v3 .sanctuary-management-draft-slot-shell.is-class-slot>.sanctuary-management-slot-class-trigger{left:auto}
+@media(width >= 900px){
+ .san-v3 .sanctuary-management-draft-layer .sanctuary-management-draft-slot-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+ .san-v3 .sanctuary-management-draft-slot-copy small{grid-column:2;grid-row:1/3;align-self:center}
+ .san-v3 .sanctuary-management-draft-slot-copy .sanctuary-boss-badges{grid-column:1}
+}
+@media(width < 380px){
+ .san-v3 .sanctuary-management-draft-slot-copy .san-kind{padding-inline:1px;font-size:9px}
+ .san-v3 .sanctuary-management-draft-slot-copy strong{font-size:11px}
+ .san-v3 .sanctuary-management-force-difficulty-editor [data-draft-force-difficulty]{display:grid;justify-items:center;align-content:center;gap:1px;padding:0;white-space:nowrap;line-height:1.1}
+ .san-v3 .sanctuary-management-force-difficulty-editor [data-draft-force-difficulty] span{font-size:10px}
+}
+@media(width < 900px){
+ .san-v3 .sanctuary-management-roster{--seat-height:80px}
+ .san-v3 .sanctuary-management-draft-slot-shell>.sanctuary-management-slot-class-trigger{right:3px;width:36px;height:40px}
+ .san-v3 .sanctuary-management-draft-slot-shell:not(.is-class-slot)>.sanctuary-management-draft-slot{
+   grid-template-columns:30px minmax(0,1fr);padding:3px 41px 3px 3px;gap:2px;align-content:center;grid-template-rows:auto auto auto
+ }
+ .san-v3 .sanctuary-management-draft-slot-shell:not(.is-class-slot) .sanctuary-management-draft-character-icon,
+ .san-v3 .sanctuary-management-draft-character-icon img{width:30px;height:30px;grid-row:1/3}
+ .san-v3 .sanctuary-management-draft-slot-shell:not(.is-class-slot) .sanctuary-management-draft-slot-copy{display:contents}
+ .san-v3 .sanctuary-management-draft-slot-copy :is(strong,small){grid-column:2;justify-self:start}
+ .san-v3 .sanctuary-management-draft-slot-copy strong:only-child{grid-row:1/3}
+ .san-v3 .sanctuary-management-draft-slot-copy .sanctuary-boss-badges{grid-row:3;justify-content:center}
+ .san-v3 .sanctuary-management-draft-slot-copy .sanctuary-boss-badge{line-height:14px}
+}
+
 .san-v3 .sanctuary-management-force-option>.sanctuary-management-force-remove{top:4px;right:2px;width:26px;height:30px}
 .san-v3 .sanctuary-management-force-option>[data-draft-force]{padding-right:35px}
 @media(width < 900px){
