@@ -48,15 +48,22 @@ async function checkAlignment(page, desktop){
   near(layout.sidebar.left+layout.sidebar.width,layout.pane.left);
   for(const tab of layout.tabs)near(tab.left,layout.tabs[0].left);
   for(let index=1;index<layout.tabs.length;index++)near(layout.tabs[index].top,layout.tabs[index-1].top+layout.tabs[index-1].height);
-  const [one,two,three,four]=layout.slots;
-  near(one.left,layout.pane.left);
-  near(one.left+one.width,two.left);
-  near(one.left,three.left);
-  near(two.left,four.left);
-  near(one.top+one.height,three.top);
-  near(one.width,two.width);
-  near(layout.slots[0].top,layout.slots[1].top);
-  near(layout.slots[2].top,layout.slots[3].top);
+  const firstSlot=layout.slots[0];
+  layout.slots.forEach((slot,index)=>{
+    near(slot.left,layout.pane.left);
+    near(slot.width,layout.pane.width-1);
+    near(slot.height,firstSlot.height);
+    if(index)near(slot.top,layout.slots[index-1].top+layout.slots[index-1].height);
+  });
+}
+
+async function checkLevelRow(dialog){
+  const row=dialog.locator('.arcana-slot-skill-row:has(.arcana-slot-levels)');
+  const skill=await row.locator(':scope > button').boundingBox();
+  const levels=await row.locator('.arcana-slot-levels button').evaluateAll(buttons=>
+    buttons.map(button=>button.getBoundingClientRect().toJSON()));
+  assert.equal(levels.length,4);
+  assert.ok(levels.every(level=>level.x>=skill.x+skill.width-11 && Math.abs(level.y-levels[0].y)<1));
 }
 
 async function checkClassToolbar(page,mobile){
@@ -185,7 +192,9 @@ async function main(){
     assert.match(await page.locator('#arcanaRingCount').textContent(),/^0 \/ 6/);
 
     const slot=page.locator('.arcana-owned-slots button');
-    assert.deepEqual(await slot.allTextContents(),['','','','']);
+    const empty=await slot.allTextContents();
+    assert.equal(empty.length,4);
+    assert.ok(empty.every(text=>text.includes('빈 슬롯')&&text.includes('눌러서 스킬 추가')));
     const slotBefore=await slot.first().boundingBox();
     await slot.first().click();
     const dialog=page.locator('#arcanaSlotDialog');
@@ -195,7 +204,15 @@ async function main(){
     assert.equal(await dialog.locator('.arcana-slot-scroll').evaluate(el=>getComputedStyle(el).scrollbarWidth),'none');
     assert.equal(await dialog.locator('.arcana-slot-scroll img').count(),12);
     const dialogBefore=await dialog.boundingBox();
-    await dialog.locator('.arcana-slot-skill-row > button').first().click();
+    const choices=dialog.locator('.arcana-slot-skill-row');
+    const rowSpacing=()=>choices.evaluateAll(rows=>rows.map(row=>[row.offsetTop-rows[0].offsetTop,row.offsetHeight]));
+    const spacing=await rowSpacing();
+    await choices.nth(1).locator(':scope > button').click();
+    await checkLevelRow(dialog);
+    assert.deepEqual(await rowSpacing(),spacing);
+    await choices.first().locator(':scope > button').click();
+    await checkLevelRow(dialog);
+    assert.deepEqual(await rowSpacing(),spacing);
     assert.equal(await dialog.locator('.arcana-slot-skill-row > button').count(),12);
     assert.equal(await dialog.locator('.arcana-slot-skill-row:has(.arcana-slot-levels)').count(),1);
     assert.deepEqual(await dialog.boundingBox(),dialogBefore);
@@ -206,7 +223,7 @@ async function main(){
     await dialog.locator('.arcana-slot-scroll button').nth(1).click();
     assert.equal(await dialog.locator('.arcana-slot-levels button').last().isDisabled(),true);
     await dialog.locator('.arcana-slot-levels button').nth(2).click();
-    assert.match(await page.locator('.arcana-card-growth').textContent(),/5 \/ 5/);
+    assert.match(await page.locator('#arcanaOwnedGrowth').textContent(),/5 \/ 5/);
     assert.deepEqual(await page.locator('[data-arcana-type]').allTextContents(),['성배','양피지','나침반','종','거울','천칭']);
     await page.locator('[data-arcana-type="양피지"]').click();
     assert.equal(await page.locator('.arcana-owned-page:not(.is-outgoing) h3').textContent(),'양피지');
@@ -275,6 +292,8 @@ async function main(){
     assert.ok(Math.abs(dimensions.y-mobileAnchor.y-mobileAnchor.height-8)<1);
     const close=await mobileDialog.locator('[data-close-slot]').boundingBox();
     assert.ok(close.width>=48&&close.height>=48);
+    await mobileDialog.locator('.arcana-slot-skill-row > button').first().click();
+    await checkLevelRow(mobileDialog);
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await mobileDialog.locator('[data-close-slot]').click();
     await mobile.setViewportSize({width:320,height:640});
@@ -283,6 +302,8 @@ async function main(){
     const smallAnchor=await mobileSlot.boundingBox();
     assert.ok(smallPopup.height>=150 && smallPopup.y+smallPopup.height<=640);
     assert.ok(Math.abs(smallPopup.y-smallAnchor.y-smallAnchor.height-8)<1);
+    await mobileDialog.locator('.arcana-slot-skill-row > button').first().click();
+    await checkLevelRow(mobileDialog);
     assert.deepEqual(errors,[]);
     console.log('Desktop and mobile browser checks passed, including recommendation math and passive icons.');
   }finally{await browser.close();server.close();}
