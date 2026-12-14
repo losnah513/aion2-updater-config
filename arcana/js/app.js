@@ -158,6 +158,7 @@ ArcanaApp.app = {
     });
 
     clearButton.addEventListener('click', () => {
+      ArcanaApp.state.passiveTargets = [];
       ArcanaApp.state.selectedTargetSkills = [];
       ArcanaApp.state.targetSkillLevels = {};
       ArcanaApp.state.targetSkillPriority20 = [];
@@ -247,11 +248,15 @@ ArcanaApp.app = {
         state.equipmentOptions = equipment;
         state.ringOptions = equipment;
         state.ownedCards = cards;
-        ArcanaApp.ui.renderRecommendationResult(ArcanaApp.recommendation.generate());
+        const joint = state.importedCharacter?.equipped || state.passiveTargets?.length;
+        ArcanaApp.ui.renderRecommendationResult(joint ? ArcanaApp.gearPlan.generate() : ArcanaApp.recommendation.generate());
+        if (joint) ArcanaApp.tabs.setRecommendTab('advice');
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta?.ok === false
           ? '목표 레벨에 부족한 스킬을 분석 탭에서 확인해주세요.' : '추천 결과가 준비되었어요.');
       } catch (error) {
         state.recommendationGenerated = false;
+        state.recommendationMeta = null;
+        state.recommendationCards = {};
         ArcanaApp.cardEditor.renderRecommendationArea();
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', error.message || '분석 중 오류가 발생했어요.');
       }
@@ -281,9 +286,9 @@ ArcanaApp.app = {
   canRunRecommendation() {
     return Boolean(
       ArcanaApp.state.hasSelectedClass &&
-      ArcanaApp.state.characterSkillsSaved &&
-      Array.isArray(ArcanaApp.state.selectedTargetSkills) &&
-      ArcanaApp.state.selectedTargetSkills.length > 0
+      (ArcanaApp.state.selectedTargetSkills.length > 0
+        ? ArcanaApp.state.characterSkillsSaved
+        : ArcanaApp.state.passiveTargets?.length)
     );
   },
 

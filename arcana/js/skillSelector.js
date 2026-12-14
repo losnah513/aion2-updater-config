@@ -5,6 +5,7 @@ ArcanaApp.skillSelector = {
   iconLoading: {},
 
   render() {
+    ArcanaApp.gearPlan.render();
     const selector = ArcanaApp.skillSelector;
     const state = ArcanaApp.state;
     const wrapper = document.getElementById('arcanaTargetSkillList');

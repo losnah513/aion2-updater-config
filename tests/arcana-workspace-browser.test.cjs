@@ -104,7 +104,9 @@ async function checkCharacterImport(page, root, mobile){
         detailRefresh:{jobId:job.id,refreshedAt:new Date().toISOString()},
         profile:{className:alt?'정령성':'검성',characterName:alt?'테스트 부캐':'테스트 본캐'},
         skillSources:alt?{effects:['소환 : 불의 정령 +2','냉기 충격 +4'],options:[{name:'냉기 충격',level:3,arcana:true}]}:
-          {effects:['예리한 일격 +2','예리한 일격 +2','절단의 맹타 +4','테스트 패시브 +1'],
+          {parts:[{slot:'Ring1',name:'반지',skills:[{name:'예리한 일격',level:1}]},
+            {slot:'Arcana1',name:'수호의 성배',skills:[{name:'예리한 일격',level:3}]}],
+           effects:['예리한 일격 +2','예리한 일격 +2','절단의 맹타 +4','테스트 패시브 +1'],
            options:[{name:'예리한 일격',level:1,arcana:false},{name:'예리한 일격',level:3,arcana:true}]},
         skills:alt?[{name:'소환 : 불의 정령',level:12,category:'Active'},{name:'냉기 충격',level:17,category:'Active'}]:
           [{name:'예리한 일격',level:18,category:'Active'},{name:'절단의 맹타',level:13,category:'Active'},
@@ -123,6 +125,10 @@ async function checkCharacterImport(page, root, mobile){
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
   const skill=page.locator('.arcana-active-choice[data-skill="예리한 일격"]');
   assert.match(await skill.textContent(),/기준 14/);
+  assert.deepEqual(await page.evaluate(()=>[ArcanaApp.equipmentEditor.draft.ring1[0],ArcanaApp.ownedEditor.draft['성배'][0].level]),['예리한 일격',3]);
+  await page.locator('#arcanaSwitchSkills').click();
+  assert.ok(await page.locator('#arcanaPassivePanel').isVisible());
+  await page.locator('#arcanaSwitchSkills').click();
   const basis=page.locator('#arcanaSkillBasis');
   assert.match(await basis.locator('summary').textContent(),/10레벨 미만 2개/);
   await basis.locator('summary').click();
@@ -419,6 +425,22 @@ async function main(){
     await mobileDialog.locator('.arcana-slot-skill-row > button').first().click();
     await checkLevelRow(mobileDialog);
     await checkCharacterImport(page,root,false);
+    const joint=await page.evaluate(()=>{
+      const a=ArcanaApp, p=a.gearPlan;
+      const types=['성배','양피지','나침반','종','거울','천칭'];
+      const active=['A','B','C','D','E','F','G'];
+      const pools=a.classSelector.buildArcanaSkillRules(active,['P','Q']);
+      const gear=Object.fromEntries(Object.keys(p.gearNames).map(key=>[key,key==='Torso'?[]:[{skill:'P',level:1}]]));
+      const cards=Object.fromEntries(['성배','종','천칭'].map(key=>[key,[{skill:'P',level:4}]]));
+      const input={types,pools,cards,gear,rings:{ring1:[],ring2:[]},manual:true,targets:[{skill:'P',goal:36,base:14,passive:true}]};
+      const single=p.solve(input);
+      const pair=p.solve({...input,targets:[...input.targets,{skill:'Q',goal:32,base:14,passive:true}]});
+      const clash=p.solve({...input,targets:[...input.targets,...active.map(skill=>({skill,goal:20,base:14}))]});
+      return [single.meta.advice.join(' '),pair.meta.rows.map(row=>row.finalLevel).sort(),clash.reason];
+    });
+    assert.match(joint[0],/흉갑/);
+    assert.deepEqual(joint[1],[32,36]);
+    assert.match(joint[2],/42점/);
     await mobile.setViewportSize({width:390,height:844});
     await checkCharacterImport(mobile,root,true);
     assert.deepEqual(errors,[]);

@@ -255,6 +255,7 @@ ArcanaApp.characterImport = {
     const levels = Object.fromEntries(matched.map(([skill, row]) => [skill, row.basis]));
     const breakdown = Object.fromEntries(matched);
     if (!Object.keys(levels).length) throw new Error('공식 정보에서 이 클래스의 액티브 스킬 레벨을 확인하지 못했어요.');
+    const equipped = ArcanaApp.gearPlan.read(snapshot, classKey);
     const previous = state.importedCharacter;
     if (!previous) importer.manualClass = state.currentClassKey;
     const sameCharacter = previous?.id === character.characterId && state.currentClassKey === classKey;
@@ -262,7 +263,15 @@ ArcanaApp.characterImport = {
       selector.resetClassDependentState({ persist: false });
       importer.resetEditors();
     }
-    state.importedCharacter = { id: character.characterId, levels, breakdown, rows };
+    state.importedCharacter = { id: character.characterId, levels, breakdown, rows, equipped };
+    if (equipped) {
+      state.equipmentOptions = structuredClone(equipped.rings);
+      state.ringOptions = state.equipmentOptions;
+      state.ownedCards = structuredClone(equipped.cards);
+      importer.resetEditors();
+    }
+    state.passiveTargets = equipped && rows.some(row => row.name === '불꽃의 로브' && row.valid) ? ['불꽃의 로브'] : [];
+    state.showPassive = false;
     importer.showBreakdown(rows);
     importer.importToken = token;
     const updatedAt = new Date(snapshot.detailRefresh.refreshedAt);
@@ -270,7 +279,7 @@ ArcanaApp.characterImport = {
       timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short'
     }).format(updatedAt) + ' 확인' : '';
     importer.source.textContent = (snapshot.profile?.characterName || character.characterName) + ' · 공식 스킬' + checked +
-      ' · 장비·카드 제외, 데바니온 반영';
+      (equipped ? ' · 반지·카드 불러옴 · 기준에 데바니온 반영' : ' · 장비·카드 제외, 데바니온 반영');
     importer.source.hidden = false;
     importer.clearButton.hidden = false;
     if (sameCharacter) {
@@ -292,6 +301,9 @@ ArcanaApp.characterImport = {
         state.characterSkillsSaved = false;
         selector.clearSavedPanels();
       }
+      selector.clearSavedPanels();
+      ArcanaApp.equipmentEditor.render();
+      ArcanaApp.ownedEditor.render(true);
       ArcanaApp.skillSelector.render();
       ArcanaApp.app.updateCharacterSaveButtonState();
       ArcanaApp.app.resetRecommendation();
@@ -306,6 +318,8 @@ ArcanaApp.characterImport = {
   clear(classKey = ArcanaApp.characterImport.manualClass || '') {
     const importer = ArcanaApp.characterImport;
     ArcanaApp.state.importedCharacter = null;
+    ArcanaApp.state.passiveTargets = [];
+    ArcanaApp.state.showPassive = false;
     importer.importToken = null;
     importer.source.textContent = '';
     const box = document.getElementById('arcanaSkillBasis');

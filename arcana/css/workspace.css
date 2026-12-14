@@ -496,3 +496,10 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 #arcanaSkillBasis :is(td, th):nth-child(2) { text-align: left; }
 #arcanaSkillBasis .under-trained { background: #fff8e9; }
 #arcanaSkillBasis .under-trained td:nth-child(4) { color: var(--arcana-level20); font-weight: 700; }
+
+#arcanaSwitchSkills { font: inherit; font-size:14px; background: transparent; border: 0; color: var(--arcana-accent); padding: 4px 0; cursor:pointer; }
+#arcanaPassivePanel[hidden], #arcanaTargetSkillList[hidden], #arcanaTargetCountText[hidden] { display:none !important; }
+#arcanaPassivePanel p { margin: 6px 0; font-size:12px; color:var(--arcana-muted); }
+#arcanaPassives .plan-passive { flex-direction:column; gap:2px; font-size:13px; }
+#arcanaPassives .plan-passive small { font-size:11px; }
+#arcanaPassives .plan-passive[aria-pressed="true"] { background:#edf4ff; color:var(--arcana-accent); font-weight:700; }

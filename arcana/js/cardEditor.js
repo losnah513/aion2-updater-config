@@ -94,7 +94,8 @@ ArcanaApp.cardEditor = {
       return wrapper;
     }
 
-    [20, 16].forEach(targetLevel => {
+    const joint = ArcanaApp.state.recommendationMeta?.gearPlan;
+    (joint ? [36,32,20,16].filter(level=>rows.some(row=>row.targetLevel===level)) : [20,16]).forEach(targetLevel => {
       const sectionRows = rows.filter(row => Number(row.targetLevel || 20) === targetLevel);
       const section = document.createElement('section');
       section.className = `arcana-analysis-section arcana-analysis-level-${targetLevel}`;
@@ -120,8 +121,8 @@ ArcanaApp.cardEditor = {
           <strong>${row.skill}</strong>
           <span>${row.autoTarget ? '자동 16' : `목표 ${row.targetLevel}`}</span>
           <span>장비 ${row.equipment}</span>
-          <span>보유 ${row.owned}</span>
-          <span>추천 ${row.recommended}</span>
+          <span>${joint?'카드':'보유'} ${row.owned}</span>
+          <span>${joint?'기준 '+(row.current+row.bonus):'추천 '+row.recommended}</span>
           <b>${row.finalLevel}레벨</b>
           <em>${row.achieved ? '달성' : (row.over > 0 ? `${row.over} 초과` : `${row.shortage} 부족`)}</em>
         `;
@@ -181,7 +182,7 @@ ArcanaApp.cardEditor = {
     const rows = (ArcanaApp.state.recommendationMeta && ArcanaApp.state.recommendationMeta.rows) || [];
     const lines = ['아르카나 추천 가이드'];
 
-    [20, 16].forEach(level => {
+    [36, 32, 20, 16].forEach(level => {
       const levelRows = rows.filter(row => Number(row.targetLevel || 20) === level);
       if (levelRows.length === 0) return;
       lines.push('', `${level}레벨 목표`);

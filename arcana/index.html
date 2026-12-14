@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121408">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121409">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
   <div class="arcana-page kinojo-integrated-page">
@@ -70,7 +70,12 @@
       </div>
       <div class="arcana-board">
         <section id="arcanaSkillsPanel" class="arcana-panel arcana-board-panel" data-panel-key="characterLevels" aria-labelledby="arcanaSkillsTitle">
-          <header class="arcana-board-heading"><h2 id="arcanaSkillsTitle">액티브 스킬</h2><span id="arcanaTargetCountText"></span></header>
+          <header class="arcana-board-heading"><h2 id="arcanaSkillsTitle"><button type="button" id="arcanaSwitchSkills" aria-pressed="false">액티브 스킬</button></h2><span id="arcanaTargetCountText"></span></header>
+          <div id="arcanaPassivePanel" hidden>
+            <p>첫 번째는 36, 두 번째는 32가 목표예요. 다시 누르면 해제돼요.</p>
+            <div id="arcanaPassives" class="arcana-skill-choices"></div>
+            <p id="arcanaPassiveHint" role="status"></p>
+          </div>
           <div id="arcanaTargetSkillList" class="arcana-skill-choices"></div>
           <div class="arcana-panel-message" data-message-for="characterLevels" role="status"></div>
           <div class="arcana-board-actions">
@@ -140,16 +145,17 @@
   <script src="js/loadingOverlay.js"></script>
   <script src="js/simulator.js?v=2026121408"></script>
   <script src="js/recommendation.js?v=2026121408"></script>
-  <script src="js/classSelector.js?v=2026121405"></script>
+  <script src="js/classSelector.js?v=2026121409"></script>
   <script src="js/tabs.js?v=2026121401"></script>
   <script src="js/confirmModal.js"></script>
-  <script src="js/cardEditor.js?v=2026121401"></script>
+  <script src="js/cardEditor.js?v=2026121409"></script>
   <script src="js/ownedEditor.js?v=2026121404"></script>
-  <script src="js/equipmentEditor.js?v=2026121403"></script>
-  <script src="js/skillSelector.js?v=2026121408"></script>
+  <script src="js/equipmentEditor.js?v=2026121409"></script>
+  <script src="js/skillSelector.js?v=2026121409"></script>
   <script src="js/ui.js?v=2026121401"></script>
-  <script src="js/characterImport.js?v=2026121408"></script>
-  <script src="js/app.js?v=2026121405"></script>
+  <script src="js/gearPlan.js?v=2026121409"></script>
+  <script src="js/characterImport.js?v=2026121409"></script>
+  <script src="js/app.js?v=2026121409"></script>
 
   <dialog id="arcanaImportDialog" class="arcana-class-dialog arcana-import-dialog" aria-labelledby="arcanaImportTitle">
     <section>
