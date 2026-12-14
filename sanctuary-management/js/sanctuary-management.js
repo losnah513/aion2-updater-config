@@ -563,6 +563,10 @@
     const hero=byId('sanctuaryManagementHero');if(hero)hero.dataset.sanctuaryCode=code;
     byId('sanctuaryManagementHeroKicker').textContent='성역 '+order;
     byId('sanctuaryManagementTitle').textContent=sanctuaryOfficialName(item)||value(master.name)||sanctuaryLabel(item);
+    if(workspace&&hero){
+      hero.dataset.pageTitle=order+'성역 · '+byId('sanctuaryManagementTitle').textContent;
+      document.title='KINOJO INFO - '+hero.dataset.pageTitle;
+    }
     const boss=value(master.bossName||item.bossName||asset.bossName);
     byId('sanctuaryManagementHeroSub').textContent=boss?'Boss. '+boss+' · 성역 '+order:'성역 '+order+' · 팀·포스 운영 관리';
   }
@@ -585,7 +589,7 @@
     const shell=byId('sanctuaryManagementScopeShell');
     const root=byId('sanctuaryManagementScope');
     root.replaceChildren();
-    const items=bootstrapData.sanctuaries.map((item,index)=>({key:sanctuaryKey(item),short:sanctuaryLabel(item,index),full:sanctuaryFullLabel(item,index)}));
+    const items=bootstrapData.sanctuaries.map((item,index)=>({key:sanctuaryKey(item),short:workspace?sanctuaryOrder(item,index)+'성역':sanctuaryLabel(item,index),full:sanctuaryFullLabel(item,index)}));
     items.forEach(item=>{
       const button=document.createElement('button');
       button.type='button';
@@ -1289,9 +1293,6 @@
       edit.setAttribute('aria-controls',actions.id);
       edit.setAttribute('aria-expanded',String(!actions.hidden));
       edit.textContent=actions.hidden?'팀 관리':'관리 닫기';
-      byId('sanMode').textContent=active.dataset.mode;
-      byId('sanTime').textContent=active.dataset.time;
-      byId('sanPlace').textContent=byId('sanctuaryManagementHeroKicker').textContent+' · '+byId('sanctuaryManagementHero').querySelector('h1').textContent;
     }
     const carousel=active?.querySelector('.sanctuary-management-force-carousel');
     if(carousel)updateForceCarousel(carousel);
@@ -1319,8 +1320,7 @@
       byId('sanEntry').hidden=!bootstrapData.entryCatalog?.length;
       byId('sanEntry').onclick=openEntryCatalog;
       if(!scopes.some(s=>sanctuaryKey(s)===weekScope))weekScope='';
-      const shortNames={rudra:'루드라',bagot:'정화소',kaldrix:'무스펠',sanctuary4:'설원'};
-      renderOptions(scopeSelect,[['','전체 성역','전체'],...scopes.map(s=>[sanctuaryKey(s),sanctuaryOfficialName(s),shortNames[s.code]])],weekScope);
+      renderOptions(scopeSelect,[['','전체'],...scopes.map((s,i)=>[sanctuaryKey(s),sanctuaryOrder(s,i)+'성역'])],weekScope);
       byId('sanDates').textContent=days[0].slice(5).replace('-','.')+' – '+days[6].slice(5).replace('-','.');
     }
     const add=byId('sanctuaryManagementAddTeam');
@@ -1351,7 +1351,15 @@
   function showWeek(open){
     const toggle=byId('sanWeekToggle');
     if(!toggle)return;
-    byId('sanWeekPanel').hidden=!open;
+    const panel=byId('sanWeekPanel');
+    const from=panel.hidden?0:panel.getBoundingClientRect().height;
+    panel.getAnimations().forEach(animation=>animation.cancel());
+    panel.hidden=false;
+    const to=open?panel.scrollHeight:0;
+    if(from!==to&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const slide=panel.animate([{height:from+'px'},{height:to+'px'}],{duration:210,easing:'ease-out'});
+      slide.onfinish=()=>{panel.hidden=toggle.getAttribute('aria-expanded')!=='true';};
+    }else panel.hidden=!open;
     toggle.setAttribute('aria-expanded',String(open));
     toggle.textContent=open?'일정 접기':'주간 일정';
   }
@@ -1359,7 +1367,7 @@
   function bindWorkspace(){
     const toolbar=byId('sanWeekTools');
     if(!toolbar)return;
-    byId('sanWeekToggle').addEventListener('click',()=>showWeek(byId('sanWeekPanel').hidden));
+    byId('sanWeekToggle').addEventListener('click',()=>showWeek(byId('sanWeekToggle').getAttribute('aria-expanded')!=='true'));
     toolbar.addEventListener('click',async event=>{
       const control=event.target.closest('[data-week-step]');
       if(!control||!bootstrapData)return;

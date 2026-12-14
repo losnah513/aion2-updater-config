@@ -76,7 +76,7 @@ async function run(browser, width, reference, mode) {
     if(request.origin !== url.origin || route.request().method()!=='GET') return route.abort();
     if (name === file) {
       const html = reference ? fixture.replace(mock,scenario+spy) : read(file)
-        .replace(/<section class="sanctuary-management-page-bar"[\s\S]*?<\/section>/,'<details class="kinojo-page-filter"><summary>필터</summary><div class="kinojo-page-filter-panel">$&</div></details>')
+        .replace(/<section class="sanctuary-management-page-bar"[\s\S]*?<\/section>/,'<header class="kinojo-page-heading"><h1>성역</h1><details class="kinojo-page-filter"><summary>필터</summary><div class="kinojo-page-filter-panel">$&</div></details></header>')
         .replace('kinojo-page-booting','') // Normally cleared by the authentication shell.
         .replace(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g,(tag,src) =>
           /sanctuary-management\/js\/|sanctuary\/js\/public|core\/kinojo-motion/.test(src) ? tag : '')
@@ -220,13 +220,15 @@ async function run(browser, width, reference, mode) {
     await click('#sanEditCurrent');
     assert(await page.locator('#sanWeekPanel').isHidden());
     await click('#sanWeekToggle');
-    assert(await page.locator('#sanWeekPanel').isVisible());
+    await page.locator('#sanWeekPanel').waitFor({state:'visible'});
+    assert.deepEqual(await page.locator('.kinojo-page-heading #sanScope button').allTextContents(),['전체','1성역','2성역','3성역','4성역']);
+    assert.match(await page.locator('.kinojo-page-heading h1').innerText(),/^1성역 · /);
     const dates=await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top));
     assert.equal(dates.length,7);
     assert.deepEqual(await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.textContent.trim()[0])),Array.from('수목금토일월화'));
     assert.equal(new Set(dates).size,1);
     await click('#sanWeekToggle');
-    assert(await page.locator('#sanWeekPanel').isHidden());
+    await page.locator('#sanWeekPanel').waitFor({state:'hidden'});
     await click('[data-force-tab="1"]:visible');
     assert.equal(await page.getAttribute('[data-force-tab="1"]:visible','aria-pressed'),'true');
     await click('#sanEditCurrent');
