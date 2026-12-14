@@ -101,12 +101,8 @@ ArcanaApp.panelLock = {
   },
 
   setPanelInputs(panel, disabled) {
-    panel.querySelectorAll('input, select, textarea').forEach(input => {
+    panel.querySelectorAll('input, select, textarea, [data-editor-input]').forEach(input => {
       input.disabled = disabled;
     });
-
-    if (ArcanaApp.customSelect) {
-      ArcanaApp.customSelect.syncDisabledState(panel);
-    }
   }
 };

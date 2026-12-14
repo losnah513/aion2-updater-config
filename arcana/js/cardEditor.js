@@ -7,16 +7,7 @@ ArcanaApp.cardEditor = {
   },
 
   renderOwnedCards() {
-    const ownedGrid = document.getElementById('arcanaOwnedCardGrid');
-    if (!ownedGrid) return;
-
-    ownedGrid.innerHTML = '';
-    ArcanaApp.state.arcanaTypes.forEach(arcanaName => {
-      ownedGrid.appendChild(ArcanaApp.cardEditor.createOwnedCard(arcanaName));
-    });
-
-    ArcanaApp.cardEditor.bindOwnedCardUpdates(ownedGrid);
-    ArcanaApp.cardEditor.updateOwnedDuplicateSkillLocks(ownedGrid);
+    ArcanaApp.ownedEditor.render();
   },
 
   renderRecommendationArea() {
@@ -29,7 +20,7 @@ ArcanaApp.cardEditor = {
     panel.classList.toggle('is-recommend-locked', !hasRecommendation);
 
     if (!hasRecommendation) {
-      area.innerHTML = ArcanaApp.cardEditor.createRecommendationPlaceholder();
+      area.replaceChildren();
       return;
     }
 
@@ -39,42 +30,6 @@ ArcanaApp.cardEditor = {
   },
 
 
-
-  bindOwnedCardUpdates(wrapper) {
-    if (!wrapper || wrapper.dataset.arcanaBound === 'true') return;
-    wrapper.dataset.arcanaBound = 'true';
-
-    wrapper.addEventListener('change', event => {
-      if (!event.target.matches('select[data-arcana]')) return;
-      ArcanaApp.cardEditor.updateOwnedDuplicateSkillLocks(wrapper);
-    });
-  },
-
-  updateOwnedDuplicateSkillLocks(root) {
-    const wrapper = root || document.getElementById('arcanaOwnedCardGrid');
-    if (!wrapper) return;
-
-    wrapper.querySelectorAll('.arcana-owned-card[data-arcana]').forEach(card => {
-      const selects = Array.from(card.querySelectorAll('select[data-arcana]'));
-      const selected = selects
-        .map(select => String(select.value || '').trim())
-        .filter(Boolean);
-
-      selects.forEach(select => {
-        const currentValue = String(select.value || '').trim();
-        const disabledValues = new Set(selected.filter(skill => skill && skill !== currentValue));
-        ArcanaApp.customSelect.setDisabledValues(select, disabledValues);
-      });
-    });
-  },
-
-  createRecommendationPlaceholder() {
-    return `
-      <div class="arcana-recommend-placeholder" aria-hidden="true">
-        추천 조건을 저장하면 아래 버튼으로 분석을 시작할 수 있어요.
-      </div>
-    `;
-  },
 
   createRecommendationTabs() {
     const tabs = document.createElement('div');
@@ -296,37 +251,6 @@ ArcanaApp.cardEditor = {
   },
 
 
-  createOwnedCard(arcanaName) {
-    const card = document.createElement('article');
-    card.className = 'arcana-card-box arcana-owned-card';
-    card.dataset.arcana = arcanaName;
-
-    const title = document.createElement('h4');
-    title.textContent = arcanaName;
-    card.appendChild(title);
-
-    const savedSlots = (ArcanaApp.state.ownedCards && ArcanaApp.state.ownedCards[arcanaName]) || [];
-    const validation = ArcanaApp.state.recommendationValidation || {};
-    const invalidCard = (validation.invalidCards || []).some(item => item.arcanaName === arcanaName);
-
-    if (invalidCard) {
-      card.classList.add('has-recommendation-warning');
-    }
-
-    for (let index = 0; index < 4; index += 1) {
-      card.appendChild(ArcanaApp.cardEditor.createEditableSlot(arcanaName, index, savedSlots[index]));
-    }
-
-    if (invalidCard) {
-      const warning = document.createElement('div');
-      warning.className = 'arcana-owned-warning-text';
-      warning.textContent = '20레벨 7개 조건: 이 카드에 4레벨 액티브 슬롯이 필요합니다.';
-      card.appendChild(warning);
-    }
-
-    return card;
-  },
-
   createRecommendationCard(arcanaName) {
     const card = document.createElement('article');
     card.className = 'arcana-card-box arcana-recommend-card';
@@ -346,88 +270,18 @@ ArcanaApp.cardEditor = {
       const isFreeSlot = Boolean(slot.isFreeSlot) || String(slot.skill || '').trim() === '스킬 여유';
       slotEl.classList.toggle('is-free-slot', isFreeSlot);
 
-      const select = ArcanaApp.customSelect.create({
-        placeholder: isFreeSlot ? '스킬 여유' : '추천 없음',
-        options: isFreeSlot ? ['스킬 여유'] : (slot.skill ? [slot.skill] : []),
-        value: isFreeSlot ? '스킬 여유' : (slot.skill || ''),
-        disabled: true
-      });
-
-      const level = document.createElement('input');
-      level.disabled = true;
-      level.value = isFreeSlot ? '여유' : (slot.level || '');
-      level.placeholder = isFreeSlot ? '여유' : 'Lv';
-
-      slotEl.appendChild(select);
-      slotEl.appendChild(level);
+      const label = ArcanaApp.skillSelector.createLabel(isFreeSlot ? '스킬 여유' : (slot.skill || '추천 없음'));
+      const level = document.createElement('span');
+      level.className = 'arcana-recommend-level';
+      level.textContent = slot.level ? '+' + slot.level : '';
+      slotEl.append(label, level);
       card.appendChild(slotEl);
     }
 
     return card;
   },
 
-  createEditableSlot(arcanaName, index, savedSlot) {
-    const slot = document.createElement('div');
-    slot.className = 'arcana-slot';
-    const validation = ArcanaApp.state.recommendationValidation || {};
-    const invalidSlot = (validation.invalidSlots || []).some(item => {
-      return item.arcanaName === arcanaName && Number(item.slotIndex) === Number(index);
-    });
-
-    if (invalidSlot) {
-      slot.classList.add('has-recommendation-warning');
-    }
-
-    const select = ArcanaApp.customSelect.create({
-      placeholder: '스킬 선택',
-      options: ArcanaApp.state.skillsByArcana[arcanaName] || [],
-      value: savedSlot?.skill || '',
-      dataset: {
-        arcana: arcanaName,
-        slotIndex: String(index),
-        maxVisible: '6'
-      }
-    });
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.inputMode = 'numeric';
-    input.pattern = '[0-9]*';
-    input.placeholder = 'Lv';
-    input.value = savedSlot?.level || '';
-    input.dataset.arcana = arcanaName;
-    input.dataset.slotIndex = String(index);
-
-    slot.appendChild(select);
-    slot.appendChild(input);
-    return slot;
-  },
-
   collect() {
-    const cards = {};
-
-    document.querySelectorAll('.arcana-owned-card[data-arcana]').forEach(card => {
-      const arcanaName = card.dataset.arcana;
-      const slots = [];
-
-      card.querySelectorAll('.arcana-slot').forEach(slotEl => {
-        const select = slotEl.querySelector('select');
-        const input = slotEl.querySelector('input');
-        if (!select || !input) return;
-        slots.push({
-          skill: String(select.value || '').trim(),
-          level: Number(input.value || 0)
-        });
-      });
-
-      const validation = ArcanaApp.simulator.validateCardSlots(slots, arcanaName);
-      if (!validation.ok) {
-        throw new Error(`${arcanaName}: ${validation.message}`);
-      }
-
-      cards[arcanaName] = slots;
-    });
-
-    return cards;
+    return ArcanaApp.ownedEditor.collect();
   }
 };

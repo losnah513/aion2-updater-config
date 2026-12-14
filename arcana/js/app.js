@@ -18,8 +18,6 @@ ArcanaApp.app = {
     ArcanaApp.app.hydrateSavedState(data);
 
     ArcanaApp.ui.renderAll();
-    if (ArcanaApp.classEntryGate && typeof ArcanaApp.classEntryGate.init === 'function') ArcanaApp.classEntryGate.init();
-    if (ArcanaApp.cta && typeof ArcanaApp.cta.init === 'function') ArcanaApp.cta.init();
     ArcanaApp.app.bindEvents();
   },
 
@@ -109,23 +107,13 @@ ArcanaApp.app = {
     ArcanaApp.app._eventsBound = true;
 
     ArcanaApp.classSelector.bind();
+    ArcanaApp.tabs.bind();
     ArcanaApp.confirmModal.bind();
     ArcanaApp.app.bindCharacterSave();
     ArcanaApp.app.bindEquipmentSave();
     ArcanaApp.app.bindArcanaCardSave();
     ArcanaApp.app.bindSimulation();
   },
-
-  isTouchMode() {
-    return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-  },
-
-  clearRecommendationTouchPreview() {
-    const button = document.getElementById('arcanaRunSimulation');
-    ArcanaApp.state.recommendationTouchArmed = false;
-    if (button) button.classList.remove('is-touch-preview');
-  },
-
 
   bindCharacterSave() {
     const saveButton = document.getElementById('arcanaSaveCharacterLevels');
@@ -184,42 +172,32 @@ ArcanaApp.app = {
   },
 
   bindEquipmentSave() {
-    const saveButton = document.getElementById('arcanaSaveEquipment');
-    const clearButton = document.getElementById('arcanaClearEquipment');
-    if (!saveButton || !clearButton) return;
-
-    saveButton.addEventListener('click', async () => {
-      if (saveButton.dataset.editMode === 'saved') {
-        ArcanaApp.panelLock.unlock('equipmentOptions', saveButton);
-        ArcanaApp.panelLock.showMessage('equipmentOptions', '저장된 반지 옵션을 유지한 채 수정할 수 있어요. 변경 후 다시 저장해주세요.');
-        return;
-      }
-
+    const editor = ArcanaApp.equipmentEditor;
+    const panelKey = 'equipmentOptions';
+    const persist = async clear => {
+      const key = editor.activeKey;
+      const button = document.getElementById(clear ? 'arcanaClearEquipment' : 'arcanaSaveEquipment');
+      button.disabled = true;
       try {
-        const equipment = ArcanaApp.equipmentEditor.collect();
-        ArcanaApp.panelLock.setSaving('equipmentOptions', saveButton);
-        ArcanaApp.state.equipmentOptions = equipment;
-        ArcanaApp.state.ringOptions = {
-          ring1: equipment.ring1 || [],
-          ring2: equipment.ring2 || []
-        };
+        const slots = clear ? [] : editor.collectRing(key);
+        const equipment = { ...ArcanaApp.state.equipmentOptions, [key]: slots };
         await ArcanaApp.api.saveEquipmentOptions(equipment);
-        ArcanaApp.panelLock.setSaved('equipmentOptions', saveButton, '반지 스킬 옵션이 저장되었어요. 수정하려면 수정하기를 눌러주세요.');
+        ArcanaApp.state.equipmentOptions = equipment;
+        ArcanaApp.state.ringOptions = equipment;
+        if (clear) {
+          editor.draft[key] = [];
+          editor.saved.delete(key);
+        } else editor.saved.add(key);
+        ArcanaApp.app.resetRecommendation();
+        ArcanaApp.panelLock.showMessage(panelKey, clear ? '선택한 반지의 옵션을 초기화했어요.' : '선택한 반지의 옵션을 저장했어요.');
       } catch (error) {
-        ArcanaApp.panelLock.unlock('equipmentOptions', saveButton);
-        ArcanaApp.panelLock.showMessage('equipmentOptions', error.message);
+        ArcanaApp.panelLock.showMessage(panelKey, error.message);
+      } finally {
+        editor.updateChoices();
       }
-    });
-
-    clearButton.addEventListener('click', () => {
-      ArcanaApp.state.equipmentOptions = { ring1: [], ring2: [] };
-      ArcanaApp.state.ringOptions = { ring1: [], ring2: [] };
-      ArcanaApp.state.selectedEquipmentKeys = ['ring1', 'ring2'];
-      ArcanaApp.api.clearEquipmentOptions();
-      ArcanaApp.equipmentEditor.render();
-      ArcanaApp.panelLock.unlock('equipmentOptions', saveButton);
-      ArcanaApp.app.resetRecommendation();
-    });
+    };
+    document.getElementById('arcanaSaveEquipment').addEventListener('click', () => persist(false));
+    document.getElementById('arcanaClearEquipment').addEventListener('click', () => persist(true));
   },
 
   bindArcanaCardSave() {
@@ -250,7 +228,7 @@ ArcanaApp.app = {
     clearButton.addEventListener('click', () => {
       ArcanaApp.state.ownedCards = {};
       ArcanaApp.api.clearOwnedCards();
-      ArcanaApp.cardEditor.renderOwnedCards();
+      ArcanaApp.ownedEditor.render(true);
       ArcanaApp.panelLock.unlock('ownedArcanaCards', saveButton);
       ArcanaApp.app.resetRecommendation();
     });
@@ -258,80 +236,24 @@ ArcanaApp.app = {
 
   bindSimulation() {
     const button = document.getElementById('arcanaRunSimulation');
-    if (!button) return;
-
-    const lockedMessage = '먼저 액티브 스킬을 선택하고 저장을 눌러주세요.';
-    const showLockedMessage = () => {
-      if (!ArcanaApp.app.canRunRecommendation()) {
-        ArcanaApp.panelLock.showMessage('recommendArcanaCards', lockedMessage);
-      }
-    };
-
-    button.addEventListener('mouseenter', showLockedMessage);
-    button.addEventListener('touchstart', showLockedMessage, { passive: true });
-
-    button.addEventListener('click', async event => {
-      if (!ArcanaApp.app.canRunRecommendation()) {
-        showLockedMessage();
-        return;
-      }
-
-      ArcanaApp.app.clearRecommendationTouchPreview();
-
+    button.addEventListener('click', () => {
+      if (!ArcanaApp.app.canRunRecommendation()) return;
+      const state = ArcanaApp.state;
       try {
-        ArcanaApp.state.equipmentOptions = ArcanaApp.equipmentEditor.collect();
-        ArcanaApp.state.ringOptions = {
-          ring1: ArcanaApp.state.equipmentOptions.ring1 || [],
-          ring2: ArcanaApp.state.equipmentOptions.ring2 || []
-        };
-        ArcanaApp.state.ownedCards = ArcanaApp.cardEditor.collect();
+        const equipment = ArcanaApp.equipmentEditor.collect();
+        const cards = ArcanaApp.cardEditor.collect();
+        state.equipmentOptions = equipment;
+        state.ringOptions = equipment;
+        state.ownedCards = cards;
+        ArcanaApp.ui.renderRecommendationResult(ArcanaApp.recommendation.generate());
+        ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta?.ok === false
+          ? '목표 레벨에 부족한 스킬을 분석 탭에서 확인해주세요.' : '추천 결과가 준비되었어요.');
       } catch (error) {
-        ArcanaApp.panelLock.showMessage('recommendArcanaCards', error.message);
-        return;
-      }
-
-      const recommendPanel = document.querySelector('[data-panel-key="recommendArcanaCards"]');
-      let recommendationSucceeded = false;
-      button.disabled = true;
-      button.dataset.originalText = button.dataset.originalText || button.textContent;
-      button.classList.add('is-loading');
-      if (ArcanaApp.cta && typeof ArcanaApp.cta.setLoading === 'function') {
-        ArcanaApp.cta.setLoading();
-      } else if (recommendPanel) {
-        recommendPanel.classList.add('is-cta-loading');
-      }
-
-      try {
-        // 추천 계산이 빨리 끝나도 CTA 진행 UX는 최소 시간 동안 유지한다.
-        const result = ArcanaApp.recommendation.generate();
-        if (ArcanaApp.cta && typeof ArcanaApp.cta.waitForMinimumDuration === 'function') {
-          await ArcanaApp.cta.waitForMinimumDuration(5200);
-        } else {
-          await new Promise(resolve => window.setTimeout(resolve, 5200));
-        }
-        ArcanaApp.ui.renderRecommendationResult(result);
-        recommendationSucceeded = true;
-        ArcanaApp.panelLock.showMessage('recommendArcanaCards', ArcanaApp.state.recommendationMeta && ArcanaApp.state.recommendationMeta.ok === false ? '현재 조건에서는 20레벨 달성 조합을 찾지 못했어요. 분석 탭에서 부족 스킬을 확인해주세요.' : '추천 결과가 준비되었어요. 탭을 눌러 분석과 조언을 확인해보세요.');
-      } catch (error) {
-        if (ArcanaApp.cta && typeof ArcanaApp.cta.waitForMinimumDuration === 'function') {
-          await ArcanaApp.cta.waitForMinimumDuration(5200);
-        }
-        ArcanaApp.state.recommendationGenerated = false;
+        state.recommendationGenerated = false;
+        ArcanaApp.cardEditor.renderRecommendationArea();
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', error.message || '분석 중 오류가 발생했어요.');
-      } finally {
-        if (ArcanaApp.cta && typeof ArcanaApp.cta.setSuccess === 'function' && typeof ArcanaApp.cta.setError === 'function') {
-          recommendationSucceeded ? ArcanaApp.cta.setSuccess() : ArcanaApp.cta.setError();
-        } else if (recommendPanel) {
-          recommendPanel.classList.remove('is-cta-loading');
-        }
-        button.disabled = false;
-        if (ArcanaApp.cta && typeof ArcanaApp.cta.setIdle === 'function') ArcanaApp.cta.setIdle();
-        else button.textContent = '분석 시작';
-        button.classList.remove('is-vanishing', 'is-loading');
-        ArcanaApp.app.updateRecommendationButtonState();
       }
     });
-
     ArcanaApp.app.updateRecommendationButtonState();
   },
 
@@ -351,9 +273,7 @@ ArcanaApp.app = {
 
     saveButton.disabled = !(hasClass && hasSelection);
 
-    if (hasClass && !hasSelection) {
-      ArcanaApp.panelLock.showMessage('characterLevels', '최소 1개 이상 선택해야 저장할 수 있어요.');
-    }
+
   },
 
   canRunRecommendation() {
@@ -371,8 +291,8 @@ ArcanaApp.app = {
 
     const canRun = ArcanaApp.app.canRunRecommendation();
     button.hidden = false;
-    button.classList.toggle('is-soft-disabled', !canRun);
-    button.setAttribute('aria-disabled', canRun ? 'false' : 'true');
+    button.disabled = !canRun;
+    ArcanaApp.ui.renderSummary();
 
     if (!ArcanaApp.state.recommendationGenerated) {
       ArcanaApp.panelLock.showMessage(
@@ -390,14 +310,8 @@ ArcanaApp.app = {
     ArcanaApp.state.recommendationTab = 'cards';
     ArcanaApp.cardEditor.renderRecommendationArea();
 
-    const button = document.getElementById('arcanaRunSimulation');
-    if (button) {
-      button.hidden = false;
-      button.disabled = false;
-      if (ArcanaApp.cta && typeof ArcanaApp.cta.setIdle === 'function') ArcanaApp.cta.setIdle();
-      else button.textContent = '분석 시작';
-      button.classList.remove('is-vanishing', 'is-loading', 'is-touch-preview');
-    }
+    ArcanaApp.state.recommendationValidation = null;
+    ArcanaApp.ownedEditor.render();
 
     ArcanaApp.panelLock.showMessage('recommendArcanaCards', '');
     ArcanaApp.app.updateRecommendationButtonState();

@@ -4,7 +4,6 @@ ArcanaApp.ui = {
   renderOrder: [
     ['classSelector', 'render'],
     ['skillSelector', 'render'],
-    ['characterEditor', 'render'],
     ['equipmentEditor', 'render'],
     ['cardEditor', 'render']
   ],
@@ -33,6 +32,27 @@ ArcanaApp.ui = {
     }
 
     return { ok: errors.length === 0, errors };
+  },
+
+  renderSummary() {
+    const state = ArcanaApp.state;
+    const summary = document.getElementById('arcanaAnalysisSummary');
+    summary.replaceChildren();
+    const count = Object.values(ArcanaApp.ownedEditor.draft).filter(slots => slots.some(slot => slot.skill)).length;
+    const items = [
+      ['선택 클래스', ArcanaApp.classService.getName(state.currentClassKey)],
+      ['저장한 스킬', (state.characterSkillsSaved ? state.selectedTargetSkills.length : 0) + '개'],
+      ['보유 카드', count + '개']
+    ];
+    for (const [label, value] of items) {
+      const item = document.createElement('div');
+      const term = document.createElement('dt');
+      const detail = document.createElement('dd');
+      term.textContent = label;
+      detail.textContent = value;
+      item.append(term, detail);
+      summary.append(item);
+    }
   },
 
   renderRecommendationResult(result) {

@@ -1,0 +1,331 @@
+window.ArcanaApp = window.ArcanaApp || {};
+
+ArcanaApp.ownedEditor = {
+  draft: {},
+  editing: null,
+
+  render(reset = false) {
+    const editor = ArcanaApp.ownedEditor;
+    const state = ArcanaApp.state;
+    const root = document.getElementById('arcanaOwnedCardGrid');
+    if (reset || editor.classKey !== state.currentClassKey) {
+      editor.outgoingPage?.remove();
+      editor.classKey = state.currentClassKey;
+      editor.currentCard = state.arcanaTypes[0];
+      editor.draft = Object.fromEntries(state.arcanaTypes.map(name => {
+        const pool = state.skillsByArcana[name] || [];
+        const previous = state.ownedCards[name] || [];
+        return [name, Array.from({ length: 4 }, (_, index) => {
+          const slot = previous[index];
+          return slot && pool.includes(slot.skill) ? { ...slot } : { skill: '', level: 0 };
+        })];
+      }));
+      editor.close();
+    }
+    if (!root.childElementCount) {
+      root.innerHTML = `
+        <div class="arcana-owned-tabs" role="group" aria-label="아르카나 종류"></div>
+        <div class="arcana-owned-pages">
+          <div class="arcana-owned-page">
+            <div class="arcana-board-heading"><h3></h3><span class="arcana-card-growth" role="status"></span></div>
+            <div class="arcana-owned-slots" role="group" aria-label="보유 카드 슬롯"></div>
+            <p class="arcana-card-warning" role="status" hidden></p>
+          </div>
+        </div>
+      `;
+      const tabs = root.querySelector('.arcana-owned-tabs');
+      for (const name of state.arcanaTypes) {
+        const button = editor.button(name, () => editor.switchCard(name));
+        button.dataset.arcanaType = name;
+        tabs.append(button);
+      }
+      const slots = root.querySelector('.arcana-owned-slots');
+      for (let index = 0; index < 4; index += 1) {
+        const button = editor.button('', () => editor.open(index, button));
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-controls', 'arcanaSlotDialog');
+        button.dataset.editorInput = '';
+        slots.append(button);
+      }
+    }
+
+    const name = editor.currentCard;
+    const slots = editor.draft[name];
+    const locked = Boolean(root.closest('.is-saved, .is-saving'));
+    const validation = state.recommendationValidation || {};
+    const badCard = (validation.invalidCards || []).find(item => item.arcanaName === name);
+    const invalidSlots = (validation.invalidSlots || []).filter(item => item.arcanaName === name);
+    for (const tab of root.querySelectorAll('[data-arcana-type]')) {
+      tab.setAttribute('aria-pressed', tab.dataset.arcanaType === name);
+      tab.classList.toggle('has-error', [...(validation.invalidCards || []), ...(validation.invalidSlots || [])]
+        .some(item => item.arcanaName === tab.dataset.arcanaType));
+    }
+    const page = root.querySelector('.arcana-owned-page:not(.is-outgoing)');
+    page.querySelector('h3').textContent = name;
+    page.querySelector('.arcana-card-growth').textContent = `성장 포인트 ${editor.growth(slots)} / ${state.maxCardLevel}`;
+    const warning = page.querySelector('.arcana-card-warning');
+    warning.hidden = !badCard && !invalidSlots.length;
+    warning.textContent = badCard?.reason || invalidSlots[0]?.reason || '';
+    page.querySelectorAll('.arcana-owned-slots button').forEach((button, index) => {
+      const slot = slots[index];
+      const label = ArcanaApp.skillSelector.createLabel(slot.skill || '스킬 입력');
+      if (slot.skill) {
+        const text = document.createElement('span');
+        text.className = 'arcana-active-text';
+        text.classList.toggle('has-prefix', label.classList.contains('has-prefix'));
+        const level = document.createElement('span');
+        level.className = 'arcana-active-level';
+        level.textContent = `[LV. ${slot.level}]`;
+        text.append(label, level);
+        button.replaceChildren(text);
+      } else {
+        const detail = document.createElement('small');
+        detail.textContent = '비어 있음';
+        button.replaceChildren(label, detail);
+      }
+      button.setAttribute('aria-label', `${index + 1}번 슬롯, ${slot.skill || '스킬 입력'}, ${slot.skill ? slot.level + '레벨' : '비어 있음'}`);
+      button.setAttribute('aria-expanded', editor.editing?.index === index);
+      button.classList.toggle('has-error', invalidSlots.some(item => item.slotIndex === index));
+      button.disabled = locked;
+    });
+  },
+
+  switchCard(name) {
+    const editor = ArcanaApp.ownedEditor;
+    if (name === editor.currentCard) return;
+    editor.close();
+    const page = document.querySelector('.arcana-owned-page:not(.is-outgoing)');
+    const order = ArcanaApp.state.arcanaTypes;
+    const direction = order.indexOf(name) > order.indexOf(editor.currentCard) ? 1 : -1;
+    editor.outgoingPage?.remove();
+    page.getAnimations().forEach(animation => animation.cancel());
+    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const outgoing = animate ? page.cloneNode(true) : null;
+    editor.currentCard = name;
+    editor.render();
+    if (!outgoing) return;
+    outgoing.classList.add('is-outgoing');
+    outgoing.inert = true;
+    outgoing.setAttribute('aria-hidden', 'true');
+    page.before(outgoing);
+    editor.outgoingPage = outgoing;
+    const timing = { duration: 240, easing: 'cubic-bezier(.2,.7,.3,1)' };
+    outgoing.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-direction * 100}%)` }], timing)
+      .addEventListener('finish', () => outgoing.remove(), { once: true });
+    page.animate([{ transform: `translateX(${direction * 100}%)` }, { transform: 'translateX(0)' }], timing);
+  },
+
+  growth(slots) {
+    return slots.reduce((sum, slot) => sum + (slot.skill ? Math.max(0, slot.level - 1) : 0), 0);
+  },
+
+  button(label, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'arcana-choice';
+    button.append(label);
+    button.addEventListener('click', action);
+    return button;
+  },
+
+  ensureDialog() {
+    const editor = ArcanaApp.ownedEditor;
+    if (editor.dialog) return editor.dialog;
+    const dialog = document.createElement('div');
+    dialog.id = 'arcanaSlotDialog';
+    dialog.className = 'arcana-slot-dialog';
+    dialog.hidden = true;
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-labelledby', 'arcanaSlotDialogTitle');
+    dialog.innerHTML = `
+      <header><strong id="arcanaSlotDialogTitle"></strong>
+        <button class="arcana-choice" type="button" data-close-slot aria-label="스킬 선택창 닫기">×</button>
+      </header>
+      <div class="arcana-slot-dialog-types" role="group" aria-label="스킬 분류"></div>
+      <div class="arcana-slot-viewport"><div class="arcana-slot-scroll" role="group" aria-label="선택할 스킬"></div></div>
+      <div class="arcana-slot-actions"></div>
+    `;
+    document.body.append(dialog);
+    const scroll = dialog.querySelector('.arcana-slot-scroll');
+    const hint = () => scroll.parentElement.toggleAttribute('data-more-below',
+      scroll.clientHeight > 0 && scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 1);
+    scroll.addEventListener('scroll', hint, { passive: true });
+    const observer = new ResizeObserver(hint);
+    observer.observe(scroll);
+    dialog.querySelector('[data-close-slot]').addEventListener('click', () => editor.close(true));
+    dialog.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        editor.close(true);
+      }
+    });
+    document.addEventListener('pointerdown', event => {
+      if (editor.editing && !event.target.closest('#arcanaSlotDialog, .arcana-owned-slots button')) editor.close();
+    });
+    window.addEventListener('resize', () => editor.position());
+    window.addEventListener('scroll', () => editor.position(), { passive: true });
+    editor.updateHint = hint;
+    editor.dialog = dialog;
+    return dialog;
+  },
+
+  open(index, anchor) {
+    const editor = ArcanaApp.ownedEditor;
+    const state = ArcanaApp.state;
+    const slot = editor.draft[editor.currentCard][index];
+    const pool = state.skillsByArcana[editor.currentCard] || [];
+    const kind = slot.skill ? (state.activeSkills.includes(slot.skill) ? 'active' : 'passive')
+      : (pool.some(skill => state.activeSkills.includes(skill)) ? 'active' : 'passive');
+    editor.close();
+    editor.editing = { anchor, index, skill: slot.skill, kind };
+    const dialog = editor.ensureDialog();
+    dialog.hidden = false;
+    anchor.setAttribute('aria-expanded', 'true');
+    editor.renderDialog();
+    editor.position(true);
+    dialog.querySelector('[data-close-slot]').focus({ preventScroll: true });
+  },
+
+  close(restoreFocus = false) {
+    const editor = ArcanaApp.ownedEditor;
+    const anchor = editor.editing?.anchor;
+    if (!anchor) return;
+    editor.editing = null;
+    editor.dialog.hidden = true;
+    anchor.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) anchor.focus({ preventScroll: true });
+  },
+
+  position(animate = false) {
+    const editor = ArcanaApp.ownedEditor;
+    if (!editor.editing) return;
+    const { anchor } = editor.editing;
+    const dialog = editor.dialog;
+    const rect = anchor.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const screenHeight = document.documentElement.clientHeight;
+    const footer = document.querySelector('.kinojo-home-bgm')?.getBoundingClientRect();
+    const height = footer?.height ? Math.min(screenHeight, footer.top) : screenHeight;
+    if (!rect.width || rect.bottom < 0 || rect.top > height) {
+      editor.close();
+      return;
+    }
+    const leftSide = rect.left > width - rect.right;
+    const available = leftSide ? rect.left : width - rect.right;
+    const popupWidth = Math.min(264, available - 14);
+    const popupHeight = Math.min(310, height - 16);
+    Object.assign(dialog.style, {
+      width: `${popupWidth}px`,
+      height: `${popupHeight}px`,
+      left: `${leftSide ? rect.left - popupWidth - 8 : rect.right + 8}px`,
+      top: `${Math.max(8, Math.min(rect.top, height - popupHeight - 8))}px`
+    });
+    editor.updateHint();
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dialog.getAnimations().forEach(animation => animation.cancel());
+      dialog.animate([{ clipPath: leftSide ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }],
+        { duration: 200, easing: 'ease-out' });
+    }
+  },
+
+  renderDialog() {
+    const editor = ArcanaApp.ownedEditor;
+    const state = ArcanaApp.state;
+    const draft = editor.editing;
+    const dialog = editor.dialog;
+    const slots = editor.draft[editor.currentCard];
+    const pool = state.skillsByArcana[editor.currentCard] || [];
+    const active = new Set(state.activeSkills);
+    const options = { active: pool.filter(skill => active.has(skill)), passive: pool.filter(skill => !active.has(skill)) };
+    dialog.querySelector('strong').textContent = `${draft.index + 1}번 슬롯`;
+    const types = dialog.querySelector('.arcana-slot-dialog-types');
+    const scroll = dialog.querySelector('.arcana-slot-scroll');
+    const actions = dialog.querySelector('.arcana-slot-actions');
+    types.hidden = !options.active.length || !options.passive.length;
+    for (const group of [types, scroll, actions]) group.replaceChildren();
+
+    for (const [kind, label] of [['active', '액티브'], ['passive', '패시브']]) {
+      const button = editor.button(label, () => {
+        draft.kind = kind;
+        draft.skill = '';
+        editor.renderDialog();
+        types.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+      });
+      button.setAttribute('aria-pressed', draft.kind === kind);
+      types.append(button);
+    }
+    const used = new Set(slots.filter((_, index) => index !== draft.index).map(slot => slot.skill));
+    scroll.scrollTop = 0;
+    for (const name of options[draft.kind]) {
+      const row = document.createElement('div');
+      row.className = 'arcana-slot-skill-row';
+      const button = editor.button(ArcanaApp.skillSelector.createLabel(name), () => editor.showLevels(name, row, true));
+      button.prepend(ArcanaApp.skillSelector.createIcon(name));
+      button.disabled = used.has(name);
+      button.setAttribute('aria-pressed', 'false');
+      row.append(button);
+      scroll.append(row);
+      if (draft.skill === name) editor.showLevels(name, row, false);
+    }
+    if (slots[draft.index].skill) actions.append(editor.button('슬롯 비우기', () => editor.apply({ skill: '', level: 0 })));
+    actions.hidden = !actions.childElementCount;
+    editor.updateHint();
+  },
+
+  showLevels(name, row, animate) {
+    const editor = ArcanaApp.ownedEditor;
+    const draft = editor.editing;
+    const slots = editor.draft[editor.currentCard];
+    const previous = editor.dialog.querySelector('.arcana-slot-levels');
+    if (previous?.parentElement === row) return;
+    if (previous) {
+      previous.parentElement.firstElementChild.setAttribute('aria-pressed', 'false');
+      previous.remove();
+    }
+    draft.skill = name;
+    row.firstElementChild.setAttribute('aria-pressed', 'true');
+    const levels = document.createElement('div');
+    levels.className = 'arcana-slot-levels';
+    levels.setAttribute('role', 'group');
+    levels.setAttribute('aria-label', `${name}의 스킬 옵션 레벨`);
+    for (let level = 1; level <= ArcanaApp.state.maxSlotLevel; level += 1) {
+      const next = { skill: name, level };
+      const test = slots.map((slot, index) => index === draft.index ? next : slot);
+      const button = editor.button(`+${level}`, () => editor.apply(next));
+      button.setAttribute('aria-label', `+${level}레벨`);
+      button.disabled = !ArcanaApp.simulator.validateCardSlots(test, editor.currentCard).ok;
+      button.setAttribute('aria-pressed', slots[draft.index].skill === name && slots[draft.index].level === level);
+      levels.append(button);
+    }
+    row.append(levels);
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      levels.animate([{ transform: 'translateX(-10px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+        { duration: 190, easing: 'ease-out' });
+    }
+    if (animate) {
+      const scroll = row.parentElement;
+      const overflow = row.getBoundingClientRect().bottom - scroll.getBoundingClientRect().bottom;
+      if (overflow > 0) scroll.scrollTop += overflow;
+      levels.querySelector('button:enabled')?.focus({ preventScroll: true });
+    }
+    editor.updateHint();
+  },
+
+  apply(slot) {
+    const editor = ArcanaApp.ownedEditor;
+    editor.draft[editor.currentCard][editor.editing.index] = slot;
+    editor.close(true);
+    ArcanaApp.app.resetRecommendation();
+    editor.render();
+  },
+
+  collect() {
+    const cards = {};
+    for (const [name, slots] of Object.entries(ArcanaApp.ownedEditor.draft)) {
+      const validation = ArcanaApp.simulator.validateCardSlots(slots, name);
+      if (!validation.ok) throw new Error(`${name}: ${validation.message}`);
+      cards[name] = slots.map(slot => ({ ...slot }));
+    }
+    return cards;
+  }
+};
