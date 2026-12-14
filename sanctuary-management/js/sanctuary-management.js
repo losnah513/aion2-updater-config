@@ -760,12 +760,18 @@
     return badges.length?'<span class="sanctuary-boss-badges">'+badges.join('')+'</span>':'';
   }
 
+  function roleChoice(selected,taken,locked,limitReached){
+    // A conflict blocks assignment, but must not lock the existing owner out of clearing it.
+    const disabled=locked||(!selected&&(taken||limitReached));
+    const title=selected?(taken?'중복 역할 · 선택 해제':'선택 해제'):(taken?'다른 캐릭터에게 배정됨':'역할 선택');
+    return ' aria-pressed="'+selected+'"'+(disabled?' disabled':'')+' title="'+title+'"';
+  }
   function roleGrid(roles,peers,busy=false){
     const choices=(boss,options)=>options.map(code=>{
       const selected=boss===1?roles.boss1===code:roles.boss2.includes(code);
       const taken=peers.some(r=>boss===1?r?.boss1===code:r?.boss2?.includes(code));
-      const disabled=busy||taken||(boss===2&&!selected&&roles.boss2.length>=2);
-      return '<button type="button" data-boss="'+boss+'" data-role-code="'+escapeHtml(code)+'" aria-pressed="'+selected+'"'+(disabled?' disabled':'')+' title="'+(taken?'다른 캐릭터에게 배정됨':selected?'선택 해제':'역할 선택')+'">'+String(code).replace('>','→')+(boss===2?'시':'')+'</button>';
+      const attrs=roleChoice(selected,taken,busy,boss===2&&roles.boss2.length>=2);
+      return '<button type="button" data-boss="'+boss+'" data-role-code="'+escapeHtml(code)+'"'+attrs+'>'+String(code).replace('>','→')+(boss===2?'시':'')+'</button>';
     }).join('');
     return '<section class="sg-roles"><h3>1보스　드리블</h3><div>'+choices(1,['3>3','6>6','9>12','12>9'])+'</div>'
       +'<h3>2보스　신호등　<small>'+roles.boss2.length+' / 2</small></h3><div>'+choices(2,Array.from({length:12},(_,i)=>i+1))+'</div></section>';
@@ -793,8 +799,8 @@
     }else host.innerHTML=options.map(code=>{
       const chosen=s.boss===1?s.roles.boss1===code:s.roles.boss2.includes(code);
       const used=peers.some(x=>s.boss===1?x.character.bossRoles?.boss1===code:(x.character.bossRoles?.boss2||[]).includes(code));
-      const disabled=!s.acquired||s.saving||s.saved||used||(s.boss===2&&!chosen&&s.roles.boss2.length>=2);
-      return '<button type="button" data-role-code="'+escapeHtml(code)+'" aria-pressed="'+chosen+'"'+(disabled?' disabled':'')+' title="'+(used?'다른 캐릭터에게 배정됨':chosen?'선택 해제':'역할 선택')+'">'+escapeHtml(code)+(s.boss===2?'시':'')+'</button>';
+      const attrs=roleChoice(chosen,used,!s.acquired||s.saving||s.saved,s.boss===2&&s.roles.boss2.length>=2);
+      return '<button type="button" data-role-code="'+escapeHtml(code)+'"'+attrs+'>'+escapeHtml(code)+(s.boss===2?'시':'')+'</button>';
     }).join('');
     operationLayer.querySelector('[data-role-selected]').innerHTML=bossRoleMarkup(s.roles)||'지정된 역할 없음';
     operationLayer.querySelector('[data-role-limit]').textContent=s.boss===1?'캐릭터당 1개 · 같은 포스에서 역할별 1명':'캐릭터당 최대 2개 · 같은 포스에서 숫자별 1명';

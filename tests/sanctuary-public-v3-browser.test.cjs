@@ -54,6 +54,16 @@ async function run(browser, width, reference, mode) {
   const url = new URL('http://localhost/'+file);
   if(mode==='readonly' || mode==='layout') url.search = 'pilot=0&canCreate=0&canEdit=0';
   const scenario = mode==='pair' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3').replaceAll('power:123456','power:450000')
+    .replace('const sanctuaries=[',`
+      const force=teams[0].forces[0],party=force.parties[0];
+      const [first,second]=party.slots;
+      first.bossRoles={boss1:'9>12',boss2:[7,10]};
+      second.occupied=true;
+      second.character={...first.character,characterId:987,mainCharacterId:987,ownerMemberId:987,name:'역할중복'};
+      second.bossRoles={boss1:'9>12',boss2:[7,11]};
+      party.occupiedCount++;party.vacancyCount--;force.occupiedCount++;force.vacancyCount--;
+      syncTeam(teams[0]);
+      const sanctuaries=[`)
     .replace('minItemLevel:4300','minCombatPower:400000,minLevel:45')
     .replace('minItemLevel:4500','minCombatPower:450000,minLevel:45')
     .replace('sanctuaries,teams:structuredClone(teams)',"entryCatalog:[{category:'성역',name:'무스펠의 성배',level:45,power:400000,mode:'보통'}],sanctuaries,teams:structuredClone(teams)")+guestAdapter : mode==='layout' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3')
@@ -105,6 +115,19 @@ async function run(browser, width, reference, mode) {
     await click('.san-entry header button');
     await click('#sanEditCurrent');
     await page.locator('[data-sanctuary-edit-team]:visible').first().click();
+    await click('[data-draft-slot]:has-text("역할중복")');
+    await click('[data-edit-roles]');
+    const role=code=>page.locator('.sg-panel [data-role-code="'+code+'"]');
+    for(const code of ['9>12','7','11']){
+      assert.equal(await role(code).getAttribute('aria-pressed'),'true');
+      assert(await role(code).isEnabled());
+      await role(code).click();
+      assert.equal(await role(code).getAttribute('aria-pressed'),'false');
+      assert.equal(await role(code).isDisabled(),code!=='11');
+    }
+    await role('6>6').click();
+    await role('6>6').click();
+    await click('.sg-panel [data-apply]');
     await click(open);
     assert.equal(await page.locator('.sg-panel select').count(),0);
     if(width===390){
@@ -148,6 +171,8 @@ async function run(browser, width, reference, mode) {
     await click('[data-draft-form] button[type=submit]');
     const saved=await page.evaluate(()=>calls.find(c=>c[1]==='SAVE_COMPOSITION'));
     assert(saved,'missing SAVE_COMPOSITION');
+    const roles=saved[2].composition[0].slots.slice(0,2).map(s=>s.bossRoles);
+    assert.deepEqual(roles,[{boss1:'9>12',boss2:[7,10]},{boss1:null,boss2:[]}]);
     const pair=saved[2].composition.flatMap(f=>f.slots.filter(s=>s.guestId));
     assert.equal(pair.length,2);
     assert.equal(pair[0].familyRoot,pair[1].familyRoot);
