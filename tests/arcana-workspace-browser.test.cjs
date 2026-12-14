@@ -97,7 +97,7 @@ async function checkCharacterImport(page, root, mobile){
       if(body.action==='start')return {ok:true,job:{...job,status:'queued'}};
       if(body.action==='status'){
         const started=requests.some(row=>row[1]==='start'&&row[2]===67);
-        return {ok:true,job:alt&&!started?null:job};
+        return {ok:true,job:alt&&!started?null:{...job,id:null,completedJobId:job.id}};
       }
       return {
         ok:true,available:true,

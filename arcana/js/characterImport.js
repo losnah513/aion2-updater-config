@@ -84,6 +84,27 @@ ArcanaApp.characterImport = {
     }
   },
 
+  progressText(name, job, elapsed, idle) {
+    const progress = job.progress || {};
+    const overall = progress.overall;
+    const waiting = job.status === 'waiting';
+    const delayed = !waiting && idle >= 30;
+    const state = waiting ? '공식 홈페이지 조회 대기' : delayed ? '진행 지연' :
+      job.status === 'queued' ? '다음 단계 대기' : '갱신 중';
+    const lines = [name + ' · ' + state + ' · ' + elapsed + '초 경과'];
+    if (overall?.total) {
+      const groups = { weapon: '무기', armor: '방어구', accessory: '장신구', arcana: '아르카나', daevanion: '데바니온' };
+      const counts = Object.entries(groups).filter(([key]) => progress[key]?.total)
+        .map(([key, label]) => label + ' ' + progress[key].done + '/' + progress[key].total);
+      lines.push(counts.join(' · '));
+      if (overall.failed) lines.push('실패 ' + overall.failed + '건');
+    }
+    if (delayed) lines.push(idle + '초 동안 진행 내역이 바뀌지 않았어요. 서버 상태를 확인 중이에요.');
+    else if (waiting && job.resumeAt) lines.push(new Date(job.resumeAt).toLocaleTimeString('ko-KR') + ' 이후 재개 예정');
+    else if (job.currentLabel) lines.push(job.currentLabel);
+    return lines.join('\n');
+  },
+
   async loadCharacter(request, character) {
     const importer = ArcanaApp.characterImport;
     const buttons = Array.from(importer.list.querySelectorAll('button'));
@@ -91,9 +112,24 @@ ArcanaApp.characterImport = {
     importer.status.textContent = character.characterName + '의 공식 스킬 정보를 확인하는 중이에요.';
     try {
       const id = character.characterId;
-      const detail = action => importer.invoke('character-detail-refresh', {
-        action, characterMasterId: id, clientVersion: 'KINOJO_WEB_ARCANA'
-      });
+      const started = Date.now();
+      const deadline = started + 4 * 60 * 1000;
+      const timeoutMessage = '4분 동안 완료를 확인하지 못해 상태 조회를 종료했어요. 다시 시도하면 기존 작업부터 확인해요.';
+      const detail = async action => {
+        let timer;
+        try {
+          return await Promise.race([
+            importer.invoke('character-detail-refresh', {
+              action, characterMasterId: id, clientVersion: 'KINOJO_WEB_ARCANA'
+            }),
+            new Promise((_, reject) => {
+              timer = setTimeout(() => reject(new Error(Date.now() >= deadline ? timeoutMessage :
+                '서버 응답이 늦어지고 있어요. 다시 시도하면 진행 상태부터 확인해요.')),
+                Math.min(20000, Math.max(0, deadline - Date.now())));
+            })
+          ]);
+        } finally { clearTimeout(timer); }
+      };
       const active = job => ['queued', 'running', 'waiting'].includes(job?.status);
       const status = await detail('status');
       if (!importer.isCurrent(request)) return;
@@ -102,23 +138,31 @@ ArcanaApp.characterImport = {
         job = (await detail('start')).job;
         if (!importer.isCurrent(request)) return;
       }
-      const deadline = Date.now() + 4 * 60 * 1000;
-      while (active(job) && Date.now() < deadline) {
-        importer.status.textContent = job.status === 'waiting'
-          ? '공식 홈페이지의 조회 대기 중이에요. 순서가 되면 자동으로 이어서 확인해요.'
-          : character.characterName + '의 공식 정보를 갱신하는 중이에요.';
-        await new Promise(resolve => setTimeout(resolve, 2500));
+      let previous;
+      let changed = started;
+      while (active(job)) {
+        const now = Date.now();
+        if (now >= deadline) throw new Error(timeoutMessage);
+        const marker = JSON.stringify([job.id, job.phase, job.requestCount, job.progress, job.currentLabel]);
+        if (marker !== previous) { previous = marker; changed = now; }
+        importer.status.textContent = importer.progressText(character.characterName, job,
+          Math.floor((now - started) / 1000), Math.floor((now - changed) / 1000));
+        await new Promise(resolve => setTimeout(resolve, Math.min(2500, deadline - now)));
         if (!importer.isCurrent(request)) return;
+        if (Date.now() >= deadline) throw new Error(timeoutMessage);
         job = (await detail('status')).job;
         if (!importer.isCurrent(request)) return;
       }
-      if (active(job)) throw new Error('공식 정보 갱신이 계속 진행 중이에요. 잠시 뒤 이 캐릭터를 다시 선택해 주세요.');
       if (!['completed', 'partial_failed'].includes(job?.status)) {
-        throw new Error('공식 스킬 정보를 갱신하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        const retryAt = Date.parse(job?.cooldownUntil);
+        const suffix = retryAt > Date.now() ? ' ' + new Date(retryAt).toLocaleTimeString('ko-KR') + ' 이후 다시 시도해 주세요.' : '';
+        throw new Error((job?.lastErrorMessage || '공식 스킬 정보를 갱신하지 못했어요.') + suffix);
       }
+      importer.status.textContent = '공식 스킬 정보를 시뮬레이터에 반영하고 있어요.';
+      const completedId = job.completedJobId || job.id;
       const snapshot = await detail('overview');
       if (!importer.isCurrent(request)) return;
-      if (!snapshot.available || !job.id || snapshot.detailRefresh?.jobId !== job.id) {
+      if (!snapshot.available || !completedId || snapshot.detailRefresh?.jobId !== completedId) {
         throw new Error('이번에 확인한 공식 스킬 정보가 아직 준비되지 않았어요. 다시 시도해 주세요.');
       }
       importer.apply(character, snapshot, request.token);
@@ -128,6 +172,14 @@ ArcanaApp.characterImport = {
       if (importer.isCurrent(request)) {
         importer.status.textContent = error.message || '공식 스킬 정보를 불러오지 못했어요. 다시 시도해 주세요.';
         buttons.forEach(button => { button.disabled = false; });
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'arcana-btn arcana-btn-ghost';
+        retry.textContent = '다시 시도';
+        retry.addEventListener('click', () => {
+          if (importer.isCurrent(request)) importer.loadCharacter(request, character);
+        }, { once: true });
+        importer.status.append('\n', retry);
       }
     }
   },

@@ -13,7 +13,7 @@ const CORS: Record<string,string> = {
   "cache-control":"no-store",
   "x-content-type-options":"nosniff"
 };
-const API_VERSION="305.7";
+const API_VERSION="305.8";
 const CONTRACT="302";
 const SUPABASE_URL=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 const SERVICE_ROLE_KEY=String(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
@@ -401,9 +401,28 @@ async function completeJob(job:Record<string,any>,progress:Record<string,any>={}
     summary:{apiVersion:API_VERSION,failedCount:failed,cooldownMinutes:30}});
 }
 
+async function claimDetailBatch(jobId:string,workerId:string){
+  // Reuse the worker id if a committed claim lost its HTTP response.
+  const claim=()=>rpc("kinojo_character_detail_refresh_claim_v302",{p_job_id:jobId,p_worker_id:workerId});
+  try{return await claim();}catch{
+    console.warn("DETAIL_CLAIM_RETRY",jobId);
+  }
+  const expected=(await getJob(jobId)).updated_at;
+  for(const delay of [600,1500,3000]){
+    await sleep(delay);
+    try{
+      return await claim();
+    }catch{
+      console.warn("DETAIL_CLAIM_RETRY_FAILED",jobId,delay);
+    }
+  }
+  await rpc("kinojo_character_detail_dispatch_failed_v1",{p_job_id:jobId,p_expected_updated_at:expected});
+  throw new Error("DETAIL_CLAIM_EXHAUSTED");
+}
+
 async function runJob(jobId:string){
   const workerId=`detail-${crypto.randomUUID()}`;
-  const claimed=await rpc("kinojo_character_detail_refresh_claim_v302",{p_job_id:jobId,p_worker_id:workerId});
+  const claimed=await claimDetailBatch(jobId,workerId);
   if(claimed.ok!==true)throw new DetailError(clean(claimed.message||claimed.code||"상세 갱신 작업 Claim 실패",1000),clean(claimed.code||"DETAIL_CLAIM_FAILED",120),502);
   if(claimed.done===true)return {ok:true,done:true,job:claimed.job};
   if(claimed.waiting===true){dispatchRun(jobId,Number(claimed.retryAfterMs||30000));return {ok:true,waiting:true};}
@@ -520,7 +539,7 @@ Deno.serve(async(request:Request)=>{
     if(action==="run"){
       if(!internalRequest(request))return json({ok:false,code:"INTERNAL_ONLY",message:"서버 내부 실행만 허용합니다."},403);
       const jobId=clean(body.jobId||body.job_id,80);if(!jobId)return json({ok:false,code:"JOB_ID_REQUIRED",message:"작업 ID가 필요합니다."},400);
-      const task=runJob(jobId);background(task.catch(()=>{}));return json({ok:true,accepted:true,jobId},202);
+      const task=runJob(jobId);background(task.catch((error)=>{console.error("DETAIL_RUN_FAILED",jobId,error?.code||"INTERNAL_ERROR");}));return json({ok:true,accepted:true,jobId},202);
     }
     if(action==="start")return json(await startAction(body));
     if(action==="status")return json(await statusAction(body));
