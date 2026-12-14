@@ -68,7 +68,7 @@ ArcanaApp.api = {
   },
 
   saveOwnedCards(ownedCards) {
-    localStorage.setItem('ARCANA_OWNED_CARDS', JSON.stringify(ownedCards || {}));
+    if (!ArcanaApp.state.importedCharacter) localStorage.setItem('ARCANA_OWNED_CARDS', JSON.stringify(ownedCards || {}));
     return Promise.resolve({ ok: true, local: true });
   },
 
@@ -77,7 +77,7 @@ ArcanaApp.api = {
   },
 
   clearOwnedCards() {
-    localStorage.removeItem('ARCANA_OWNED_CARDS');
+    if (!ArcanaApp.state.importedCharacter) localStorage.removeItem('ARCANA_OWNED_CARDS');
   },
 
   saveCharacterLevels(levels) {
@@ -101,7 +101,7 @@ ArcanaApp.api = {
   },
 
   saveEquipmentOptions(options) {
-    localStorage.setItem('ARCANA_EQUIPMENT_OPTIONS', JSON.stringify(options || {}));
+    if (!ArcanaApp.state.importedCharacter) localStorage.setItem('ARCANA_EQUIPMENT_OPTIONS', JSON.stringify(options || {}));
     return Promise.resolve({ ok: true, local: true });
   },
 
@@ -120,6 +120,7 @@ ArcanaApp.api = {
   },
 
   clearEquipmentOptions() {
+    if (ArcanaApp.state.importedCharacter) return;
     localStorage.removeItem('ARCANA_EQUIPMENT_OPTIONS');
     localStorage.removeItem('ARCANA_RING_OPTIONS');
   },

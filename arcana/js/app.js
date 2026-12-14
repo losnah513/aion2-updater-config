@@ -56,6 +56,7 @@ ArcanaApp.app = {
 
   hydrateSavedState(data = {}) {
     const state = ArcanaApp.state;
+    ArcanaApp.app.defaultOwnedCards = data.ownedCards || {};
     const savedCharacter = ArcanaApp.api.loadCharacterLevelsFromLocal();
     const savedEquipment = ArcanaApp.api.loadEquipmentOptionsFromLocal();
     const savedOwnedCards = ArcanaApp.api.mergeOwnedCards(data.ownedCards || {});
@@ -107,6 +108,7 @@ ArcanaApp.app = {
     ArcanaApp.app._eventsBound = true;
 
     ArcanaApp.classSelector.bind();
+    ArcanaApp.characterImport.bind();
     ArcanaApp.tabs.bind();
     ArcanaApp.confirmModal.bind();
     ArcanaApp.app.bindCharacterSave();

@@ -69,7 +69,8 @@ ArcanaApp.recommendation = {
 
     const candidates = (activeSkills || [])
       .map(skill => String(skill || '').trim())
-      .filter(skill => skill && !seen.has(skill))
+      .filter(skill => skill && !seen.has(skill) &&
+        (!state.importedCharacter || Object.hasOwn(state.importedCharacter.levels, skill)))
       .sort((a, b) => {
         const aArcana = ArcanaApp.recommendation.getAvailableArcanaForSkill(a).length || 99;
         const bArcana = ArcanaApp.recommendation.getAvailableArcanaForSkill(b).length || 99;
@@ -161,9 +162,9 @@ ArcanaApp.recommendation = {
     const baseLevels = {};
 
     ArcanaApp.recommendation.getEffectiveTargetSkills().forEach(skill => {
-      baseLevels[skill] = Number(state.baseSkillLevel || 10)
-        + Number(state.devanionBonus || 0)
-        + Number(manualRingLevels[skill] || 0);
+      const current = state.importedCharacter?.levels[skill] ?? Number(state.baseSkillLevel || 10);
+      const devanion = state.importedCharacter ? 0 : Number(state.devanionBonus || 0);
+      baseLevels[skill] = current + devanion + Number(manualRingLevels[skill] || 0);
     });
 
     return { baseLevels, ownedLevels, ownedCards, manualRingLevels, hasManualRing };
@@ -491,7 +492,7 @@ ArcanaApp.recommendation = {
       const cardTotal = Number(finalCardLevels[skill] || 0);
       const recommended = Math.max(0, cardTotal - owned);
       const equipment = Number(manualRingLevels[skill] || 0) + Number(autoRingLevels[skill] || 0);
-      const finalLevel = Number(state.baseSkillLevel || 10) + Number(state.devanionBonus || 0) + equipment + cardTotal;
+      const finalLevel = baseLevels[skill] + Number(autoRingLevels[skill] || 0) + cardTotal;
       const shortage = Math.max(0, targetLevel - finalLevel);
       const over = Math.max(0, finalLevel - targetLevel);
 
@@ -499,13 +500,13 @@ ArcanaApp.recommendation = {
         skill,
         targetLevel,
         autoTarget: !((state.selectedTargetSkills || []).includes(skill)),
-        current: Number(state.baseSkillLevel || 10),
+        current: state.importedCharacter?.levels[skill] ?? Number(state.baseSkillLevel || 10),
         equipment,
         manualRing: Number(manualRingLevels[skill] || 0),
         autoRing: Number(autoRingLevels[skill] || 0),
         owned,
         recommended,
-        bonus: Number(state.devanionBonus || 0),
+        bonus: state.importedCharacter ? 0 : Number(state.devanionBonus || 0),
         finalLevel,
         shortage,
         over,

@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121404">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121405">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
   <div class="arcana-page kinojo-integrated-page">
@@ -47,7 +47,12 @@
       </button>
     </header>
 
-    <p id="arcanaClassPrompt" class="arcana-class-prompt">상단에서 클래스를 선택하면 스킬과 설정이 표시됩니다.</p>
+    <section class="arcana-character-entry" aria-label="시뮬레이터 시작">
+      <p id="arcanaClassPrompt">상단에서 클래스를 선택하면 스킬과 설정이 표시됩니다.</p>
+      <button id="arcanaImportOpen" class="arcana-btn arcana-btn-primary" type="button" aria-haspopup="dialog" aria-controls="arcanaImportDialog">내 캐릭터 정보 불러오기</button>
+      <p id="arcanaImportSource" role="status" hidden></p>
+      <button id="arcanaImportClear" class="arcana-btn arcana-btn-ghost" type="button" hidden>직접 입력</button>
+    </section>
     <main id="arcanaMainLayout" class="arcana-workspace" hidden>
       <div id="arcanaMobileTabs" class="arcana-mobile-tabs" role="tablist" aria-label="아르카나 설정">
         <button id="arcanaSkillsTab" type="button" role="tab" aria-selected="true" aria-controls="arcanaSkillsPanel">스킬</button>
@@ -120,22 +125,36 @@
 <script src="../ui/kinojo-event-notice.js?cache=2026070521"></script>
   <script src="js/state.js?v=2026121401"></script>
   <script src="js/config.js"></script>
-  <script src="js/api.js?v=2026121401"></script>
+  <script src="js/api.js?v=2026121405"></script>
   <script src="js/classService.js?v=2026121401"></script>
   <script src="js/skillTargetRules.js"></script>
   <script src="js/panelLock.js?v=2026121401"></script>
   <script src="js/loadingOverlay.js"></script>
   <script src="js/simulator.js"></script>
-  <script src="js/recommendation.js"></script>
-  <script src="js/classSelector.js?v=2026121403"></script>
+  <script src="js/recommendation.js?v=2026121405"></script>
+  <script src="js/classSelector.js?v=2026121405"></script>
   <script src="js/tabs.js?v=2026121401"></script>
   <script src="js/confirmModal.js"></script>
   <script src="js/cardEditor.js?v=2026121401"></script>
   <script src="js/ownedEditor.js?v=2026121404"></script>
   <script src="js/equipmentEditor.js?v=2026121403"></script>
-  <script src="js/skillSelector.js?v=2026121401"></script>
+  <script src="js/skillSelector.js?v=2026121405"></script>
   <script src="js/ui.js?v=2026121401"></script>
-  <script src="js/app.js?v=2026121401"></script>
+  <script src="js/characterImport.js?v=2026121405"></script>
+  <script src="js/app.js?v=2026121405"></script>
+
+  <dialog id="arcanaImportDialog" class="arcana-class-dialog arcana-import-dialog" aria-labelledby="arcanaImportTitle">
+    <section>
+      <header>
+        <h2 id="arcanaImportTitle">내 캐릭터 선택</h2>
+        <button id="arcanaImportClose" class="arcana-choice" type="button" aria-label="캐릭터 선택창 닫기">×</button>
+      </header>
+      <p id="arcanaImportStatus" role="status"></p>
+      <div class="arcana-import-list-wrap">
+        <div id="arcanaImportList" class="arcana-import-list" aria-label="본캐와 부캐"></div>
+      </div>
+    </section>
+  </dialog>
 
   <dialog id="arcanaMobileClassDialog" class="arcana-class-dialog" aria-labelledby="arcanaMobileClassTitle">
     <section>

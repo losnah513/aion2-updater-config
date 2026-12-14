@@ -66,6 +66,93 @@ async function checkLevelRow(dialog){
   assert.ok(levels.every(level=>level.x>=skill.x+skill.width-11 && Math.abs(level.y-levels[0].y)<1));
 }
 
+async function checkCharacterImport(page, root, mobile){
+  await page.goto(root+'/arcana/'+(mobile?'?view=mobile':''),{waitUntil:'domcontentloaded'});
+  await page.locator('[data-class-key="gladiator"]').waitFor({state:'attached'});
+  const prompt=await page.locator('#arcanaClassPrompt').boundingBox();
+  const entry=await page.locator('.arcana-character-entry').boundingBox();
+  assert.ok(Math.abs(prompt.x+prompt.width/2-entry.x-entry.width/2)<1);
+  assert.ok(prompt.y>entry.y+entry.height/4);
+  await page.evaluate(()=>{
+    const requests=[];
+    window.arcanaFixtureRequests=requests;
+    window.arcanaFixtureToken='';
+    KinojoAuth.getToken=()=>window.arcanaFixtureToken;
+    KinojoAuth.openLoginModal=()=>{window.arcanaFixtureAskedToLogin=true;};
+    const core=KinojoSupabaseClientCore;
+    window.KinojoSupabaseClientCore={...core,invokeEdgeFunction:async(name,body)=>{
+      if(!['kinojo-member-profile','character-detail-refresh'].includes(name))return core.invokeEdgeFunction(name,body);
+      requests.push([name,body.action,body.characterMasterId??body.sessionToken]);
+      if(name==='kinojo-member-profile'){
+        return {ok:true,characters:[
+          {characterId:67,characterName:'테스트 부캐',serverName:'루미엘',className:'정령성',isMain:false},
+          {characterId:23,characterName:'테스트 본캐',serverName:'루미엘',className:'검성',isMain:true}
+        ]};
+      }
+      const alt=body.characterMasterId===67;
+      const job={
+        id:alt?'alt-job':'main-job',status:'completed',
+        cooldownUntil:new Date(Date.now()+60000).toISOString()
+      };
+      if(body.action==='start')return {ok:true,job:{...job,status:'queued'}};
+      if(body.action==='status'){
+        const started=requests.some(row=>row[1]==='start'&&row[2]===67);
+        return {ok:true,job:alt&&!started?null:job};
+      }
+      return {
+        ok:true,available:true,
+        detailRefresh:{jobId:job.id,refreshedAt:new Date().toISOString()},
+        profile:{className:alt?'정령성':'검성',characterName:alt?'테스트 부캐':'테스트 본캐'},
+        skills:alt?[{name:'소환 : 불의 정령',level:12},{name:'냉기 충격',level:17}]:
+          [{name:'예리한 일격',level:18},{name:'절단의 맹타',level:13}]
+      };
+    }};
+  });
+  const open=page.locator('#arcanaImportOpen');
+  const dialog=page.locator('#arcanaImportDialog');
+  await open.click();
+  assert.equal(await page.evaluate(()=>window.arcanaFixtureAskedToLogin),true);
+  await page.evaluate(()=>{window.arcanaFixtureToken='fixture-session';});
+  await open.click();
+  await dialog.getByRole('button',{name:/테스트 본캐/}).click();
+  await dialog.waitFor({state:'hidden'});
+  assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
+  const skill=page.locator('.arcana-active-choice[data-skill="예리한 일격"]');
+  assert.match(await skill.textContent(),/현재 18/);
+  assert.ok(await page.locator('.arcana-active-choice[data-skill="도약 찍기"]').isDisabled());
+  await skill.click();
+  await skill.click();
+  assert.match(await skill.textContent(),/현재 18 → 20/);
+  await page.locator('#arcanaSaveCharacterLevels').click();
+  if(mobile)await page.locator('#arcanaAnalysisTab').click();
+  await page.locator('#arcanaRunSimulation').click();
+  await page.locator('.arcana-recommend-tabs').waitFor();
+  const main=await page.evaluate(()=>{
+    const result=ArcanaApp.state.recommendationMeta.rows.find(row=>row.skill==='예리한 일격');
+    return {current:result.current,bonus:result.bonus,final:result.finalLevel,missing:ArcanaApp.state.recommendationMeta.rows.some(row=>row.skill==='도약 찍기')};
+  });
+  assert.deepEqual(main,{current:18,bonus:0,final:20,missing:false});
+  await open.click();
+  const list=await dialog.locator('.arcana-import-character').allTextContents();
+  assert.match(list[0],/테스트 본캐.*본캐/);
+  assert.match(list[1],/테스트 부캐.*부캐/);
+  await dialog.getByRole('button',{name:/테스트 부캐/}).click();
+  await dialog.waitFor({state:'hidden'});
+  const alt=page.locator('.arcana-active-choice[data-skill="소환: 불의 정령"]');
+  assert.match(await alt.textContent(),/현재 12/);
+  assert.equal(await alt.getAttribute('data-level'),'0');
+  const requests=await page.evaluate(()=>window.arcanaFixtureRequests);
+  assert.ok(requests.some(row=>row[0]==='kinojo-member-profile'&&row[2]==='fixture-session'));
+  assert.equal(requests.some(row=>row[1]==='start'&&row[2]===23),false);
+  assert.deepEqual(requests.filter(row=>row[2]===67).map(row=>row[1]),['status','start','status','overview']);
+  await page.evaluate(()=>{
+    window.arcanaFixtureToken='';
+    window.dispatchEvent(new Event('kinojo:auth-changed'));
+  });
+  assert.equal(await page.locator('#arcanaImportSource').isVisible(),false);
+  assert.ok(await page.locator('#arcanaClassPrompt').isVisible());
+}
+
 async function checkClassToolbar(page,mobile){
   const layout=await page.locator('.arcana-workspace-header').evaluate((header,mobileView)=>{
     const picker=header.querySelector('.arcana-class-deck');
@@ -304,8 +391,11 @@ async function main(){
     assert.ok(Math.abs(smallPopup.y-smallAnchor.y-smallAnchor.height-8)<1);
     await mobileDialog.locator('.arcana-slot-skill-row > button').first().click();
     await checkLevelRow(mobileDialog);
+    await checkCharacterImport(page,root,false);
+    await mobile.setViewportSize({width:390,height:844});
+    await checkCharacterImport(mobile,root,true);
     assert.deepEqual(errors,[]);
-    console.log('Desktop and mobile browser checks passed, including recommendation math and passive icons.');
+    console.log('Desktop and mobile browser checks passed, including character import, recommendation math and passive icons.');
   }finally{await browser.close();server.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;server.close()});
