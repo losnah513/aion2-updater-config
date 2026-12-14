@@ -88,7 +88,9 @@ ArcanaApp.equipmentEditor = {
   collectRing(key) {
     const editor = ArcanaApp.equipmentEditor;
     const selection = editor.draft[key];
-    if (selection.length && selection.length < editor.minSkills) {
+    const source = ArcanaApp.state.importedCharacter?.equipped?.rings[key];
+    const unchanged = source && selection.length === source.length && source.every(slot => selection.includes(slot.skill));
+    if (!unchanged && selection.length && selection.length < editor.minSkills) {
       const name = key === 'ring1' ? '첫 번째 반지' : '두 번째 반지';
       throw new Error(`${name}의 스킬을 ${editor.minSkills}개 이상 선택하거나 초기화해주세요.`);
     }

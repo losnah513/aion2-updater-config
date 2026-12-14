@@ -259,6 +259,15 @@ ArcanaApp.classSelector = {
       map[arcanaName] = byLetters(source, spec.letters);
     });
 
+    // Sorcerer official slot groups do not follow the local fallback order.
+    if (passive.includes('불꽃의 로브') && active.includes('빙결 폭발')) {
+      const compass = new Set(['겨울의 속박','빙결','얼음 사슬','충격 해제','혹한의 바람','화염 난사']);
+      const mirror = new Set(['강화의 은혜','대지의 로브','불꽃의 로브','생기 증발','정기 흡수']);
+      map['나침반'] = active.filter(name => compass.has(name));
+      map['양피지'] = active.filter(name => !compass.has(name));
+      map['거울'] = passive.filter(name => mirror.has(name));
+      map['종'] = passive.filter(name => !mirror.has(name));
+    }
     return map;
   },
 
@@ -320,6 +329,8 @@ ArcanaApp.classSelector = {
   resetClassDependentState({ persist = true } = {}) {
     const state = ArcanaApp.state;
 
+    state.passiveTargets = [];
+    state.showPassive = false;
     state.selectedTargetSkills = [];
     state.targetSkillLevels = {};
     state.targetSkillPriority20 = [];
