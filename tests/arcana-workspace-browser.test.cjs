@@ -143,6 +143,9 @@ async function checkCharacterImport(page, root, mobile){
   if(mobile)await page.locator('#arcanaAnalysisTab').click();
   await page.locator('#arcanaRunSimulation').click();
   await page.locator('.arcana-recommend-tabs').waitFor();
+  assert.ok(await page.locator('.arcana-routes button').first().isVisible());
+  await page.locator('.arcana-routes button').first().click();
+  assert.ok(await page.locator('.arcana-route-details').isVisible());
   const main=await page.evaluate(()=>{
     const result=ArcanaApp.state.recommendationMeta.rows.find(row=>row.skill==='예리한 일격');
     return {current:result.current,bonus:result.bonus,final:result.finalLevel,missing:ArcanaApp.state.recommendationMeta.rows.some(row=>row.skill==='도약 찍기')};
@@ -358,6 +361,17 @@ async function main(){
     assert.equal(analysis.owned,4);
     assert.equal(analysis.equipment,1);
     assert.equal(analysis.targetLevel,20);
+    const plans=page.locator('.arcana-routes button');
+    assert.equal(await plans.count(),2);
+    assert.match(await plans.first().textContent(),/아르카나 1개/);
+    assert.equal(analysis.cardTotal,5);
+    await plans.nth(1).click();
+    assert.match(await page.locator('.arcana-route-details').textContent(),/반지 2/);
+    assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/반지 1개/);
+    assert.equal(await page.evaluate(()=>ArcanaApp.state.recommendationMeta.rows[0].equipment),2);
+    await plans.first().click();
+    assert.doesNotMatch(await page.locator('.arcana-route-details').textContent(),/반지 2/);
+    assert.equal(await page.evaluate(()=>ArcanaApp.state.recommendationMeta.rows[0].equipment),1);
     const invalid=await page.evaluate(()=>{
       const state=ArcanaApp.state;
       const old={skills:state.selectedTargetSkills,levels:state.targetSkillLevels};
@@ -450,6 +464,8 @@ async function main(){
       }).meta.changes;
       const current={성배:[{skill:'A',level:4}]};
       const full={성배:[{skill:'A',level:1},{skill:'B',level:4},{skill:'C',level:3},{skill:'D',level:1}]};
+      const unchanged=ArcanaApp.gearPlan.solve({types,gear:{},rings,cards:current,pools,targets:[{skill:'A',base:12,goal:16}]});
+      if(unchanged.routes.length!==1 || unchanged.meta.edits.length)throw Error('Unnecessary alternatives');
       return [solve(current,11),solve(current,12),solve(full,14,{성배:['A','B','C','D']})];
     });
     assert.deepEqual(priority,[
