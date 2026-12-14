@@ -54,14 +54,14 @@
         meta.className = 'san-server';
         meta.textContent = server.textContent.replace(/[\[\]]/g,'');
         server.remove();
-        name.after(meta);
+        if(meta.textContent!=='지켈')name.after(meta);
       }
       if (slot.matches('.is-main,.is-alt')) {
         const alt = slot.classList.contains('is-alt');
         const badge = document.createElement('span');
         badge.className = alt ? 'san-rel alt' : 'san-rel';
         badge.textContent = (slot.hasAttribute('data-temporary-guest') ? '임시 ' : '') + (alt ? '부캐' : '본캐');
-        name.before(badge);
+        name.after(badge);
       }
     }
   }

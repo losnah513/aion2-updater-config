@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="../../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107&amp;public=20261214">
 <link rel="stylesheet" href="../../core/kinojo-motion.css?v=20261214"/>
-<link rel="stylesheet" href="../../sanctuary/css/public.css?v=2026121410"/>
+<link rel="stylesheet" href="../../sanctuary/css/public.css?v=2026121411"/>
 </head>
 <body class="kv3 san-v3 kinojo-page-booting kinojo-sanctuary-management-page kinojo-mobile-sanctuary-management-page" data-kinojo-layout="sanctuary">
   <section class="sanctuary-management-page-bar" aria-label="성역 선택">
@@ -91,8 +91,6 @@
           <header class="sanctuary-management-section-head">
             <div class="sanctuary-management-section-info">
               <h2 id="sanctuaryManagementTeamTitle">주간 일정</h2>
-              <button type="button" id="sanEditCurrent" hidden>팀 편성</button>
-              <div id="sanTeamSwitch" class="san-options" role="group" aria-label="운영 팀 선택" hidden></div>
               <div class="sanctuary-management-info-copy">
                 <p>TEAM WORKSPACE</p>
                 <span id="sanctuaryManagementTeamStatus">Server 상태를 확인하는 중입니다.</span>
@@ -100,6 +98,16 @@
             </div>
             <button class="kinojo-btn" id="sanctuaryManagementAddTeam" type="button" disabled aria-describedby="sanctuaryManagementTeamStatus">＋ 새 일정</button>
           </header>
+          <div id="sanTeamBar" hidden>
+            <div class="san-picker">
+              <strong id="sanPlace"></strong>
+              <div id="sanTeamSwitch" class="san-options" role="group" aria-label="운영 팀 선택"></div>
+            </div>
+            <div class="san-summary">
+              <span id="sanMode"></span><strong id="sanTime"></strong>
+              <button type="button" class="kinojo-btn secondary" id="sanEditCurrent" aria-expanded="false" hidden>팀 관리</button>
+            </div>
+          </div>
           <div class="sanctuary-management-team-list" id="sanctuaryManagementTeamList" aria-live="polite"></div>
         </section>
 
@@ -128,7 +136,7 @@
 <script src="../../core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601"></script>
   <script src="../../ui/kinojo-event-notice.js?cache=2026081003"></script>
   <script src="../../ui/kinojo-sanctuary-assets.js?cache=2026090101"></script>
-  <script src="../../sanctuary-management/js/sanctuary-management.js?cache=2026090101&amp;workspace=2026121404&amp;assetRegistry=2026090101&amp;canonical=2026083030&amp;stage77=2026083001&amp;stage8=2026083030&amp;stage9=2026083001&amp;hotfix=2026083101&amp;randomalt=2026083101&amp;stage10=2026083102&amp;stage11=2026083104&amp;altDetail=2026090101&amp;sanctuary4Difficulty=2026090111&amp;familyHover=2026090801&amp;stage13=2026090801&amp;permissions=2026090901&amp;bossRoles=2026101505&amp;memberless=2026103001&amp;scheduleYear=2026103001&amp;powerUnits=2026103101&amp;balancedTeams=2026110601&amp;powerEntry=1"></script>
+  <script src="../../sanctuary-management/js/sanctuary-management.js?cache=2026090101&amp;workspace=2026121404&amp;assetRegistry=2026090101&amp;canonical=2026083030&amp;stage77=2026083001&amp;stage8=2026083030&amp;stage9=2026083001&amp;hotfix=2026083101&amp;randomalt=2026083101&amp;stage10=2026083102&amp;stage11=2026083104&amp;altDetail=2026090101&amp;sanctuary4Difficulty=2026090111&amp;familyHover=2026090801&amp;stage13=2026090801&amp;permissions=2026090901&amp;bossRoles=2026101505&amp;memberless=2026103001&amp;scheduleYear=2026103001&amp;powerUnits=2026103101&amp;balancedTeams=2026110601&amp;powerEntry=2"></script>
   <script src="../../sanctuary-management/js/sanctuary-management-draft.js?cache=2026083106&amp;workspace=2026121404&amp;canonical=2026083030&amp;stage8=2026083030&amp;stage9=2026083001&amp;randomalt=2026083101&amp;stage10=2026083102&amp;sanctuary4Difficulty=2026090111&amp;stage13=2026090801&amp;permissions=2026090901&amp;bossRoles=2026101503&amp;memberless=2026103001&amp;scheduleYear=2026103001&amp;powerUnits=2026103101&amp;balancedTeams=2026110601&amp;editorLayout=2026121102&amp;powerEntry=1"></script>
   <script src="../../sanctuary-management/js/sanctuary-management-support.js?cache=2026082923&amp;stage77=2026083001&amp;stage9=2026083001&amp;permissions=2026090901&amp;bossRoles=2026101503&amp;balancedTeams=2026110601"></script>
   <script src="../../sanctuary-management/js/sanctuary-management-inline-slot.js?cache=2026090101&amp;stage13=2026090801&amp;permissions=2026090901&amp;powerUnits=2026103101&amp;balancedTeams=2026110601&amp;powerEntry=1"></script>
@@ -136,6 +144,6 @@
 <script defer src="../../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../../ui/kinojo-bgm-navigation.js?cache=2026111603"></script>
 <script src="../../core/kinojo-motion.js?v=20261213"></script>
-<script src="../../sanctuary/js/public.js?v=2026121404"></script>
+<script src="../../sanctuary/js/public.js?v=2026121411"></script>
 </body>
 </html>

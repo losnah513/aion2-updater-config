@@ -883,12 +883,30 @@
     }
     titleWrap.appendChild(power);
     const count=document.createElement('em');count.textContent=force.occupiedCount+'/'+force.capacity+'명';head.append(titleWrap,count);
+    const withRoles=workspace&&value(sanctuary?.code)==='kaldrix';
     const parties=document.createElement('span');parties.className='sanctuary-management-force-parties';
+    if(workspace){
+      parties.classList.toggle('san-with-roles',withRoles);
+      const textButton=titleWrap.querySelector('[data-sanctuary-copy-roles]');
+      if(textButton)textButton.textContent='역할 복사';
+      if(threshold)difficultyBadge.textContent=mode?.key==='default'?'':difficultyLabel;
+      power.hidden=!force.combatPower?.average;
+      titleWrap.append(copyButton);
+      if(textButton)titleWrap.append(textButton);
+    }
     force.parties.forEach(party=>{
       const partyNode=document.createElement('span');partyNode.className='sanctuary-management-force-party'+(party.requirements.satisfied?'':' has-unmet-requirements');
       const partyHead=document.createElement('span');partyHead.className='sanctuary-management-force-party-head';
       const label=document.createElement('strong');label.textContent=party.partyNo+'파티';
       const partyCount=document.createElement('small');partyCount.textContent=party.occupiedCount+'/'+party.capacity+'명';partyHead.append(label,partyCount);partyNode.appendChild(partyHead);
+      if(workspace){
+        partyCount.textContent=party.occupiedCount+'/'+party.capacity;
+        label.append(partyCount);
+        for(const title of withRoles?['드리블','신호등','전투력']:['전투력']){
+          const column=document.createElement('span');
+          column.textContent=title;partyHead.append(column);
+        }
+      }
       party.slots.forEach(slot=>{
         const characterState=slotCharacterState(slot.character);
         const requiredClass=value(slot.requiredClassCode).toUpperCase();
@@ -909,9 +927,36 @@
           if(slot.occupied)slotName.appendChild(document.createTextNode('['+(value(slot.character?.serverName)||'서버 미상')+']'));
           const slotMeta=document.createElement('small');slotMeta.className='sanctuary-management-force-slot-server';slotMeta.textContent=slot.occupied?'['+(value(slot.character?.serverName)||'서버 미상')+']':'[대기]';
           const slotPower=document.createElement('small');slotPower.className='sanctuary-management-force-slot-power';slotPower.innerHTML=slot.character?.isRandomAlt?'랜덤 부캐':slot.occupied?combatPowerMarkup(slot.character?.power):'캐릭터 대기';copy.append(slotName,slotPower);
-          if(slot.occupied&&value(sanctuary?.code)==='kaldrix'){const roles=document.createElement('span');roles.innerHTML=bossRoleMarkup(slot.character?.bossRoles);roles.className='sanctuary-management-force-slot-roles';if(roles.firstElementChild)item.appendChild(roles);}
+          if(!workspace&&slot.occupied&&value(sanctuary?.code)==='kaldrix'){const roles=document.createElement('span');roles.innerHTML=bossRoleMarkup(slot.character?.bossRoles);roles.className='sanctuary-management-force-slot-roles';if(roles.firstElementChild)item.appendChild(roles);}
         }
-        item.append(icon,copy);
+        if(workspace&&slot.occupied){
+          const identity=document.createElement('span');
+          identity.className='san-identity';
+          const metric=copy.querySelector('.sanctuary-management-force-slot-power');
+          identity.append(icon,copy);
+          item.append(identity);
+          if(withRoles){
+            const roles=slot.character?.bossRoles||slot.bossRoles;
+            for(const boss of [1,2]){
+              const column=document.createElement('span');
+              column.className='san-duty';
+              column.setAttribute('aria-label',boss===1?'드리블':'신호등');
+              const labels=boss===1?(roles?.boss1?[String(roles.boss1).replace('>',' → ')]:[]):(roles?.boss2||[]).map(n=>n+'시');
+              for(const text of labels){
+                const badge=document.createElement('span');
+                badge.textContent=text;
+                column.append(badge);
+              }
+              item.append(column);
+            }
+          }
+          item.append(metric);
+        }else if(workspace){
+          const number=document.createElement('span');
+          number.textContent=slot.slotNo+'번'+(classRecruiting?'':' 빈자리');
+          item.append(number);
+          if(classRecruiting)item.append(icon,copy);
+        }else item.append(icon,copy);
         if(slot.occupied&&!slot.character?.isRandomAlt&&value(sanctuary?.code)==='kaldrix'){
           item.dataset.sanctuaryBossRole=String(team.teamId);item.dataset.roleForce=String(force.forceId);item.dataset.roleSlot=String(slot.slotId);
           item.tabIndex=0;item.setAttribute('role','button');item.setAttribute('aria-haspopup','dialog');item.setAttribute('aria-label',value(slot.character.name)+' 역할 부여');
@@ -927,8 +972,18 @@
     else if(force.viewerPending)stateText.textContent='승인 대기 중';
     else if(force.canSupport)stateText.textContent='빈자리 '+force.vacancyCount+' · 눌러서 지원';
     else stateText.textContent=value(force.supportDisabledMessage)||'편성 확인';
+    if(workspace&&!participation&&!force.viewerAlreadyAssigned&&!force.viewerPending&&!force.supportDisabledMessage)stateText.hidden=true;
     if(!force.requirements.satisfied){card.classList.add('has-unmet-requirements');const warning=document.createElement('span');warning.className='sanctuary-management-requirement-warning';warning.textContent='구성 조건 '+force.requirements.unsatisfiedCount+'개 미충족';card.append(head,parties,warning,stateText);}
     else card.append(head,parties,stateText);
+    if(workspace&&threshold){
+      const entry=document.createElement('div');
+      entry.className='san-entry-line';
+      entry.textContent='입장 기준'+(mode?.minLevel?' · Lv.'+integer(mode.minLevel)+' 이상':'');
+      const required=document.createElement('span');
+      required.textContent='전투력 '+formatCombatPower(threshold)+' 이상';
+      entry.append(required);
+      parties.after(entry);
+    }
     return card;
   }
 
@@ -1063,6 +1118,17 @@
   function requestedSanctuary(){return value(new URLSearchParams(location.search).get('id'));}
   function bootstrapCacheKey(sanctuaryCode){return currentAuthProjection+'|'+value(sanctuaryCode);}
 
+  function teamTime(team){
+    const schedule=team.schedule||{};
+    const time=value(schedule.startsAt).slice(0,5);
+    if(schedule.kind!=='WEEKLY'||!/^\d{2}:\d{2}$/.test(time))return scheduleLabel(team);
+    const days=(schedule.weekdays||[]).map(day=>' 월화수목금토일'[Number(day)]).filter(Boolean);
+    const [hour,minute]=time.split(':').map(Number);
+    const end=hour*60+minute+(integer(schedule.durationMinutes)||30);
+    const pad=n=>String(n).padStart(2,'0');
+    return '매주 '+days.join('·')+(days.length?'요일 ':'')+time+' – '+pad(Math.floor(end/60)%24)+':'+pad(end%60);
+  }
+
   function createTeamCard(team){
     const card=document.createElement('article');card.className='sanctuary-management-team-card';card.dataset.sanctuaryTeam=value(team.teamId);
     const head=document.createElement('div');head.className='sanctuary-management-team-card-head';
@@ -1106,7 +1172,30 @@
         tab.addEventListener('click',()=>setForceCarouselIndex(carousel,index,false));
         tabs.append(tab);
       }
+      overview.textContent='전체 보기';
+      overview.setAttribute('aria-haspopup','dialog');
+      overview.className='san-all';
+      tabs.append(overview);
       carousel.prepend(tabs);
+      const actions=document.createElement('div');
+      actions.className='san-management';
+      actions.id='sanActions'+team.teamId;
+      actions.hidden=true;
+      const controls=headActions.querySelectorAll('[data-sanctuary-edit-team],[data-sanctuary-schedule-team],[data-sanctuary-archive-team]');
+      if(controls.length){
+        if(team.schedule?.kind==='WEEKLY'&&team.schedule.startsOn){
+          const start=document.createElement('small');
+          start.textContent=team.schedule.startsOn+' 시작';
+          actions.append(start);
+        }
+        actions.append(...controls);
+      }
+      card.dataset.teamTitle=title.textContent;
+      card.dataset.time=teamTime(team);
+      card.dataset.mode=teamModeShortLabel(team).replace(/[\[\]]/g,'');
+      position.hidden=true;
+      head.replaceChildren(actions,headActions);
+      headActions.hidden=!headActions.querySelector('button,.sanctuary-management-team-badge');
     }
     return card;
   }
@@ -1118,6 +1207,7 @@
 
   function renderTeams(){
     const root=byId('sanctuaryManagementTeamList');
+    if(workspace)byId('sanTeamBar').hidden=true;
     root.replaceChildren();
     const addButton=byId('sanctuaryManagementAddTeam');
     addButton.disabled=!bootstrapData.writeEnabled||bootstrapData.actor?.canCreateTeam!==true;
@@ -1166,8 +1256,8 @@
     for(const card of cards)card.hidden=card!==active;
     const selector=byId('sanTeamSwitch');
     if(selector){
-      selector.hidden=cards.length<2;
-      renderOptions(selector,cards.map(c=>[c.dataset.sanctuaryTeam,c.querySelector('h3').textContent]),current);
+      byId('sanTeamBar').hidden=!active;
+      renderOptions(selector,cards.map(c=>[c.dataset.sanctuaryTeam,c.dataset.teamTitle]),current);
     }
     for(const button of document.querySelectorAll('[data-week-team]')){
       button.setAttribute('aria-pressed',String(button.dataset.weekTeam===current&&button.dataset.day===pickedDay));
@@ -1175,17 +1265,19 @@
     const schedule=active?.querySelector('[data-sanctuary-schedule-team]');
     if(schedule)schedule.dataset.occurrence=(monthData?.occurrences||[]).some(item=>value(item.teamId)===current&&item.occurrenceDate===pickedDay)?pickedDay:'';
     const edit=byId('sanEditCurrent');
-    const action=active?.querySelector('[data-sanctuary-edit-team]');
-    if(edit){edit.hidden=!action;edit.disabled=!!action?.disabled;}
-    if(active){
-      const head=active.querySelector('.sanctuary-management-team-card-head');
-      head.dataset.place=byId('sanctuaryManagementHeroKicker').textContent+'　'+byId('sanctuaryManagementHero').querySelector('h1').textContent;
-      const art=byId('sanctuaryManagementHeroBg').style.backgroundImage;
-      document.body.style.setProperty('--san-art',art||'none');
+    const actions=active?.querySelector('.san-management');
+    edit.hidden=!actions?.querySelector('button');
+    if(actions){
+      edit.setAttribute('aria-controls',actions.id);
+      edit.setAttribute('aria-expanded',String(!actions.hidden));
+      edit.textContent=actions.hidden?'팀 관리':'관리 닫기';
+      byId('sanMode').textContent=active.dataset.mode;
+      byId('sanTime').textContent=active.dataset.time;
+      byId('sanPlace').textContent=byId('sanctuaryManagementHeroKicker').textContent+' · '+byId('sanctuaryManagementHero').querySelector('h1').textContent;
     }
     const carousel=active?.querySelector('.sanctuary-management-force-carousel');
     if(carousel)updateForceCarousel(carousel);
-    list.scrollTop=0;
+
   }
 
   function renderWorkspaceWeek(root){
@@ -1241,10 +1333,6 @@
   function bindWorkspace(){
     const toolbar=byId('sanWeekTools');
     if(!toolbar)return;
-    new MutationObserver(()=>{
-      const action=byId('sanctuaryManagementTeamList').querySelector('[data-sanctuary-team]:not([hidden]) [data-sanctuary-edit-team]');
-      byId('sanEditCurrent').disabled=!action||action.disabled;
-    }).observe(byId('sanctuaryManagementTeamList'),{attributes:true,attributeFilter:['disabled'],subtree:true});
     toolbar.addEventListener('click',async event=>{
       const control=event.target.closest('[data-week-step]');
       if(!control||!bootstrapData)return;
@@ -1257,8 +1345,9 @@
       if(!step)await chooseWeekItem(pickedDay);
     });
     byId('sanScope').addEventListener('click',async e=>{
-      if(!e.target.matches('button'))return;
-      weekScope=e.target.value;
+      const choice=e.target.closest('button');
+      if(!choice)return;
+      weekScope=choice.value;
       if(weekScope&&weekScope!==selectedSanctuary){pickedTeam='';await selectSanctuary(weekScope);}
       renderWeek();
     });
@@ -1268,9 +1357,13 @@
       pickedDay=document.querySelector('[data-week-team="'+CSS.escape(pickedTeam)+'"]')?.dataset.day||pickedDay;
       renderWeek();
     });
-    byId('sanEditCurrent').addEventListener('click',()=>{
-      const edit=byId('sanctuaryManagementTeamList').querySelector('[data-sanctuary-team]:not([hidden]) [data-sanctuary-edit-team]');
-      if(edit&&!edit.disabled)edit.click();
+    byId('sanEditCurrent').addEventListener('click',event=>{
+      const button=event.currentTarget;
+      const actions=byId(button.getAttribute('aria-controls'));
+      if(!actions)return;
+      actions.hidden=!actions.hidden;
+      button.setAttribute('aria-expanded',String(!actions.hidden));
+      button.textContent=actions.hidden?'팀 관리':'관리 닫기';
     });
     byId('sanctuaryManagementScheduleState').addEventListener('click',event=>{
       const button=event.target.closest('[data-day]');
@@ -1794,6 +1887,7 @@
     renderSanctuaryBanner();renderWeek();renderRefreshIndicator(false);
     const cached=bootstrapCache.get(bootstrapCacheKey(target));
     if(cached){renderBootstrap(cached,target);return;}
+    if(workspace)byId('sanTeamBar').hidden=true;
     const sequence=++requestSequence;const root=byId('sanctuaryManagementTeamList');root.replaceChildren(createEmpty('성역 팀을 불러오는 중입니다.','선택한 성역의 팀·포스만 Server에서 조회하고 있습니다.'));
     if(workspace)showTeam('');
     byId('sanctuaryManagementTeamStatus').textContent='선택한 성역 데이터를 불러오는 중입니다.';
