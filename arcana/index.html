@@ -40,6 +40,11 @@
       <div class="arcana-class-rail">
         <div id="arcanaClassPicker" class="arcana-class-deck" role="group" aria-label="클래스 선택"></div>
       </div>
+      <button id="arcanaMobileClassButton" class="arcana-choice" type="button" aria-haspopup="dialog" aria-controls="arcanaMobileClassDialog" aria-expanded="false">
+        <img alt="" hidden>
+        <span>클래스 선택</span>
+        <span class="arcana-class-trigger-arrow" aria-hidden="true"></span>
+      </button>
     </header>
 
     <p id="arcanaClassPrompt" class="arcana-class-prompt">상단에서 클래스를 선택하면 스킬과 설정이 표시됩니다.</p>
@@ -131,6 +136,16 @@
   <script src="js/skillSelector.js?v=2026121401"></script>
   <script src="js/ui.js?v=2026121401"></script>
   <script src="js/app.js?v=2026121401"></script>
+
+  <dialog id="arcanaMobileClassDialog" class="arcana-class-dialog" aria-labelledby="arcanaMobileClassTitle">
+    <section>
+      <header>
+        <h2 id="arcanaMobileClassTitle">클래스 선택</h2>
+        <button id="arcanaMobileClassClose" class="arcana-choice" type="button" aria-label="클래스 선택창 닫기">×</button>
+      </header>
+      <div id="arcanaMobileClassOptions"></div>
+    </section>
+  </dialog>
 
   <div id="arcanaConfirmModal" class="arcana-confirm-modal" hidden aria-hidden="true">
     <div class="arcana-confirm-card" role="dialog" aria-modal="true" aria-labelledby="arcanaConfirmTitle">

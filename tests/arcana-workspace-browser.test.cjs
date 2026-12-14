@@ -60,18 +60,21 @@ async function checkAlignment(page, desktop){
 }
 
 async function checkClassToolbar(page,mobile){
-  const layout=await page.locator('.arcana-workspace-header').evaluate(header=>{
+  const layout=await page.locator('.arcana-workspace-header').evaluate((header,mobileView)=>{
     const picker=header.querySelector('.arcana-class-deck');
     const title=header.querySelector('h1').getBoundingClientRect();
+    if(mobileView){
+      const trigger=header.querySelector('#arcanaMobileClassButton').getBoundingClientRect();
+      return {titleRight:title.right,pickerLeft:trigger.left,rows:1};
+    }
     const strip=picker.getBoundingClientRect();
     const rows=[...picker.children].map(button=>button.getBoundingClientRect().top);
     return {titleRight:title.right,pickerLeft:strip.left,rows:new Set(rows).size,
       overflow:picker.scrollWidth>picker.clientWidth,scrollbar:getComputedStyle(picker).scrollbarWidth};
-  });
+  },mobile);
   assert.ok(layout.pickerLeft>=layout.titleRight);
   assert.equal(layout.rows,1);
-  assert.equal(layout.scrollbar,'none');
-  if(mobile)assert.equal(layout.overflow,true);
+  if(!mobile)assert.equal(layout.scrollbar,'none');
   await page.evaluate(()=>{
     const spacer=document.createElement('div');
     spacer.id='arcanaTestSpacer';
@@ -100,9 +103,9 @@ async function checkSegments(page){
         return Math.abs(box.top-previous.top)<1 ? Math.abs(box.left-previous.right)<1 : Math.abs(box.top-previous.bottom)<1;
       });
     };
-    return {colors:new Set(colors).size,rings:tight('.arcana-ring-tabs'),cards:tight('.arcana-owned-tabs')};
+    return {colors,rings:tight('.arcana-ring-tabs'),cards:tight('.arcana-owned-tabs')};
   });
-  assert.deepEqual(layout,{colors:3,rings:true,cards:true});
+  assert.deepEqual(layout,{colors:Array(3).fill('rgb(255, 255, 255)'),rings:true,cards:true});
   const tab=page.locator('[data-ring-key="ring2"]');
   const properties=()=>tab.evaluate(button=>{
     const line=getComputedStyle(button,'::after');
@@ -236,7 +239,22 @@ async function main(){
     const mobile=await setup(await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36'}));
     await mobile.goto(root+'/m/arcana/',{waitUntil:'domcontentloaded'});
     await mobile.waitForURL('**/arcana/?view=mobile');
+    const mobileClassButton=mobile.locator('#arcanaMobileClassButton');
+    const mobileClassDialog=mobile.locator('#arcanaMobileClassDialog');
+    assert.equal(await mobileClassDialog.isVisible(),false);
+    await mobileClassButton.click();
+    assert.ok(await mobileClassDialog.isVisible());
+    const pickerBox=await mobileClassDialog.boundingBox();
+    assert.ok(Math.abs(pickerBox.x+pickerBox.width/2-195)<1);
+    assert.ok(Math.abs(pickerBox.y+pickerBox.height/2-422)<1);
+    assert.equal(await mobileClassDialog.locator('[data-class-key]:visible').count(),9);
     await mobile.locator('[data-class-key="elementalist"]').click();
+    assert.equal(await mobileClassDialog.isVisible(),false);
+    assert.match(await mobileClassButton.getAttribute('aria-label'),/현재 정령성/);
+    await mobileClassButton.click();
+    assert.ok(await mobileClassDialog.isVisible());
+    await mobile.keyboard.press('Escape');
+    assert.equal(await mobileClassDialog.isVisible(),false);
     await checkClassToolbar(mobile,true);
     await mobile.locator('.arcana-skill-label.has-prefix').first().waitFor();
     for(const [tab,panel] of [['Skills','characterLevels'],['Rings','equipmentOptions'],['Cards','ownedArcanaCards'],['Analysis','recommendArcanaCards']]){

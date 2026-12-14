@@ -11,6 +11,7 @@
 }
 
 html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
+html:has(#arcanaMobileClassDialog[open]) { overflow: hidden; }
 .arcana-kinojo-synced :is(.arcana-page, .arcana-slot-dialog) [hidden],
 .arcana-kinojo-synced .arcana-slot-dialog[hidden] { display: none !important; }
 
@@ -77,7 +78,7 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
 }
 .arcana-class-deck::-webkit-scrollbar { display: none; }
 .arcana-ring-choices { --columns: 3; }
-.arcana-workspace-header .arcana-class-choice,
+.arcana-kinojo-synced .arcana-class-choice,
 .arcana-kinojo-synced .arcana-choice,
 .arcana-mobile-tabs button {
   display: flex;
@@ -100,7 +101,7 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
   outline-offset: 1px;
 }
 .arcana-kinojo-synced :is(.arcana-choice, .arcana-class-choice, .arcana-btn):disabled { color: #687483; cursor: default; }
-.arcana-workspace-header .arcana-class-choice { min-height: 48px; padding-inline: 7px; }
+.arcana-kinojo-synced .arcana-class-choice { min-height: 48px; padding-inline: 7px; }
 .arcana-workspace-header .arcana-class-choice:focus-visible { outline-offset: -2px; }
 .arcana-class-choice-content { display: flex; align-items: center; gap: 4px; font-size: clamp(14px, 1.25vw, 16px); transition: transform 220ms ease; }
 .arcana-class-choice-content img { width: 23px; height: 23px; object-fit: contain; flex: none; }
@@ -121,6 +122,36 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
 }
 .arcana-class-choice[aria-pressed="true"] .arcana-class-choice-content { color: var(--arcana-accent); font-weight: 700; transform: scale(1.14); }
 .arcana-class-choice:is([aria-pressed="true"], :focus-visible) .arcana-class-choice-name::after { transform: scaleX(1); opacity: 1; }
+.arcana-kinojo-synced #arcanaMobileClassButton { display: none; }
+.arcana-class-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(344px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--arcana-border);
+  color: var(--arcana-ink);
+  background: #fff;
+}
+.arcana-class-dialog::backdrop { background: rgb(20 28 38 / 32%); }
+.arcana-class-dialog > section { padding: 5px 10px 12px; }
+.arcana-class-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--arcana-border);
+  padding-left: 6px;
+}
+.arcana-class-dialog h2 { margin: 0; font-size: 17px; }
+.arcana-kinojo-synced #arcanaMobileClassClose { width: 48px; height: 48px; font-size: 26px; line-height: 1; }
+.arcana-class-dialog .arcana-class-deck {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 4px;
+  margin-top: 8px;
+  overflow: visible;
+}
 
 .arcana-workspace { margin-top: 14px; }
 .arcana-mobile-tabs { display: none; }
@@ -137,9 +168,7 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
 #arcanaRingsPanel { grid-area: rings; }
 #arcanaCardsPanel { grid-area: cards; }
 #arcanaAnalysisPanel { grid-area: analysis; }
-#arcanaSkillsPanel { --arcana-section-ink: #234b83; --arcana-section-tint: #edf4fd; }
-#arcanaRingsPanel { --arcana-section-ink: #775018; --arcana-section-tint: #fcf3e4; }
-#arcanaCardsPanel { --arcana-section-ink: #603b80; --arcana-section-tint: #f4eefb; }
+.arcana-board-panel { --arcana-section-ink: var(--arcana-accent); }
 
 .arcana-workspace .arcana-board-panel {
   display: flex;
@@ -163,14 +192,15 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   min-height: 46px;
-  padding: 6px 9px;
-  border-left: 3px solid var(--arcana-section-ink);
-  background: var(--arcana-section-tint);
-  color: var(--arcana-section-ink);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--arcana-border);
+  background: #fff;
+  color: var(--arcana-ink);
 }
 .arcana-board-panel:not(#arcanaAnalysisPanel) > .arcana-board-heading span {
-  color: inherit;
+  color: var(--arcana-muted);
   text-align: end;
+  word-break: keep-all;
 }
 .arcana-workspace .arcana-board-actions {
   display: grid;
@@ -389,6 +419,27 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
 @media (max-width: 760px) {
   .arcana-kinojo-synced .arcana-page { padding-top: 12px; }
   .arcana-workspace-header { min-height: 48px; }
+  .arcana-class-rail { display: none; }
+  .arcana-kinojo-synced #arcanaMobileClassButton {
+    display: flex;
+    justify-self: end;
+    gap: 5px;
+    border: 1px solid var(--arcana-border);
+    padding-inline: 8px;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #arcanaMobileClassButton img { width: 17px; height: 17px; }
+  .arcana-class-trigger-arrow {
+    width: 6px;
+    height: 6px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    margin-inline: 3px;
+  }
   .arcana-class-choice-content img { width: 20px; height: 20px; }
   .arcana-mobile-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border-bottom: 1px solid var(--arcana-border); }
   .arcana-board { display: block; }
