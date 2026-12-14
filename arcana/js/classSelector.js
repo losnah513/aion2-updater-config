@@ -25,406 +25,74 @@ ArcanaApp.classSelector = {
 
   render() {
     const state = ArcanaApp.state;
-    const button = document.getElementById('arcanaClassPickerButton');
-    const layout = document.getElementById('arcanaMainLayout');
     const picker = document.getElementById('arcanaClassPicker');
+    if (!picker.childElementCount) {
+      for (const item of ArcanaApp.classService.list) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'arcana-class-choice';
+        button.dataset.classKey = item.key;
+        button.disabled = Boolean(item.disabled);
+        if (item.disabled) button.setAttribute('aria-label', item.name + ' 준비 중');
 
-    if (!button || !layout) return;
-
-    document.body.classList.toggle('arcana-has-selected-class', Boolean(state.hasSelectedClass));
-
-    button.innerHTML = '';
-    button.classList.toggle('has-class', state.hasSelectedClass);
-    button.classList.toggle('is-initial-cta', !state.hasSelectedClass);
-    if (picker) picker.classList.toggle('is-initial-cta', !state.hasSelectedClass);
-
-    const leftArrow = document.createElement('span');
-    leftArrow.className = 'arcana-class-arrow';
-    leftArrow.setAttribute('aria-hidden', 'true');
-    leftArrow.textContent = '‹';
-    button.appendChild(leftArrow);
-
-    if (state.hasSelectedClass) {
-      const buttonIcon = ArcanaApp.classSelector.createClassIcon(state.currentClassKey, true);
-      if (buttonIcon) button.appendChild(buttonIcon);
+        const content = document.createElement('span');
+        content.className = 'arcana-class-choice-content';
+        const icon = document.createElement('img');
+        icon.src = item.icon;
+        icon.alt = '';
+        const label = document.createElement('span');
+        label.className = 'arcana-class-choice-name';
+        label.textContent = item.name;
+        content.append(icon, label);
+        button.append(content);
+        picker.append(button);
+      }
     }
-
-    const label = document.createElement('span');
-    label.textContent = state.hasSelectedClass ? '클래스 변경' : '클래스 선택하기';
-    button.appendChild(label);
-
-    const rightArrow = document.createElement('span');
-    rightArrow.className = 'arcana-class-arrow';
-    rightArrow.setAttribute('aria-hidden', 'true');
-    rightArrow.textContent = '›';
-    button.appendChild(rightArrow);
-
-    layout.classList.toggle('is-class-locked', !state.hasSelectedClass);
-
+    for (const button of picker.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', button.dataset.classKey === state.currentClassKey);
+    }
+    document.getElementById('arcanaMainLayout').hidden = !state.hasSelectedClass;
+    document.getElementById('arcanaClassPrompt').hidden = state.hasSelectedClass;
   },
-
-  /* compact dropdown 방식은 제거됨. 클래스 선택은 카드 회전형 쇼케이스만 사용한다. */
 
   bind() {
-    if (ArcanaApp.classSelector._eventsBound) return;
-    ArcanaApp.classSelector._eventsBound = true;
-
-    const pickerButton = document.getElementById('arcanaClassPickerButton');
-    if (pickerButton) {
-      pickerButton.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        ArcanaApp.classSelector.openPicker();
-      });
-    }
+    document.getElementById('arcanaClassPicker').addEventListener('click', event => {
+      const button = event.target.closest('button[data-class-key]:enabled');
+      if (button) ArcanaApp.classSelector.choose(button.dataset.classKey);
+    });
   },
 
-  openPicker() {
+  async choose(nextKey) {
+    const selector = ArcanaApp.classSelector;
     const state = ArcanaApp.state;
-
-    state.pendingClassKey = state.hasSelectedClass ? state.currentClassKey : '';
-    ArcanaApp.classSelector.openShowcase();
-  },
-
-  toggle() {
-    ArcanaApp.classSelector.openPicker();
-  },
-
-  open() {
-    ArcanaApp.classSelector.openShowcase();
-  },
-
-  close() {
-    ArcanaApp.classSelector.closeShowcase();
-  },
-
-  openShowcase() {
-    const state = ArcanaApp.state;
-    const showcase = ArcanaApp.classSelector.ensureShowcase();
-    if (!showcase) return;
-
-    state.pendingClassKey = '';
-    state.showcaseSelectedKey = '';
-    state.touchPreviewClassKey = '';
-
-    ArcanaApp.classSelector.renderShowcase();
-    showcase.hidden = false;
-    showcase.setAttribute('aria-hidden', 'false');
-
-    window.requestAnimationFrame(() => {
-      showcase.classList.add('is-open');
-    });
-  },
-
-  closeShowcase() {
-    const showcase = document.getElementById('arcanaClassShowcase');
-    if (!showcase) return;
-
-    showcase.classList.remove('is-open', 'is-picked');
-    showcase.setAttribute('aria-hidden', 'true');
-
-    window.setTimeout(() => {
-      showcase.hidden = true;
-      showcase.querySelectorAll('.arcana-showcase-card').forEach(card => {
-        card.classList.remove('is-selected', 'is-falling', 'is-hovered');
-      });
-      const hint = showcase.querySelector('.arcana-touch-hint');
-      if (hint) hint.remove();
-    }, 240);
-  },
-
-  ensureShowcase() {
-    let showcase = document.getElementById('arcanaClassShowcase');
-    if (showcase) return showcase;
-
-    showcase = document.createElement('div');
-    showcase.id = 'arcanaClassShowcase';
-    showcase.className = 'arcana-class-showcase';
-    showcase.hidden = true;
-    showcase.setAttribute('aria-hidden', 'true');
-
-    showcase.innerHTML = `
-      <div class="arcana-showcase-stage" role="dialog" aria-modal="true" aria-labelledby="arcanaShowcaseTitle">
-        <div class="arcana-showcase-copy">
-          <h2 id="arcanaShowcaseTitle">어떤 클래스로 시뮬레이션을 진행할까요?</h2>
-          <p>클래스를 선택하면 스킬 정보를 불러올 수 있어요.</p>
-        </div>
-        <div class="arcana-showcase-ring-wrap">
-          <div id="arcanaShowcaseRing" class="arcana-showcase-ring"></div>
-        </div>
-        <div id="arcanaShowcaseButtons" class="arcana-showcase-buttons"></div>
-        <div class="arcana-showcase-actions">
-          <button id="arcanaShowcaseConfirm" class="arcana-btn arcana-btn-primary" type="button" disabled>확인</button>
-          <button id="arcanaShowcaseClose" class="arcana-btn arcana-btn-ghost" type="button">닫기</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(showcase);
-
-    showcase.addEventListener('click', event => {
-      if (event.target === showcase) {
-        ArcanaApp.classSelector.cancelShowcaseSelection();
-        return;
-      }
-
-      if (ArcanaApp.classSelector.isTouchMode()) {
-        const interactive = event.target.closest('.arcana-showcase-card, .arcana-showcase-name-btn, .arcana-showcase-actions button');
-        if (!interactive) ArcanaApp.classSelector.clearTouchPreview();
-      }
-    });
-
-    showcase.querySelector('#arcanaShowcaseConfirm').addEventListener('click', event => {
-      event.stopPropagation();
-      ArcanaApp.classSelector.confirmShowcase();
-    });
-
-    showcase.querySelector('#arcanaShowcaseClose').addEventListener('click', event => {
-      event.stopPropagation();
-      ArcanaApp.classSelector.cancelShowcaseSelection();
-    });
-
-    return showcase;
-  },
-
-  renderShowcase() {
-    const state = ArcanaApp.state;
-    const showcase = ArcanaApp.classSelector.ensureShowcase();
-    const ring = showcase.querySelector('#arcanaShowcaseRing');
-    const buttons = showcase.querySelector('#arcanaShowcaseButtons');
-    const confirmButton = showcase.querySelector('#arcanaShowcaseConfirm');
-    const classList = ArcanaApp.classSelector.getDisplayClassList();
-
-    if (!ring || !buttons || !confirmButton) return;
-
-    ring.innerHTML = '';
-    buttons.innerHTML = '';
-    confirmButton.disabled = true;
-
-    classList.forEach((item, index) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'arcana-showcase-card';
-      card.dataset.classKey = item.key;
-      card.style.setProperty('--arcana-card-index', index);
-      card.style.setProperty('--arcana-card-count', classList.length);
-      card.setAttribute('aria-label', item.name);
-
-      const inner = document.createElement('span');
-      inner.className = 'arcana-showcase-card-inner';
-
-      const front = document.createElement('span');
-      front.className = 'arcana-showcase-card-face arcana-showcase-card-front';
-      const icon = ArcanaApp.classSelector.createClassIcon(item.key, true);
-      if (icon) front.appendChild(icon);
-      const name = document.createElement('span');
-      name.className = 'arcana-showcase-card-name';
-      name.textContent = item.name;
-      front.appendChild(name);
-
-      const back = document.createElement('span');
-      back.className = 'arcana-showcase-card-face arcana-showcase-card-back';
-      const english = document.createElement('span');
-      english.className = 'arcana-showcase-card-english';
-      english.textContent = item.englishName || item.key;
-      back.appendChild(english);
-
-      inner.appendChild(front);
-      inner.appendChild(back);
-      card.appendChild(inner);
-
-      card.addEventListener('mouseenter', () => ArcanaApp.classSelector.hoverShowcaseClass(item.key));
-      card.addEventListener('focus', () => ArcanaApp.classSelector.hoverShowcaseClass(item.key));
-      card.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        ArcanaApp.classSelector.handleShowcaseChoice(item.key, card);
-      });
-
-      ring.appendChild(card);
-
-      const nameButton = document.createElement('button');
-      nameButton.type = 'button';
-      nameButton.className = 'arcana-showcase-name-btn';
-      nameButton.dataset.classKey = item.key;
-      nameButton.textContent = item.name;
-      nameButton.addEventListener('mouseenter', () => ArcanaApp.classSelector.hoverShowcaseClass(item.key));
-      nameButton.addEventListener('focus', () => ArcanaApp.classSelector.hoverShowcaseClass(item.key));
-      nameButton.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        ArcanaApp.classSelector.handleShowcaseChoice(item.key, nameButton);
-      });
-      buttons.appendChild(nameButton);
-    });
-  },
-
-  isTouchMode() {
-    return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-  },
-
-  handleShowcaseChoice(classKey, targetElement) {
-    const showcase = document.getElementById('arcanaClassShowcase');
-    if (!showcase) return;
-
-
-    ArcanaApp.classSelector.pickShowcaseClass(classKey);
-  },
-
-  clearTouchPreview() {
-    const showcase = document.getElementById('arcanaClassShowcase');
-    ArcanaApp.state.touchPreviewClassKey = '';
-
-    if (!showcase) return;
-
-    showcase.querySelectorAll('.arcana-showcase-card').forEach(card => card.classList.remove('is-hovered'));
-    showcase.querySelectorAll('.arcana-showcase-name-btn').forEach(button => button.classList.remove('is-hovered'));
-
-    const hint = showcase.querySelector('.arcana-touch-hint');
-    if (hint) hint.remove();
-  },
-
-  showTouchHint(classKey, targetElement) {
-    const showcase = document.getElementById('arcanaClassShowcase');
-    const item = ArcanaApp.classSelector.getClassItem(classKey);
-    if (!showcase || !item || !targetElement) return;
-
-    let hint = showcase.querySelector('.arcana-touch-hint');
-    if (!hint) {
-      hint = document.createElement('div');
-      hint.className = 'arcana-touch-hint';
-      showcase.querySelector('.arcana-showcase-stage').appendChild(hint);
-    }
-
-    hint.innerHTML = `
-      <strong>[${item.name}]</strong>
-      <span>이 클래스로 진행하시는 거죠?</span>
-      <small>선택 후 확인 버튼으로 반영됩니다.</small>
-    `;
-
-    const stage = showcase.querySelector('.arcana-showcase-stage');
-    const targetRect = targetElement.getBoundingClientRect();
-    const stageRect = stage.getBoundingClientRect();
-    const left = targetRect.left + targetRect.width / 2 - stageRect.left;
-    const top = Math.max(76, targetRect.top - stageRect.top - 86);
-    hint.style.left = `${left}px`;
-    hint.style.top = `${top}px`;
-    hint.classList.add('is-visible');
-  },
-
-  hoverShowcaseClass(classKey) {
-    const showcase = document.getElementById('arcanaClassShowcase');
-    if (!showcase) return;
-
-    showcase.querySelectorAll('.arcana-showcase-card').forEach(card => {
-      card.classList.toggle('is-hovered', card.dataset.classKey === classKey);
-    });
-
-    showcase.querySelectorAll('.arcana-showcase-name-btn').forEach(button => {
-      button.classList.toggle('is-hovered', button.dataset.classKey === classKey);
-    });
-  },
-
-  pickShowcaseClass(classKey) {
-    const state = ArcanaApp.state;
-    const showcase = document.getElementById('arcanaClassShowcase');
-    if (!showcase) return;
-
-    const nextKey = ArcanaApp.classSelector.normalizeClassKey(classKey);
-    state.pendingClassKey = nextKey;
-    state.showcaseSelectedKey = nextKey;
-    state.touchPreviewClassKey = '';
-    showcase.classList.add('is-picked');
-
-    const hint = showcase.querySelector('.arcana-touch-hint');
-    if (hint) hint.remove();
-
-    showcase.querySelectorAll('.arcana-showcase-card').forEach(card => {
-      const isSelected = card.dataset.classKey === nextKey;
-      card.classList.toggle('is-selected', isSelected);
-      card.classList.toggle('is-falling', !isSelected);
-      card.classList.remove('is-hovered');
-    });
-
-    showcase.querySelectorAll('.arcana-showcase-name-btn').forEach(button => {
-      button.classList.toggle('is-selected', button.dataset.classKey === nextKey);
-      button.classList.remove('is-hovered');
-    });
-
-    const confirmButton = showcase.querySelector('#arcanaShowcaseConfirm');
-    if (confirmButton) confirmButton.disabled = false;
-  },
-
-  cancelShowcaseSelection() {
-    ArcanaApp.state.pendingClassKey = ArcanaApp.state.currentClassKey;
-    ArcanaApp.state.showcaseSelectedKey = '';
-    ArcanaApp.state.touchPreviewClassKey = '';
-    ArcanaApp.classSelector.closeShowcase();
-  },
-
-  async confirmShowcase() {
-    ArcanaApp.state.hasSeenClassShowcase = true;
-    ArcanaApp.classSelector.closeShowcase();
-    await ArcanaApp.classSelector.confirm();
-  },
-
-  async confirm() {
-    const state = ArcanaApp.state;
-    const nextKey = ArcanaApp.classSelector.normalizeClassKey(state.pendingClassKey || state.currentClassKey);
-
-    if (!nextKey) return;
-
-    const isChangingClass = state.hasSelectedClass && state.currentClassKey !== nextKey;
-
-    if (state.hasSelectedClass && !isChangingClass) {
-      state.pendingClassKey = state.currentClassKey;
-      ArcanaApp.classSelector.close();
-      ArcanaApp.classSelector.render();
-      return;
-    }
-
-    if (isChangingClass && ArcanaApp.classSelector.hasSavedData()) {
-      ArcanaApp.classSelector.close();
-      const confirmed = await ArcanaApp.confirmModal.open(
-        '클래스를 변경하면 지금 저장한 내용은 초기화돼요. 그래도 새 클래스로 바꿔볼까요?'
-      );
-
-      if (!confirmed) {
-        state.pendingClassKey = state.currentClassKey;
-        ArcanaApp.classSelector.render();
-        return;
-      }
-    }
-
-    await ArcanaApp.classSelector.applyClassWithLoading(nextKey);
-  },
-
-  async applyClassWithLoading(nextKey) {
-    const state = ArcanaApp.state;
-    const normalizedKey = ArcanaApp.classSelector.normalizeClassKey(nextKey);
-
-    ArcanaApp.classSelector.close();
-    ArcanaApp.classSelector.closeShowcase();
-    ArcanaApp.loadingOverlay.showPage('아르카나가 선택한 클래스의 스킬을 읽고 있어요.');
-
+    if (selector.changingClass || nextKey === state.currentClassKey) return;
+    selector.changingClass = true;
+    const picker = document.getElementById('arcanaClassPicker');
+    picker.setAttribute('aria-busy', 'true');
     try {
-      state.currentClassKey = normalizedKey;
-      state.pendingClassKey = normalizedKey;
+      const hadClass = state.hasSelectedClass;
+      if (hadClass && selector.hasSavedData()) {
+        const confirmed = await ArcanaApp.confirmModal.open('클래스를 변경하면 지금 저장한 내용은 초기화돼요. 그래도 새 클래스로 바꿔볼까요?');
+        if (!confirmed) return;
+      }
+      ArcanaApp.ownedEditor.close();
+      if (hadClass) selector.resetClassDependentState();
+      state.currentClassKey = nextKey;
+      state.pendingClassKey = nextKey;
       state.hasSelectedClass = true;
-      state.hasSeenClassShowcase = true;
-      ArcanaApp.classSelector.resetClassDependentState();
-      ArcanaApp.classSelector.applyClassSkillData(normalizedKey);
-      ArcanaApp.classSelector.clearSavedPanels();
-
-      await ArcanaApp.classSelector.preloadClassAssets(normalizedKey);
-      await new Promise(resolve => window.setTimeout(resolve, 1100));
-
+      selector.applyClassSkillData(nextKey);
+      selector.clearSavedPanels();
+      ArcanaApp.tabs.showPanel('arcanaSkillsTab', false);
       ArcanaApp.ui.renderAll();
-      await new Promise(resolve => window.setTimeout(resolve, 250));
+      await ArcanaApp.skillSelector.ensureIconData();
+      ArcanaApp.skillSelector.refreshIcons();
     } finally {
-      ArcanaApp.loadingOverlay.hidePage();
+      picker.removeAttribute('aria-busy');
+      selector.changingClass = false;
+      picker.querySelector('[data-class-key="' + nextKey + '"]').focus({ preventScroll: true });
     }
   },
+
 
   applyClassSkillData(classKey) {
     const normalizedKey = ArcanaApp.classSelector.normalizeClassKey(classKey);
@@ -569,40 +237,10 @@ ArcanaApp.classSelector = {
     return ArcanaApp.classSelector.buildArcanaSkillRules(active, passive);
   },
 
-  async preloadClassAssets(classKey) {
-    const promises = [];
-    const iconUrl = ArcanaApp.classSelector.getClassIconUrl(classKey);
-
-    if (iconUrl) {
-      promises.push(ArcanaApp.classSelector.preloadImage(iconUrl));
-    }
-
-    if (ArcanaApp.skillSelector && ArcanaApp.skillSelector.ensureIconData) {
-      await ArcanaApp.skillSelector.ensureIconData();
-      const iconMap = ArcanaApp.skillSelector.getCachedIconMap();
-      ArcanaApp.skillSelector.getActiveSkills().forEach(skill => {
-        const url = iconMap[skill];
-        if (url) {
-          promises.push(ArcanaApp.classSelector.preloadImage(ArcanaApp.skillSelector.resolveIconUrl(url)));
-        }
-      });
-    }
-
-    return Promise.allSettled(promises);
-  },
-
-  preloadImage(src) {
-    return new Promise(resolve => {
-      const img = new Image();
-      img.onload = resolve;
-      img.onerror = resolve;
-      img.src = src;
-    });
-  },
-
   hasSavedData() {
     return Boolean(
       document.querySelector('.arcana-panel.is-saved') ||
+      ArcanaApp.equipmentEditor.saved.size ||
       ArcanaApp.state.recommendationGenerated
     );
   },
@@ -646,40 +284,5 @@ ArcanaApp.classSelector = {
     return ArcanaApp.classService
       ? ArcanaApp.classService.getName(classKey)
       : '클래스 선택';
-  },
-
-  getClassIconUrl(classKey) {
-    return ArcanaApp.classService
-      ? ArcanaApp.classService.getIconUrl(classKey)
-      : '';
-  },
-
-  createClassIcon(classKey, visible) {
-    const url = ArcanaApp.classSelector.getClassIconUrl(classKey);
-    if (!url && !visible) return null;
-
-    const icon = document.createElement('img');
-    icon.className = 'arcana-class-icon';
-    icon.alt = '';
-    icon.src = url || '/assets/images/classes/class_icon_gladiator.png';
-    icon.decoding = 'async';
-    icon.loading = 'lazy';
-    return icon;
-  },
-
-  createClassButton(item, className) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = className;
-    button.dataset.classKey = item.key;
-
-    const icon = ArcanaApp.classSelector.createClassIcon(item.key, true);
-    if (icon) button.appendChild(icon);
-
-    const name = document.createElement('span');
-    name.textContent = item.name;
-    button.appendChild(name);
-
-    return button;
   }
 };

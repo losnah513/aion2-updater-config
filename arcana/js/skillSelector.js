@@ -5,112 +5,94 @@ ArcanaApp.skillSelector = {
   iconLoading: {},
 
   render() {
+    const selector = ArcanaApp.skillSelector;
     const state = ArcanaApp.state;
     const wrapper = document.getElementById('arcanaTargetSkillList');
-    if (!wrapper) return;
+    const focusedSkill = wrapper.contains(document.activeElement) ? document.activeElement.dataset.skill : null;
+    const locked = wrapper.closest('.is-saved, .is-saving');
+    wrapper.replaceChildren();
 
-    wrapper.innerHTML = '';
-
-    if (!state.hasSelectedClass) {
-      ArcanaApp.skillSelector.updatePanelActiveClass(false);
-      ArcanaApp.skillSelector.updateCountText(false);
-      const guide = document.createElement('div');
-      guide.className = 'arcana-friendly-guide';
-      guide.textContent = '어떤 클래스로 시뮬레이션을 진행할까요? 클래스를 선택하면 스킬 정보를 불러올 수 있어요.';
-      wrapper.appendChild(guide);
-      if (ArcanaApp.app && ArcanaApp.app.updateCharacterSaveButtonState) {
-        ArcanaApp.app.updateCharacterSaveButtonState();
-      }
-      return;
-    }
-
-    const skills = ArcanaApp.skillSelector.getActiveSkills();
-    const iconMap = ArcanaApp.skillSelector.getCachedIconMap();
-
-    ArcanaApp.skillSelector.updateSkillButtonWidth(wrapper, skills);
-    ArcanaApp.skillSelector.updateCountText();
-    ArcanaApp.skillSelector.ensureIconData();
-
-    skills.forEach(skill => {
+    for (const skill of selector.getActiveSkills()) {
+      const level = Number(state.targetSkillLevels[skill] || 0);
+      const priority = ArcanaApp.skillTargetRules.getPriorityNumber(skill, state.targetSkillPriority20, state.targetSkillLevels);
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'arcana-skill-btn arcana-skill-icon-btn';
-      if (ArcanaApp.skillSelector.lastPuddingSkill === skill) {
-        button.classList.add('is-pudding');
+      button.className = 'arcana-choice arcana-active-choice';
+      button.dataset.skill = skill;
+      button.dataset.level = level;
+      button.dataset.editorInput = '';
+      button.disabled = Boolean(locked);
+      button.setAttribute('aria-pressed', level > 0);
+      button.setAttribute('aria-label', skill + (level ? ', 목표 ' + level + '레벨' : '') + (priority ? ', 중요 ' + priority : ''));
+
+      const icon = selector.createIcon(skill);
+      if (priority) {
+        const rank = document.createElement('span');
+        rank.className = 'arcana-skill-priority';
+        rank.textContent = priority;
+        icon.append(rank);
       }
+      const label = selector.createLabel(skill);
+      const text = document.createElement('span');
+      text.className = 'arcana-active-text';
+      text.classList.toggle('has-prefix', label.classList.contains('has-prefix'));
+      const badge = document.createElement('span');
+      badge.className = 'arcana-active-level';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.textContent = '[LV. ' + (level || 20) + ']';
+      text.append(label, badge);
+      button.append(icon, text);
+      button.addEventListener('click', () => selector.toggle(skill));
+      wrapper.append(button);
+      if (focusedSkill === skill) button.focus({ preventScroll: true });
+    }
+    selector.updateCountText();
+  },
 
-      const iconUrl = iconMap[skill];
-      if (iconUrl) {
-        const icon = document.createElement('img');
-        icon.className = 'arcana-skill-icon';
-        icon.src = ArcanaApp.skillSelector.resolveIconUrl(iconUrl);
-        icon.alt = '';
-        icon.loading = 'lazy';
-        icon.decoding = 'async';
-        button.appendChild(icon);
-      } else {
-        const emptyIcon = document.createElement('span');
-        emptyIcon.className = 'arcana-skill-icon arcana-skill-icon-empty';
-        emptyIcon.setAttribute('aria-hidden', 'true');
-        button.appendChild(emptyIcon);
-      }
+  createLabel(skill) {
+    const label = document.createElement('span');
+    label.className = 'arcana-skill-label';
+    const colon = skill.indexOf(':');
+    if (colon === -1) {
+      label.textContent = skill;
+      return label;
+    }
+    label.classList.add('has-prefix');
+    for (const part of [skill.slice(0, colon + 1), skill.slice(colon + 1).trim()]) {
+      const line = document.createElement('span');
+      line.textContent = part;
+      label.append(line);
+    }
+    return label;
+  },
 
-      const name = document.createElement('span');
-      name.className = 'arcana-skill-name';
-      name.textContent = skill;
-      button.appendChild(name);
+  createIcon(skill) {
+    const wrap = document.createElement('span');
+    wrap.className = 'arcana-option-icon';
+    wrap.dataset.iconSkill = skill;
+    wrap.setAttribute('aria-hidden', 'true');
+    ArcanaApp.skillSelector.fillIcon(wrap);
+    return wrap;
+  },
 
-      const level = Number((state.targetSkillLevels || {})[skill] || 0);
-      if (level > 0) {
-        button.classList.add('is-active', `is-level-${level}`);
-        ArcanaApp.skillSelector.applyIndividualPrismTiming(button, skill);
-        const badge = document.createElement('span');
-        badge.className = 'arcana-skill-level-badge';
-        badge.textContent = `Lv.${level}`;
-        button.appendChild(badge);
-
-        if (level === 20 && ArcanaApp.skillTargetRules) {
-          const priorityNumber = ArcanaApp.skillTargetRules.getPriorityNumber(
-            skill,
-            state.targetSkillPriority20 || [],
-            state.targetSkillLevels || {}
-          );
-          if (priorityNumber > 0) {
-            button.classList.add('has-priority-badge');
-            const priority = document.createElement('span');
-            priority.className = 'arcana-skill-priority-badge';
-            priority.textContent = `중요 ${priorityNumber}`;
-            button.appendChild(priority);
-          }
-        }
-      }
-
-      button.addEventListener('click', () => {
-        ArcanaApp.skillSelector.toggle(skill);
-      });
-
-      wrapper.appendChild(button);
-    });
-
-    ArcanaApp.skillSelector.updatePanelActiveClass();
-
-    if (ArcanaApp.app && ArcanaApp.app.updateCharacterSaveButtonState) {
-      ArcanaApp.app.updateCharacterSaveButtonState();
+  fillIcon(wrap) {
+    const selector = ArcanaApp.skillSelector;
+    if (wrap.querySelector('img')) return;
+    const url = selector.getCachedIconMap()[wrap.dataset.iconSkill];
+    if (url) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = selector.resolveIconUrl(url);
+      img.decoding = 'async';
+      img.addEventListener('error', () => img.remove(), { once: true });
+      wrap.prepend(img);
     }
   },
 
-  updatePanelActiveClass(forceActive) {
-    const panel = document.querySelector('[data-panel-key="characterLevels"]');
-    if (!panel) return;
-
-    const state = ArcanaApp.state || {};
-    const levels = state.targetSkillLevels || {};
-    const hasActiveSkill = typeof forceActive === 'boolean'
-      ? forceActive
-      : Object.values(levels).some(level => Number(level) > 0);
-
-    panel.classList.toggle('is-skill-active', Boolean(hasActiveSkill));
+  refreshIcons() {
+    document.querySelectorAll('[data-icon-skill]').forEach(ArcanaApp.skillSelector.fillIcon);
   },
+
 
   getActiveSkills() {
     const state = ArcanaApp.state;
@@ -145,7 +127,7 @@ ArcanaApp.skillSelector = {
     if (ArcanaApp.skillSelector.iconCache[key]) return Promise.resolve();
     if (ArcanaApp.skillSelector.iconLoading[key]) return ArcanaApp.skillSelector.iconLoading[key];
 
-    ArcanaApp.skillSelector.iconLoading[key] = fetch(`data/skills/${fileName}`, { cache: 'no-cache' })
+    ArcanaApp.skillSelector.iconLoading[key] = fetch(`data/skills/${fileName}`, { cache: 'no-cache', signal: AbortSignal.timeout(8000) })
       .then(response => {
         if (!response.ok) {
           throw new Error(`스킬 아이콘 데이터를 불러오지 못했습니다: ${fileName}`);
@@ -158,7 +140,6 @@ ArcanaApp.skillSelector = {
       })
       .catch(error => {
         console.warn('[Arcana] Skill icon load failed:', error);
-        ArcanaApp.skillSelector.iconCache[key] = {};
         ArcanaApp.skillSelector.iconLoading[key] = null;
       });
 
@@ -188,7 +169,6 @@ ArcanaApp.skillSelector = {
     state.targetSkillLevels = state.targetSkillLevels || {};
     state.selectedTargetSkills = state.selectedTargetSkills || [];
     state.targetSkillPriority20 = state.targetSkillPriority20 || [];
-    state.targetSkillPulseAt = state.targetSkillPulseAt || {};
 
     const currentLevel = Number(state.targetSkillLevels[skill] || 0);
     const nextLevel = currentLevel <= 0 ? 16 : (currentLevel === 16 ? 20 : 0);
@@ -204,12 +184,10 @@ ArcanaApp.skillSelector = {
     if (nextLevel <= 0) {
       state.selectedTargetSkills = state.selectedTargetSkills.filter(item => item !== skill);
       delete state.targetSkillLevels[skill];
-      delete state.targetSkillPulseAt[skill];
       state.targetSkillPriority20 = state.targetSkillPriority20.filter(item => item !== skill);
     } else {
       if (!state.selectedTargetSkills.includes(skill)) state.selectedTargetSkills.push(skill);
       state.targetSkillLevels[skill] = nextLevel;
-      state.targetSkillPulseAt[skill] = Date.now();
 
       if (nextLevel === 20 && !state.targetSkillPriority20.includes(skill)) {
         state.targetSkillPriority20.push(skill);
@@ -230,34 +208,11 @@ ArcanaApp.skillSelector = {
       ? ArcanaApp.app.normalizeActiveSkillTargets(state.selectedTargetSkills, state.targetSkillLevels)
       : state.targetSkillLevels;
 
-    ArcanaApp.skillSelector.playPudding(skill);
     ArcanaApp.skillSelector.render();
     if (ArcanaApp.app && ArcanaApp.app.updateCharacterSaveButtonState) {
       ArcanaApp.app.updateCharacterSaveButtonState();
     }
     ArcanaApp.app.resetRecommendation();
-  },
-
-  playPudding(skill) {
-    window.clearTimeout(ArcanaApp.skillSelector.puddingTimer);
-    ArcanaApp.skillSelector.lastPuddingSkill = skill;
-    ArcanaApp.skillSelector.puddingTimer = window.setTimeout(() => {
-      ArcanaApp.skillSelector.lastPuddingSkill = '';
-    }, 680);
-  },
-
-  applyIndividualPrismTiming(button, skill) {
-    const state = ArcanaApp.state || {};
-    state.targetSkillPulseAt = state.targetSkillPulseAt || {};
-
-    if (!state.targetSkillPulseAt[skill]) {
-      const activeOrder = (state.selectedTargetSkills || []).indexOf(skill);
-      state.targetSkillPulseAt[skill] = Date.now() - Math.max(0, activeOrder) * 2310;
-    }
-
-    const durationMs = 3900;
-    const elapsed = (Date.now() - state.targetSkillPulseAt[skill]) % durationMs;
-    button.style.setProperty('--arcana-skill-flow-delay', `${-(elapsed / 1000).toFixed(2)}s`);
   },
 
   getTargetLevel(skill) {
@@ -290,17 +245,5 @@ ArcanaApp.skillSelector = {
     text.textContent = ArcanaApp.skillTargetRules
       ? ArcanaApp.skillTargetRules.getGuideText(ArcanaApp.state.targetSkillLevels || {})
       : `${ArcanaApp.state.selectedTargetSkills.length}개 선택`;
-  },
-
-  updateSkillButtonWidth(wrapper, skills) {
-    const allSkills = Object.values(ArcanaApp.state.classSkills || {})
-      .flatMap(item => item && item.active ? item.active : []);
-    const source = allSkills.length > 0 ? allSkills : skills;
-    const longest = source.reduce((max, skill) => Math.max(max, String(skill).length), 0);
-    const width = Math.min(144, Math.max(126, longest * 9 + 54));
-
-    document.documentElement.style.setProperty('--arcana-skill-button-width', `${width}px`);
-    document.documentElement.style.setProperty('--arcana-compact-panel-width', `${width * 2 + 24}px`);
-    wrapper.style.setProperty('--arcana-skill-button-width', `${width}px`);
   }
 };
