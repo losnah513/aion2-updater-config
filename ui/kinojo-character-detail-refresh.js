@@ -324,7 +324,16 @@
       const message=document.getElementById('kinojoDetailRefreshMessage');
       if(message)message.hidden=false;
       if(message) message.textContent='전체 상세 갱신 시작 실패: '+(error.message||error);
-    }finally{if(current===state.identity){state.starting=false;if(!isActive(state.status?.job))document.getElementById("kinojoDetailRefreshBtn").disabled=cooldownRemaining(state.status?.job)>0;}}
+    }finally{
+      if(current===state.identity){
+        state.starting=false;
+        const button=document.getElementById('kinojoDetailRefreshBtn');
+        if(button&&!isActive(state.status?.job)&&!cooldownRemaining(state.status?.job)){
+          button.disabled=false;
+          button.textContent='상세 갱신';
+        }
+      }
+    }
   }
 
   function setupOverviewBridge(){

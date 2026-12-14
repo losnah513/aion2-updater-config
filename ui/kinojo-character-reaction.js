@@ -645,7 +645,7 @@
     { key:'accessory', label:'장신구' }
   ];
 
-  const compactDetail=window.matchMedia('(max-width:850px)');
+  const compactDetail=window.matchMedia?.('(max-width:850px)')??{matches:false};
   const detailRows='[data-live-equipment-item],[data-live-daevanion-board]';
   let foldId=0;
   const rowArrow='<svg class="cd-arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="cd-shaft" d="M2 10H15"/><path d="M10 4l6 6-6 6"/></svg>';
@@ -712,7 +712,7 @@
     return opening?fold.firstElementChild.firstElementChild:null;
   }
 
-  compactDetail.addEventListener('change',()=>{
+  compactDetail.addEventListener?.('change',()=>{
     const modal=document.getElementById('kinojoCharacterReactionModal');
     if(!modal) return;
     modal.querySelectorAll('[data-kinojo-character-panel]').forEach(panel=>{
