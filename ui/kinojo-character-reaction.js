@@ -19,7 +19,6 @@
     compare: null,
     compareLoading: false,
     statTab: 'basic',
-    skillTab: 'active',
     equipmentCategory: 'weaponArmor',
     selectedEquipmentKey: '',
     selectedArcanaKey: '',
@@ -312,10 +311,19 @@
       if(board && !event.defaultPrevented) loadDaevanionDetail(board);
       const compareCharacter = event.target.closest('[data-compare-character-id]');
       if(compareCharacter) loadComparison(Number(compareCharacter.dataset.compareCharacterId || 0));
+      const statButton=event.target.closest('button.cd-stat');
+      if(statButton){
+        const panel=livePanel('overview');
+        const opening=statButton.getAttribute('aria-expanded')!=='true';
+        if(compactDetail.matches) anchorDetail(statButton,panel);
+        for(const button of panel.querySelectorAll('button.cd-stat')){
+          const active=opening&&button===statButton;
+          button.setAttribute('aria-expanded',String(active));
+          button.nextElementSibling.inert=!active;
+        }
+      }
       const statTab = event.target.closest('[data-kinojo-stat-tab]');
       if(statTab) setOverviewStatTab(statTab.dataset.kinojoStatTab || 'basic');
-      const skillTab = event.target.closest('[data-kinojo-skill-tab]');
-      if(skillTab) setOverviewSkillTab(skillTab.dataset.kinojoSkillTab || 'active');
       const closeDetail = event.target.closest('[data-live-detail-close]');
       if(closeDetail && closeDetail.parentElement) closeDetail.parentElement.hidden = true;
     });
@@ -377,6 +385,8 @@
     state.statTab = allowed.includes(tab) ? tab : 'basic';
     const panel = livePanel('overview');
     if(!panel) return;
+    const stamp=panel.querySelector('[data-stat-time]');
+    if(stamp) stamp.textContent=observedAt(state.statTab==='base'?state.live?.fetchedAt:state.live?.snapshotAt||state.live?.fetchedAt);
     panel.querySelectorAll('[data-kinojo-stat-tab]').forEach(button => {
       const active = button.dataset.kinojoStatTab === state.statTab;
       button.classList.toggle('active', active);
@@ -384,21 +394,6 @@
     });
     panel.querySelectorAll('[data-kinojo-stat-panel]').forEach(section => {
       section.hidden = section.dataset.kinojoStatPanel !== state.statTab;
-    });
-  }
-
-  function setOverviewSkillTab(tab){
-    const allowed = ['active','passive','stigma'];
-    state.skillTab = allowed.includes(tab) ? tab : 'active';
-    const panel = livePanel('overview');
-    if(!panel) return;
-    panel.querySelectorAll('[data-kinojo-skill-tab]').forEach(button => {
-      const active = button.dataset.kinojoSkillTab === state.skillTab;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-selected', String(active));
-    });
-    panel.querySelectorAll('[data-kinojo-skill-panel]').forEach(section => {
-      section.hidden = section.dataset.kinojoSkillPanel !== state.skillTab;
     });
   }
 
@@ -523,33 +518,49 @@
     }).join(' · ');
   }
 
-  function statSourceText(stat){
-    const rows = Array.isArray(stat?.contributions) ? stat.contributions : [];
-    return rows.length ? rows.map(row => row.source).filter(Boolean).join(' + ') : '최종값 제공 안 됨';
+  function statRow(label,value,lines){
+    const tag=lines.length?'button':'div';
+    const attributes=lines.length?' type="button" aria-expanded="false"':'';
+    return '<'+tag+' class="cd-stat"'+attributes+'><span>'+esc(label)+'</span><b>'+esc(value)+'</b>'+
+      (lines.length?rowArrow:'')+'</'+tag+'>'+
+      (lines.length?'<div class="cd-sources" inert><div>'+lines.map(([source,text])=>
+        '<div>'+(source?'<b>'+esc(source)+'</b>':'')+'<span>'+esc(text)+'</span></div>').join('')+'</div></div>':'');
   }
 
   function renderCoreStatCard(stat){
-    const available = stat && stat.available;
-    return '<article title="'+esc(statSourceText(stat))+'" class="' + (available ? 'available' : 'unavailable') + '">' +
-      '<div class="kinojo-character-stat-card-head"><span>' + esc(stat?.label || '-') + '</span><em>' + esc(available ? '확인 합계' : '미제공') + '</em></div>' +
-      '<strong>' + esc(formattedStatValue(stat)) + '</strong>' +
-      '<small>' + esc(statSourceText(stat)) + '</small>' +
-    '</article>';
-  }
-
-  function baseStatValue(row){
-    const value = row?.value;
-    if(value === undefined || value === null || String(value).trim() === '') return '—';
-    return String(value);
+    const rows=Array.isArray(stat?.contributions)?stat.contributions:[];
+    return statRow(stat.label,formattedStatValue(stat),rows.map(row=>[row.source,row.text]));
   }
 
   function renderBaseStatCard(row){
-    const effects = Array.isArray(row?.effects) ? row.effects.filter(Boolean) : [];
-    return '<article class="available kinojo-character-base-card">' +
-      '<div class="kinojo-character-stat-card-head"><span>' + esc(row?.name || row?.type || '-') + '</span><em>기본</em></div>' +
-      '<strong>' + esc(baseStatValue(row)) + '</strong>' +
-      '<small>' + esc(effects.join(' · ') || '공식 최종값') + '</small>' +
-    '</article>';
+    const effects=Array.isArray(row.effects)?row.effects.filter(Boolean):[];
+    return statRow(row.name||row.type||'—',row.value??'—',effects.map(text=>['',text]));
+  }
+
+  function observedAt(value){
+    const date=new Date(value||'');
+    if(!Number.isFinite(date.getTime())) return '';
+    return new Date(date.getTime()+9*3600000).toISOString().slice(2,16).replaceAll('-','/').replace('T',' ');
+  }
+
+  function renderCompanions(data){
+    const {pet,wing,wingSkin}=data.petwing||{};
+    const items=[['펫',pet,pet?.level?'Lv.'+pet.level:''],['날개',wing,wing?.enchantLevel?'+'+wing.enchantLevel:''],['날개 외형',wingSkin,'']];
+    if(!items.some(([,item])=>item?.name)) return '';
+    return '<div class="cd-companions">'+items.map(([label,item,level])=>{
+      const url=normalizedImageUrl(item?.icon);
+      return '<div>'+(url?'<img alt="" src="'+esc(url)+'">':'')+'<div><small>'+label+' '+esc(level)+'</small><strong>'+
+        esc(item?.name||'—')+'</strong></div></div>';
+    }).join('')+'</div>';
+  }
+
+  function renderCollection(data){
+    const all=data.titleCollection;
+    if(!all?.total)return '';
+    const labels={Attack:'공격',Defense:'방어',Etc:'기타'};
+    return '<div class="cd-counts">'+[all,...all.groups].map(row=>
+      '<div><span>'+esc(labels[row.category]||'타이틀 수집')+'</span><b>'+esc(row.owned)+' / '+esc(row.total)+
+      '</b><strong>'+(100*row.owned/row.total).toFixed(1)+'%</strong></div>').join('')+'</div>';
   }
 
   function skillCategoryKey(value){
@@ -580,7 +591,7 @@
     const classes=['kinojo-character-skill-card',skillLevelClass(skill?.levelBand),category==='stigma'?'is-skill-stigma':''].filter(Boolean);
     return '<article class="' + classes.join(' ') + '" data-kinojo-skill-v415="true" data-level-band="' + esc(skill?.levelBand||'normal') + '">' +
       '<div class="kinojo-character-skill-icon ' + (icon ? '' : 'is-empty') + '">' + (icon ? '<img src="' + safeUrl(icon) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '<strong class="kinojo-character-skill-level">Lv.' + level + '</strong></div>' +
-      '<span><b>' + esc(skill?.name || '-') + '</b><small>' + esc(skillCategoryLabel(category,skill?.categoryLabel)) + (skill?.equip ? ' · 장착' : '') + '</small></span>' +
+      '<span><b>' + esc(skill?.name || '-') + '</b></span>' +
     '</article>';
   }
 
@@ -611,10 +622,11 @@
       '</section>';
     const tabButton = (kind,key,label,count) => '<button type="button" class="' + (state[kind + 'Tab'] === key ? 'active' : '') + '" role="tab" aria-selected="' + String(state[kind + 'Tab'] === key) + '" data-kinojo-' + kind + '-tab="' + key + '"><span>' + esc(label) + '</span><em>' + count + '</em></button>';
 
-    panel.innerHTML =
+    panel.releaseAnchor?.();
+    panel.innerHTML = renderCompanions(data)+renderCollection(data)+
       '<div class="kinojo-character-overview-layout">' +
-        '<section class="kinojo-character-overview-column is-stats">' +
-          '<div class="kinojo-character-live-section-head"><div><strong>능력치 종합</strong><span>핵심 능력치와 공식 기본 스탯</span></div><em>KINOJO 저장값</em></div>' +
+        '<section class="kinojo-character-overview-column is-stats" tabindex="0" aria-label="능력치 종합">' +
+          '<div class="kinojo-character-live-section-head"><div><strong>능력치 종합</strong><span>핵심 능력치와 공식 기본 스탯</span></div><em data-stat-time></em></div>' +
           '<div class="kinojo-character-overview-subtabs is-stat" role="tablist" aria-label="능력치 분류">' +
             tabButton('stat','basic','기본',stats.filter(stat => stat.group === 'basic').length) +
             tabButton('stat','combat','전투효과',stats.filter(stat => stat.group === 'amplify' || stat.group === 'combat').length) +
@@ -627,17 +639,15 @@
             '<section class="kinojo-character-stat-group is-base"><header><div><strong>기본 스탯</strong><span>공식 정보실 최종 능력 축</span></div><em>' + base.length + '개</em></header><div class="kinojo-character-core-stats kinojo-character-base-stats-grid">' + primary.concat(secondary).map(renderBaseStatCard).join('') + '</div></section>' +
           '</div>' +
         '</section>' +
-        '<section class="kinojo-character-overview-column kinojo-character-skill-section" data-kinojo-skill-load-state="' + esc(skillLoadState) + '" data-kinojo-skill-api-version="415">' +
-          '<div class="kinojo-character-live-section-head"><div><strong>스킬</strong><span>Server가 정규화한 현재 습득·장착 레벨</span></div><em>' + (skillLoadState==='error'?'조회 오류':skills.length+'개') + '</em></div>' +
-          '<div class="kinojo-character-overview-subtabs is-skill" role="tablist" aria-label="스킬 분류">' + skillGroups.map(group => tabButton('skill',group.key,group.label,group.rows.length)).join('') + '</div>' +
+        '<section class="kinojo-character-overview-column kinojo-character-skill-section" tabindex="0" aria-label="스킬" data-kinojo-skill-load-state="' + esc(skillLoadState) + '" data-kinojo-skill-api-version="415">' +
+          '<div class="kinojo-character-live-section-head"><div><strong>스킬</strong></div><em>' + (skillLoadState==='error'?'조회 오류':skills.length+'개') + '</em></div>' +
           '<div class="kinojo-character-skill-groups">' + skillGroups.map(group =>
-            '<section data-kinojo-skill-panel="' + group.key + '" ' + (state.skillTab === group.key ? '' : 'hidden') + '><header><strong>' + esc(group.label) + '</strong><em>' + group.rows.length + '개</em></header>' + (group.rows.length ? '<div class="kinojo-character-skill-list">' + group.rows.map(renderSkillCard).join('') + '</div>' : '<p class="kinojo-character-overview-empty">' + esc(skillLoadState==='error'?skillMessage:'표시할 '+group.label+' 스킬이 없습니다.') + '</p>') + '</section>'
+            '<section data-kinojo-skill-panel="' + group.key + '"><header><strong>' + esc(group.label) + '</strong><em>' + group.rows.length + '개</em></header>' + (group.rows.length ? '<div class="kinojo-character-skill-list">' + group.rows.map(renderSkillCard).join('') + '</div>' : '<p class="kinojo-character-overview-empty">' + esc(skillLoadState==='error'?skillMessage:'표시할 '+group.label+' 스킬이 없습니다.') + '</p>') + '</section>'
           ).join('') + '</div>' +
         '</section>' +
       '</div>' +
-      '<p class="kinojo-character-live-note">' + esc(data.note || '저장된 공식 상세정보가 없습니다.') + '</p>';
+      (data.officialRawAvailable===false&&!data.detailAvailable?'<p class="kinojo-character-live-note">저장된 공식 상세정보가 없습니다.</p>':'');
     setOverviewStatTab(state.statTab);
-    setOverviewSkillTab(state.skillTab);
   }
 
   const EQUIPMENT_CATEGORIES = [
@@ -680,7 +690,7 @@
       const delta=button.getBoundingClientRect().top-top;
       if(Math.abs(delta)>.5) viewport.scrollTop+=delta;
     });
-    panel.querySelectorAll('.cd-fold').forEach(el=>observer.observe(el));
+    panel.querySelectorAll('.cd-fold,.cd-sources').forEach(el=>observer.observe(el));
     panel.releaseAnchor=(retain=false)=>{observer.disconnect();controller.abort();if(!retain) panel.style.minHeight='';};
     for(const type of ['pointerdown','touchstart','wheel','keydown']){
       viewport.addEventListener(type,()=>observer.disconnect(),{passive:true,signal:controller.signal});
@@ -887,7 +897,7 @@
       pvpItemLevel:firstValue(pvpMetrics.itemLevel, profile.pvpItemLevel, state.target?.pvpItemLevel),
       level:profile.level || state.target?.level,
       legionName:profile.regionName || state.target?.legionName,
-      titleName:profile.titleName || state.target?.titleName
+      titleName:profile.titleName ?? state.target?.titleName
     }));
     renderTarget();
     renderLiveOverview(data);
@@ -1229,7 +1239,6 @@
     state.compare = null;
     state.compareLoading = false;
     state.statTab = 'basic';
-    state.skillTab = 'active';
     state.tab = 'overview';
     state.equipmentCategory = 'weaponArmor';
     state.selectedEquipmentKey = '';

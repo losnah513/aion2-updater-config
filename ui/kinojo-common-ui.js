@@ -808,13 +808,13 @@
     if(kinojoCharacterDetailLoaderPromise)return kinojoCharacterDetailLoaderPromise;
     kinojoCharacterDetailLoaderPromise=(async()=>{
       await Promise.all([
-        ensureCharacterDetailStyle_('/ui/kinojo-character-reaction.css?cache=2026081003&layout=2026121401','reaction'),
+        ensureCharacterDetailStyle_('/ui/kinojo-character-reaction.css?cache=2026081003&layout=2026121402','reaction'),
         ensureCharacterDetailStyle_('/ui/kinojo-character-detail-refresh.css?cache=2026081003&layout=2026121401','detail-refresh'),
         ensureCharacterDetailStyle_('/ui/kinojo-character-skill.css?cache=2026081001','skill'),
         ensureCharacterDetailStyle_('/ui/kinojo-character-daevanion.css?cache=2026081002&layout=2026121401','daevanion')
       ]);
-      await ensureCharacterDetailScript_('/ui/kinojo-character-reaction.js?cache=2026082701&layout=2026121401&reliability=2026103101&powerUnits=2026103101','reaction',()=>!!window.KinojoCharacterReaction?.open);
-      await ensureCharacterDetailScript_('/ui/kinojo-character-detail-refresh.js?cache=2026081003&layout=2026121401','detail-refresh');
+      await ensureCharacterDetailScript_('/ui/kinojo-character-reaction.js?cache=2026082701&layout=2026121402&reliability=2026103101&powerUnits=2026103101','reaction',()=>!!window.KinojoCharacterReaction?.open);
+      await ensureCharacterDetailScript_('/ui/kinojo-character-detail-refresh.js?cache=2026081003&layout=2026121402','detail-refresh');
       await ensureCharacterDetailScript_('/ui/kinojo-character-skill-bridge.js?cache=2026082701&reliability=2026103101','skill');
       await ensureCharacterDetailScript_('/ui/kinojo-character-daevanion-bridge.js?cache=2026081002&layout=2026121401','daevanion');
       if(!window.KinojoCharacterReaction?.open)throw new Error('CHARACTER_DETAIL_MODAL_UNAVAILABLE');
