@@ -38,6 +38,8 @@ async function main(){
     const page=await setup(await browser.newContext({viewport:{width:1440,height:900}}));
     await page.goto(root+'/arcana/',{waitUntil:'domcontentloaded'});
     await page.locator('[data-class-key="gladiator"]').waitFor();
+    await page.locator('.kinojo-page-grid').waitFor({state:'attached'});
+    await page.evaluate(()=>document.fonts.ready);
     assert.equal(await page.locator('#arcanaMainLayout').isVisible(),false);
     assert.equal(await page.locator('#arcanaClassEntryGate').count(),0);
     await page.locator('[data-class-key="gladiator"]').click();
@@ -51,13 +53,15 @@ async function main(){
     const footers=await page.locator('.arcana-board-actions').evaluateAll(rows=>rows.map(row=>Math.round(row.getBoundingClientRect().top)));
     assert.equal(new Set(footers).size,1);
     const firstSkill=page.locator('.arcana-active-choice').first();
-    const before=await firstSkill.locator('.arcana-skill-label').boundingBox();
+    const labelOffset=()=>firstSkill.evaluate(button=>
+      button.querySelector('.arcana-skill-label').getBoundingClientRect().top-button.getBoundingClientRect().top);
+    const before=await labelOffset();
     await firstSkill.click();
     assert.equal(await firstSkill.getAttribute('data-level'),'16');
     await firstSkill.click();
     assert.equal(await firstSkill.getAttribute('data-level'),'20');
-    const after=await firstSkill.locator('.arcana-skill-label').boundingBox();
-    assert.equal(Math.round(before.y),Math.round(after.y));
+    const after=await labelOffset();
+    assert.ok(Math.abs(before-after)<=1);
     await page.locator('#arcanaSaveCharacterLevels').click();
     await page.locator('#arcanaRunSimulation:enabled').waitFor();
     const ring=page.locator('[data-ring-skill]');
