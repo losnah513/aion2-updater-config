@@ -348,11 +348,29 @@ body.kinojo-character-reaction-open{overflow:hidden}
 #kinojoCharacterReactionModal .kinojo-character-stat-card-head em{display:none}
 #kinojoCharacterReactionModal .kinojo-character-core-stats article>small{display:none}
 #kinojoCharacterReactionModal .kinojo-character-core-stats article:focus-within>small{display:block}
-#kinojoCharacterReactionModal .kinojo-character-skill-card{display:flex;gap:10px;align-items:center;min-height:44px}
-#kinojoCharacterReactionModal .kinojo-character-skill-card>span{display:flex;flex:1;align-items:center;justify-content:space-between}
-#kinojoCharacterReactionModal .kinojo-character-skill-card>span small{font-size:11px}
-#kinojoCharacterReactionModal .kinojo-character-skill-icon{width:34px;height:34px}
-#kinojoCharacterReactionModal .kinojo-character-skill-level{background:#28394f;color:white;border:0}
+#kinojoCharacterReactionModal .kinojo-character-skill-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 4px}
+#kinojoCharacterReactionModal .kinojo-character-skill-card{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;height:auto;border:0;padding:4px 0 8px}
+#kinojoCharacterReactionModal .kinojo-character-skill-card>span{display:block;width:100%;text-align:center}
+#kinojoCharacterReactionModal .kinojo-character-skill-card>span b{display:block;font-size:12px;line-height:1.4;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+#kinojoCharacterReactionModal .kinojo-character-skill-card>span small{display:block;margin-top:2px;font-size:10px;color:#2759ae}
+#kinojoCharacterReactionModal .kinojo-character-skill-icon{width:44px;height:44px}
+#kinojoCharacterReactionModal .kinojo-character-skill-level{background:#17253ee6;color:white;border:0;font-size:10px;line-height:14px;padding:0 3px;bottom:0;right:0}
+#kinojoCharacterReactionModal .kinojo-character-skill-groups section>header{border-bottom:1px solid var(--line);padding:6px 0;margin-bottom:8px}
+#kinojoCharacterReactionModal .kinojo-character-live-panels,#kinojoCharacterReactionModal .kinojo-character-overview-column,#kinojoCharacterReactionModal .cd-titles{scrollbar-width:none}
+@media(min-width:851px){
+#kinojoCharacterReactionModal .kinojo-character-live-panels:has([data-kinojo-character-panel=overview].active .kinojo-character-overview-layout){display:flex;flex-direction:column;padding-block:0 8px}
+#kinojoCharacterReactionModal [data-kinojo-character-panel=overview].active:has(.kinojo-character-overview-layout){display:flex;flex-direction:column;min-height:250px;flex:1}
+#kinojoCharacterReactionModal .kinojo-character-overview-layout{min-height:0;grid-template-rows:minmax(0,1fr);flex:1;align-items:stretch}
+#kinojoCharacterReactionModal .kinojo-character-overview-column{min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;padding-bottom:12px}
+#kinojoCharacterReactionModal .kinojo-character-live-panels .cd-titles{flex:none;max-height:40%;overflow-y:auto;margin-top:4px}
+#kinojoCharacterReactionModal .cd-titles summary{position:sticky;top:0;z-index:1}
+}
+@media(min-width:851px) and (max-width:980px),(max-width:480px){
+#kinojoCharacterReactionModal .kinojo-character-skill-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:360px){
+#kinojoCharacterReactionModal .kinojo-character-skill-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 #kinojoCharacterReactionModal .kinojo-official-item-head{display:flex;align-items:center;padding:10px 0;background:white;gap:10px}
 #kinojoCharacterReactionModal .kinojo-official-item-head>img{width:42px;height:42px;border:0}
 #kinojoCharacterReactionModal .kinojo-official-item-head>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}

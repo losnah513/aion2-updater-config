@@ -19,7 +19,6 @@
     compare: null,
     compareLoading: false,
     statTab: 'basic',
-    skillTab: 'active',
     equipmentCategory: 'weaponArmor',
     selectedEquipmentKey: '',
     selectedArcanaKey: '',
@@ -316,7 +315,7 @@
       if(statButton){
         const panel=livePanel('overview');
         const opening=statButton.getAttribute('aria-expanded')!=='true';
-        anchorDetail(statButton,panel);
+        if(compactDetail.matches) anchorDetail(statButton,panel);
         for(const button of panel.querySelectorAll('button.cd-stat')){
           const active=opening&&button===statButton;
           button.setAttribute('aria-expanded',String(active));
@@ -325,8 +324,6 @@
       }
       const statTab = event.target.closest('[data-kinojo-stat-tab]');
       if(statTab) setOverviewStatTab(statTab.dataset.kinojoStatTab || 'basic');
-      const skillTab = event.target.closest('[data-kinojo-skill-tab]');
-      if(skillTab) setOverviewSkillTab(skillTab.dataset.kinojoSkillTab || 'active');
       const closeDetail = event.target.closest('[data-live-detail-close]');
       if(closeDetail && closeDetail.parentElement) closeDetail.parentElement.hidden = true;
     });
@@ -397,21 +394,6 @@
     });
     panel.querySelectorAll('[data-kinojo-stat-panel]').forEach(section => {
       section.hidden = section.dataset.kinojoStatPanel !== state.statTab;
-    });
-  }
-
-  function setOverviewSkillTab(tab){
-    const allowed = ['active','passive','stigma'];
-    state.skillTab = allowed.includes(tab) ? tab : 'active';
-    const panel = livePanel('overview');
-    if(!panel) return;
-    panel.querySelectorAll('[data-kinojo-skill-tab]').forEach(button => {
-      const active = button.dataset.kinojoSkillTab === state.skillTab;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-selected', String(active));
-    });
-    panel.querySelectorAll('[data-kinojo-skill-panel]').forEach(section => {
-      section.hidden = section.dataset.kinojoSkillPanel !== state.skillTab;
     });
   }
 
@@ -609,7 +591,7 @@
     const classes=['kinojo-character-skill-card',skillLevelClass(skill?.levelBand),category==='stigma'?'is-skill-stigma':''].filter(Boolean);
     return '<article class="' + classes.join(' ') + '" data-kinojo-skill-v415="true" data-level-band="' + esc(skill?.levelBand||'normal') + '">' +
       '<div class="kinojo-character-skill-icon ' + (icon ? '' : 'is-empty') + '">' + (icon ? '<img src="' + safeUrl(icon) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '<strong class="kinojo-character-skill-level">Lv.' + level + '</strong></div>' +
-      '<span><b>' + esc(skill?.name || '-') + '</b><small>' + esc(skillCategoryLabel(category,skill?.categoryLabel)) + (skill?.equip ? ' · 장착' : '') + '</small></span>' +
+      '<span><b>' + esc(skill?.name || '-') + '</b>' + (skill?.equip ? '<small>장착</small>' : '') + '</span>' +
     '</article>';
   }
 
@@ -643,7 +625,7 @@
     panel.releaseAnchor?.();
     panel.innerHTML = renderCompanions(data)+renderCollection(data)+
       '<div class="kinojo-character-overview-layout">' +
-        '<section class="kinojo-character-overview-column is-stats">' +
+        '<section class="kinojo-character-overview-column is-stats" tabindex="0" aria-label="능력치 종합">' +
           '<div class="kinojo-character-live-section-head"><div><strong>능력치 종합</strong><span>핵심 능력치와 공식 기본 스탯</span></div><em data-stat-time></em></div>' +
           '<div class="kinojo-character-overview-subtabs is-stat" role="tablist" aria-label="능력치 분류">' +
             tabButton('stat','basic','기본',stats.filter(stat => stat.group === 'basic').length) +
@@ -657,17 +639,15 @@
             '<section class="kinojo-character-stat-group is-base"><header><div><strong>기본 스탯</strong><span>공식 정보실 최종 능력 축</span></div><em>' + base.length + '개</em></header><div class="kinojo-character-core-stats kinojo-character-base-stats-grid">' + primary.concat(secondary).map(renderBaseStatCard).join('') + '</div></section>' +
           '</div>' +
         '</section>' +
-        '<section class="kinojo-character-overview-column kinojo-character-skill-section" data-kinojo-skill-load-state="' + esc(skillLoadState) + '" data-kinojo-skill-api-version="415">' +
+        '<section class="kinojo-character-overview-column kinojo-character-skill-section" tabindex="0" aria-label="스킬" data-kinojo-skill-load-state="' + esc(skillLoadState) + '" data-kinojo-skill-api-version="415">' +
           '<div class="kinojo-character-live-section-head"><div><strong>스킬</strong><span>Server가 정규화한 현재 습득·장착 레벨</span></div><em>' + (skillLoadState==='error'?'조회 오류':skills.length+'개') + '</em></div>' +
-          '<div class="kinojo-character-overview-subtabs is-skill" role="tablist" aria-label="스킬 분류">' + skillGroups.map(group => tabButton('skill',group.key,group.label,group.rows.length)).join('') + '</div>' +
           '<div class="kinojo-character-skill-groups">' + skillGroups.map(group =>
-            '<section data-kinojo-skill-panel="' + group.key + '" ' + (state.skillTab === group.key ? '' : 'hidden') + '><header><strong>' + esc(group.label) + '</strong><em>' + group.rows.length + '개</em></header>' + (group.rows.length ? '<div class="kinojo-character-skill-list">' + group.rows.map(renderSkillCard).join('') + '</div>' : '<p class="kinojo-character-overview-empty">' + esc(skillLoadState==='error'?skillMessage:'표시할 '+group.label+' 스킬이 없습니다.') + '</p>') + '</section>'
+            '<section data-kinojo-skill-panel="' + group.key + '"><header><strong>' + esc(group.label) + '</strong><em>' + group.rows.length + '개</em></header>' + (group.rows.length ? '<div class="kinojo-character-skill-list">' + group.rows.map(renderSkillCard).join('') + '</div>' : '<p class="kinojo-character-overview-empty">' + esc(skillLoadState==='error'?skillMessage:'표시할 '+group.label+' 스킬이 없습니다.') + '</p>') + '</section>'
           ).join('') + '</div>' +
         '</section>' +
       '</div>' +
-      '<p class="kinojo-character-live-note">' + esc(data.note || '저장된 공식 상세정보가 없습니다.') + '</p>';
+      (data.officialRawAvailable===false&&!data.detailAvailable?'<p class="kinojo-character-live-note">저장된 공식 상세정보가 없습니다.</p>':'');
     setOverviewStatTab(state.statTab);
-    setOverviewSkillTab(state.skillTab);
   }
 
   const EQUIPMENT_CATEGORIES = [
@@ -1259,7 +1239,6 @@
     state.compare = null;
     state.compareLoading = false;
     state.statTab = 'basic';
-    state.skillTab = 'active';
     state.tab = 'overview';
     state.equipmentCategory = 'weaponArmor';
     state.selectedEquipmentKey = '';
