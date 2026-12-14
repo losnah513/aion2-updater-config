@@ -62,7 +62,7 @@ const publicShellPages = [
   'hof/index.html', 'm/hof/index.html',
   'ranking/index.html', 'm/ranking/index.html',
   'sanctuary/index.html', 'm/sanctuary/index.html',
-  'arcana/index.html', 'm/arcana/index.html',
+  'arcana/index.html',
 ];
 for (const page of publicShellPages) {
   const html = read(page);
@@ -77,6 +77,21 @@ for (const page of publicShellPages) {
   }
   assert.ok(html.includes('kinojo-common-ui.js?cache=2026083001'), `${page}: common UI cache missing`);
 }
+
+const mobileArcana = read('m/arcana/index.html');
+const mobileArcanaRedirect = mobileArcana.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+assert.ok(mobileArcanaRedirect, 'mobile Arcana must redirect to the shared simulator');
+let arcanaDestination = '';
+vm.runInNewContext(mobileArcanaRedirect, {
+  URL,
+  location: {
+    href: 'https://kinojo.info/m/arcana/?test=1#cards',
+    search: '?test=1',
+    hash: '#cards',
+    replace: url => { arcanaDestination = url; },
+  },
+});
+assert.equal(arcanaDestination, 'https://kinojo.info/arcana/?test=1&view=mobile#cards');
 
 for (const page of ['admin/index.html', 'm/admin/index.html']) {
   const html = read(page);
