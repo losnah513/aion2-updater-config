@@ -163,7 +163,7 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 .arcana-class-dialog h2 { margin: 0; font-size: 17px; }
 .arcana-kinojo-synced :is(#arcanaMobileClassClose, #arcanaImportClose) { width: 48px; height: 48px; font-size: 26px; line-height: 1; }
 .arcana-import-dialog { width: min(380px, calc(100vw - 28px)); scrollbar-width: none; }
-#arcanaImportStatus { margin: 10px 6px; font-size: 13px; line-height: 1.5; color: var(--arcana-muted); }
+#arcanaImportStatus { white-space: pre-line; overflow-wrap: anywhere; margin: 10px 6px; font-size: 13px; line-height: 1.5; color: var(--arcana-muted); }
 .arcana-import-list-wrap { position: relative; }
 .arcana-import-list-wrap[data-more]::after {
   content: "";
