@@ -25,7 +25,7 @@ ArcanaApp.skillSelector = {
       button.dataset.editorInput = '';
       button.disabled = Boolean(locked) || !known;
       button.setAttribute('aria-pressed', level > 0);
-      button.setAttribute('aria-label', skill + (current == null ? (known ? '' : ', 현재 레벨 미확인') : ', 현재 ' + current + '레벨') + (level ? ', 목표 ' + level + '레벨' : '') + (priority ? ', 중요 ' + priority : ''));
+      button.setAttribute('aria-label', skill + (current == null ? (known ? '' : ', 현재 레벨 미확인') : ', 기준 ' + current + '레벨') + (level ? ', 목표 ' + level + '레벨' : '') + (priority ? ', 중요 ' + priority : ''));
 
       const icon = selector.createIcon(skill);
       if (priority) {
@@ -44,7 +44,7 @@ ArcanaApp.skillSelector = {
       badge.textContent = '[LV. ' + (level || 20) + ']';
       if (state.importedCharacter) {
         badge.classList.add('arcana-current-level');
-        badge.textContent = known ? '현재 ' + current + (level ? ' → ' + level : '') : '미확인';
+        badge.textContent = known ? '기준 ' + current + (level ? ' → ' + level : '') : '미확인';
       }
       text.append(label, badge);
       button.append(icon, text);

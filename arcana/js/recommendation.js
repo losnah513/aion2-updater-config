@@ -36,10 +36,9 @@ ArcanaApp.recommendation = {
     const level20 = explicit.filter(skill => Number(targetLevels[skill] || 0) === 20);
     const level16 = explicit.filter(skill => Number(targetLevels[skill] || 0) === 16);
     const totalPointBudget = Number(state.arcanaTotalSkillBudget || 42);
-    const usedBy20 = level20.length * 6;
-    const usedBy16 = level16.length * 2;
+    const usedBy20 = level20.reduce((sum, skill) => sum + ArcanaApp.skillTargetRules.cost(skill, 20), 0);
+    const usedBy16 = level16.reduce((sum, skill) => sum + ArcanaApp.skillTargetRules.cost(skill, 16), 0);
     const remainPoints = Math.max(0, totalPointBudget - usedBy20 - usedBy16);
-    const auto16Limit = Math.floor(remainPoints / 2);
 
     return {
       explicit,
@@ -48,8 +47,7 @@ ArcanaApp.recommendation = {
       totalPointBudget,
       usedBy20,
       usedBy16,
-      remainPoints,
-      auto16Limit
+      remainPoints
     };
   },
 
@@ -58,10 +56,8 @@ ArcanaApp.recommendation = {
     const summary = ArcanaApp.recommendation.getTargetSummary();
     const result = summary.explicit.slice();
     const seen = new Set(result);
-    const explicit16Count = summary.level16.length;
-    const needAuto16 = Math.max(0, summary.auto16Limit - explicit16Count);
-
-    if (needAuto16 <= 0) return result;
+    let remaining = summary.remainPoints;
+    if (remaining <= 0) return result;
 
     const activeSkills = ArcanaApp.skillSelector && typeof ArcanaApp.skillSelector.getActiveSkills === 'function'
       ? ArcanaApp.skillSelector.getActiveSkills()
@@ -78,10 +74,12 @@ ArcanaApp.recommendation = {
         return a.localeCompare(b, 'ko');
       });
 
-    candidates.slice(0, needAuto16).forEach(skill => {
+    for (const skill of candidates) {
+      const cost = ArcanaApp.skillTargetRules.cost(skill, 16);
+      if (cost <= 0 || cost > remaining) continue;
       result.push(skill);
-      seen.add(skill);
-    });
+      remaining -= cost;
+    }
 
     return result;
   },
@@ -162,9 +160,7 @@ ArcanaApp.recommendation = {
     const baseLevels = {};
 
     ArcanaApp.recommendation.getEffectiveTargetSkills().forEach(skill => {
-      const current = state.importedCharacter?.levels[skill] ?? Number(state.baseSkillLevel || 10);
-      const devanion = state.importedCharacter ? 0 : Number(state.devanionBonus || 0);
-      baseLevels[skill] = current + devanion + Number(manualRingLevels[skill] || 0);
+      baseLevels[skill] = ArcanaApp.skillTargetRules.basis(skill) + Number(manualRingLevels[skill] || 0);
     });
 
     return { baseLevels, ownedLevels, ownedCards, manualRingLevels, hasManualRing };
@@ -500,13 +496,13 @@ ArcanaApp.recommendation = {
         skill,
         targetLevel,
         autoTarget: !((state.selectedTargetSkills || []).includes(skill)),
-        current: state.importedCharacter?.levels[skill] ?? Number(state.baseSkillLevel || 10),
+        current: state.importedCharacter?.breakdown[skill]?.learned ?? 10,
         equipment,
         manualRing: Number(manualRingLevels[skill] || 0),
         autoRing: Number(autoRingLevels[skill] || 0),
         owned,
         recommended,
-        bonus: state.importedCharacter ? 0 : Number(state.devanionBonus || 0),
+        bonus: state.importedCharacter?.breakdown[skill]?.board ?? 4,
         finalLevel,
         shortage,
         over,
@@ -575,7 +571,7 @@ ArcanaApp.recommendation = {
     advice.push(`20레벨 목표 ${summary.level20.length}개는 ${summary.usedBy20}포인트, 16레벨 직접 목표 ${summary.level16.length}개는 ${summary.usedBy16}포인트로 계산했어요.`);
 
     if (auto16Rows.length > 0) {
-      advice.push(`남는 ${summary.remainPoints}포인트는 직접 지정하지 않은 액티브 스킬 ${auto16Rows.length}개를 16레벨 목표로 자동 분산했어요. 목표 달성 후 남는 아르카나 칸은 스킬 여유로 표시했어요.`);
+      advice.push(`남은 ${summary.remainPoints}포인트 안에서 액티브 스킬 ${auto16Rows.length}개를 16레벨 목표로 추가했어요. 목표 달성 후 남는 아르카나 칸은 스킬 여유로 표시했어요.`);
     } else {
       advice.push(`20레벨 목표 ${achieved20}개, 16레벨 목표 ${achieved16}개를 달성 기준으로 검토했어요. 목표 달성 후 남는 아르카나 칸은 스킬 여유로 표시했어요.`);
     }

@@ -120,7 +120,7 @@ ArcanaApp.characterImport = {
         try {
           return await Promise.race([
             importer.invoke('character-detail-refresh', {
-              action, characterMasterId: id, clientVersion: 'KINOJO_WEB_ARCANA'
+              action, includeSkillSources: action === 'overview', characterMasterId: id, clientVersion: 'KINOJO_WEB_ARCANA'
             }),
             new Promise((_, reject) => {
               timer = setTimeout(() => reject(new Error(Date.now() >= deadline ? timeoutMessage :
@@ -189,6 +189,55 @@ ArcanaApp.characterImport = {
     return !profile || Object.hasOwn(profile.levels, skill);
   },
 
+  skillBreakdown(snapshot) {
+    const sources = snapshot.skillSources;
+    const incomplete = () => { throw new Error('같은 시점의 장비와 데바니온 정보를 모두 확인할 수 없어요. 상세 갱신 후 다시 시도해 주세요.'); };
+    if (!Array.isArray(sources?.options) || !Array.isArray(sources?.effects)) incomplete();
+    const key = name => String(name || '').normalize('NFKC').replace(/\s+/g, '');
+    const totals = new Map();
+    function add(name, kind, amount) {
+      if (!key(name) || amount == null || !Number.isInteger(Number(amount)) || Number(amount) < 0) incomplete();
+      const parts = totals.get(key(name)) || { equipment: 0, arcana: 0, board: 0 };
+      parts[kind] += Number(amount);
+      totals.set(key(name), parts);
+    }
+    for (const item of sources.options) add(item.name, item.arcana ? 'arcana' : 'equipment', item.level);
+    for (const effect of sources.effects) {
+      const match = String(effect).normalize('NFKC').match(/^(.+?)\s*\+\s*(\d+)\s*$/);
+      if (!match) incomplete();
+      add(match[1], 'board', match[2]);
+    }
+    return (snapshot.skills || []).filter(row => ['Active','Passive'].includes(row.category)).map(row => {
+      const { equipment, arcana, board } = totals.get(key(row.name)) || { equipment: 0, arcana: 0, board: 0 };
+      const basis = Number(row.level) - equipment - arcana;
+      const learned = basis - board;
+      const valid = row.level != null && Number.isInteger(learned) && learned >= 0 && learned <= 10;
+      return { name: row.name, category: row.category, official: row.level, equipment, arcana, board,
+        basis, learned, valid, missing: valid ? 10 - learned : null };
+    });
+  },
+
+  showBreakdown(rows) {
+    const box = document.getElementById('arcanaSkillBasis');
+    const missing = rows.filter(row => row.missing > 0);
+    const unknown = rows.filter(row => !row.valid);
+    box.open = false;
+    box.hidden = false;
+    box.querySelector('summary').textContent = '기본 스킬 투자 확인 · ' +
+      (missing.length ? '10레벨 미만 ' + missing.length + '개' : '10레벨 미만 없음') +
+      (unknown.length ? ' · 확인 불가 ' + unknown.length + '개' : '');
+    const body = box.querySelector('tbody');
+    body.replaceChildren();
+    for (const row of rows) {
+      const tr = body.insertRow();
+      tr.classList.toggle('under-trained', row.missing > 0);
+      const type = row.category === 'Active' ? '액티브' : '패시브';
+      const cells = [type, row.name, row.valid ? row.learned + '/10' : '미확인',
+        row.missing ? '+' + row.missing : '—', '+' + row.board, row.valid ? row.basis : '—'];
+      for (const value of cells) tr.insertCell().textContent = value;
+    }
+  },
+
   apply(character, snapshot, token) {
     const importer = ArcanaApp.characterImport;
     const selector = ArcanaApp.classSelector;
@@ -198,16 +247,13 @@ ArcanaApp.characterImport = {
     const classItem = ArcanaApp.classService.getItem(classKey);
     if (!classItem || classItem.disabled) throw new Error('이 캐릭터의 클래스는 아직 아르카나 시뮬레이터에서 지원하지 않아요.');
     const normalize = value => String(value || '').normalize('NFKC').replace(/\s+/g, '');
-    const official = new Map();
-    for (const entry of snapshot.skills || []) {
-      const key = normalize(entry.name);
-      const level = Number(entry.level);
-      if (key && entry.level != null && Number.isInteger(level) && level >= 0) {
-        official.set(key, Math.max(official.get(key) ?? 0, level));
-      }
-    }
-    const levels = Object.fromEntries((selector.resolveClassSkillData(classKey).active || [])
-      .map(skill => [skill, official.get(normalize(skill))]).filter(([, level]) => level !== undefined));
+    const rows = importer.skillBreakdown(snapshot);
+    const official = new Map(rows.filter(row => row.valid && row.category === 'Active')
+      .map(row => [normalize(row.name), row]));
+    const matched = (selector.resolveClassSkillData(classKey).active || [])
+      .map(skill => [skill, official.get(normalize(skill))]).filter(([, row]) => row);
+    const levels = Object.fromEntries(matched.map(([skill, row]) => [skill, row.basis]));
+    const breakdown = Object.fromEntries(matched);
     if (!Object.keys(levels).length) throw new Error('공식 정보에서 이 클래스의 액티브 스킬 레벨을 확인하지 못했어요.');
     const previous = state.importedCharacter;
     if (!previous) importer.manualClass = state.currentClassKey;
@@ -216,14 +262,15 @@ ArcanaApp.characterImport = {
       selector.resetClassDependentState({ persist: false });
       importer.resetEditors();
     }
-    state.importedCharacter = { id: character.characterId, levels };
+    state.importedCharacter = { id: character.characterId, levels, breakdown, rows };
+    importer.showBreakdown(rows);
     importer.importToken = token;
     const updatedAt = new Date(snapshot.detailRefresh.refreshedAt);
     const checked = Number.isFinite(updatedAt.getTime()) ? ' · ' + new Intl.DateTimeFormat('ko-KR', {
       timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short'
     }).format(updatedAt) + ' 확인' : '';
     importer.source.textContent = (snapshot.profile?.characterName || character.characterName) + ' · 공식 스킬' + checked +
-      ' · 반지·카드 입력은 현재 레벨에 추가할 옵션이에요.';
+      ' · 장비·카드 제외, 데바니온 반영';
     importer.source.hidden = false;
     importer.clearButton.hidden = false;
     if (sameCharacter) {
@@ -233,6 +280,14 @@ ArcanaApp.characterImport = {
       }
       state.targetSkillPriority20 = ArcanaApp.skillTargetRules.normalizePriorityOrder(state.targetSkillPriority20, state.targetSkillLevels);
       state.activeSkillTargets = ArcanaApp.app.normalizeActiveSkillTargets(state.selectedTargetSkills, state.targetSkillLevels);
+      const budget = ArcanaApp.skillTargetRules.getBudget(state.targetSkillLevels);
+      if (budget.used > ArcanaApp.skillTargetRules.totalBudget) {
+        state.selectedTargetSkills = [];
+        state.targetSkillLevels = {};
+        state.activeSkillTargets = {};
+        state.targetSkillPriority20 = [];
+        importer.source.textContent += ' · 기준 변경으로 42점을 초과해 목표를 초기화했어요.';
+      }
       if (!state.selectedTargetSkills.length) {
         state.characterSkillsSaved = false;
         selector.clearSavedPanels();
@@ -253,6 +308,9 @@ ArcanaApp.characterImport = {
     ArcanaApp.state.importedCharacter = null;
     importer.importToken = null;
     importer.source.textContent = '';
+    const box = document.getElementById('arcanaSkillBasis');
+    box.hidden = true;
+    box.querySelector('tbody').replaceChildren();
     importer.source.hidden = true;
     importer.clearButton.hidden = true;
     ArcanaApp.app.hydrateSavedState({ ownedCards: ArcanaApp.app.defaultOwnedCards });

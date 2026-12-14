@@ -43,7 +43,7 @@ ArcanaApp.simulator = {
     const ownedCardLevels = ArcanaApp.simulator.calculateCardLevels(state.ownedCards);
 
     state.selectedTargetSkills.forEach(skill => {
-      levels[skill] = state.baseSkillLevel || 10;
+      levels[skill] = ArcanaApp.skillTargetRules.basis(skill);
     });
 
     [equipmentLevels, ownedCardLevels].forEach(source => {
