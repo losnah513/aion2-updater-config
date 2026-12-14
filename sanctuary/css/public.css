@@ -297,3 +297,80 @@
  .san-selection button{padding-inline:5px}
  .san-v3 .sanctuary-management-period-buttons{grid-template-columns:repeat(2,38px)}
 }
+
+/* Temporary members and Muspel roles */
+.san-v3 .sanctuary-management-force-list .sg-add{
+  width:auto;min-width:max-content;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;min-height:38px;background:var(--v3-blue);border:0;color:white;font-size:13px;cursor:pointer
+}
+.san-v3 .sg-add:disabled{opacity:.45;cursor:default}
+.san-v3 .sg-panel{
+  width:min(560px,100%);max-width:100%;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+  padding:0;border:0;color:#142441;background:white;font-size:14px;box-shadow:none;scrollbar-width:none
+}
+.sg-panel::backdrop{background:#0a152b99}
+.sg-panel *,.sg-roles *{box-sizing:border-box;min-width:0}
+.sg-panel header,.sg-panel footer,.sg-summary>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sg-panel header,.sg-panel footer{padding:9px 18px;background:white;position:sticky;z-index:1}
+.sg-panel header{top:0;border-bottom:1px solid var(--v3-line)}
+.sg-panel footer{bottom:0;border-top:1px solid var(--v3-line);justify-content:flex-end}
+.sg-panel h2{font-size:16px;margin:0;overflow-wrap:anywhere}
+.san-v3 .sg-panel :is(input,select,button),.san-v3 .sg-roles button{
+  font:inherit;font-size:13px;line-height:1.3;min-height:38px;padding:0 11px;color:#142441;background:white;
+  border:1px solid var(--v3-line);cursor:pointer;transition:background .14s,color .14s
+}
+.sg-fields,.sg-tabs,.sg-roles,.sg-summary{margin:14px 18px 0}
+.sg-fields,.sg-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sg-fields>div{display:grid;gap:6px}
+.sg-fields label{font-size:13px;font-weight:700}
+.san-v3 .sg-panel input{cursor:text;width:100%;font-size:16px;min-height:42px}
+.san-v3 .sg-panel select{width:100%;padding-right:19px;background:linear-gradient(45deg,transparent 50%,#607394 50%) right 14px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,#607394 50%) right 9px center/5px 5px no-repeat}
+.san-v3 .sg-grid{display:block;width:100%}
+.sg-tabs:empty{display:none}
+.san-v3 .sg-roles h3{font-size:13px;margin:13px 0 7px}
+.sg-roles small{font-size:12px;color:#62748d}
+.sg-roles>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.sg-roles>div:last-child{grid-template-columns:repeat(6,1fr)}
+.san-v3 .sg-roles button{padding:0 2px;width:auto}
+.san-v3 :is(.sg-panel,.sg-roles) button:enabled:hover{background:#edf4ff;color:#124abf}
+.san-v3 .sg-roles button[aria-pressed=true],.san-v3 .sg-panel :is([type=submit],[data-apply]){
+  position:relative;background:var(--v3-blue);color:white;border-color:transparent;--v3-spinner:white
+}
+.san-v3 .sg-tabs button[aria-pressed=true]{background:#122746;color:white;border-color:#122746}
+.san-v3 :is(.sg-roles,.sg-panel) button:disabled:not([aria-pressed=true],[type=submit]){background:#f4f6f9;color:#95a4bc;cursor:default}
+.sg-summary{background:#f4f7fb;font-size:12px;padding:9px 10px;display:grid;gap:6px}
+.sg-summary .sanctuary-boss-badges{justify-content:flex-end}
+.sg-panel [data-remove]{margin-right:auto;color:#a22a37}
+.sg-message{min-height:28px;line-height:18px;padding:5px 18px;font-size:12px;color:var(--v3-blue);overflow-wrap:anywhere}
+.sg-message.is-error{color:#b42332}
+.sg-loading{position:relative;background:#e4ebfa;margin:12px 18px 0;height:4px;overflow:hidden}
+.sg-loading progress{display:block;width:100%;height:100%;appearance:none;border:0;background:transparent}
+.sg-loading progress::-webkit-progress-bar{background:transparent}
+.sg-loading progress::-webkit-progress-value{background:var(--v3-blue)}
+.sg-loading::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#5686ff,transparent);animation:sg-load 1.15s linear infinite}
+@keyframes sg-load{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.sg-loading::after{animation:none}}
+@media(width < 900px){
+ .san-v3 .sg-panel{margin:auto auto 0;width:100%}
+ .sg-fields,.sg-tabs,.sg-roles,.sg-summary{margin:12px 12px 0}
+ .sg-panel header,.sg-panel footer,.sg-message{padding-inline:12px}
+ .san-v3 .sg-panel :is(select,button){font-size:12px;padding-inline:6px}
+ .san-v3 .sg-panel select{padding-right:18px}
+ .san-v3 .sg-panel .sg-roles button{padding:0}
+ .san-v3 .san-selection:has([data-edit-roles]) strong{display:none}
+ .san-v3 .san-selection:has([data-edit-roles]){overflow-x:auto}
+}
+
+.san-v3 .is-boss-role [data-role-status]:empty{display:none}
+.san-v3 .sg-name{display:inline-block;max-width:100%;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.san-v3 .sg-name span{font-size:11px;font-weight:500;color:#50668a}
+.san-v3 .sanctuary-management-draft-slot-copy:has(.sg-name) strong{display:flex;align-items:center;gap:3px;min-width:0}
+.san-v3 .san-kind{flex:none;white-space:nowrap}
+.san-v3 .sanctuary-management-draft-layer .sanctuary-boss-badge,.san-v3 .sg-panel .sanctuary-boss-badge{font-size:10px;border:none;background:#edf4ff;color:#1752b7}
+@media(width < 900px){
+ .san-v3 .sanctuary-management-draft-slot-copy:has(.sg-name) strong{display:grid;gap:1px;justify-items:start;line-height:15px}
+ .san-v3 .sanctuary-management-draft-slot-copy:has(.sg-name) .san-kind{padding:0 3px}
+ .san-v3 .sanctuary-management-draft-slot-copy:has(.sg-name){line-height:14px;gap:0}
+ .san-v3 .sanctuary-management-force-list:has(.sg-add) [data-draft-force]{min-width:54px;padding:0 6px}
+ .san-v3 .sanctuary-management-force-list .sg-add{padding:0 7px}
+ .san-v3 .sanctuary-management-force-list:has(.sg-add) [data-draft-add-force]{padding:0 6px}
+}

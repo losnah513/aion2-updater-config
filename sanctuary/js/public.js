@@ -60,7 +60,7 @@
         const alt = slot.classList.contains('is-alt');
         const badge = document.createElement('span');
         badge.className = alt ? 'san-rel alt' : 'san-rel';
-        badge.textContent = alt ? '부캐' : '본캐';
+        badge.textContent = (slot.hasAttribute('data-temporary-guest') ? '임시 ' : '') + (alt ? '부캐' : '본캐');
         name.before(badge);
       }
     }

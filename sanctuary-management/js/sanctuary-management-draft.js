@@ -397,6 +397,7 @@
   }
 
   function close(){
+    guestDialog?.close();
     clearTimeout(balanceTimer);balanceTimer=0;balanceSequence++;
     if(draftGuestIds.size)bridge()?.releaseTeamGuests?.([...draftGuestIds]).catch(()=>{});draftGuestIds=new Set();unlockedSlotIds=new Set();
     const layer=ensureLayer();
@@ -479,6 +480,204 @@
 
   function slotDisplayNumber(item){return item?(item.partyNo-1)*5+Number(item.slot.slotNo):0;}
 
+  // Temporary pairs exist only inside the editor until SAVE_COMPOSITION succeeds.
+  let guestDialog=null;
+  const guestKey=(name,server)=>JSON.stringify([value(name),value(server)].map(t=>t.normalize('NFC').toLowerCase()));
+  const openSeats=()=>teamSlots().filter(({slot})=>!slot.occupied&&!slot.placementLocked);
+  const seatLabel=({force,partyNo,slot})=>force.forceNo+'포스 · '+partyNo+'파티 '+slot.slotNo+'번';
+  function canAddPair(){
+    if(!state.team||!document.body.classList.contains('san-v3')||!bridge()?.snapshot()?.writeEnabled)return false;
+    return state.sourceTeamId?state.team.canEditRoster&&!!state.leaseToken:
+      bridge().snapshot().actor?.canCreateTeam&&!!placementMode()&&(!balanced()||forcesChosen);
+  }
+
+  function pairButton(){
+    if(!canAddPair()||teamForces().length<2)return '';
+    const ready=new Set(openSeats().map(x=>x.force.forceId)).size>=2;
+    return '<button type="button" class="sg-add" data-add-pair'+(ready&&!state.saving&&!state.mutating?'':' disabled')+'>＋ 외부인 추가</button>';
+  }
+
+  function guestQuery(input){
+    const raw=input.trim();
+    const parts=raw.match(/^([^\[\]]{1,16})(?:\[([^\[\]]{1,20})\])?$/u);
+    if(!parts||!parts[1].trim()||!(parts[2]||'지켈').trim())throw new Error('캐릭터명 또는 캐릭터명[서버]를 입력하세요.');
+    const name=parts[1].trim(),server=(parts[2]||'지켈').trim();
+    return {query:name+'['+server+']',key:guestKey(name,server)};
+  }
+
+  function openGuestPair(){
+    if(!canAddPair()||state.mutating||state.saving||guestDialog)return;
+    const seats=openSeats();
+    const first=seats.find(x=>x.slot===selectedSlot()?.slot)||seats.find(x=>x.force===selectedForce())||seats[0];
+    const second=seats.find(x=>x.force!==first?.force);
+    if(!first||!second)return;
+    const session=state.team,teamId=state.sourceTeamId,token=state.leaseToken;
+    const rolesEnabled=activeSanctuaryCode()==='kaldrix';
+    const rows=[first,second].map((seat,i)=>({seat,label:i?'부캐':'본캐',roles:{boss1:null,boss2:[]}}));
+    const panel=document.createElement('dialog');
+    guestDialog=panel;
+    panel.className='sg-panel';
+    panel.setAttribute('aria-labelledby','sgTitle');
+    panel.innerHTML='<header><h2 id="sgTitle">외부인 임시 배치</h2><button type="button" data-cancel aria-label="닫기">×</button></header>'
+      +'<form><div class="sg-fields">'+rows.map((r,i)=>'<div><label for="sgName'+i+'">'+r.label+'</label>'
+        +'<input id="sgName'+i+'" name="name'+i+'" autocomplete="off" maxlength="38" placeholder="캐릭터명[서버]" required>'
+        +'<select aria-label="'+r.label+' 자리" data-seat="'+i+'">'+seats.map((seat,j)=>'<option value="'+j+'"'+(seat===r.seat?' selected':'')+'>'+seatLabel(seat)+'</option>').join('')+'</select></div>').join('')+'</div>'
+      +'<div class="sg-tabs"></div><div class="sg-grid"></div><div class="sg-summary"></div>'
+      +'<div class="sg-loading" hidden><progress max="2" value="0"></progress></div><div class="sg-message" role="status"></div>'
+      +'<footer><button type="button" data-cancel>취소</button><button type="submit">조회 후 두 포스에 배치</button></footer></form>';
+    document.body.appendChild(panel);
+    const find=s=>panel.querySelector(s),message=find('.sg-message'),loading=find('.sg-loading');
+    let side=0,pending=false;
+    function draw(){
+      if(rolesEnabled){
+        find('.sg-tabs').innerHTML=rows.map((r,i)=>'<button type="button" data-side="'+i+'" aria-pressed="'+(side===i)+'">'+r.seat.force.forceNo+'포스 · '+r.label+' 역할</button>').join('');
+        const row=rows[side];
+        find('.sg-grid').innerHTML=bridge().roleGrid(row.roles,forceSlots(row.seat.force).map(x=>x.slot.character?.bossRoles),false);
+      }
+      find('.sg-summary').innerHTML=rows.map(r=>'<div><b>'+r.label+'　'+seatLabel(r.seat)+'</b><span>'+(rolesEnabled?(bridge().bossRoleMarkup(r.roles)||'역할 없음'):'')+'</span></div>').join('');
+    }
+    panel.oninput=()=>{if(!pending)message.textContent='';};
+    panel.onchange=e=>{
+      if(!e.target.matches('select'))return;
+      const i=Number(e.target.dataset.seat),other=rows[1-i],seat=seats[Number(e.target.value)];
+      if(seat.force===other.seat.force){
+        other.seat=rows[i].seat;
+        find('[data-seat="'+(1-i)+'"]').value=String(seats.indexOf(other.seat));
+        other.roles={boss1:null,boss2:[]};
+      }
+      if(rows[i].seat.force!==seat.force)rows[i].roles={boss1:null,boss2:[]};
+      rows[i].seat=seat;side=i;draw();
+    };
+    panel.onclick=e=>{
+      const button=e.target.closest('button');
+      if(!button||button.disabled)return;
+      if(button.hasAttribute('data-cancel')){panel.close();return;}
+      if(pending||button.type==='submit')return;
+      if(button.dataset.side)side=Number(button.dataset.side);
+      if(button.dataset.roleCode)bridge().toggleRole(rows[side].roles,button);
+      draw();
+      find(button.dataset.side?'[data-side="'+side+'"]':'[data-role-code="'+button.dataset.roleCode+'"]')?.focus({preventScroll:true});
+    };
+    panel.onclose=()=>{if(guestDialog===panel)guestDialog=null;panel.remove();};
+    function checkSession(){
+      if(!panel.open||state.team!==session||state.leaseToken!==token||!canAddPair()||state.saving||state.mutating)
+        throw new Error('편집 상태가 변경되었습니다. 다시 열어 주세요.');
+      for(const {seat} of rows){
+        const current=teamSlot(seat.slot.slotId);
+        if(!current||current.slot!==seat.slot||current.slot.occupied||current.slot.placementLocked)
+          throw new Error('빈자리가 변경되었습니다. 다시 선택하세요.');
+      }
+    }
+    find('form').onsubmit=async event=>{
+      event.preventDefault();
+      if(pending)return;
+      const prepared=[],ids=[];
+      let finish,who='';
+      try{
+        checkSession();
+        const used=new Set(teamSlots().flatMap(({slot})=>slot.character?[guestKey(slot.character.name,slot.character.serverName)]:[]));
+        const queries=rows.map((row,i)=>{
+          who=row.label;
+          const q=guestQuery(find('#sgName'+i).value);
+          if(used.has(q.key))throw new Error('같은 서버의 동일 캐릭터는 중복 배치할 수 없습니다.');
+          used.add(q.key);return q;
+        });
+        pending=true;
+        finish=window.KinojoMotion?.progress(find('[type=submit]'));
+        panel.querySelectorAll('input,select,button:not([data-cancel])').forEach(b=>b.disabled=true);
+        loading.hidden=false;
+        message.classList.remove('is-error');
+        // Resolve serially through the existing rate-gated server adapter.
+        for(const [i,q] of queries.entries()){
+          const row=rows[i],force=row.seat.force;
+          who=row.label;
+          find('progress').value=i;
+          message.textContent=who+' '+q.query+' 조회 중　'+i+' / 2';
+          const result=await bridge().searchCharacter(teamId,q.query);
+          checkSession();
+          const found=result.candidate||result.character;
+          if(!found||guestKey(found.characterName,found.serverName)!==q.key)throw new Error('조회한 이름과 서버가 일치하지 않습니다.');
+          if(found.isOperationalLegion||(result.candidate?!found.allowedRelations.includes('GUEST'):found.membershipRelation!=='GUEST'))
+            throw new Error('레기온 구성원은 일반 캐릭터 선택으로 추가하세요.');
+          message.textContent=who+' '+q.query+' 정보 확인 중　'+i+' / 2';
+          const guest=await bridge().prepareTeamGuest(teamId,result.candidate?.candidateId||null,result.character?.characterId||null);
+          if(!guest.isTemporaryGuest||!guest.guestId||ids.includes(guest.guestId)||draftGuestIds.has(guest.guestId))throw new Error('임시 캐릭터를 확인할 수 없습니다.');
+          ids.push(guest.guestId);
+          checkSession();
+          const ch=candidateCharacter(guest);
+          if(guestKey(ch.name,ch.serverName)!==q.key||ch.serverId!==found.serverId)throw new Error('조회 결과의 서버를 확인하세요.');
+          if(!characterEligible(ch,activeSanctuaryCode(),selectedDifficulty(force)))throw new Error('아이템 레벨이 부족합니다.');
+          if(!slotAcceptsCharacter(row.seat.slot,ch))throw new Error('자리의 클래스 조건과 맞지 않습니다.');
+          if(forceCharacterFamilyConflict(force,ch))throw new Error('같은 포스에 이미 연결된 캐릭터가 있습니다.');
+          const relation=i?'ALT':'MAIN';
+          prepared.push({...ch,characterId:null,relation,familyRelation:relation,isMain:!i,
+            familyRoot:personKey(prepared[0]||ch),mainCharacterName:prepared[0]?.name||ch.name,bossRoles:row.roles});
+          find('progress').value=i+1;
+        }
+        checkSession();
+        invalidateBalanceProposal(true);
+        for(const [i,ch] of prepared.entries()){
+          draftGuestIds.add(ch.guestId);
+          Object.assign(rows[i].seat.slot,{character:ch,occupied:true,assignmentKind:'TEAM_GUEST',placementLocked:balanced()});
+        }
+        ids.length=0;
+        state.selectedForceId=rows[0].seat.force.forceId;
+        state.selectedSlotId=state.moveFromSlotId=state.classTargetSlotId=0;
+        replacing=null;state.requirementTarget=null;
+        panel.close();resetCharacterLookup();refreshLocalTeam();showEditorPanel('');renderRosterState();
+        setStatus(prepared.map((ch,i)=>rows[i].seat.force.forceNo+'포스 '+ch.name+'['+ch.serverName+']').join(' · '),'success');
+      }catch(error){
+        message.classList.add('is-error');
+        message.textContent=(who?who+' · ':'')+(error.message||'캐릭터를 조회하지 못했습니다.');
+      }finally{
+        if(ids.length)bridge().releaseTeamGuests(ids).catch(()=>{});
+        finish?.();pending=false;loading.hidden=true;
+        panel.querySelectorAll('input,select,button').forEach(b=>b.disabled=false);
+        draw();
+      }
+    };
+    draw();panel.showModal();
+  }
+
+  function guestFamily(character){
+    if(!character?.guestId||!character.familyRoot?.startsWith('g:'))return [];
+    return teamSlots().filter(({slot})=>slot.character?.guestId&&slot.character.familyRoot===character.familyRoot);
+  }
+
+  function editDraftRoles(item){
+    if(activeSanctuaryCode()!=='kaldrix'||!item||!canAddPair()||state.mutating||state.saving||guestDialog)return;
+    const {force,slot}=item,person=slot.character;
+    if(!person||person.isRandomAlt)return;
+    const session=state.team,roles=clone(person.bossRoles||{boss1:null,boss2:[]});
+    const panel=document.createElement('dialog');
+    guestDialog=panel;
+    panel.className='sg-panel';
+    panel.setAttribute('aria-labelledby','sgTitle');
+    const pair=guestFamily(person);
+    const removable=pair.length===2&&pair.every(x=>!x.slot.placementLocked);
+    panel.innerHTML='<header><h2 id="sgTitle">'+escapeHtml(person.name)+'['+escapeHtml(person.serverName)+'] · 역할 편집</h2><button data-close aria-label="닫기">×</button></header>'
+      +'<div class="sg-grid"></div><footer>'+(removable?'<button data-remove>두 캐릭터 빼기</button>':'')+'<button data-close>취소</button><button data-apply>역할 적용</button></footer>';
+    document.body.appendChild(panel);
+    function paint(){
+      panel.querySelector('.sg-grid').innerHTML=bridge().roleGrid(roles,forceSlots(force).filter(x=>x.slot!==slot).map(x=>x.slot.character?.bossRoles));
+    }
+    panel.onclose=()=>{if(guestDialog===panel)guestDialog=null;panel.remove();};
+    panel.onclick=e=>{
+      const btn=e.target.closest('button');
+      if(!btn||btn.disabled)return;
+      if(btn.hasAttribute('data-close'))return panel.close();
+      if(btn.dataset.roleCode){bridge().toggleRole(roles,btn);paint();return;}
+      if(state.team!==session||teamSlot(slot.slotId)?.slot!==slot||slot.character!==person||!canAddPair()||state.mutating||state.saving)return panel.close();
+      invalidateBalanceProposal(true);
+      if(btn.hasAttribute('data-remove')&&removable){
+        for(const x of pair)Object.assign(x.slot,{character:null,occupied:false,assignmentKind:'ACTUAL_CHARACTER'});
+      }else person.bossRoles=roles;
+      state.moveFromSlotId=0;
+      panel.close();refreshLocalTeam();renderRosterState();setStatus('','success');
+    };
+    paint();panel.showModal();
+  }
+
   function forceRailMarkup(){
     const forces=teamForces();
     const active=selectedForce();
@@ -495,7 +694,7 @@
       return '<div class="sanctuary-management-force-option'+(selected?' is-active':'')+(force.requirements?.satisfied===false?' has-unmet-requirements':'')+'"><button type="button" data-draft-force="'+escapeHtml(force.forceId)+'" class="'+(selected?'is-active':'')+'" aria-pressed="'+selected+'"'+(busy?' disabled':'')+'><strong>'+escapeHtml(force.forceNo)+'포스</strong><small>'+escapeHtml(force.occupiedCount)+' / '+escapeHtml(force.capacity)+'명'+(force.requirements?.satisfied===false?' · 조건 미충족':'')+'</small></button>'+(removable?'<button type="button" class="sanctuary-management-force-remove" data-draft-remove-force="'+escapeHtml(force.forceId)+'" aria-label="'+escapeHtml(force.forceNo)+'포스 제거"'+(busy?' disabled':'')+'>−</button>':'')+'</div>';
     }).join('');
     const add=forces.length<9?'<button type="button" class="is-add" data-draft-add-force'+(busy?' disabled':'')+'><strong>+ 포스 추가</strong><small>다음 '+(forces.length+1)+'포스 · 최대 9</small></button>':'<button type="button" class="is-add is-limit" data-draft-add-force aria-disabled="true"'+(busy?' disabled':'')+'><strong>최대 9포스</strong><small>10번째 포스는 추가할 수 없음</small></button>';
-    return '<div class="sanctuary-management-force-list" data-force-list>'+buttons+add+'</div><p>편성안 '+forces.length+'/9포스 · 마지막 저장 전에는 Server 데이터가 바뀌지 않습니다.</p>';
+    return '<div class="sanctuary-management-force-list" data-force-list>'+buttons+pairButton()+add+'</div><p>편성안 '+forces.length+'/9포스 · 마지막 저장 전에는 Server 데이터가 바뀌지 않습니다.</p>';
   }
 
   function slotMarkup(slot,partyNo){
@@ -505,7 +704,7 @@
     const moving=Number(slot.slotId)===Number(state.moveFromSlotId);
     const name=occupied?value(slot.character.name):'빈 슬롯';
     const relation=value(slot.character?.relation).toUpperCase();
-    const relationLabel=relation==='MAIN'?'본캐':relation==='ALT'?'부캐':relation==='GUEST'?'게스트':'';
+    const relationLabel=slot.character?.isTemporaryGuest?(slot.character.isMain?'임시 본캐':'임시 부캐'):relation==='MAIN'?'본캐':relation==='ALT'?'부캐':relation==='GUEST'?'게스트':'';
     const required=classOption(slotClassCode(slot));
     const classRecruiting=!occupied&&required.code!=='ALL';
     const requiredIcon=classIconFor(required.className);
@@ -520,7 +719,10 @@
     const lockControl=moving&&occupied?'<button type="button" class="sanctuary-management-slot-lock" data-draft-toggle-lock="'+escapeHtml(slot.slotId)+'" aria-pressed="'+String(locked)+'" aria-label="'+escapeHtml(name)+' 배치 '+(locked?'잠금 해제':'잠금')+'"'+(disabled?' disabled':'')+'>'+(locked?'잠금 해제':'배치 잠금')+'</button>':'';
     const displayName=classRecruiting?required.label+' 모집 중':occupied?name+'['+(value(slot.character?.serverName)||'서버 미상')+']':name;
     const detailLine=detailMarkup;
-    return '<div class="sanctuary-management-draft-slot-shell'+(moving?' is-selected':'')+(pickerOpen?' has-class-picker':'')+(locked?' is-placement-locked':'')+(classRecruiting?' is-class-slot':'')+'"><button type="button" class="sanctuary-management-slot-class-trigger" data-slot-class-open="'+escapeHtml(slot.slotId)+'" aria-expanded="'+String(pickerOpen)+'" aria-label="지원 클래스: '+escapeHtml(required.label)+'" title="지원 클래스: '+escapeHtml(required.label)+'"'+(disabled?' disabled':'')+'>'+(requiredIcon?'<img src="'+escapeHtml(requiredIcon)+'" alt=""><span>'+escapeHtml(required.label)+'</span>':'<b>ALL</b><span>전체</span>')+'</button><button type="button" class="sanctuary-management-draft-slot'+(occupied?' is-occupied':'')+(selected?' is-selected':'')+(moving?' is-move-source':'')+(slot.character?.isRandomAlt?' is-random-alt':'')+(locked?' is-placement-locked':'')+(classRecruiting?' is-class-slot':'')+'"'+(disabled?' disabled':'')+(occupied&&!locked?' draggable="true"':'')+' data-draft-slot data-slot-number="'+number+'" data-slot-id="'+escapeHtml(slot.slotId)+'" data-slot-revision="'+escapeHtml(slot.revision)+'" data-party-no="'+escapeHtml(partyNo)+'" data-slot-no="'+escapeHtml(slot.slotNo)+'" data-occupied="'+String(Boolean(occupied))+'" data-placement-locked="'+String(locked)+'" aria-pressed="'+String(selected||moving)+'">'+characterIcon+'<span class="sanctuary-management-draft-slot-copy"><strong title="'+escapeHtml(displayName)+'">'+(relationLabel?'<em class="san-kind">'+escapeHtml(relationLabel)+'</em>':'')+escapeHtml(occupied?name:classRecruiting?displayName:'캐릭터 추가')+'</strong>'+(detailLine?'<small>'+detailLine+'</small>':'')+(selectedCode()==='kaldrix'?bridge()?.bossRoleMarkup?.(slot.character?.bossRoles)||'':'')+'</span></button>'+lockControl+(moving&&!locked?'<button type="button" class="sanctuary-management-slot-remove" data-draft-clear-slot="'+escapeHtml(slot.slotId)+'" aria-label="'+escapeHtml(name)+' 캐릭터 제거"'+(disabled?' disabled':'')+'>−</button>':'')+picker+'</div>';
+    const nameMarkup=occupied&&slot.character.isTemporaryGuest
+      ?'<span class="sg-name">'+escapeHtml(name)+'<span>['+escapeHtml(slot.character.serverName)+']</span></span>'
+      :escapeHtml(occupied?name:classRecruiting?displayName:'캐릭터 추가');
+    return '<div class="sanctuary-management-draft-slot-shell'+(moving?' is-selected':'')+(pickerOpen?' has-class-picker':'')+(locked?' is-placement-locked':'')+(classRecruiting?' is-class-slot':'')+'"><button type="button" class="sanctuary-management-slot-class-trigger" data-slot-class-open="'+escapeHtml(slot.slotId)+'" aria-expanded="'+String(pickerOpen)+'" aria-label="지원 클래스: '+escapeHtml(required.label)+'" title="지원 클래스: '+escapeHtml(required.label)+'"'+(disabled?' disabled':'')+'>'+(requiredIcon?'<img src="'+escapeHtml(requiredIcon)+'" alt=""><span>'+escapeHtml(required.label)+'</span>':'<b>ALL</b><span>전체</span>')+'</button><button type="button" class="sanctuary-management-draft-slot'+(occupied?' is-occupied':'')+(selected?' is-selected':'')+(moving?' is-move-source':'')+(slot.character?.isRandomAlt?' is-random-alt':'')+(locked?' is-placement-locked':'')+(classRecruiting?' is-class-slot':'')+'"'+(disabled?' disabled':'')+(occupied&&!locked?' draggable="true"':'')+' data-draft-slot data-slot-number="'+number+'" data-slot-id="'+escapeHtml(slot.slotId)+'" data-slot-revision="'+escapeHtml(slot.revision)+'" data-party-no="'+escapeHtml(partyNo)+'" data-slot-no="'+escapeHtml(slot.slotNo)+'" data-occupied="'+String(Boolean(occupied))+'" data-placement-locked="'+String(locked)+'" aria-pressed="'+String(selected||moving)+'">'+characterIcon+'<span class="sanctuary-management-draft-slot-copy"><strong title="'+escapeHtml(displayName)+'">'+(relationLabel?'<em class="san-kind">'+escapeHtml(relationLabel)+'</em>':'')+nameMarkup+'</strong>'+(detailLine?'<small>'+detailLine+'</small>':'')+(selectedCode()==='kaldrix'?bridge()?.bossRoleMarkup?.(slot.character?.bossRoles)||'':'')+'</span></button>'+lockControl+(moving&&!locked?'<button type="button" class="sanctuary-management-slot-remove" data-draft-clear-slot="'+escapeHtml(slot.slotId)+'" aria-label="'+escapeHtml(name)+' 캐릭터 제거"'+(disabled?' disabled':'')+'>−</button>':'')+picker+'</div>';
   }
 
   function applySlotClass(slotId,classCode){
@@ -711,6 +913,7 @@
       const id=escapeHtml(slot.slotId);
       const locked=slot.placementLocked;
       actions='<strong>'+escapeHtml(slot.character.name)+'</strong>'
+        +(activeSanctuaryCode()==='kaldrix'&&!slot.character.isRandomAlt?'<button type="button" data-edit-roles>역할</button>':'')
         +(!locked?'<button type="button" data-move-target>이동·교환</button>'
           +(!slot.character.guestId&&!balanced()?'<button type="button" data-replace-slot="'+id+'">교체</button>':'')
           +'<button type="button" data-draft-clear-slot="'+id+'">제외</button>':'')
@@ -1029,6 +1232,8 @@
 
   function applyPermissionControls(){
     if(!state.layer)return;
+    const pair=state.layer.querySelector('[data-add-pair]');
+    if(pair)pair.disabled=!canAddPair()||state.saving||state.mutating||new Set(openSeats().map(x=>x.force.forceId)).size<2;
     const undo=state.layer.querySelector('[data-undo-roster]');
     if(undo)undo.disabled=!undoStack.length||state.saving||state.mutating||!!(state.sourceTeamId&&!state.team?.canEditRoster);
     if(!state.sourceTeamId){
@@ -1307,6 +1512,8 @@
   }
 
   function handleClick(event){
+    if(event.target.closest('[data-add-pair]')){openGuestPair();return;}
+    if(event.target.closest('[data-edit-roles]')){editDraftRoles(teamSlot(state.moveFromSlotId));return;}
     if(event.target.closest('[data-return-roster]')){
       state.layer.querySelector('nav [data-editor-panel-open=""]')?.click();
       return;

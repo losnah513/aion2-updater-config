@@ -757,12 +757,37 @@
     return badges.length?'<span class="sanctuary-boss-badges">'+badges.join('')+'</span>':'';
   }
 
+  function roleGrid(roles,peers,busy=false){
+    const choices=(boss,options)=>options.map(code=>{
+      const selected=boss===1?roles.boss1===code:roles.boss2.includes(code);
+      const taken=peers.some(r=>boss===1?r?.boss1===code:r?.boss2?.includes(code));
+      const disabled=busy||taken||(boss===2&&!selected&&roles.boss2.length>=2);
+      return '<button type="button" data-boss="'+boss+'" data-role-code="'+escapeHtml(code)+'" aria-pressed="'+selected+'"'+(disabled?' disabled':'')+' title="'+(taken?'다른 캐릭터에게 배정됨':selected?'선택 해제':'역할 선택')+'">'+String(code).replace('>','→')+(boss===2?'시':'')+'</button>';
+    }).join('');
+    return '<section class="sg-roles"><h3>1보스　드리블</h3><div>'+choices(1,['3>3','6>6','9>12','12>9'])+'</div>'
+      +'<h3>2보스　신호등　<small>'+roles.boss2.length+' / 2</small></h3><div>'+choices(2,Array.from({length:12},(_,i)=>i+1))+'</div></section>';
+  }
+
+  function toggleRole(roles,button){
+    const code=button.dataset.roleCode;
+    if(button.dataset.boss==='1')roles.boss1=roles.boss1===code?null:code;
+    else{
+      const n=Number(code);
+      roles.boss2=roles.boss2.includes(n)?roles.boss2.filter(i=>i!==n):[...roles.boss2,n].sort((a,b)=>a-b);
+    }
+  }
+
   function renderBossRoleChoices(){
     const s=bossRoleSession;if(!s||!operationLayer)return;
     const host=operationLayer.querySelector('[data-role-choices]');if(!host)return;
     const options=s.boss===1?['3>3','6>6','9>12','12>9']:Array.from({length:12},(_,i)=>i+1);
     const peers=s.force.parties.flatMap(p=>p.slots).filter(x=>x.character&&x.slotId!==s.slot.slotId);
-    host.innerHTML=options.map(code=>{
+    if(workspace){
+      host.classList.add('sg-grid');
+      host.innerHTML=roleGrid(s.roles,peers.map(x=>x.character.bossRoles),!s.acquired||s.saving||s.saved);
+      operationLayer.querySelector('.sanctuary-boss-role-tabs').hidden=true;
+      operationLayer.querySelector('[data-role-limit]').hidden=true;
+    }else host.innerHTML=options.map(code=>{
       const chosen=s.boss===1?s.roles.boss1===code:s.roles.boss2.includes(code);
       const used=peers.some(x=>s.boss===1?x.character.bossRoles?.boss1===code:(x.character.bossRoles?.boss2||[]).includes(code));
       const disabled=!s.acquired||s.saving||s.saved||used||(s.boss===2&&!chosen&&s.roles.boss2.length>=2);
@@ -791,7 +816,8 @@
       const tab=event.target.closest('[data-role-tab]');if(tab){s.boss=Number(tab.dataset.roleTab);renderBossRoleChoices();return;}
       const choice=event.target.closest('[data-role-code]');
       if(choice&&!choice.disabled){const code=choice.dataset.roleCode;
-        if(s.boss===1)s.roles.boss1=s.roles.boss1===code?null:code;
+        if(choice.dataset.boss)toggleRole(s.roles,choice);
+        else if(s.boss===1)s.roles.boss1=s.roles.boss1===code?null:code;
         else{const n=Number(code);s.roles.boss2=s.roles.boss2.includes(n)?s.roles.boss2.filter(x=>x!==n):[...s.roles.boss2,n].sort((a,b)=>a-b);}
         s.requestKey='';renderBossRoleChoices();return;
       }
@@ -812,7 +838,7 @@
     try{
       await lease(team.teamId,'ACQUIRE',s.leaseToken);
       if(bossRoleSession!==s){await lease(team.teamId,'RELEASE',s.leaseToken);return;}
-      s.acquired=true;dialog.querySelector('[data-role-status]').textContent='선택한 역할을 저장하면 팀 카드와 복사 이미지에 표시됩니다.';renderBossRoleChoices();
+      s.acquired=true;dialog.querySelector('[data-role-status]').textContent=workspace?'':'선택한 역할을 저장하면 팀 카드와 복사 이미지에 표시됩니다.';renderBossRoleChoices();
       s.leaseTimer=window.setInterval(async()=>{
         if(bossRoleSession!==s||s.saving||s.renewing)return;
         s.renewing=true;
@@ -864,6 +890,7 @@
         const item=document.createElement(slot.occupied?'span':'button');
         if(!slot.occupied){item.type='button';item.dataset.sanctuarySlotAdd='';item.dataset.sanctuarySlotTeam=value(team.teamId);item.dataset.sanctuarySlotForce=value(force.forceId);item.dataset.sanctuarySlotParty=value(party.partyNo);item.dataset.sanctuarySlotNo=value(slot.slotNo);item.dataset.sanctuarySlotId=value(slot.slotId);}
         item.className='sanctuary-management-force-slot'+(slot.occupied?' is-occupied':' is-empty')+(characterState.relation==='MAIN'?' is-main':isAlt?' is-alt':' is-guest')+(characterState.owned?' is-viewer-character':'')+(classRecruiting?' is-class-slot':'');item.dataset.slotNumber=String((party.partyNo-1)*5+slot.slotNo);
+        if(slot.character?.isTemporaryGuest)item.dataset.temporaryGuest='';
         const icon=document.createElement('span');icon.className='sanctuary-management-force-slot-icon';
         const iconPath=slot.occupied&&!slot.character?.isRandomAlt?classIconFor(slot.character?.className):requiredClass&&requiredClass!=='ALL'?classIconFor(CLASS_NAME_BY_CODE[requiredClass]):'';
         if(iconPath){const image=document.createElement('img');image.src=iconPath;image.alt=value(slot.character?.className)||(CLASS_NAME_BY_CODE[requiredClass]||'클래스');icon.appendChild(image);}
@@ -1120,9 +1147,9 @@
 
   // The calendar may contain teams from other sanctuaries. Only the selected
   // bootstrap supplies the roster and action buttons for any given team.
-  const workspace = document.body.classList.contains('san-v3');
-  let pickedDay='', pickedTeam=value(new URLSearchParams(location.search).get('team'));
-  let weekScope=value(new URLSearchParams(location.search).get('id'));
+  const workspace = !!document.body?.classList?.contains('san-v3');
+  let pickedDay='', pickedTeam=workspace?value(new URLSearchParams(location.search).get('team')):'';
+  let weekScope=workspace?requestedSanctuary():'';
 
   function showTeam(id){
     const list=byId('sanctuaryManagementTeamList');
@@ -1597,7 +1624,7 @@
     if(state)state.textContent=review.approved?'전환 범위가 승인되었습니다. Stage 7 실행 전 다시 검증합니다.':review.unresolvedCount?'병행 운영 검수 '+transitionCount(review.unresolvedCount)+'건이 남아 있습니다.':'비교·복구 결과를 확인하고 전환 범위를 승인할 수 있습니다.';
   }
 
-  window.KinojoSanctuaryManagementDraftBridge=Object.freeze({bossRoleMarkup,
+  window.KinojoSanctuaryManagementDraftBridge=Object.freeze({bossRoleMarkup,roleGrid,toggleRole,
     kind:'SERVER_ONLY_DRAFT',
     schemaVersion:SCHEMA_VERSION,
     snapshot(){return bootstrapData;},

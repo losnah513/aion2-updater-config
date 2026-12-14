@@ -24,8 +24,8 @@ for(const page of ['sanctuary/index.html','m/sanctuary/index.html']){
     'id="sanctuaryManagementConnectionState"',
     'id="sanctuaryManagementRefreshCard"',
     'id="sanctuaryManagementRefreshAction"',
-    '<h2 id="sanctuaryManagementTeamTitle">운영 팀</h2>',
-    '수요일부터 화요일까지',
+    '<h2 id="sanctuaryManagementTeamTitle">주간 일정</h2>',
+    'id="sanTeamSwitch"','id="sanWeekTools"','id="sanEditCurrent"',
   ])assert.ok(html.includes(token),`${page}: compact information layout missing ${token}`);
   for(const retired of ['sanctuary-management-summary','sanctuary-management-side','sanctuaryManagementAdminState'])assert.equal(html.includes(retired),false,`${page}: retired side rail remains ${retired}`);
 }
