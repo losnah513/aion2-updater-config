@@ -53,6 +53,46 @@ async function run(browser, width, reference, mode) {
     return route.fulfill({path:local});
   });
   await page.goto(url.href);
+  if(mode==='workspace'){
+    const click=selector=>page.locator(selector).first().click();
+    const slot=i=>'[data-draft-slot][data-slot-number="'+i+'"]';
+    await page.waitForSelector('#sanEditCurrent:enabled');
+    const dates=await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top));
+    assert.equal(dates.length,7);
+    assert.equal(new Set(dates).size,1);
+    await click('[data-force-tab="1"]:visible');
+    assert.equal(await page.getAttribute('[data-force-tab="1"]:visible','aria-pressed'),'true');
+    await click('#sanEditCurrent');
+    await page.waitForSelector('[data-draft-slot]:enabled');
+    assert.equal(await page.locator('[data-draft-force][aria-pressed=true] strong').textContent(),'2포스');
+    await click('[data-draft-force]');
+    const original=await page.textContent(slot(1));
+    await click(slot(1));
+    await click(slot(2));
+    assert.equal(await page.textContent(slot(2)),original);
+    await click('[data-undo-roster]');
+    assert.equal(await page.textContent(slot(1)),original);
+    await click(slot(1));
+    await click('[data-replace-slot]');
+    assert.equal(await page.textContent(slot(1)),original);
+    await click('nav [data-editor-panel-open=""]');
+    assert.equal(await page.textContent(slot(1)),original);
+    await click('[data-draft-force]:not([aria-pressed=true])');
+    await click(slot(1));
+    await click('[data-pick-class="치유성"]');
+    assert.equal(await page.locator('[data-draft-candidate]:visible').count(),1);
+    await click('[data-draft-candidate="503"]');
+    assert.equal(await page.getAttribute(slot(1),'data-occupied'),'true');
+    await click('[data-undo-roster]');
+    assert.equal(await page.getAttribute(slot(1),'data-occupied'),'false');
+    await click('nav [data-editor-panel-open=schedule]');
+    await click('.san-done');
+    assert.deepEqual(errors,[]);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+    await page.close();
+    return;
+  }
+  if(!reference)await page.selectOption('#sanTeamSwitch','78');
   const force = page.locator('[data-sanctuary-support-team="78"]').first();
   await force.waitFor();
   if(!reference && mode==='layout'){
@@ -99,6 +139,8 @@ async function run(browser, width, reference, mode) {
   const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH || undefined});
   try {
     for(const width of [1366,390]){
+      await run(browser,width,false,'workspace');
+      console.log('PASS',width,'week, force, swap, replace cancellation, class filter, undo, schedule');
       for(const mode of ['layout','readonly','main','alt']){
         const [before,after] = await Promise.all([true,false].map(ref=>run(browser,width,ref,mode)));
         assert.deepEqual(after,before);

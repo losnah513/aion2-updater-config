@@ -4,7 +4,10 @@
   const access = document.getElementById('sanctuaryManagementAccess');
   const content = document.getElementById('sanctuaryManagementContent');
   const hero = document.getElementById('sanctuaryManagementHero');
-  content.prepend(hero);
+  const overview=content.querySelector('.sanctuary-management-overview');
+  const heading=content.querySelector('.sanctuary-management-section-head');
+  content.prepend(heading);
+  overview.after(hero);
   let finish;
   function loading(){
     const active = !access.hidden && access.getAttribute('aria-busy') === 'true';

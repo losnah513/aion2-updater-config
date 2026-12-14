@@ -899,7 +899,7 @@
   }
 
   function forceCarouselCards(track){return Array.from(track?.querySelectorAll(':scope > .sanctuary-management-force-card')||[]);}
-  function forceCarouselCompact(){return matchMedia('(max-width: 900px)').matches;}
+  function forceCarouselCompact(){return workspace||matchMedia('(max-width: 900px)').matches;}
   function forceCarouselPages(cards){
     if(forceCarouselCompact())return cards.map((_card,index)=>index);
     if(cards.length<=2)return [0];
@@ -927,6 +927,7 @@
   function updateForceCarousel(carousel){
     const track=carousel?.querySelector('.sanctuary-management-force-grid');const cards=forceCarouselCards(track);if(!track||!cards.length)return;
     const pages=forceCarouselPages(cards);const current=Math.min(pages.length-1,forceCarouselCurrent(carousel));const start=pages[current]||0;const visibleCount=forceCarouselCompact()?1:2;const activeIndexes=new Set(Array.from({length:visibleCount},(_item,index)=>start+index).filter(index=>index<cards.length));
+    carousel.querySelectorAll('[data-force-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(Number(tab.dataset.forceTab)===current)));
     carousel.dataset.forcePage=String(current);carousel.dataset.forceStart=String(start);carousel.dataset.forceVisible=String(activeIndexes.size);
     cards.forEach((card,index)=>setForceCardVisibility(card,activeIndexes.has(index)));
     const previous=carousel.querySelector('[data-sanctuary-force-shift="-1"]');const next=carousel.querySelector('[data-sanctuary-force-shift="1"]');
@@ -1060,6 +1061,19 @@
     const bossVisual=createSingleForceBossVisual(team);if(bossVisual)forces.appendChild(bossVisual);
     const next=document.createElement('button');next.type='button';next.className='sanctuary-management-force-arrow is-next';next.dataset.sanctuaryForceShift='1';next.setAttribute('aria-label','다음 포스 보기');next.textContent='›';
     viewport.append(previous,forces,next);carousel.append(announcer,viewport);card.append(head,carousel);
+    if(workspace){
+      const tabs=document.createElement('div');
+      tabs.className='san-forces';
+      for(const [index,force] of team.forces.entries()){
+        const tab=document.createElement('button');
+        tab.type='button';
+        tab.dataset.forceTab=String(index);
+        tab.textContent=force.forceNo+'포스　'+force.occupiedCount+'/'+force.capacity;
+        tab.addEventListener('click',()=>setForceCarouselIndex(carousel,index,false));
+        tabs.append(tab);
+      }
+      carousel.prepend(tabs);
+    }
     return card;
   }
 
@@ -1104,9 +1118,133 @@
     root.innerHTML='<div class="sanctuary-management-recruitment-counts"><article><strong>'+escapeHtml(openForces)+'</strong><span>지원 가능한 포스</span></article><article><strong>'+escapeHtml(vacancies)+'</strong><span>남은 캐릭터 자리</span></article></div><p>'+(openForces?'아래 참여 팀의 포스 카드를 눌러 지원할 수 있습니다.':'현재 선택한 성역에는 지원 가능한 빈자리가 없습니다.')+'</p>';
   }
 
+  // The calendar may contain teams from other sanctuaries. Only the selected
+  // bootstrap supplies the roster and action buttons for any given team.
+  const workspace = document.body.classList.contains('san-v3');
+  let pickedDay='', pickedTeam=value(new URLSearchParams(location.search).get('team'));
+  let weekScope=value(new URLSearchParams(location.search).get('id'));
+
+  function showTeam(id){
+    const list=byId('sanctuaryManagementTeamList');
+    const cards=Array.from(list.querySelectorAll('[data-sanctuary-team]'));
+    const active=cards.find(card=>card.dataset.sanctuaryTeam===value(id))||cards[0];
+    const current=active?.dataset.sanctuaryTeam||'';
+    for(const card of cards)card.hidden=card!==active;
+    const selector=byId('sanTeamSwitch');
+    if(selector){
+      selector.hidden=cards.length<2;
+      selector.replaceChildren(...cards.map(card=>new Option(card.querySelector('h3').textContent,card.dataset.sanctuaryTeam)));
+      selector.value=current;
+    }
+    for(const button of document.querySelectorAll('[data-week-team]')){
+      button.setAttribute('aria-pressed',String(button.dataset.weekTeam===current&&button.dataset.day===pickedDay));
+    }
+    const schedule=active?.querySelector('[data-sanctuary-schedule-team]');
+    if(schedule)schedule.dataset.occurrence=(monthData?.occurrences||[]).some(item=>value(item.teamId)===current&&item.occurrenceDate===pickedDay)?pickedDay:'';
+    const edit=byId('sanEditCurrent');
+    const action=active?.querySelector('[data-sanctuary-edit-team]');
+    if(edit){edit.hidden=!action;edit.disabled=!!action?.disabled;}
+    if(active){
+      const head=active.querySelector('.sanctuary-management-team-card-head');
+      head.dataset.place=byId('sanctuaryManagementHeroKicker').textContent+'　'+byId('sanctuaryManagementHero').querySelector('h1').textContent;
+      const art=byId('sanctuaryManagementHeroBg').style.backgroundImage;
+      document.body.style.setProperty('--san-art',art||'none');
+    }
+    const carousel=active?.querySelector('.sanctuary-management-force-carousel');
+    if(carousel)updateForceCarousel(carousel);
+    list.scrollTop=0;
+  }
+
+  function renderWorkspaceWeek(root){
+    const days=weekDateKeys(selectedWeekStart);
+    const today=dateKeyKst();
+    const scopes=bootstrapData.sanctuaries;
+    const items=(monthData?.occurrences||[]).filter(item=>days.includes(item.occurrenceDate))
+      .map(item=>({item,scope:scopes.find(s=>String(s.id)===String(item.sanctuaryId))}))
+      .filter(({scope})=>scope&&(!weekScope||sanctuaryKey(scope)===weekScope))
+      .sort((a,b)=>value(a.item.startAt).localeCompare(value(b.item.startAt)));
+    if(!days.includes(pickedDay)){
+      pickedDay=items.find(({item})=>value(item.teamId)===pickedTeam)?.item.occurrenceDate||
+        (days.includes(today)?today:days[0]);
+    }
+    if(!pickedTeam){
+      const first=items.find(({item,scope})=>item.occurrenceDate===pickedDay&&sanctuaryKey(scope)===selectedSanctuary);
+      if(first)pickedTeam=value(first.item.teamId);
+    }
+    const scopeSelect=byId('sanScope');
+    if(scopeSelect){
+      scopeSelect.replaceChildren(new Option('전체 성역',''),...scopes.map(s=>new Option('성역 '+sanctuaryOrder(s)+' · '+sanctuaryOfficialName(s),sanctuaryKey(s))));
+      if(!scopes.some(s=>sanctuaryKey(s)===weekScope))weekScope='';
+      scopeSelect.value=weekScope;
+      byId('sanDates').textContent=days[0].slice(5).replace('-','.')+' – '+days[6].slice(5).replace('-','.');
+    }
+    const add=byId('sanctuaryManagementAddTeam');
+    add.dataset.startDay=pickedDay;
+    function occurrence({item,scope}){
+      const team=selectedDraftTeam(item.teamId);
+      const seats=team?' · '+(team.vacancyCount?'빈자리 '+team.vacancyCount:'마감'):'';
+      return '<button type="button" class="san-event" data-week-team="'+escapeHtml(item.teamId)+'" data-day="'+escapeHtml(item.occurrenceDate)+'" data-scope="'+escapeHtml(sanctuaryKey(scope))+'" title="'+escapeHtml(item.teamTitle)+'"><b>'+escapeHtml(occurrenceTime(item))+'</b><span>'+escapeHtml(item.teamTitle)+'</span><small>성역 '+escapeHtml(sanctuaryOrder(scope))+escapeHtml(seats)+'</small></button>';
+    }
+    root.innerHTML=days.map((day,i)=>{
+      const events=items.filter(({item})=>item.occurrenceDate===day);
+      return '<article class="sanctuary-management-week-day"><button type="button" class="san-day" data-day="'+day+'" aria-pressed="'+(day===pickedDay)+'" aria-label="'+day+' 일정 '+events.length+'건">'+'수목금토일월화'[i]+' <b>'+Number(day.slice(8))+'</b>'+(day===today?'<small>오늘</small>':'')+'<i>'+'•'.repeat(Math.min(4,events.length))+'</i></button><div class="san-events" '+(pickedDay===day?'data-selected':'')+'>'+events.map(occurrence).join('')+(!events.length?'<small>일정 없음</small>':'')+'</div></article>';
+    }).join('');
+    if(!monthData)root.insertAdjacentHTML('beforeend','<span class="san-loading" role="status">'+escapeHtml(monthError||'일정 조회 중…')+'</span>');
+    showTeam(pickedTeam);
+  }
+
+  async function chooseWeekItem(day,button){
+    pickedDay=day;
+    const event=button||Array.from(document.querySelectorAll('[data-week-team]')).find(b=>b.dataset.day===day);
+    if(event){
+      pickedTeam=event.dataset.weekTeam;
+      if(event.dataset.scope!==selectedSanctuary)await selectSanctuary(event.dataset.scope);
+    }
+    if(bootstrapData)renderWeek();
+  }
+
+  function bindWorkspace(){
+    const toolbar=byId('sanWeekTools');
+    if(!toolbar)return;
+    new MutationObserver(()=>{
+      const action=byId('sanctuaryManagementTeamList').querySelector('[data-sanctuary-team]:not([hidden]) [data-sanctuary-edit-team]');
+      byId('sanEditCurrent').disabled=!action||action.disabled;
+    }).observe(byId('sanctuaryManagementTeamList'),{attributes:true,attributeFilter:['disabled'],subtree:true});
+    toolbar.addEventListener('click',async event=>{
+      const control=event.target.closest('[data-week-step]');
+      if(!control||!bootstrapData)return;
+      const step=Number(control.dataset.weekStep);
+      selectedWeekStart=step?shiftDateKey(selectedWeekStart,7*step):wednesdayStart(dateKeyKst());
+      pickedDay=step?selectedWeekStart:dateKeyKst();
+      const month=shiftDateKey(selectedWeekStart,3).slice(0,7);
+      if(!monthData||monthData.rangeStart>selectedWeekStart||monthData.rangeEnd<shiftDateKey(selectedWeekStart,6))await loadMonth(month);
+      else renderWeek();
+      if(!step)await chooseWeekItem(pickedDay);
+    });
+    byId('sanScope').addEventListener('change',async e=>{
+      weekScope=e.target.value;
+      if(weekScope&&weekScope!==selectedSanctuary){pickedTeam='';await selectSanctuary(weekScope);}
+      renderWeek();
+    });
+    byId('sanTeamSwitch').addEventListener('change',event=>{
+      pickedTeam=event.target.value;
+      pickedDay=document.querySelector('[data-week-team="'+CSS.escape(pickedTeam)+'"]')?.dataset.day||pickedDay;
+      renderWeek();
+    });
+    byId('sanEditCurrent').addEventListener('click',()=>{
+      const edit=byId('sanctuaryManagementTeamList').querySelector('[data-sanctuary-team]:not([hidden]) [data-sanctuary-edit-team]');
+      if(edit&&!edit.disabled)edit.click();
+    });
+    byId('sanctuaryManagementScheduleState').addEventListener('click',event=>{
+      const button=event.target.closest('[data-day]');
+      if(button)chooseWeekItem(button.dataset.day,button.matches('[data-week-team]')?button:null);
+    });
+  }
+
   function renderWeek(){
     const root=byId('sanctuaryManagementScheduleState');if(!root)return;
     if(!selectedWeekStart)selectedWeekStart=wednesdayStart(dateKeyKst());
+    if(workspace&&bootstrapData){renderWorkspaceWeek(root);return;}
     if(!monthData){root.innerHTML='<p class="sanctuary-management-week-empty">'+escapeHtml(monthError||'이번 주 일정을 불러오는 중입니다.')+'</p>';return;}
     const today=dateKeyKst();const labels=['수','목','금','토','일','월','화'];const occurrences=selectedOccurrences();
     root.innerHTML=weekDateKeys(selectedWeekStart).map((day,index)=>{
@@ -1129,7 +1267,7 @@
   function openMonthlySchedule(opener){
     calendarMonthData=monthData;calendarMonthError=monthError;
     openOperationLayer(opener,'<section class="sanctuary-management-operation-dialog is-calendar" role="dialog" aria-modal="true" aria-labelledby="sanctuaryMonthlyScheduleTitle" tabindex="-1"><header><span>MONTHLY SCHEDULE</span><h2 id="sanctuaryMonthlyScheduleTitle">'+escapeHtml(sanctuaryFullLabel(sanctuaryForSelection()))+' 월간 일정</h2><p>수요일부터 화요일까지 같은 Server 일정 회차를 월 단위로 확인합니다.</p></header><div class="sanctuary-management-operation-body" data-monthly-calendar-body>'+monthlyCalendarMarkup()+'</div><footer><button type="button" class="kinojo-btn secondary" data-operation-close>닫기</button></footer></section>');
-    const dialog=operationLayer.querySelector('.is-calendar');dialog?.addEventListener('click',async event=>{const shift=event.target.closest('[data-sanctuary-month-shift]');if(shift){shift.disabled=true;calendarMonthData=null;calendarMonthError='';renderMonthlyScheduleBody();try{calendarMonthData=await ServerAdapter.month(shiftedMonth(Number(shift.dataset.sanctuaryMonthShift)||0,calendarMonthData?.month||dialog.dataset.month||selectedMonth));dialog.dataset.month=calendarMonthData.month;}catch(error){calendarMonthError=value(error?.message)||'월간 일정을 불러오지 못했습니다.';}renderMonthlyScheduleBody();return;}const item=event.target.closest('[data-sanctuary-calendar-team]');if(!item)return;const team=selectedDraftTeam(item.dataset.sanctuaryCalendarTeam);if(!team)return;closeOperationLayer();const card=byId('sanctuaryManagementTeamList')?.querySelector('[data-sanctuary-team="'+CSS.escape(String(team.teamId))+'"]');card?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});if(bootstrapData?.writeEnabled&&team.canManageSchedule)openScheduleOperation(team,item,value(item.dataset.sanctuaryCalendarDate));});
+    const dialog=operationLayer.querySelector('.is-calendar');dialog?.addEventListener('click',async event=>{const shift=event.target.closest('[data-sanctuary-month-shift]');if(shift){shift.disabled=true;calendarMonthData=null;calendarMonthError='';renderMonthlyScheduleBody();try{calendarMonthData=await ServerAdapter.month(shiftedMonth(Number(shift.dataset.sanctuaryMonthShift)||0,calendarMonthData?.month||dialog.dataset.month||selectedMonth));dialog.dataset.month=calendarMonthData.month;}catch(error){calendarMonthError=value(error?.message)||'월간 일정을 불러오지 못했습니다.';}renderMonthlyScheduleBody();return;}const item=event.target.closest('[data-sanctuary-calendar-team]');if(!item)return;const team=selectedDraftTeam(item.dataset.sanctuaryCalendarTeam);if(!team)return;closeOperationLayer();if(workspace){pickedTeam=value(team.teamId);pickedDay=item.dataset.sanctuaryCalendarDate;selectedWeekStart=wednesdayStart(pickedDay);await loadMonth(pickedDay.slice(0,7));}const card=byId('sanctuaryManagementTeamList')?.querySelector('[data-sanctuary-team="'+CSS.escape(String(team.teamId))+'"]');card?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});if(bootstrapData?.writeEnabled&&team.canManageSchedule)openScheduleOperation(team,item,value(item.dataset.sanctuaryCalendarDate));});
     if(dialog)dialog.dataset.month=calendarMonthData?.month||selectedMonth;
   }
 
@@ -1522,6 +1660,7 @@
     renderTeams();
     renderTransitionReview(data);
     if(!monthData)loadMonth(selectedMonth);
+    else if(workspace)renderWeek();
     byId('sanctuaryManagementContent').hidden=false;
     if(data.readEnabled){
       if(data.publicRead){
@@ -1578,6 +1717,7 @@
     const cached=bootstrapCache.get(bootstrapCacheKey(target));
     if(cached){renderBootstrap(cached,target);return;}
     const sequence=++requestSequence;const root=byId('sanctuaryManagementTeamList');root.replaceChildren(createEmpty('성역 팀을 불러오는 중입니다.','선택한 성역의 팀·포스만 Server에서 조회하고 있습니다.'));
+    if(workspace)showTeam('');
     byId('sanctuaryManagementTeamStatus').textContent='선택한 성역 데이터를 불러오는 중입니다.';
     try{const data=await ServerAdapter.bootstrap(target);if(sequence!==requestSequence||selectedSanctuary!==target)return;renderBootstrap(data,target);}
     catch(error){if(sequence!==requestSequence||selectedSanctuary!==target)return;root.replaceChildren(createEmpty('성역 팀을 불러오지 못했습니다.',value(error?.message)||'잠시 후 다시 선택해 주세요.'));}
@@ -1607,6 +1747,7 @@
   }
 
   function bind(){
+    bindWorkspace();
     document.addEventListener('click',event=>{
       const card=event.target.closest('[data-sanctuary-boss-role]');if(!card)return;
       event.preventDefault();event.stopImmediatePropagation();
@@ -1619,6 +1760,8 @@
     byId('sanctuaryManagementScope')?.addEventListener('click',event=>{
       const button=event.target.closest('[data-sanctuary-scope]');
       if(!button||!bootstrapData)return;
+      weekScope=value(button.dataset.sanctuaryScope);pickedTeam='';
+      if(workspace&&weekScope===selectedSanctuary)renderWeek();
       selectSanctuary(value(button.dataset.sanctuaryScope)||sanctuaryKey(bootstrapData.sanctuaries[0]));
     });
     byId('sanctuaryManagementAccessAction')?.addEventListener('click',event=>{
@@ -1646,7 +1789,7 @@
       const edit=event.target.closest('[data-sanctuary-edit-team]');
       if(edit&&!edit.disabled){const team=selectedDraftTeam(edit.dataset.sanctuaryEditTeam);if(team)window.KinojoSanctuaryManagementDraftUI?.openDraft?.(team,edit);return;}
       const schedule=event.target.closest('[data-sanctuary-schedule-team]');
-      if(schedule&&!schedule.disabled){const team=selectedDraftTeam(schedule.dataset.sanctuaryScheduleTeam);if(team)openScheduleOperation(team,schedule);return;}
+      if(schedule&&!schedule.disabled){const team=selectedDraftTeam(schedule.dataset.sanctuaryScheduleTeam);if(team)openScheduleOperation(team,schedule,value(schedule.dataset.occurrence));return;}
       const leave=event.target.closest('[data-sanctuary-leave-team]');if(leave&&!leave.disabled){const team=selectedDraftTeam(leave.dataset.sanctuaryLeaveTeam);if(team)leaveTeam(team,leave);return;}
       const archive=event.target.closest('[data-sanctuary-archive-team]');
       if(!archive||archive.disabled)return;
