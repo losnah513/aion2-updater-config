@@ -54,6 +54,7 @@
 .sanctuary-management-force-card-head{padding:0 6px;flex-wrap:wrap}
 .sanctuary-management-force-title-row{flex-wrap:wrap}
 .sanctuary-management-force-title-row strong{white-space:nowrap}
+.san-v3 .sanctuary-management-role-text-button{width:auto;min-width:max-content;padding-inline:9px;white-space:nowrap;font-weight:600;font-family:inherit;font-size:12px;line-height:1.2}
 .sanctuary-management-power-value{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sanctuary-management-power-value img{width:14px;height:14px}
 .sanctuary-management-force-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -164,7 +165,8 @@
  .san-v3 .sanctuary-management-force-title-row strong{grid-area:1/2;line-height:32px}
  .san-v3 .sanctuary-management-force-card-head em{grid-area:1/3}
  .san-v3 .sanctuary-management-force-title-row .sanctuary-management-copy-button{grid-area:1/1;justify-self:end}
- .san-v3 .sanctuary-management-force-title-row .sanctuary-management-role-text-button{grid-area:auto}
+ .san-v3 .sanctuary-management-force-title-row .sanctuary-management-role-text-button{grid-area:3/3;justify-self:start}
+ .san-v3 .sanctuary-management-force-title-row .sanctuary-management-force-difficulty{grid-area:3/1/4/3;justify-self:end;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.san-v3 *,.san-v3 *::before{animation:none!important;transition:none!important}}
 

@@ -23,7 +23,10 @@
   function fit(){
     const panel = document.querySelector('.kinojo-page-filter-panel');
     if (!panel) return;
-    const size = () => document.body.style.setProperty('--san-panel',panel.offsetHeight+'px');
+    const filter = panel.closest('details');
+    // A collapsed details panel may stop sending resize notifications.
+    const size = () => document.body.style.setProperty('--san-panel', filter?.open ? panel.offsetHeight+'px' : '0px');
+    filter?.addEventListener('toggle',size);
     new ResizeObserver(size).observe(panel);
     size();
   }

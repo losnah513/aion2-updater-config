@@ -32,17 +32,20 @@ async function run(browser, width, reference, mode) {
   const prefix = width===390 ? 'm/' : '';
   const file = reference ? 'tests/sanctuary-management-fixed-draft-e2e.html' : prefix+'sanctuary/index.html';
   const url = new URL('http://localhost/'+file);
-  if(mode==='readonly') url.search = 'pilot=0&canCreate=0&canEdit=0';
+  if(mode==='readonly' || mode==='layout') url.search = 'pilot=0&canCreate=0&canEdit=0';
+  const scenario = mode==='layout' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3') : mock;
+  if(mode==='layout') url.searchParams.set('id','kaldrix');
   await page.route('**/*', async route => {
     const request = new URL(route.request().url());
     const name = request.pathname.slice(1);
     if(request.origin !== url.origin || route.request().method()!=='GET') return route.abort();
     if (name === file) {
-      const html = reference ? fixture.replace(mock,mock+spy) : read(file)
+      const html = reference ? fixture.replace(mock,scenario+spy) : read(file)
+        .replace(/<section class="sanctuary-management-page-bar"[\s\S]*?<\/section>/,'<details class="kinojo-page-filter"><summary>필터</summary><div class="kinojo-page-filter-panel">$&</div></details>')
         .replace('kinojo-page-booting','') // Normally cleared by the authentication shell.
         .replace(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g,(tag,src) =>
           /sanctuary-management\/js\/|sanctuary\/js\/public|core\/kinojo-motion/.test(src) ? tag : '')
-        .replace(/<script src="[^"]*sanctuary-management\/js\/sanctuary-management\.js/,tag=>'<script>'+mock+spy+'</script>'+tag);
+        .replace(/<script src="[^"]*sanctuary-management\/js\/sanctuary-management\.js/,tag=>'<script>'+scenario+spy+'</script>'+tag);
       return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
     }
     const local = path.resolve(root,name);
@@ -52,7 +55,19 @@ async function run(browser, width, reference, mode) {
   await page.goto(url.href);
   const force = page.locator('[data-sanctuary-support-team="78"]').first();
   await force.waitFor();
-  const writable = mode!=='readonly';
+  if(!reference && mode==='layout'){
+    const filter = page.locator('.kinojo-page-filter summary');
+    await filter.click();
+    await page.waitForFunction(()=>parseInt(document.body.style.getPropertyValue('--san-panel'))>0);
+    await filter.click();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('main')).marginTop==='0px');
+    const gap = await page.locator('main').evaluate(el=>getComputedStyle(el).marginTop);
+    const size = await page.locator('[data-sanctuary-copy-roles]:visible').first().evaluate(el=>[el.clientWidth,el.scrollWidth,el.clientHeight,el.scrollHeight]);
+    console.log(width,'filter gap',gap,'copy button client/scroll dimensions',size);
+    assert.equal(gap,'0px');
+    assert(size[0]>=size[1] && size[2]>=size[3]);
+  }
+  const writable = mode!=='readonly' && mode!=='layout';
   assert.equal(await page.locator('#sanctuaryManagementAddTeam').isEnabled(),writable);
   assert.equal(await force.getAttribute('data-sanctuary-support-available'),String(writable));
   if(!reference && !writable) assert.doesNotMatch(await force.innerText(),/눌러서 지원/);
@@ -84,7 +99,7 @@ async function run(browser, width, reference, mode) {
   const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH || undefined});
   try {
     for(const width of [1366,390]){
-      for(const mode of ['readonly','main','alt']){
+      for(const mode of ['layout','readonly','main','alt']){
         const [before,after] = await Promise.all([true,false].map(ref=>run(browser,width,ref,mode)));
         assert.deepEqual(after,before);
         console.log('PASS',width,mode,'permissions, command payload and readback');
