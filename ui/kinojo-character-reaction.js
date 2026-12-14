@@ -591,7 +591,7 @@
     const classes=['kinojo-character-skill-card',skillLevelClass(skill?.levelBand),category==='stigma'?'is-skill-stigma':''].filter(Boolean);
     return '<article class="' + classes.join(' ') + '" data-kinojo-skill-v415="true" data-level-band="' + esc(skill?.levelBand||'normal') + '">' +
       '<div class="kinojo-character-skill-icon ' + (icon ? '' : 'is-empty') + '">' + (icon ? '<img src="' + safeUrl(icon) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '<strong class="kinojo-character-skill-level">Lv.' + level + '</strong></div>' +
-      '<span><b>' + esc(skill?.name || '-') + '</b>' + (skill?.equip ? '<small>장착</small>' : '') + '</span>' +
+      '<span><b>' + esc(skill?.name || '-') + '</b></span>' +
     '</article>';
   }
 
@@ -640,7 +640,7 @@
           '</div>' +
         '</section>' +
         '<section class="kinojo-character-overview-column kinojo-character-skill-section" tabindex="0" aria-label="스킬" data-kinojo-skill-load-state="' + esc(skillLoadState) + '" data-kinojo-skill-api-version="415">' +
-          '<div class="kinojo-character-live-section-head"><div><strong>스킬</strong><span>Server가 정규화한 현재 습득·장착 레벨</span></div><em>' + (skillLoadState==='error'?'조회 오류':skills.length+'개') + '</em></div>' +
+          '<div class="kinojo-character-live-section-head"><div><strong>스킬</strong></div><em>' + (skillLoadState==='error'?'조회 오류':skills.length+'개') + '</em></div>' +
           '<div class="kinojo-character-skill-groups">' + skillGroups.map(group =>
             '<section data-kinojo-skill-panel="' + group.key + '"><header><strong>' + esc(group.label) + '</strong><em>' + group.rows.length + '개</em></header>' + (group.rows.length ? '<div class="kinojo-character-skill-list">' + group.rows.map(renderSkillCard).join('') + '</div>' : '<p class="kinojo-character-overview-empty">' + esc(skillLoadState==='error'?skillMessage:'표시할 '+group.label+' 스킬이 없습니다.') + '</p>') + '</section>'
           ).join('') + '</div>' +
