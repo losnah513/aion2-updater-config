@@ -1155,7 +1155,18 @@
       if(team.canManageSchedule&&['ACTIVE','FULL'].includes(value(team.status))){const schedule=document.createElement('button');schedule.type='button';schedule.className='kinojo-btn secondary';schedule.textContent='일정 관리';schedule.dataset.sanctuaryScheduleTeam=value(team.teamId);schedule.disabled=!bootstrapData?.writeEnabled;headActions.appendChild(schedule);}
       if(team.canEdit){const edit=document.createElement('button');edit.type='button';edit.className='kinojo-btn sanctuary-management-edit-team is-checking';edit.textContent='확인 중';edit.dataset.sanctuaryEditTeam=value(team.teamId);edit.disabled=true;headActions.appendChild(edit);}
       if(team.canArchive){const archive=document.createElement('button');archive.type='button';archive.className='kinojo-btn danger sanctuary-management-archive-team';archive.textContent='팀 해산';archive.dataset.sanctuaryArchiveTeam=value(team.teamId);archive.disabled=!bootstrapData?.writeEnabled;headActions.appendChild(archive);}
-      if(team.forces.some(force=>force.viewerAlreadyAssigned)){const leave=document.createElement('button');leave.type='button';leave.className='kinojo-btn secondary';leave.textContent='참가 취소';leave.dataset.sanctuaryLeaveTeam=value(team.teamId);leave.disabled=!bootstrapData?.writeEnabled;headActions.appendChild(leave);}
+      if(team.forces.some(force=>force.viewerAlreadyAssigned)){const leave=document.createElement('button');leave.type='button';leave.className='kinojo-btn secondary';leave.textContent='참가 취소';leave.dataset.sanctuaryLeaveTeam=value(team.teamId);leave.disabled=!bootstrapData?.writeEnabled;
+        if(workspace){
+          leave.textContent='내 참가 취소';
+          leave.title='이 팀에 참가하거나 승인 대기 중인 내 캐릭터 모두 제외';
+          leave.hidden=true;
+          leave.addEventListener('click',()=>{
+            const current=selectedDraftTeam(leave.dataset.sanctuaryLeaveTeam);
+            if(current&&!leave.disabled)leaveTeam(current,leave);
+          });
+          byId('sanLeaveActions').append(leave);
+        }else headActions.appendChild(leave);
+      }
     }
     titleBand.append(titleRow,headActions);head.append(schedule,titleBand);
     const carousel=document.createElement('div');carousel.className='sanctuary-management-force-carousel';
@@ -1213,7 +1224,7 @@
 
   function renderTeams(){
     const root=byId('sanctuaryManagementTeamList');
-    if(workspace)byId('sanTeamBar').hidden=true;
+    if(workspace){byId('sanTeamBar').hidden=true;byId('sanLeaveActions').replaceChildren();}
     root.replaceChildren();
     const addButton=byId('sanctuaryManagementAddTeam');
     addButton.disabled=!bootstrapData.writeEnabled||bootstrapData.actor?.canCreateTeam!==true;
@@ -1270,6 +1281,7 @@
     }
     const schedule=active?.querySelector('[data-sanctuary-schedule-team]');
     if(schedule)schedule.dataset.occurrence=(monthData?.occurrences||[]).some(item=>value(item.teamId)===current&&item.occurrenceDate===pickedDay)?pickedDay:'';
+    for(const leave of byId('sanLeaveActions').children)leave.hidden=leave.dataset.sanctuaryLeaveTeam!==current;
     const edit=byId('sanEditCurrent');
     const actions=active?.querySelector('.san-management');
     edit.hidden=!actions?.querySelector('button');
@@ -1336,9 +1348,18 @@
     if(bootstrapData)renderWeek();
   }
 
+  function showWeek(open){
+    const toggle=byId('sanWeekToggle');
+    if(!toggle)return;
+    byId('sanWeekPanel').hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.textContent=open?'일정 접기':'주간 일정';
+  }
+
   function bindWorkspace(){
     const toolbar=byId('sanWeekTools');
     if(!toolbar)return;
+    byId('sanWeekToggle').addEventListener('click',()=>showWeek(byId('sanWeekPanel').hidden));
     toolbar.addEventListener('click',async event=>{
       const control=event.target.closest('[data-week-step]');
       if(!control||!bootstrapData)return;
@@ -1812,6 +1833,7 @@
     if(deepLinkApplied||!bootstrapData)return;const params=new URLSearchParams(location.search);
     if(params.get('view')==='schedule'){
       const panel=byId('sanctuaryManagementSchedulePanel');if(!panel)return;deepLinkApplied=true;
+      showWeek(true);
       panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});panel.classList.add('is-deep-linked');setTimeout(()=>panel.classList.remove('is-deep-linked'),2400);return;
     }
     const teamId=Number(params.get('team')||0);if(!teamId)return;

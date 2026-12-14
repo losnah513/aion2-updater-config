@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="../../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107&amp;public=20261214">
 <link rel="stylesheet" href="../../core/kinojo-motion.css?v=20261214"/>
-<link rel="stylesheet" href="../../sanctuary/css/public.css?v=2026121411&amp;dragOnly=1"/>
+<link rel="stylesheet" href="../../sanctuary/css/public.css?v=2026121411&amp;dragOnly=1&amp;compactWeek=1"/>
 </head>
 <body class="kv3 san-v3 kinojo-page-booting kinojo-sanctuary-management-page kinojo-mobile-sanctuary-management-page" data-kinojo-layout="sanctuary">
   <section class="sanctuary-management-page-bar" aria-label="성역 선택">
@@ -67,15 +67,13 @@
     </section>
 
     <div class="sanctuary-management-content" id="sanctuaryManagementContent" hidden>
-      <section class="sanctuary-management-overview" aria-label="성역 주간 일정과 모집 현황">
+      <section class="sanctuary-management-overview" id="sanWeekPanel" hidden aria-label="성역 주간 일정과 모집 현황">
         <section class="sanctuary-management-week-panel" id="sanctuaryManagementSchedulePanel">
           <header id="sanWeekTools" class="san-tools">
             <button type="button" data-week-step="-1" aria-label="이전 주">‹</button>
             <strong id="sanDates"></strong>
             <button type="button" data-week-step="1" aria-label="다음 주">›</button>
             <button type="button" data-week-step="0">오늘</button>
-            <div id="sanScope" class="san-options" role="group" aria-label="성역 선택"></div>
-            <button type="button" id="sanEntry" hidden>입장 기준</button>
             <button class="kinojo-btn secondary" id="sanctuaryManagementMonthlySchedule" type="button">월간 일정</button>
           </header>
           <div class="sanctuary-management-week" id="sanctuaryManagementScheduleState">이번 주 일정을 불러오는 중입니다.</div>
@@ -90,7 +88,10 @@
         <section class="sanctuary-management-team-panel" aria-labelledby="sanctuaryManagementTeamTitle">
           <header class="sanctuary-management-section-head">
             <div class="sanctuary-management-section-info">
-              <h2 id="sanctuaryManagementTeamTitle">주간 일정</h2>
+              <h2 id="sanctuaryManagementTeamTitle" hidden>성역 팀 구성</h2>
+            <div id="sanScope" class="san-options" role="group" aria-label="성역 선택"></div>
+            <button type="button" id="sanEntry" hidden>입장 기준</button>
+              <button type="button" id="sanWeekToggle" aria-expanded="false" aria-controls="sanWeekPanel">주간 일정</button>
               <div class="sanctuary-management-info-copy">
                 <p>TEAM WORKSPACE</p>
                 <span id="sanctuaryManagementTeamStatus">Server 상태를 확인하는 중입니다.</span>
@@ -100,12 +101,13 @@
           </header>
           <div id="sanTeamBar" hidden>
             <div class="san-picker">
-              <strong id="sanPlace"></strong>
               <div id="sanTeamSwitch" class="san-options" role="group" aria-label="운영 팀 선택"></div>
+              <strong id="sanPlace"></strong>
             </div>
             <div class="san-summary">
               <span id="sanMode"></span><strong id="sanTime"></strong>
               <button type="button" class="kinojo-btn secondary" id="sanEditCurrent" aria-expanded="false" hidden>팀 관리</button>
+              <div id="sanLeaveActions"></div>
             </div>
           </div>
           <div class="sanctuary-management-team-list" id="sanctuaryManagementTeamList" aria-live="polite"></div>
@@ -136,7 +138,7 @@
 <script src="../../core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601"></script>
   <script src="../../ui/kinojo-event-notice.js?cache=2026081003"></script>
   <script src="../../ui/kinojo-sanctuary-assets.js?cache=2026090101"></script>
-  <script src="../../sanctuary-management/js/sanctuary-management.js?cache=2026090101&amp;workspace=2026121404&amp;assetRegistry=2026090101&amp;canonical=2026083030&amp;stage77=2026083001&amp;stage8=2026083030&amp;stage9=2026083001&amp;hotfix=2026083101&amp;randomalt=2026083101&amp;stage10=2026083102&amp;stage11=2026083104&amp;altDetail=2026090101&amp;sanctuary4Difficulty=2026090111&amp;familyHover=2026090801&amp;stage13=2026090801&amp;permissions=2026090901&amp;bossRoles=2026101505&amp;memberless=2026103001&amp;scheduleYear=2026103001&amp;powerUnits=2026103101&amp;balancedTeams=2026110601&amp;powerEntry=2&amp;roleToggle=2026121401"></script>
+  <script src="../../sanctuary-management/js/sanctuary-management.js?cache=2026090101&amp;workspace=2026121404&amp;assetRegistry=2026090101&amp;canonical=2026083030&amp;stage77=2026083001&amp;stage8=2026083030&amp;stage9=2026083001&amp;hotfix=2026083101&amp;randomalt=2026083101&amp;stage10=2026083102&amp;stage11=2026083104&amp;altDetail=2026090101&amp;sanctuary4Difficulty=2026090111&amp;familyHover=2026090801&amp;stage13=2026090801&amp;permissions=2026090901&amp;bossRoles=2026101505&amp;memberless=2026103001&amp;scheduleYear=2026103001&amp;powerUnits=2026103101&amp;balancedTeams=2026110601&amp;powerEntry=2&amp;roleToggle=2026121401&amp;compactWeek=1"></script>
   <script src="../../sanctuary-management/js/sanctuary-management-draft.js?cache=2026083106&amp;workspace=2026121404&amp;canonical=2026083030&amp;stage8=2026083030&amp;stage9=2026083001&amp;randomalt=2026083101&amp;stage10=2026083102&amp;sanctuary4Difficulty=2026090111&amp;stage13=2026090801&amp;permissions=2026090901&amp;bossRoles=2026101503&amp;memberless=2026103001&amp;scheduleYear=2026103001&amp;powerUnits=2026103101&amp;balancedTeams=2026110601&amp;editorLayout=2026121102&amp;powerEntry=1&amp;dragOnly=1"></script>
   <script src="../../sanctuary-management/js/sanctuary-management-support.js?cache=2026082923&amp;stage77=2026083001&amp;stage9=2026083001&amp;permissions=2026090901&amp;bossRoles=2026101503&amp;balancedTeams=2026110601"></script>
   <script src="../../sanctuary-management/js/sanctuary-management-inline-slot.js?cache=2026090101&amp;stage13=2026090801&amp;permissions=2026090901&amp;powerUnits=2026103101&amp;balancedTeams=2026110601&amp;powerEntry=1"></script>

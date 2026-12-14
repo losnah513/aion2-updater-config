@@ -56,6 +56,7 @@ async function run(browser, width, reference, mode) {
   const scenario = mode==='pair' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3').replaceAll('power:123456','power:450000')
     .replace('const sanctuaries=[',`
       const force=teams[0].forces[0],party=force.parties[0];
+      force.viewerAlreadyAssigned=true;
       const [first,second]=party.slots;
       first.bossRoles={boss1:'9>12',boss2:[7,10]};
       second.occupied=true;
@@ -110,6 +111,11 @@ async function run(browser, width, reference, mode) {
     const click=selector=>page.locator(selector).first().click();
     const open='[data-add-pair]';
     const submit='.sg-panel [type=submit]';
+    const leave=page.locator('#sanLeaveActions button:visible');
+    assert.equal(await leave.innerText(),'내 참가 취소');
+    const manageBox=await page.locator('#sanEditCurrent').boundingBox();
+    const leaveBox=await leave.boundingBox();
+    assert(leaveBox.x>=manageBox.x+manageBox.width&&leaveBox.y===manageBox.y);
     await click('#sanEntry');
     assert.match(await page.innerText('.san-entry tbody'),/400.0K/);
     await click('.san-entry header button');
@@ -200,10 +206,15 @@ async function run(browser, width, reference, mode) {
     await click('#sanEditCurrent');
     assert.equal(await page.locator('[data-sanctuary-edit-team]:visible').count(),1);
     await click('#sanEditCurrent');
+    assert(await page.locator('#sanWeekPanel').isHidden());
+    await click('#sanWeekToggle');
+    assert(await page.locator('#sanWeekPanel').isVisible());
     const dates=await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top));
     assert.equal(dates.length,7);
     assert.deepEqual(await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.textContent.trim()[0])),Array.from('수목금토일월화'));
     assert.equal(new Set(dates).size,1);
+    await click('#sanWeekToggle');
+    assert(await page.locator('#sanWeekPanel').isHidden());
     await click('[data-force-tab="1"]:visible');
     assert.equal(await page.getAttribute('[data-force-tab="1"]:visible','aria-pressed'),'true');
     await click('#sanEditCurrent');

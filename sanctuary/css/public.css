@@ -51,7 +51,29 @@
 .sanctuary-management-power-value{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sanctuary-management-power-value img{width:14px;height:14px}
 .san-picker,.san-summary,.san-management,.san-entry-line{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:13px;border-bottom:1px solid var(--v3-line)}
-.san-picker,.san-entry-line{justify-content:space-between}
+.san-entry-line{justify-content:space-between}
+#sanLeaveActions:not(:has(button:not([hidden]))){display:none}
+#sanLeaveActions{flex:none}
+#sanEditCurrent[hidden]+#sanLeaveActions{margin-left:auto}
+.san-v3 .sanctuary-management-section-info{flex:1;overflow:hidden}
+.san-v3 .sanctuary-management-section-info>button{flex:none;white-space:nowrap}
+#sanWeekToggle[aria-expanded=true]{background:#edf4ff;color:#1752b7}
+@media(min-width:1024px){
+ #sanTeamBar{display:flex;align-items:center;border-bottom:1px solid var(--v3-line)}
+ .san-picker,.san-summary{border:0}
+ .san-picker{max-width:60%}
+ .san-summary{flex:1}
+ #sanPlace{color:#53657e;font-size:12px}
+}
+@media(max-width:1023px){
+ .san-v3 .san-summary{font-size:12px;gap:4px}
+ #sanTime{line-height:1.35;text-wrap:balance}
+ .san-v3 .san-summary .kinojo-btn{padding-inline:6px;font-size:11px}
+ #sanMode{padding-right:5px}
+ .san-v3 .sanctuary-management-section-info{display:contents}
+ .san-v3 .sanctuary-management-section-head{flex-wrap:wrap;padding-block:4px}
+ #sanctuaryManagementAddTeam{margin-left:auto}
+}
 #sanPlace{font-size:14px;overflow-wrap:anywhere}
 #sanTeamSwitch{max-width:64%}
 .san-v3 #sanTeamSwitch button{border:0;background:white;color:#53657e;font:inherit;height:34px;padding-inline:12px;cursor:pointer}
@@ -211,7 +233,7 @@
 .san-v3 [name=draftSanctuary][hidden]{display:none}
 .sg-seats{display:grid;max-height:140px;overflow:auto;gap:3px}
 .san-v3 .sg-seats button{min-height:34px;width:100%}
-#sanScope{margin-left:auto}
+#sanScope{margin-right:auto}
 #sanScope b{display:none}
 .san-v3 :is(.san-tools,.sanctuary-management-section-info) button:enabled:hover{color:white;background:var(--v3-blue)}
 .sanctuary-management-week{display:grid;position:relative;grid-template-columns:repeat(7,minmax(0,1fr));background:#fafbfd}
