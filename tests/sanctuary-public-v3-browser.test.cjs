@@ -8,6 +8,26 @@ const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file),'utf8');
 const fixture = read('tests/sanctuary-management-fixed-draft-e2e.html');
 const mock = fixture.match(/<script>([\s\S]*?)<\/script>/)[1];
+const guestAdapter = `
+window.guestDelay=50;
+const pairCandidates=new Map();
+window.guestCalls=[];
+window.KinojoSupabase.searchSanctuaryManagementCharacter=async(teamId,query)=>{
+ window.guestCalls.push(['lookup',teamId,query]);
+ await new Promise(r=>setTimeout(r,window.guestDelay??800));
+ const [characterName,serverName]=query.replace(']','').split('[');
+ if(characterName==='없음')throw new Error('캐릭터를 찾을 수 없습니다.');
+ const candidate={candidateId:crypto.randomUUID(),serverId:serverName==='지켈'?2:3,characterName,serverName,className:'치유성',allowedRelations:['GUEST'],membershipRelation:'GUEST',isOperationalLegion:false,power:1070000,itemLevel:5100};
+ pairCandidates.set(candidate.candidateId,candidate);
+ return {ok:true,apiVersion:'2.6',schemaVersion:554,source:'OFFICIAL',candidate};
+};
+window.KinojoSupabase.runSanctuaryManagementTeamEditor=async(action,body)=>{
+ window.guestCalls.push([action,body]);
+ if(action==='team-guest')return {ok:true,character:{...pairCandidates.get(body.candidateId),guestId:body.candidateId,isTemporaryGuest:true,relation:'MAIN',isMain:true,characterId:null}};
+ if(action==='release-guests')return {ok:true};
+ throw new Error(action);
+};
+`;
 const spy = `
   window.calls = [];
   const adapter = window.KinojoSupabase;
@@ -32,17 +52,20 @@ async function run(browser, width, reference, mode) {
   const prefix = width===390 ? 'm/' : '';
   const file = reference ? 'tests/sanctuary-management-fixed-draft-e2e.html' : prefix+'sanctuary/index.html';
   const url = new URL('http://localhost/'+file);
-  if(mode==='readonly') url.search = 'pilot=0&canCreate=0&canEdit=0';
+  if(mode==='readonly' || mode==='layout') url.search = 'pilot=0&canCreate=0&canEdit=0';
+  const scenario = mode==='pair' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3').replaceAll('itemLevel:4321','itemLevel:5300')+guestAdapter : mode==='layout' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3') : mock;
+  if(mode==='layout'||mode==='pair') url.searchParams.set('id','kaldrix');
   await page.route('**/*', async route => {
     const request = new URL(route.request().url());
     const name = request.pathname.slice(1);
     if(request.origin !== url.origin || route.request().method()!=='GET') return route.abort();
     if (name === file) {
-      const html = reference ? fixture.replace(mock,mock+spy) : read(file)
+      const html = reference ? fixture.replace(mock,scenario+spy) : read(file)
+        .replace(/<section class="sanctuary-management-page-bar"[\s\S]*?<\/section>/,'<details class="kinojo-page-filter"><summary>필터</summary><div class="kinojo-page-filter-panel">$&</div></details>')
         .replace('kinojo-page-booting','') // Normally cleared by the authentication shell.
         .replace(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g,(tag,src) =>
           /sanctuary-management\/js\/|sanctuary\/js\/public|core\/kinojo-motion/.test(src) ? tag : '')
-        .replace(/<script src="[^"]*sanctuary-management\/js\/sanctuary-management\.js/,tag=>'<script>'+mock+spy+'</script>'+tag);
+        .replace(/<script src="[^"]*sanctuary-management\/js\/sanctuary-management\.js/,tag=>'<script>'+scenario+spy+'</script>'+tag);
       return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
     }
     const local = path.resolve(root,name);
@@ -50,9 +73,109 @@ async function run(browser, width, reference, mode) {
     return route.fulfill({path:local});
   });
   await page.goto(url.href);
+  if(mode==='pair'){
+    const click=selector=>page.locator(selector).first().click();
+    const open='[data-add-pair]';
+    const submit='.sg-panel [type=submit]';
+    await click('#sanEditCurrent');
+    await click(open);
+    const total=()=>page.textContent('.san-selection');
+    const before=await total();
+    await page.fill('#sgName0','별[시엘]');
+    await page.fill('#sgName1','별[시엘]');
+    await click(submit);
+    assert.match(await page.textContent('.sg-message'),/중복/);
+    assert.deepEqual(await page.evaluate(()=>guestCalls),[]);
+    await page.fill('#sgName1','없음');
+    await click(submit);
+    await page.waitForSelector('.sg-message.is-error');
+    assert.equal(await total(),before);
+    assert.deepEqual(await page.evaluate(()=>guestCalls.map(c=>c[0])),['lookup','team-guest','lookup','release-guests']);
+    await page.fill('#sgName1','별');
+    await click('[data-role-code="3>3"]');
+    await click('[data-role-code="1"]');
+    await click('[data-role-code="12"]');
+    assert(await page.isDisabled('[data-role-code="5"]'));
+    await click('[data-side="1"]');
+    await click('[data-role-code="6>6"]');
+    await click(submit);
+    await page.waitForSelector('.sg-panel',{state:'detached'});
+    assert.deepEqual(await page.evaluate(()=>guestCalls.filter(c=>c[0]==='lookup').slice(-2).map(c=>c[2])),['별[시엘]','별[지켈]']);
+    assert.notEqual(await total(),before);
+    await click('[data-draft-slot]:has-text("별[시엘]")');
+    await click('[data-edit-roles]');
+    await click('[data-remove]');
+    assert.equal(await total(),before);
+    await click('[data-undo-roster]');
+    assert.notEqual(await total(),before);
+    await click('[data-draft-form] button[type=submit]');
+    const saved=await page.evaluate(()=>calls.find(c=>c[1]==='SAVE_COMPOSITION'));
+    assert(saved,'missing SAVE_COMPOSITION');
+    const pair=saved[2].composition.flatMap(f=>f.slots.filter(s=>s.guestId));
+    assert.equal(pair.length,2);
+    assert.equal(pair[0].familyRoot,pair[1].familyRoot);
+    assert.deepEqual(pair.map(s=>s.familyRole),['MAIN','ALT']);
+    assert.deepEqual(pair.map(s=>s.bossRoles),[{boss1:'3>3',boss2:[1,12]},{boss1:'6>6',boss2:[]}]);
+    assert.deepEqual(errors,[]);
+    await page.close();
+    return;
+  }
+  if(mode==='workspace'){
+    const click=selector=>page.locator(selector).first().click();
+    const slot=i=>'[data-draft-slot][data-slot-number="'+i+'"]';
+    await page.waitForSelector('#sanEditCurrent:enabled');
+    const dates=await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top));
+    assert.equal(dates.length,7);
+    assert.deepEqual(await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.textContent.trim()[0])),Array.from('수목금토일월화'));
+    assert.equal(new Set(dates).size,1);
+    await click('[data-force-tab="1"]:visible');
+    assert.equal(await page.getAttribute('[data-force-tab="1"]:visible','aria-pressed'),'true');
+    await click('#sanEditCurrent');
+    await page.waitForSelector('[data-draft-slot]:enabled');
+    assert.equal(await page.locator('[data-draft-force][aria-pressed=true] strong').textContent(),'2포스');
+    await click('[data-draft-force]');
+    const original=await page.textContent(slot(1));
+    await click(slot(1));
+    await click(slot(2));
+    assert.equal(await page.textContent(slot(2)),original);
+    await click('[data-undo-roster]');
+    assert.equal(await page.textContent(slot(1)),original);
+    await click(slot(1));
+    await click('[data-replace-slot]');
+    assert.equal(await page.textContent(slot(1)),original);
+    await click('nav [data-editor-panel-open=""]');
+    assert.equal(await page.textContent(slot(1)),original);
+    await click('[data-draft-force]:not([aria-pressed=true])');
+    await click(slot(1));
+    await click('[data-pick-class="치유성"]');
+    assert.equal(await page.locator('[data-draft-candidate]:visible').count(),1);
+    await click('[data-draft-candidate="503"]');
+    assert.equal(await page.getAttribute(slot(1),'data-occupied'),'true');
+    await click('[data-undo-roster]');
+    assert.equal(await page.getAttribute(slot(1),'data-occupied'),'false');
+    await click('nav [data-editor-panel-open=schedule]');
+    await click('.san-done');
+    assert.deepEqual(errors,[]);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+    await page.close();
+    return;
+  }
+  if(!reference)await page.selectOption('#sanTeamSwitch','78');
   const force = page.locator('[data-sanctuary-support-team="78"]').first();
   await force.waitFor();
-  const writable = mode!=='readonly';
+  if(!reference && mode==='layout'){
+    const filter = page.locator('.kinojo-page-filter summary');
+    await filter.click();
+    await page.waitForFunction(()=>parseInt(document.body.style.getPropertyValue('--san-panel'))>0);
+    await filter.click();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('main')).marginTop==='0px');
+    const gap = await page.locator('main').evaluate(el=>getComputedStyle(el).marginTop);
+    const size = await page.locator('[data-sanctuary-copy-roles]:visible').first().evaluate(el=>[el.clientWidth,el.scrollWidth,el.clientHeight,el.scrollHeight]);
+    console.log(width,'filter gap',gap,'copy button client/scroll dimensions',size);
+    assert.equal(gap,'0px');
+    assert(size[0]>=size[1] && size[2]>=size[3]);
+  }
+  const writable = mode!=='readonly' && mode!=='layout';
   assert.equal(await page.locator('#sanctuaryManagementAddTeam').isEnabled(),writable);
   assert.equal(await force.getAttribute('data-sanctuary-support-available'),String(writable));
   if(!reference && !writable) assert.doesNotMatch(await force.innerText(),/눌러서 지원/);
@@ -84,7 +207,11 @@ async function run(browser, width, reference, mode) {
   const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH || undefined});
   try {
     for(const width of [1366,390]){
-      for(const mode of ['readonly','main','alt']){
+      await run(browser,width,false,'pair');
+      console.log('PASS',width,'paired character lookup, failure cleanup, roles, undo and save payload');
+      await run(browser,width,false,'workspace');
+      console.log('PASS',width,'week, force, swap, replace cancellation, class filter, undo, schedule');
+      for(const mode of ['layout','readonly','main','alt']){
         const [before,after] = await Promise.all([true,false].map(ref=>run(browser,width,ref,mode)));
         assert.deepEqual(after,before);
         console.log('PASS',width,mode,'permissions, command payload and readback');

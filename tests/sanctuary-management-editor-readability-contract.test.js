@@ -22,7 +22,7 @@ assert.ok(
 );
 assert.ok(
   draft.includes("'+railHeader+'<div class=\"sanctuary-management-candidate-list\" data-candidate-list>'+creatorTools+")&&
-  draft.includes("'+railHeader+'<div class=\"sanctuary-management-candidate-list\" data-candidate-list>'+quick+"),
+  draft.includes("'+railHeader+'<div class=\"sanctuary-management-candidate-list\" data-candidate-list><div class=\"sanctuary-management-character-search\"")&&draft.includes("+resultMarkup+quick+"),
   'Creation and edit flows must share the candidate header and card list markup'
 );
 assert.equal(

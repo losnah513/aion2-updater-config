@@ -4,7 +4,10 @@
   const access = document.getElementById('sanctuaryManagementAccess');
   const content = document.getElementById('sanctuaryManagementContent');
   const hero = document.getElementById('sanctuaryManagementHero');
-  content.prepend(hero);
+  const overview=content.querySelector('.sanctuary-management-overview');
+  const heading=content.querySelector('.sanctuary-management-section-head');
+  content.prepend(heading);
+  overview.after(hero);
   let finish;
   function loading(){
     const active = !access.hidden && access.getAttribute('aria-busy') === 'true';
@@ -23,7 +26,10 @@
   function fit(){
     const panel = document.querySelector('.kinojo-page-filter-panel');
     if (!panel) return;
-    const size = () => document.body.style.setProperty('--san-panel',panel.offsetHeight+'px');
+    const filter = panel.closest('details');
+    // A collapsed details panel may stop sending resize notifications.
+    const size = () => document.body.style.setProperty('--san-panel', filter?.open ? panel.offsetHeight+'px' : '0px');
+    filter?.addEventListener('toggle',size);
     new ResizeObserver(size).observe(panel);
     size();
   }
@@ -54,7 +60,7 @@
         const alt = slot.classList.contains('is-alt');
         const badge = document.createElement('span');
         badge.className = alt ? 'san-rel alt' : 'san-rel';
-        badge.textContent = alt ? '부캐' : '본캐';
+        badge.textContent = (slot.hasAttribute('data-temporary-guest') ? '임시 ' : '') + (alt ? '부캐' : '본캐');
         name.before(badge);
       }
     }

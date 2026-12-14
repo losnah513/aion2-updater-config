@@ -45,4 +45,45 @@ vm.runInContext(stripTypeScriptTypes(edge,{mode:'strip'}),context);
   assert.equal(String(data.availableContract),'554');
  }
  console.log('Sanctuary cached/current browser contract negotiation: PASS');
+ // Exercise server-qualified guest lookup through the real edge parser with offline responses.
+ const calls=[];
+ context.fetch=async(url,options)=>{
+   const target=new URL(url);
+   const reply=body=>new Response(JSON.stringify(body));
+   const rpc=target.pathname.split('/').pop();
+   if(target.hostname==='fixture.invalid'){
+     const payload=JSON.parse(options.body);
+     calls.push(rpc);
+     if(rpc.endsWith('write_access_v446'))return reply({effectiveWriteEnabled:true});
+     if(rpc.endsWith('character_search_v480')){
+       assert.equal(payload.p_server_name,'시엘');
+       assert.equal(payload.p_character_name,'아침별');
+       return reply({officialLookupRequired:true,request:{characterName:'아침별',serverId:1001,raceId:1}});
+     }
+     if(rpc.endsWith('official_prepare_v457'))return reply({allowed:true});
+     if(rpc.endsWith('official_gate_v457'))return reply({ok:true});
+     if(rpc.endsWith('official_record_v480'))return reply({ok:true,source:'OFFICIAL',candidate:payload.p_official_payload});
+     throw Error(rpc);
+   }
+   assert.equal(target.hostname,'aion2.plaync.com');
+   assert.equal(target.searchParams.get('serverId'),'1001');
+   if(target.pathname.includes('/search/'))return reply({list:[
+     {characterName:'아침별',serverId:2002,characterId:'wrong-server'},
+     {characterName:'아침별',serverId:1001,characterId:'right-server'}
+   ]});
+   assert.equal(target.searchParams.get('characterId'),'right-server');
+   return reply({profile:{characterName:'아침별',raceId:1,serverName:'시엘',className:'검성',profileImage:'https://example.invalid/?charKey=12345678901'},metrics:{pve:{itemLevel:5100,combatPower:1099000}}});
+ };
+ const search=await handler(new Request('https://fixture.invalid/sanctuary-management',{
+   method:'POST',headers:{'content-type':'application/json',origin:'https://kinojo.info'},
+   body:JSON.stringify({action:'character-search',clientContract:554,sessionToken:'kws_'+'x'.repeat(42),teamId:77,query:'아침별[시엘]'})
+ }));
+ const parsed=await search.json();
+ assert.equal(search.status,200,parsed.message);
+ assert.equal(parsed.candidate.serverId,1001);
+ assert.equal(parsed.candidate.pveCombatPower,1099000);
+ assert.equal(parsed.candidate.pveItemLevel,5100);
+ assert.equal(calls.filter(n=>n.endsWith('official_prepare_v457')).length,2);
+ assert.equal(calls.filter(n=>n.endsWith('official_gate_v457')).length,2);
+ console.log('PASS explicit server, official search and info parsing, request gate');
 })().catch(error=>{console.error(error);process.exitCode=1;});
