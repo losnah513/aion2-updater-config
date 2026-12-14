@@ -36,13 +36,6 @@
     const n=Number(value);return Number.isFinite(n)?n:0;
   }
 
-  function newestTimestamp(first,second){
-    const firstTime=Date.parse(String(first||''));
-    const secondTime=Date.parse(String(second||''));
-    if(Number.isFinite(firstTime)&&Number.isFinite(secondTime)) return firstTime>=secondTime?first:second;
-    return first||second||null;
-  }
-
   function mergeProfilePreservingLatestMetrics(baseProfile,manualProfile){
     const base=baseProfile||{},merged=Object.assign({},base,manualProfile||{});
     ['combatPower','itemLevel','pveCombatPower','pveItemLevel','pvpCombatPower','pvpItemLevel'].forEach(key=>{
@@ -267,7 +260,7 @@
       if(message) message.textContent=job.currentLabel||'상세정보를 수집하고 있습니다.';
     }else if(remaining>0){
       if(btn){btn.disabled=true;btn.textContent='다시 갱신 '+formatRemaining(remaining)+' 후';}
-      if(meta) meta.textContent=(job.completedAt?'마지막 갱신 '+formatDate(job.completedAt):'갱신 종료')+' · 30분 공용 쿨타임';
+      if(meta) meta.textContent=(job.completedAt?'상세 갱신 '+formatDate(job.completedAt):'갱신 종료')+' · 30분 공용 쿨타임';
       if(message){
         const failed=number(job.progress?.overall?.failed);
         message.textContent=job.status==='failed'?(job.lastErrorMessage||'상세정보 갱신에 실패했습니다.'):
@@ -275,7 +268,7 @@
       }
     }else{
       if(btn){btn.disabled=state.starting;btn.textContent=state.starting?'갱신 요청 중':'상세 갱신';}
-      if(meta) meta.textContent=job.completedAt?'마지막 갱신 '+formatDate(job.completedAt):'다시 갱신 가능';
+      if(meta) meta.textContent=job.completedAt?'상세 갱신 '+formatDate(job.completedAt):'다시 갱신 가능';
       if(message) message.textContent=job.status==='failed'?(job.lastErrorMessage||'이전 갱신에 실패했습니다.'):'30분 대기시간이 끝났습니다.';
     }
     message.hidden=!isActive(job)&&job.status!=='failed'&&!number(job.progress?.overall?.failed);
@@ -346,26 +339,35 @@
       try{
         const manual=await invoke('overview',extra||{});
         if(!manual || manual.available!==true) return base;
-        const newerEquipment = Date.parse(base.fetchedAt || '') > Date.parse(manual.detailRefresh?.refreshedAt || '');
-        return Object.assign({},base,{
-          source:manual.source||base.source,
-          fetchedAt:newestTimestamp(base.fetchedAt,manual.detailRefresh?.refreshedAt),
+        const refreshed=manual.detailRefresh?.refreshedAt;
+        const useManual=base.officialRawAvailable===false || Date.parse(refreshed)>Date.parse(base.fetchedAt);
+        const current=useManual?manual:base;
+        const combined=Object.assign({},base,{
+          fetchedAt:useManual?refreshed:base.fetchedAt,
+          snapshotAt:base.fetchedAt,
+          source:current.source||base.source,
           metrics:base.metrics||manual.metrics||null,
-          profile:mergeProfilePreservingLatestMetrics(base.profile,manual.profile),
-          baseStats:Array.isArray(manual.baseStats)?manual.baseStats:base.baseStats,
-          equipment:newerEquipment && Array.isArray(base.equipment)?base.equipment:Array.isArray(manual.equipment)?manual.equipment:base.equipment,
-          arcana:newerEquipment && Array.isArray(base.arcana)?base.arcana:Array.isArray(manual.arcana)?manual.arcana:base.arcana,
-          arcanaSetEffects:Array.isArray(manual.arcanaSetEffects)?manual.arcanaSetEffects:base.arcanaSetEffects,
-          skills:Array.isArray(manual.skills)?manual.skills:base.skills,
-          daevanion:Array.isArray(manual.daevanion)?manual.daevanion:base.daevanion,
-          petwing:manual.petwing||base.petwing,
-          detailSnapshot:manual.detailSnapshot||base.detailSnapshot,
-          detailSource:'MANUAL_FULL_DETAIL_REFRESH',
+          profile:mergeProfilePreservingLatestMetrics(base.profile,useManual?manual.profile:null),
           detailAvailable:true,
           equipmentDetailStored:true,
-          detailRefresh:manual.detailRefresh,
-          note:'사용자가 요청한 최신 전체 상세 갱신값과 Server 저장 정보를 병합했습니다.'
+          detailRefresh:manual.detailRefresh
         });
+        // Empty lists and unequipped slots are meaningful. Keep the basic snapshot's
+        // derived totals and title collection paired with their own observation time.
+        for(const key of ['baseStats','equipment','arcana','skills','daevanion']){
+          if(Array.isArray(current[key])) combined[key]=current[key];
+        }
+        combined.petwing=current.petwing||{};
+        if(useManual){
+          combined.detailSnapshot=manual.detailSnapshot;
+          combined.detailSource='MANUAL_FULL_DETAIL_REFRESH';
+        }
+        const sameArcana=Array.isArray(combined.arcana)&&Array.isArray(manual.arcana)&&
+          combined.arcana.length===manual.arcana.length&&combined.arcana.every(item=>
+            item.id&&manual.arcana.some(old=>old.slotPos===item.slotPos&&old.id===item.id&&
+              old.enchantLevel===item.enchantLevel&&old.exceedLevel===item.exceedLevel));
+        combined.arcanaSetEffects=sameArcana?manual.arcanaSetEffects:[];
+        return combined;
       }catch(_err){return base;}
     };
     Object.defineProperty(api,'__manualDetailOverviewWrapped',{value:true,configurable:false});

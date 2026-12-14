@@ -245,6 +245,21 @@ function equipmentItems(payload:Record<string,any>){
   }).sort((a:any,b:any)=>Number(a.slotOrder||9999)-Number(b.slotOrder||9999));
 }
 
+function titleCollection(title:any){
+  function counts(row:any){
+    const owned=row?.ownedCount,total=row?.totalCount;
+    if(!Number.isSafeInteger(owned)||!Number.isSafeInteger(total)||owned<0||total<=0||owned>total)return null;
+    return {owned,total};
+  }
+  const all=counts(title);
+  if(!all)return null;
+  const list=Array.isArray(title.titleList)?title.titleList:[];
+  return {...all,groups:["Attack","Defense","Etc"].flatMap(category=>{
+    const pair=counts(list.find((row:any)=>row?.equipCategory===category));
+    return pair?[{category,...pair}]:[];
+  })};
+}
+
 function overviewPayload(master:Record<string,any>,latestSnapshot:Record<string,any>|null,detailSnapshot:Record<string,any>|null){
   const raw=object(detailSnapshot?.raw_payload);
   const officialRaw=object(raw.officialRaw);
@@ -295,6 +310,7 @@ function overviewPayload(master:Record<string,any>,latestSnapshot:Record<string,
       pvpCombatPower:metrics.pvp.combatPower,pvpItemLevel:metrics.pvp.itemLevel,
       profileImageUrl:clean(master.profile_image_url||profile.profileImage,1600)
     },
+    titleCollection:titleCollection(info.title),
     coreStatsMode:"official_axis_sum",
     coreStatsPolicy:{sameStatSameUnitOnly:true,fixedAndPercentSeparated:true,equipmentDetailExcluded:true,unverifiedFormulaExcluded:true},
     coreStats:coreStats(info),
