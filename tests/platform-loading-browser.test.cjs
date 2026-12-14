@@ -12,7 +12,8 @@ const root=path.resolve(__dirname,'..');
   let data;try{data=fs.readFileSync(p);}catch{res.writeHead(404);res.end();return;}
   if(pathname.endsWith('/sanctuary/index.html')){
    const prefix=pathname.startsWith('/m/')?'../../':'../';
-   data=data.toString().replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace('</body>','<script>'+fixture+'</script><script src="'+prefix+'sanctuary-management/js/sanctuary-management.js"></script></body>');
+   // The isolated fixture omits the shell script that clears the initial interaction lock.
+   data=data.toString().replace('kinojo-page-booting','').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace('</body>','<script>'+fixture+'</script><script src="'+prefix+'sanctuary-management/js/sanctuary-management.js"></script></body>');
   }
   res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp'})[path.extname(p)]||'application/octet-stream'});res.end(data);
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -24,13 +25,20 @@ const root=path.resolve(__dirname,'..');
   await page.addInitScript(()=>{window.__shifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.__shifts.push(e.value);}).observe({type:'layout-shift',buffered:true});});
   await page.goto('http://127.0.0.1:'+server.address().port+(width<1000?'/m':'')+'/sanctuary/index.html?id=rudra');
   const before=await page.locator('main').boundingBox();
-  await page.locator('.sanctuary-management-week-day').first().waitFor();
+  const days=page.locator('.sanctuary-management-week-day');
+  await days.first().waitFor({state:'attached'});
+  assert.equal(await days.count(),7);
+  assert(await days.first().isHidden());
   await page.waitForTimeout(150);
   const after=await page.locator('main').boundingBox();
   const cls=await page.evaluate(()=>__shifts.reduce((a,b)=>a+b,0));
   assert.equal(after.y,before.y,'scope/status load must not move the page shell at width '+width);
   assert.ok(cls<0.08,JSON.stringify({width,cls}));assert.deepEqual(errors,[]);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.locator('#sanWeekToggle').click();
+  await days.first().waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.deepEqual(errors,[]);
   console.log(JSON.stringify({width,cls,mainY:after.y}));await page.close();
  }
  console.log('PASS: actual PC/mobile templates retain shell geometry through delayed bootstrap and calendar; no overflow or runtime errors');
