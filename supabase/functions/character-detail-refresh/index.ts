@@ -13,7 +13,7 @@ const CORS: Record<string,string> = {
   "cache-control":"no-store",
   "x-content-type-options":"nosniff"
 };
-const API_VERSION="305.11";
+const API_VERSION="305.12";
 const CONTRACT="302";
 const SUPABASE_URL=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 const SERVICE_ROLE_KEY=String(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
@@ -23,6 +23,12 @@ const ACTIVE_STATUSES=new Set(["queued","running","waiting"]);
 const TERMINAL_STATUSES=new Set(["completed","partial_failed","failed"]);
 const WEAPON_SLOTS=new Set(["MainHand","SubHand"]);
 const ARMOR_SLOTS=new Set(["Helmet","Shoulder","Torso","Belt","Pants","Gloves","Boots","Cape","Rune1","Rune2"]);
+const SKILL_SLOTS=new Set([...WEAPON_SLOTS,
+  "Helmet","Shoulder","Torso","Pants","Gloves","Boots","Cape",
+  "Necklace","Earring1","Earring2","Ring1","Ring2",
+  "Arcana1","Arcana2","Arcana3","Arcana4","Arcana5","Arcana6"]);
+const SKILL_BOARDS=new Set(["네자칸","지켈","바이젤","트리니엘"]);
+const isArcana=(body:Record<string,any>)=>body.clientVersion==="KINOJO_WEB_ARCANA";
 const SLOT_LABELS:Record<string,string>={
   MainHand:"주무기",SubHand:"보조무기",Helmet:"투구",Shoulder:"어깨",Torso:"상의",Pants:"하의",Gloves:"장갑",Boots:"장화",Cape:"망토",
   Belt:"허리띠",Necklace:"목걸이",Earring1:"귀걸이 1",Earring2:"귀걸이 2",EarringL:"귀걸이 1",EarringR:"귀걸이 2",
@@ -307,7 +313,7 @@ async function failJob(job:Record<string,any>,error:any,calls:number){
   const cooldown=new Date(Date.now()+30*60*1000).toISOString();
   await patchJob(job,{status:"failed",phase:"COMPLETE",worker_id:null,resume_at:null,completed_at:new Date().toISOString(),cooldown_until:cooldown,
     request_count:Number(job.request_count||0)+calls,last_error_code:clean(error?.code||"DETAIL_REFRESH_FAILED",120),last_error_message:clean(error?.message||error,1000),
-    current_category:"complete",current_label:"전체 상세정보 갱신 실패"});
+    current_category:"complete",current_label:job.arcana_only?"스킬 정보 갱신 실패":"전체 상세정보 갱신 실패"});
 }
 
 async function initializeJob(job:Record<string,any>,counter:{calls:number}){
@@ -319,10 +325,16 @@ async function initializeJob(job:Record<string,any>,counter:{calls:number}){
   await patchJob(job,{character_id:characterId,server_id:serverId,character_name:master.character_name,current_category:"basic",current_label:"최신 프로필·장비 목록 확인 중",last_heartbeat_at:new Date().toISOString()});
   const info=assertDetailIdentity(master,await officialJson(officialUrl("/api/character/info",{serverId,characterId}),job.id,"CHARACTER_DETAIL_INFO",counter));
   const equipment=await officialJson(officialUrl("/api/character/equipment",{serverId,characterId}),job.id,"CHARACTER_DETAIL_EQUIPMENT_LIST",counter);
-  const items=equipmentItems(equipment),boards=daevanionBoards(info),totals=countTotals(items);
+  const items=equipmentItems(equipment).filter((i:any)=>!job.arcana_only||SKILL_SLOTS.has(i.slotPosName));
+  const boards=daevanionBoards(info).filter((b:any)=>!job.arcana_only||SKILL_BOARDS.has(b.name));
+  const totals=countTotals(items);
+  if(job.arcana_only && new Set(boards.map((b:any)=>b.name)).size!==SKILL_BOARDS.size)
+    throw new DetailError("스킬 보드 4종을 확인하지 못했어요.","SKILL_BOARDS_INCOMPLETE",409);
   if(items.length<1)throw new DetailError("PLAYNC 장착 장비 목록이 비어 있습니다.","DETAIL_EQUIPMENT_EMPTY",409);
   return await patchJob(job,{phase:"EQUIPMENT",status:"running",character_id:characterId,
-    base_info_payload:info,base_equipment_payload:equipment,equipment_targets:items,daevanion_targets:boards,
+    // Full-detail board readers use daevanion_targets. Keep skill-only data local to this job.
+    base_info_payload:job.arcana_only?{...info,skillBoards:boards}:info,base_equipment_payload:equipment,
+    equipment_targets:items,daevanion_targets:job.arcana_only?[]:boards,
     equipment_cursor:0,daevanion_cursor:0,weapon_total:totals.weapon,armor_total:totals.armor,accessory_total:totals.accessory,arcana_total:totals.arcana,
     daevanion_total:boards.length,current_category:"weapon",current_label:"장비 상세 수집 시작",last_heartbeat_at:new Date().toISOString(),
     request_count:Number(job.request_count||0)+counter.calls});
@@ -338,7 +350,11 @@ async function processEquipment(job:Record<string,any>,counter:{calls:number}){
       const detail=await officialJson(officialUrl("/api/character/equipment/item",{
         id:target.id,enchantLevel:Number(target.enchantLevel||0),characterId:job.character_id,serverId:job.server_id,slotPos:target.slotPos
       }),job.id,"CHARACTER_DETAIL_EQUIPMENT_ITEM",counter);
-      await detailWrite(job,"equipment",{
+      if(job.arcana_only){
+        target.skillData={category,slot_pos_name:target.slotPosName,item_name:target.name,
+          options:detail.subSkills,stats:detail.subStats};
+        patch.equipment_targets=targets;
+      }else await detailWrite(job,"equipment",{
         character_master_id:job.character_master_id,slot_pos:target.slotPos,item_id:target.id,item_name:target.name,slot_pos_name:target.slotPosName,
         slot_label:target.slotLabel,category,grade:target.grade,icon:target.icon,enchant_level:Number(target.enchantLevel||0),exceed_level:Number(target.exceedLevel||0),
         raw_payload:detail,refresh_job_id:job.id,refreshed_at:new Date().toISOString(),updated_at:new Date().toISOString()
@@ -362,14 +378,17 @@ async function processEquipment(job:Record<string,any>,counter:{calls:number}){
 }
 
 async function processDaevanion(job:Record<string,any>,counter:{calls:number}){
-  const targets=Array.isArray(job.daevanion_targets)?job.daevanion_targets:[];let cursor=Math.max(0,Number(job.daevanion_cursor||0));
+  const targets=job.arcana_only?job.base_info_payload.skillBoards:(Array.isArray(job.daevanion_targets)?job.daevanion_targets:[]);let cursor=Math.max(0,Number(job.daevanion_cursor||0));
   const patch:Record<string,any>={};const limit=Math.min(targets.length,cursor+2);
   for(;cursor<limit;cursor+=1){
     const target=object(targets[cursor]);
     await patchJob(job,{current_category:"daevanion",current_label:clean(target.name||"데바니온 보드",240),last_heartbeat_at:new Date().toISOString()});
     try{
       const detail=await officialJson(officialUrl("/api/character/daevanion/detail",{id:target.id,characterId:job.character_id,serverId:job.server_id,boardId:target.id}),job.id,"CHARACTER_DETAIL_DAEVANION",counter);
-      await detailWrite(job,"daevanion",{
+      if(job.arcana_only){
+        target.effects=detail.openSkillEffectList;
+        patch.base_info_payload={...job.base_info_payload,skillBoards:targets};
+      }else await detailWrite(job,"daevanion",{
         character_master_id:job.character_master_id,board_id:target.id,board_name:target.name,raw_payload:detail,refresh_job_id:job.id,
         refreshed_at:new Date().toISOString(),updated_at:new Date().toISOString()
       });
@@ -397,7 +416,7 @@ async function completeJob(job:Record<string,any>,progress:Record<string,any>={}
   const completedAt=new Date().toISOString(),cooldownUntil=new Date(Date.now()+30*60*1000).toISOString();
   return await patchJob(job,{...progress,status:failed>0?"partial_failed":"completed",phase:"COMPLETE",worker_id:null,resume_at:null,
     completed_at:completedAt,cooldown_until:cooldownUntil,last_heartbeat_at:completedAt,current_category:"complete",
-    current_label:failed>0?`전체 상세정보 갱신 완료 · 실패 ${failed}건`:"전체 상세정보 갱신 완료",
+    current_label:(job.arcana_only?"스킬 정보":"전체 상세정보")+" 갱신 완료"+(failed?` · 실패 ${failed}건`:""),
     summary:{apiVersion:API_VERSION,failedCount:failed,cooldownMinutes:30}});
 }
 
@@ -483,12 +502,12 @@ function dispatchRun(jobId:string,delayMs=250){
 function internalRequest(request:Request){return clean(request.headers.get("authorization"),5000)===`Bearer ${SERVICE_ROLE_KEY}`;}
 
 async function statusAction(body:Record<string,any>){
-  const master=await findMaster(body);const status=await rpc("kinojo_character_detail_refresh_status_v302",{p_character_master_id:master.id});
+  const master=await findMaster(body);const status=await rpc(isArcana(body)?"kinojo_character_detail_refresh_status_v302":"kinojo_character_detail_full_status_v1",{p_character_master_id:master.id});
   return {...status,identity:{characterMasterId:master.id,serverId:master.server_id,characterId:characterIdFromDetailUrl(master.detail_url),characterName:master.character_name}};
 }
 
 async function startAction(body:Record<string,any>){
-  const master=await findMaster(body);const result=await rpc("kinojo_character_detail_refresh_start_v302",{p_character_master_id:master.id});
+  const master=await findMaster(body);const result=await rpc("kinojo_character_detail_start_scoped_v1",{p_arcana_only:isArcana(body),p_character_master_id:master.id});
   if(result.ok!==true)return result;
   const job=object(result.job),characterId=clean(characterIdFromDetailUrl(master.detail_url),1000);
   if(result.accepted===true&&job.id){
@@ -502,11 +521,13 @@ async function startAction(body:Record<string,any>){
 async function arcanaSkillSources(job:Record<string,any>){
   if(job.status!=="completed")return null;
   const filter={character_master_id:"eq."+job.character_master_id,refresh_job_id:"eq."+job.id};
-  const [items,boards]=await Promise.all([
+  const [items,boards]=job.arcana_only?
+    [job.equipment_targets.map((t:any)=>t.skillData).filter(Boolean),job.base_info_payload.skillBoards]:
+    await Promise.all([
     dbRows("character_equipment_detail_latest",{...filter,select:"category,slot_pos_name,item_name,options:raw_payload->subSkills,stats:raw_payload->subStats"}),
     dbRows("character_daevanion_detail_latest",{...filter,select:"effects:raw_payload->openSkillEffectList"})
   ]);
-  if(items.length!==job.equipment_targets?.length || boards.length!==job.daevanion_targets?.length ||
+  if(items.length!==job.equipment_targets?.length || boards.length!==(job.arcana_only?SKILL_BOARDS.size:job.daevanion_targets?.length) ||
      boards.some((b:any)=>!Array.isArray(b.effects)) ||
      items.some((i:any)=>i.options!=null&&!Array.isArray(i.options)))return null;
   return {
@@ -524,13 +545,13 @@ async function arcanaSkillSources(job:Record<string,any>){
 
 async function overviewAction(body:Record<string,any>){
   const master=await findMaster(body);
-  const jobs=await dbRows("character_detail_refresh_jobs",{select:"*",character_master_id:`eq.${master.id}`,status:"in.(completed,partial_failed)",order:"completed_at.desc",limit:"1"});
+  const jobs=await dbRows("character_detail_refresh_jobs",{select:"*",character_master_id:`eq.${master.id}`,...(isArcana(body)?{}:{arcana_only:"eq.false"}),status:"in.(completed,partial_failed)",order:"completed_at.desc",limit:"1"});
   const job=jobs[0];
   if(!job||!job.base_info_payload||!job.base_equipment_payload)return {ok:true,available:false,characterMasterId:master.id};
-  const arcanaRows=await dbRows("character_equipment_detail_latest",{select:"raw_payload",character_master_id:`eq.${master.id}`,category:"eq.arcana",order:"slot_pos.asc",limit:"10"});
+  const arcanaRows=job.arcana_only?[]:await dbRows("character_equipment_detail_latest",{select:"raw_payload",character_master_id:`eq.${master.id}`,category:"eq.arcana",order:"slot_pos.asc",limit:"10"});
   const skillSources=body.includeSkillSources===true?await arcanaSkillSources(job):undefined;
   return {ok:true,available:true,skillSources,apiVersion:API_VERSION,source:"KINOJO_MANUAL_DETAIL_REFRESH",...profilePayload(object(job.base_info_payload),object(job.base_equipment_payload),master,job),arcanaSetEffects:arcanaSetEffects(arcanaRows),
-    detailSnapshot:{createdAt:job.completed_at||job.updated_at},equipmentDetailStored:true};
+    detailSnapshot:{createdAt:job.completed_at||job.updated_at},equipmentDetailStored:!job.arcana_only};
 }
 
 async function equipmentItemAction(body:Record<string,any>){
@@ -561,7 +582,7 @@ Deno.serve(async(request:Request)=>{
   try{
     const body=object(await request.json().catch(()=>({}))),action=clean(body.action||"status",80);
     if(action==="health")return json({ok:true,service:FUNCTION_NAME,apiVersion:API_VERSION,databaseContract:CONTRACT,cooldownMinutes:30,
-      features:["manual_only","shared_character_lock","equipment_item_details","equipment_option_skills","arcana_separate","arcana_set_effects","official_slot_order","equipment_skin_slot_name_match","daevanion_details","category_progress","global_plaync_rate_gate","canonical_master_detail_id","official_identity_verified","atomic_worker_identity_write_fence"]});
+      features:["arcana_skill_scope","manual_only","shared_character_lock","equipment_item_details","equipment_option_skills","arcana_separate","arcana_set_effects","official_slot_order","equipment_skin_slot_name_match","daevanion_details","category_progress","global_plaync_rate_gate","canonical_master_detail_id","official_identity_verified","atomic_worker_identity_write_fence"]});
     if(action==="run"){
       if(!internalRequest(request))return json({ok:false,code:"INTERNAL_ONLY",message:"서버 내부 실행만 허용합니다."},403);
       const jobId=clean(body.jobId||body.job_id,80);if(!jobId)return json({ok:false,code:"JOB_ID_REQUIRED",message:"작업 ID가 필요합니다."},400);
