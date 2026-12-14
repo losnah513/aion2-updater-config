@@ -73,6 +73,24 @@ async function run(browser, width, reference, mode) {
     return route.fulfill({path:local});
   });
   await page.goto(url.href);
+  if(mode==='button'){
+    await page.click('#sanEditCurrent');
+    await page.locator('[data-draft-slot][data-occupied=false]:enabled').first().click();
+    await page.fill('[name=characterQuery]','외부게스트[지켈]');
+    await page.click('[data-character-search-submit]');
+    const guest=page.locator('[data-draft-register-character]');
+    await guest.waitFor();
+    assert.equal(await guest.innerText(),'팀용 게스트로 추가');
+    const buttons=await page.locator('button:visible').evaluateAll(nodes=>nodes.filter(b=>{
+      const style=getComputedStyle(b);
+      return style.appearance!=='none'||['outset','inset','groove','ridge'].includes(style.borderTopStyle);
+    }).map(b=>b.textContent.trim()));
+    assert.deepEqual(buttons,[]);
+    assert.equal(await guest.evaluate(b=>getComputedStyle(b).borderTopWidth),'0px');
+    assert.deepEqual(errors,[]);
+    await page.close();
+    return;
+  }
   if(mode==='pair'){
     const click=selector=>page.locator(selector).first().click();
     const open='[data-add-pair]';
@@ -207,6 +225,8 @@ async function run(browser, width, reference, mode) {
   const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH || undefined});
   try {
     for(const width of [1366,390]){
+      await run(browser,width,false,'button');
+      console.log('PASS',width,'no native button bevels in guest search');
       await run(browser,width,false,'pair');
       console.log('PASS',width,'paired character lookup, failure cleanup, roles, undo and save payload');
       await run(browser,width,false,'workspace');
