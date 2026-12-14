@@ -103,8 +103,10 @@
     if(occupants.some(item=>(integer(item.mainCharacterId)||integer(item.characterId))===mainId))return {allowed:false,message:'본캐 또는 부캐가 이미 이 포스에 소속되어 있습니다.'};
     const required=value(slot.requiredClassCode||'ALL').toUpperCase(),actual=value(character.classCode||CLASS_CODE_BY_NAME[value(character.className)]).toUpperCase();
     if(required!=='ALL'&&required!==actual)return {allowed:false,message:'이 슬롯의 모집 클래스와 다릅니다.'};
+    const threshold=integer(force.minimumCombatPower||state.team.minimumCombatPower);
+    if(threshold&&integer(character.power??character.combatPower)<threshold)return {allowed:false,message:'캐릭터의 전투력이 부족합니다.'};
     const minimum=integer(force.minimumItemLevel||state.team.minimumItemLevel),itemLevel=integer(character.itemLevel);
-    if(minimum&&itemLevel<minimum)return {allowed:false,message:'캐릭터의 아이템레벨이 부족합니다.'};
+    if(!threshold&&minimum&&itemLevel<minimum)return {allowed:false,message:'캐릭터의 아이템레벨이 부족합니다.'};
     if(!state.team.canEditRoster&&Array.isArray(character.availableForceIds)&&!character.availableForceIds.includes(integer(force.forceId)))return {allowed:false,message:value(character.disabledMessage)||'이 포스에 지원할 수 없습니다.'};
     return {allowed:true,message:''};
   }

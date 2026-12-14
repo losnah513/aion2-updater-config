@@ -334,14 +334,19 @@
   function entryModes(item){return Array.isArray(item?.entryModes)?item.entryModes.filter(mode=>mode&&typeof mode==='object'):[];}
   function normalizeDifficulty(input){const difficulty=value(input||'NORMAL').toUpperCase();return DIFFICULTY_LABELS[difficulty]?difficulty:'NORMAL';}
   function modeDifficulty(mode){const key=value(mode?.key||'default').toUpperCase();return key==='EASY'||key==='HARD'?key:'NORMAL';}
-  function difficultyOptions(item){const seen=new Set();return entryModes(item).map(mode=>({difficulty:modeDifficulty(mode),label:value(mode.label)||DIFFICULTY_LABELS[modeDifficulty(mode)],minItemLevel:itemLevelValue(mode.minItemLevel),sortOrder:Number(mode.sortOrder)||1})).filter(option=>!seen.has(option.difficulty)&&seen.add(option.difficulty)).sort((left,right)=>left.sortOrder-right.sortOrder);}
+  function difficultyOptions(item){const seen=new Set();return entryModes(item).map(mode=>({difficulty:modeDifficulty(mode),label:value(mode.label)||DIFFICULTY_LABELS[modeDifficulty(mode)],minCombatPower:combatPowerValue(mode.minCombatPower),minItemLevel:itemLevelValue(mode.minItemLevel),sortOrder:Number(mode.sortOrder)||1})).filter(option=>!seen.has(option.difficulty)&&seen.add(option.difficulty)).sort((left,right)=>left.sortOrder-right.sortOrder);}
   function activeSanctuaryCode(){return value(state.layer?.querySelector('[data-draft-form]')?.elements?.draftSanctuary?.value)||selectedCode();}
   function selectedDifficulty(force=selectedForce()){return normalizeDifficulty(force?.difficulty||state.team?.difficulty||'NORMAL');}
   function minimumItemLevel(code=activeSanctuaryCode(),difficulty=selectedDifficulty()){
     const sanctuary=sanctuaryByCode(code);const modes=entryModes(sanctuary);if(!modes.length)return 0;
     const wanted=normalizeDifficulty(difficulty);const mode=modes.find(item=>modeDifficulty(item)===wanted)||modes.find(item=>modeDifficulty(item)==='NORMAL')||modes[0];return itemLevelValue(mode?.minItemLevel);
   }
+  function minimumCombatPower(code=activeSanctuaryCode(),difficulty=selectedDifficulty()){
+    return difficultyOptions(sanctuaryByCode(code)).find(option=>option.difficulty===normalizeDifficulty(difficulty))?.minCombatPower||0;
+  }
   function characterEligible(character,code=activeSanctuaryCode(),difficulty=selectedDifficulty()){
+    const threshold=minimumCombatPower(code,difficulty);
+    if(threshold)return combatPowerValue(character?.power??character?.combatPower??character?.latestPveCombatPower??character?.latest_pve_combat_power)>=threshold;
     const minimum=minimumItemLevel(code,difficulty);return !minimum||itemLevelValue(character?.itemLevel??character?.latestPveItemLevel??character?.latest_pve_item_level)>=minimum;
   }
 
@@ -521,7 +526,8 @@
     panel.innerHTML='<header><h2 id="sgTitle">외부인 임시 배치</h2><button type="button" data-cancel aria-label="닫기">×</button></header>'
       +'<form><div class="sg-fields">'+rows.map((r,i)=>'<div><label for="sgName'+i+'">'+r.label+'</label>'
         +'<input id="sgName'+i+'" name="name'+i+'" autocomplete="off" maxlength="38" placeholder="캐릭터명[서버]" required>'
-        +'<select aria-label="'+r.label+' 자리" data-seat="'+i+'">'+seats.map((seat,j)=>'<option value="'+j+'"'+(seat===r.seat?' selected':'')+'>'+seatLabel(seat)+'</option>').join('')+'</select></div>').join('')+'</div>'
+        +'<div class="sg-forces" role="group" aria-label="'+r.label+' 포스"></div>'
+        +'<div class="sg-seats" role="group" aria-label="'+r.label+' 자리"></div></div>').join('')+'</div>'
       +'<div class="sg-tabs"></div><div class="sg-grid"></div><div class="sg-summary"></div>'
       +'<div class="sg-loading" hidden><progress max="2" value="0"></progress></div><div class="sg-message" role="status"></div>'
       +'<footer><button type="button" data-cancel>취소</button><button type="submit">조회 후 두 포스에 배치</button></footer></form>';
@@ -529,6 +535,16 @@
     const find=s=>panel.querySelector(s),message=find('.sg-message'),loading=find('.sg-loading');
     let side=0,pending=false;
     function draw(){
+      panel.querySelectorAll('.sg-seats').forEach((group,i)=>{
+        if(group.querySelector('[aria-pressed=true]')?.value===String(seats.indexOf(rows[i].seat)))return;
+        const selected=rows[i].seat;
+        const forces=[...new Set(seats.map(s=>s.force))];
+        group.previousElementSibling.innerHTML=forces.map(force=>{
+          const target=rows.find(r=>r.seat.force===force)?.seat||seats.find(s=>s.force===force);
+          return '<button type="button" data-seat="'+i+'" value="'+seats.indexOf(target)+'" aria-pressed="'+(force===selected.force)+'">'+force.forceNo+'포스</button>';
+        }).join('');
+        group.innerHTML=seats.map((seat,j)=>seat.force!==selected.force?'':'<button type="button" data-seat="'+i+'" value="'+j+'" aria-pressed="'+(seat===selected)+'">'+seat.partyNo+'파티 '+seat.slot.slotNo+'번</button>').join('');
+      });
       if(rolesEnabled){
         find('.sg-tabs').innerHTML=rows.map((r,i)=>'<button type="button" data-side="'+i+'" aria-pressed="'+(side===i)+'">'+r.seat.force.forceNo+'포스 · '+r.label+' 역할</button>').join('');
         const row=rows[side];
@@ -537,22 +553,24 @@
       find('.sg-summary').innerHTML=rows.map(r=>'<div><b>'+r.label+'　'+seatLabel(r.seat)+'</b><span>'+(rolesEnabled?(bridge().bossRoleMarkup(r.roles)||'역할 없음'):'')+'</span></div>').join('');
     }
     panel.oninput=()=>{if(!pending)message.textContent='';};
-    panel.onchange=e=>{
-      if(!e.target.matches('select'))return;
-      const i=Number(e.target.dataset.seat),other=rows[1-i],seat=seats[Number(e.target.value)];
+    function chooseSeat(button){
+      const i=Number(button.dataset.seat),other=rows[1-i],seat=seats[Number(button.value)];
+      if(rows[i].seat===seat)return;
       if(seat.force===other.seat.force){
         other.seat=rows[i].seat;
-        find('[data-seat="'+(1-i)+'"]').value=String(seats.indexOf(other.seat));
         other.roles={boss1:null,boss2:[]};
       }
       if(rows[i].seat.force!==seat.force)rows[i].roles={boss1:null,boss2:[]};
-      rows[i].seat=seat;side=i;draw();
+      const target=button.parentNode.className;
+      rows[i].seat=seat;side=i;message.textContent='';draw();
+      find('.'+target+' [data-seat="'+i+'"][aria-pressed=true]').focus({preventScroll:true});
     };
     panel.onclick=e=>{
       const button=e.target.closest('button');
       if(!button||button.disabled)return;
       if(button.hasAttribute('data-cancel')){panel.close();return;}
       if(pending||button.type==='submit')return;
+      if(button.hasAttribute('data-seat'))return chooseSeat(button);
       if(button.dataset.side)side=Number(button.dataset.side);
       if(button.dataset.roleCode)bridge().toggleRole(rows[side].roles,button);
       draw();
@@ -606,7 +624,7 @@
           checkSession();
           const ch=candidateCharacter(guest);
           if(guestKey(ch.name,ch.serverName)!==q.key||ch.serverId!==found.serverId)throw new Error('조회 결과의 서버를 확인하세요.');
-          if(!characterEligible(ch,activeSanctuaryCode(),selectedDifficulty(force)))throw new Error('아이템 레벨이 부족합니다.');
+          if(!characterEligible(ch,activeSanctuaryCode(),selectedDifficulty(force)))throw new Error('전투력이 부족합니다.');
           if(!slotAcceptsCharacter(row.seat.slot,ch))throw new Error('자리의 클래스 조건과 맞지 않습니다.');
           if(forceCharacterFamilyConflict(force,ch))throw new Error('같은 포스에 이미 연결된 캐릭터가 있습니다.');
           const relation=i?'ALT':'MAIN';
@@ -748,12 +766,13 @@
     const rules=scopeRules(target.scope);const main=rules.find(rule=>value(rule.ruleType).toUpperCase()==='MAIN_MIN');const power=rules.find(rule=>value(rule.ruleType).toUpperCase()==='POWER_MIN');const itemLevel=rules.find(rule=>value(rule.ruleType).toUpperCase()==='ITEM_LEVEL_MIN');
     const scopeLabel=target.partyNo?target.force.forceNo+'포스 '+target.partyNo+'파티':target.force.forceNo+'포스 전체';
     const maximum=target.capacity;
+    const minPowerK=minimumCombatPower(activeSanctuaryCode(),selectedDifficulty(target.force))/1000;
     return '<aside class="sanctuary-management-candidate-rail sanctuary-management-requirement-editor" aria-label="'+escapeHtml(scopeLabel)+' 구성 조건">'
       +'<header><strong>배치 조건</strong><span class="sanctuary-management-candidate-position"><em>적용 범위</em><b>'+escapeHtml(scopeLabel)+'</b></span></header>'
       +'<div class="sanctuary-management-requirement-editor-body">'
         +'<section><button type="button" data-requirement-toggle="MAIN_MIN" aria-pressed="'+String(Boolean(main))+'">본캐 조건</button><label><span>최소 인원</span><input name="requirementMainCount" type="number" min="1" max="'+maximum+'" value="'+escapeHtml(main?.minimumCount||1)+'"></label><small>본캐가 지정 인원보다 적어도 팀은 저장되며 붉게 안내됩니다.</small></section>'
-        +'<section><button type="button" data-requirement-toggle="POWER_MIN" data-requirement-metric aria-pressed="'+String(Boolean(power))+'">전투력 조건</button><label><span>기준</span><input name="requirementPowerK" type="number" min="1" max="1000000" step="0.1" value="'+escapeHtml(power?.powerThreshold?power.powerThreshold/1000:300)+'"><b>K</b></label><label><span>최소 인원</span><input name="requirementPowerCount" type="number" min="1" max="'+maximum+'" value="'+escapeHtml(power?.minimumCount||1)+'"></label></section>'
-        +'<section><button type="button" data-requirement-toggle="ITEM_LEVEL_MIN" data-requirement-metric aria-pressed="'+String(Boolean(itemLevel))+'">아이템레벨 조건</button><label><span>기준</span><input name="requirementItemLevel" type="number" min="'+escapeHtml(minimumItemLevel()||1)+'" max="100000" step="1" value="'+escapeHtml(itemLevel?.itemLevelThreshold||minimumItemLevel()||2700)+'"></label><label><span>최소 인원</span><input name="requirementItemLevelCount" type="number" min="1" max="'+maximum+'" value="'+escapeHtml(itemLevel?.minimumCount||1)+'"></label></section>'
+        +'<section><button type="button" data-requirement-toggle="POWER_MIN" data-requirement-metric aria-pressed="'+String(Boolean(power))+'">전투력 조건</button><label><span>기준</span><input name="requirementPowerK" type="number" min="'+(minPowerK||1)+'" max="1000000" step="0.1" value="'+escapeHtml(power?.powerThreshold?power.powerThreshold/1000:(minPowerK||300))+'"><b>K</b></label><label><span>최소 인원</span><input name="requirementPowerCount" type="number" min="1" max="'+maximum+'" value="'+escapeHtml(power?.minimumCount||1)+'"></label></section>'
+        +(minPowerK&&!itemLevel?'':'<section><button type="button" data-requirement-toggle="ITEM_LEVEL_MIN" data-requirement-metric aria-pressed="'+String(Boolean(itemLevel))+'">아이템레벨 조건</button><label><span>기준</span><input name="requirementItemLevel" type="number" min="'+escapeHtml(minimumItemLevel()||1)+'" max="100000" step="1" value="'+escapeHtml(itemLevel?.itemLevelThreshold||minimumItemLevel()||2700)+'"></label><label><span>최소 인원</span><input name="requirementItemLevelCount" type="number" min="1" max="'+maximum+'" value="'+escapeHtml(itemLevel?.minimumCount||1)+'"></label></section>')
         +'<div class="sanctuary-management-requirement-preview"><strong>'+escapeHtml(target.scope.requirements?.satisfied===false?'현재 조건 미충족':'현재 조건 충족')+'</strong><small>'+combatPowerMarkup(target.scope.combatPower?.average,'평균')+' · '+escapeHtml(target.scope.combatPower?.knownCount||0)+'명 확인</small></div>'
       +'</div><footer><button type="button" class="is-primary" data-requirement-apply>조건 적용</button><button type="button" data-requirement-clear>조건 없음</button><button type="button" data-requirement-close>돌아가기</button></footer></aside>';
   }
@@ -767,7 +786,7 @@
       const itemLevelEnabled=editor.querySelector('[data-requirement-toggle="ITEM_LEVEL_MIN"]')?.getAttribute('aria-pressed')==='true';
       const mainCount=Number(editor.querySelector('[name="requirementMainCount"]')?.value);const powerCount=Number(editor.querySelector('[name="requirementPowerCount"]')?.value);const powerK=Number(editor.querySelector('[name="requirementPowerK"]')?.value);const itemLevelCount=Number(editor.querySelector('[name="requirementItemLevelCount"]')?.value);const itemLevelThreshold=Number(editor.querySelector('[name="requirementItemLevel"]')?.value);
       if(mainEnabled&&(mainCount<1||mainCount>target.capacity)){setStatus('본캐 최소 인원을 1명부터 '+target.capacity+'명 사이로 입력해 주세요.');return;}
-      if(powerEnabled&&(powerCount<1||powerCount>target.capacity||powerK<1||powerK>1000000)){setStatus('전투력 기준과 최소 인원을 다시 확인해 주세요.');return;}
+      if(powerEnabled&&(powerCount<1||powerCount>target.capacity||powerK*1000<Math.max(1000,minimumCombatPower(activeSanctuaryCode(),selectedDifficulty(target.force)))||powerK>1000000)){setStatus('전투력 기준과 최소 인원을 다시 확인해 주세요.');return;}
       if(itemLevelEnabled&&(itemLevelCount<1||itemLevelCount>target.capacity||itemLevelThreshold<Math.max(1,minimumItemLevel())||itemLevelThreshold>100000)){setStatus('아이템레벨 기준과 최소 인원을 다시 확인해 주세요.');return;}
       if(powerEnabled&&itemLevelEnabled){setStatus('전투력 조건과 아이템레벨 조건 중 하나만 선택해 주세요.');return;}
       if(mainEnabled)rules.push({scopeType:target.partyNo?'PARTY':'FORCE',partyNo:target.partyNo,ruleType:'MAIN_MIN',minimumCount:mainCount,powerThreshold:null});
@@ -824,7 +843,7 @@
       const canRegister=Boolean(state.relationType&&state.relationType!=='ALT'||state.relationType==='ALT'&&(state.mainLookup?.character||state.mainLookup?.candidate));
       const icon=classIconFor(candidate.className);
       const server='['+(value(candidate.serverName)||'서버 미확인')+']';
-      const candidateEligible=characterEligible(candidate),eligibilityMessage=candidateEligible?'':(itemLevelValue(candidate.itemLevel)?'아이템레벨 부족':'아이템레벨 확인 필요');
+      const candidateEligible=characterEligible(candidate),eligibilityMessage=candidateEligible?'':(candidate.power?'전투력 부족':'전투력 확인 필요');
       const mainName=value(state.mainLookup?.character?.characterName||state.mainLookup?.candidate?.characterName);
       const registerLabel=state.relationType==='ALT'&&mainName?mainName+'의 부캐로 추가':state.relationType==='GUEST'?'게스트로 추가':state.relationType==='MAIN'?'본캐로 추가':'등록 방식 선택';
       const listSync='<div class="sanctuary-management-list-sync"><span>List 시트 반영</span><div role="group" aria-label="List 시트 반영 여부"><button type="button" data-list-sync="Y" aria-pressed="'+String(state.listSyncEnabled)+'">Y</button><button type="button" data-list-sync="N" aria-pressed="'+String(!state.listSyncEnabled)+'">N</button></div></div>';
@@ -852,7 +871,7 @@
       const randomClassChoices=SLOT_CLASSES.map(option=>{const icon=classIconFor(option.className);return '<button type="button" data-linked-alt-class="'+option.code+'" aria-pressed="'+String(option.code===randomClass.code)+'" title="'+escapeHtml(option.label)+'">'+(icon?'<img src="'+escapeHtml(icon)+'" alt=""><span>'+escapeHtml(option.label)+'</span>':'<b>ALL</b><span>전체</span>')+'</button>';}).join('');
       const randomMessage=familyConflictText(randomFamilyConflict);
       const randomCard=random?'<article class="sanctuary-management-linked-alt-card is-random'+(randomFamilyConflict?' is-unavailable':'')+'"><div class="sanctuary-management-linked-alt-random-profile"><span><b>RANDOM</b></span><span><em>랜덤 부캐</em><strong>'+escapeHtml(random.characterName)+'</strong><small>실제 캐릭터 확정 전 · 전투력/조건 계산 제외</small></span></div><div class="sanctuary-management-linked-alt-class-picker" role="group" aria-label="랜덤 부캐 클래스 선택">'+randomClassChoices+'</div><button type="button" class="sanctuary-management-linked-alt-random-add" data-linked-alt-random aria-disabled="'+String(!randomAllowed)+'"'+(!randomAllowed?' disabled':'')+'>'+escapeHtml(randomClass.label)+' 랜덤 부캐 추가</button>'+(randomFamilyConflict?'<span class="sanctuary-management-linked-alt-unavailable is-character-relation" title="'+escapeHtml(randomMessage)+'">'+familyConflictMarkup(randomFamilyConflict)+'</span>':'')+'</article>':'';
-      const cards=(data.characters||[]).map(character=>{const icon=classIconFor(character.className),familyConflict=force?forceCharacterFamilyConflict(force,character):null;let message='',messageMarkup='';if(familyConflict){message=familyConflictText(familyConflict);messageMarkup=familyConflictMarkup(familyConflict);}else if(!characterEligible(character)||character.itemLevelEligible===false)message='아이템레벨이 부족합니다';else if(usedIds.has(Number(character.characterId))||character.alreadyAssignedToOtherForce===true)message='다른 포스에 소속되어 있습니다';else if(character.scheduleConflict===true)message='같은 시간 다른 포스에 소속되어 있습니다';else if(!chosen||!slotAcceptsCharacter(chosen.slot,character))message='지원 클래스가 맞지 않습니다';const disabled=Boolean(message);return '<button type="button" class="sanctuary-management-linked-alt-card'+(disabled?' is-unavailable':'')+'" data-linked-alt-character="'+escapeHtml(character.characterId)+'" aria-disabled="'+String(disabled)+'"'+(disabled?' disabled':'')+'><span>'+(icon?'<img src="'+escapeHtml(icon)+'" alt="">':'?')+'</span><span><em>부캐</em><strong>'+escapeHtml(character.characterName)+'</strong><small>['+escapeHtml(character.serverName||'서버 미확인')+'] · '+combatPowerMarkup(character.power)+'</small></span>'+(message?'<span class="sanctuary-management-linked-alt-unavailable'+(familyConflict?' is-character-relation':'')+'" title="'+escapeHtml(message)+'">'+(messageMarkup||escapeHtml(message))+'</span>':'')+'</button>';}).join('');
+      const cards=(data.characters||[]).map(character=>{const icon=classIconFor(character.className),familyConflict=force?forceCharacterFamilyConflict(force,character):null;let message='',messageMarkup='';if(familyConflict){message=familyConflictText(familyConflict);messageMarkup=familyConflictMarkup(familyConflict);}else if(!characterEligible(character)||character.combatPowerEligible===false||(!minimumCombatPower()&&character.itemLevelEligible===false))message='전투력이 부족합니다';else if(usedIds.has(Number(character.characterId))||character.alreadyAssignedToOtherForce===true)message='다른 포스에 소속되어 있습니다';else if(character.scheduleConflict===true)message='같은 시간 다른 포스에 소속되어 있습니다';else if(!chosen||!slotAcceptsCharacter(chosen.slot,character))message='지원 클래스가 맞지 않습니다';const disabled=Boolean(message);return '<button type="button" class="sanctuary-management-linked-alt-card'+(disabled?' is-unavailable':'')+'" data-linked-alt-character="'+escapeHtml(character.characterId)+'" aria-disabled="'+String(disabled)+'"'+(disabled?' disabled':'')+'><span>'+(icon?'<img src="'+escapeHtml(icon)+'" alt="">':'?')+'</span><span><em>부캐</em><strong>'+escapeHtml(character.characterName)+'</strong><small>['+escapeHtml(character.serverName||'서버 미확인')+'] · '+combatPowerMarkup(character.power)+'</small></span>'+(message?'<span class="sanctuary-management-linked-alt-unavailable'+(familyConflict?' is-character-relation':'')+'" title="'+escapeHtml(message)+'">'+(messageMarkup||escapeHtml(message))+'</span>':'')+'</button>';}).join('');
       body=randomCard+(cards||(!randomCard?'<div class="sanctuary-management-linked-alt-state"><strong>선택 가능한 부캐 없음</strong></div>':''));
     }
     return '<aside class="sanctuary-management-linked-alt-panel is-open" data-linked-alt-panel role="dialog" aria-modal="false" aria-label="연결된 부캐 선택"><header><div><span>LINKED ALTS</span><strong>'+escapeHtml(data.mainCharacter?.characterName||'본캐')+'의 부캐 선택</strong><small>실제 부캐 또는 저장 전 미확정 랜덤 부캐를 고르세요.</small></div><button type="button" data-linked-alts-close aria-label="부캐 선택 닫기">×</button></header><div>'+body+'</div></aside>';
@@ -899,7 +918,7 @@
     if(!force)return '';
     const forceWarning=force.requirements?.satisfied===false;
     const sanctuary=sanctuaryByCode(activeSanctuaryCode());const options=difficultyOptions(sanctuary);const difficulty=selectedDifficulty(force);
-    const difficultyMarkup=options.length>1?'<div class="sanctuary-management-force-difficulty-editor" role="group" aria-label="'+escapeHtml(force.forceNo)+'포스 난이도">'+options.map(option=>'<button type="button" data-draft-force-difficulty="'+escapeHtml(option.difficulty)+'" data-force-id="'+escapeHtml(force.forceId)+'" aria-pressed="'+String(difficulty===option.difficulty)+'"><span>'+escapeHtml(option.label)+'</span><small>'+escapeHtml(option.minItemLevel)+'+</small></button>').join('')+'</div>':'';
+    const difficultyMarkup=options.length>1?'<div class="sanctuary-management-force-difficulty-editor" role="group" aria-label="'+escapeHtml(force.forceNo)+'포스 난이도">'+options.map(option=>'<button type="button" data-draft-force-difficulty="'+escapeHtml(option.difficulty)+'" data-force-id="'+escapeHtml(force.forceId)+'" aria-pressed="'+String(difficulty===option.difficulty)+'"><span>'+escapeHtml(option.label)+'</span><small>'+(option.minCombatPower?formatCombatPower(option.minCombatPower):escapeHtml(option.minItemLevel))+'+</small></button>').join('')+'</div>':'';
     const forceSummary='<div class="sanctuary-management-force-requirement-summary'+(forceWarning?' has-unmet-requirements':'')+'"><span><strong>'+escapeHtml(force.forceNo)+'포스</strong>'+(forceWarning?'<small>조건 '+escapeHtml(force.requirements.unsatisfiedCount)+'개 미충족</small>':'')+'</span>'+difficultyMarkup+'<button type="button" data-requirement-open data-force-id="'+escapeHtml(force.forceId)+'">포스 조건</button></div>';
     return forceSummary;
   }
@@ -1089,6 +1108,31 @@
     const form=state.layer?.querySelector('[data-draft-form]');
     if(!form)return;
     const select=form.elements.draftSanctuary;
+    if(select&&select.options.length<=5&&document.body.classList.contains('san-v3')){
+      let group=select.parentNode.querySelector('.san-draft-options');
+      if(!group){
+        select.hidden=true;
+        group=document.createElement('div');
+        group.className='san-draft-options';
+        group.setAttribute('role','group');
+        group.setAttribute('aria-label','진행 성역');
+        for(const option of select.options){
+          const button=document.createElement('button');
+          button.type='button';button.textContent=option.textContent;button.value=option.value;
+          button.onclick=()=>{
+            if(select.disabled||select.value===button.value)return;
+            select.value=button.value;
+            select.dispatchEvent(new Event('change',{bubbles:true}));
+          };
+          group.appendChild(button);
+        }
+        select.after(group);
+      }
+      for(const b of group.children){
+        b.disabled=select.disabled;
+        b.setAttribute('aria-pressed',String(b.value===select.value));
+      }
+    }
     const option=select?.selectedOptions?.[0];
     const minimum=value(option?.dataset.availableFrom);
     const date=form.elements.draftStartsOn;
@@ -1099,7 +1143,7 @@
     const form=state.layer?.querySelector('[data-draft-form]');if(!form)return;
     const sanctuary=sanctuaryByCode(form.elements.draftSanctuary?.value);const options=difficultyOptions(sanctuary);const allowed=new Set(options.map(option=>option.difficulty));
     const requested=normalizeDifficulty(nextDifficulty||'NORMAL');
-    if(state.team){state.team.forces?.forEach(force=>{const own=normalizeDifficulty(applyToAll?requested:force.difficulty||requested);force.difficulty=allowed.has(own)?own:(allowed.has('NORMAL')?'NORMAL':options[0]?.difficulty||'NORMAL');force.minimumItemLevel=minimumItemLevel(value(sanctuary?.code),force.difficulty)||null;});state.team.difficulty=selectedDifficulty(state.team.forces?.[0]);}
+    if(state.team){state.team.forces?.forEach(force=>{const own=normalizeDifficulty(applyToAll?requested:force.difficulty||requested);force.difficulty=allowed.has(own)?own:(allowed.has('NORMAL')?'NORMAL':options[0]?.difficulty||'NORMAL');force.minimumCombatPower=minimumCombatPower(activeSanctuaryCode(),force.difficulty);force.minimumItemLevel=minimumItemLevel(value(sanctuary?.code),force.difficulty)||null;});state.team.difficulty=selectedDifficulty(state.team.forces?.[0]);}
     if(form.elements.draftDifficulty)form.elements.draftDifficulty.value=selectedDifficulty(teamForces()[0]);
   }
 
@@ -1191,7 +1235,7 @@
     if(!model.title||model.title.length>80)return '팀 이름을 1자 이상 80자 이하로 입력해 주세요.';
     if(!model.sanctuaryCode)return '진행 성역을 선택해 주세요.';
     if(!model.composition.length||model.composition.length>9)return '포스를 하나 이상, 최대 9개까지 구성해 주세요.';
-    if(teamSlots().some(item=>item.slot.occupied&&item.slot.character&&!item.slot.character.isRandomAlt&&!characterEligible(item.slot.character,model.sanctuaryCode,selectedDifficulty(item.force))))return '해당 포스 난이도의 아이템레벨을 충족하지 않는 캐릭터가 포함되어 있습니다.';
+    if(teamSlots().some(item=>item.slot.occupied&&item.slot.character&&!item.slot.character.isRandomAlt&&!characterEligible(item.slot.character,model.sanctuaryCode,selectedDifficulty(item.force))))return '해당 포스 난이도의 전투력을 충족하지 않는 캐릭터가 포함되어 있습니다.';
     if(model.composition.some(force=>force.slots.some(slot=>!SLOT_CLASSES.some(option=>option.code===slot.requiredClassCode)||slot.assignmentKind==='RANDOM_ALT'&&!slot.mainCharacterId)))return '슬롯 클래스 제한과 랜덤 부캐 편성을 다시 확인해 주세요.';
     if(!model.datePartsValid)return '연도·월·일을 올바른 날짜로 입력해 주세요.';
     if(!model.timePartsValid)return '오전·오후와 시·분을 올바르게 입력해 주세요.';
@@ -1287,7 +1331,7 @@
     if(state.saving||state.mutating||!state.team)return;
     const forces=teamForces();
     if(forces.length>=9){setStatus('한 팀에는 최대 9포스까지만 구성할 수 있습니다.');return;}
-    invalidateBalanceProposal();const localId=Math.min(0,...forces.map(item=>Number(item.forceId)||0))-1;const force=makeLocalForce(forces.length+1,localId);force.minimumItemLevel=minimumItemLevel(activeSanctuaryCode(),force.difficulty)||null;state.team.forces.push(force);refreshLocalTeam();state.selectedForceId=force.forceId;state.selectedSlotId=0;state.moveFromSlotId=0;resetCharacterLookup();renderRosterState();setStatus(force.forceNo+'포스를 로컬 편성안에 추가했습니다. 마지막 저장 전까지 Server에는 반영되지 않습니다.','success');
+    invalidateBalanceProposal();const localId=Math.min(0,...forces.map(item=>Number(item.forceId)||0))-1;const force=makeLocalForce(forces.length+1,localId);force.minimumCombatPower=minimumCombatPower(activeSanctuaryCode(),force.difficulty);force.minimumItemLevel=minimumItemLevel(activeSanctuaryCode(),force.difficulty)||null;state.team.forces.push(force);refreshLocalTeam();state.selectedForceId=force.forceId;state.selectedSlotId=0;state.moveFromSlotId=0;resetCharacterLookup();renderRosterState();setStatus(force.forceNo+'포스를 로컬 편성안에 추가했습니다. 마지막 저장 전까지 Server에는 반영되지 않습니다.','success');
   }
 
   function candidateCharacter(candidate){
@@ -1303,7 +1347,7 @@
     if(!force||!chosen||unavailable(chosen.slot)||!candidate){setStatus('빈 슬롯과 내 캐릭터를 다시 선택해 주세요.');return;}
     const familyConflict=forceCharacterFamilyConflict(force,candidate);if(!balanced()&&familyConflict){setStatus(familyConflictText(familyConflict));return;}
     if(localUsedCharacterIds().has(Number(characterId))){setStatus('이미 이 팀에 배치된 캐릭터입니다.');return;}
-    if(!characterEligible(candidate)){setStatus('아이템레벨이 부족합니다.');return;}
+    if(!characterEligible(candidate)){setStatus('전투력이 부족합니다.');return;}
     if(!balanced()&&!slotAcceptsCharacter(chosen.slot,candidate)){setStatus(classOption(slotClassCode(chosen.slot)).label+' 전용 슬롯에는 '+value(candidate.className)+' 캐릭터를 추가할 수 없습니다.');return;}
     const slotNumber=slotDisplayNumber(chosen);
     const prepared=additionCharacter(candidate);if(!prepared)return;
@@ -1337,7 +1381,7 @@
       }
       state[key].query=pending.query;
       renderRosterState();
-      if(!isMainSearch&&result.character&&!characterEligible(result.character))setStatus('아이템레벨이 부족합니다.');
+      if(!isMainSearch&&result.character&&!characterEligible(result.character))setStatus('전투력이 부족합니다.');
       else setStatus('','');
     }catch(error){
       if(state[key]!==pending)return;
@@ -1356,7 +1400,7 @@
     const familyConflict=forceCharacterFamilyConflict(force,character);if(!balanced()&&familyConflict){setStatus(familyConflictText(familyConflict));return;}
     if(localUsedCharacterIds().has(Number(character.characterId))){setStatus('같은 캐릭터는 한 팀 편성안에 중복 배치할 수 없습니다.');return;}
     if(!balanced()&&Number(character.ownerMemberId)&&forceSlots(force).some(item=>item.slot.occupied&&Number(item.slot.character?.ownerMemberId)===Number(character.ownerMemberId))){setStatus('한 이용자는 같은 포스에 캐릭터를 하나만 배치할 수 있습니다.');return;}
-    if(!characterEligible(character)){setStatus('해당 성역 아이템레벨을 충족하는 캐릭터만 추가할 수 있습니다.');return;}
+    if(!characterEligible(character)){setStatus('해당 성역 전투력을 충족하는 캐릭터만 추가할 수 있습니다.');return;}
     if(!balanced()&&!slotAcceptsCharacter(chosen.slot,character)){setStatus(classOption(slotClassCode(chosen.slot)).label+' 전용 슬롯에는 '+value(character.className)+' 캐릭터를 추가할 수 없습니다.');return;}
     const slotNumber=slotDisplayNumber(chosen);
     const prepared=additionCharacter(character);if(!prepared)return;
@@ -1371,7 +1415,7 @@
     const localMain=!state.sourceTeamId?composerCharacters().find(item=>Number(item.characterId)===Number(mainCharacterId)):null;
     if(localMain){
       const main=localMain;
-      const characters=composerCharacters().filter(item=>Number(item.characterId)!==Number(mainCharacterId)&&Number(item.mainCharacterId)===Number(mainCharacterId)).map(item=>Object.assign({},item,{itemLevelEligible:characterEligible(item),alreadyAssignedToOtherForce:localUsedCharacterIds().has(Number(item.characterId)),scheduleConflict:false}));
+      const characters=composerCharacters().filter(item=>Number(item.characterId)!==Number(mainCharacterId)&&Number(item.mainCharacterId)===Number(mainCharacterId)).map(item=>Object.assign({},item,{combatPowerEligible:characterEligible(item),alreadyAssignedToOtherForce:localUsedCharacterIds().has(Number(item.characterId)),scheduleConflict:false}));
       state.linkedAlts={mainCharacter:{characterId:Number(main.characterId),characterName:value(main.characterName),serverId:Number(main.serverId)||0,serverName:value(main.serverName),ownerMemberId:Number(main.ownerMemberId)||0},randomCandidate:{assignmentKind:'RANDOM_ALT',mainCharacterId:Number(main.characterId),ownerMemberId:Number(main.ownerMemberId)||0,characterName:value(main.characterName)+'의 랜덤 부캐',serverId:Number(main.serverId)||0,serverName:value(main.serverName),relation:'RANDOM_ALT',isMain:false,isRandomAlt:true,power:0,itemLevel:0},characters,characterCount:characters.length,randomClassCode:slotClassCode(selectedSlot()?.slot)};
       renderRosterState();setStatus(characters.length+'개의 연결 부캐를 확인했습니다. 랜덤 부캐도 선택할 수 있습니다.','success');return;
     }
@@ -1603,9 +1647,9 @@
     const duration=event.target.closest('[data-draft-duration]');
     if(duration){const form=state.layer.querySelector('[data-draft-form]');form.elements.draftDuration.value=duration.dataset.draftDuration;form.querySelectorAll('[data-draft-duration]').forEach(button=>button.setAttribute('aria-pressed',String(button===duration)));return;}
     const difficulty=event.target.closest('[data-draft-force-difficulty]');
-    if(difficulty){const force=teamForces().find(item=>Number(item.forceId)===Number(difficulty.dataset.forceId));if(force){invalidateBalanceProposal();force.difficulty=normalizeDifficulty(difficulty.dataset.draftForceDifficulty);force.minimumItemLevel=minimumItemLevel(activeSanctuaryCode(),force.difficulty)||null;state.team.difficulty=selectedDifficulty(teamForces()[0]);const form=state.layer?.querySelector('[data-draft-form]');if(form?.elements?.draftDifficulty)form.elements.draftDifficulty.value=state.team.difficulty;resetCharacterLookup();renderRosterState();setStatus(force.forceNo+'포스를 '+DIFFICULTY_LABELS[force.difficulty]+' 난이도로 설정했습니다.','success');}return;}
+    if(difficulty){const force=teamForces().find(item=>Number(item.forceId)===Number(difficulty.dataset.forceId));if(force){invalidateBalanceProposal();force.difficulty=normalizeDifficulty(difficulty.dataset.draftForceDifficulty);force.minimumCombatPower=minimumCombatPower(activeSanctuaryCode(),force.difficulty);force.minimumItemLevel=minimumItemLevel(activeSanctuaryCode(),force.difficulty)||null;state.team.difficulty=selectedDifficulty(teamForces()[0]);const form=state.layer?.querySelector('[data-draft-form]');if(form?.elements?.draftDifficulty)form.elements.draftDifficulty.value=state.team.difficulty;resetCharacterLookup();renderRosterState();setStatus(force.forceNo+'포스를 '+DIFFICULTY_LABELS[force.difficulty]+' 난이도로 설정했습니다.','success');}return;}
     const requirementOpen=event.target.closest('[data-requirement-open]');
-    if(requirementOpen){state.requirementTarget={forceId:Number(requirementOpen.dataset.forceId)||Number(state.selectedForceId),partyNo:Number(requirementOpen.dataset.partyNo)||null};state.selectedSlotId=0;state.moveFromSlotId=0;resetCharacterLookup();showEditorPanel('candidates');renderRosterState();setStatus('본캐·전투력·아이템레벨 조건은 미충족이어도 저장할 수 있으며 붉은 안내로 표시됩니다.','progress');return;}
+    if(requirementOpen){state.requirementTarget={forceId:Number(requirementOpen.dataset.forceId)||Number(state.selectedForceId),partyNo:Number(requirementOpen.dataset.partyNo)||null};state.selectedSlotId=0;state.moveFromSlotId=0;resetCharacterLookup();showEditorPanel('candidates');renderRosterState();setStatus('본캐·전투력 조건은 미충족이어도 저장할 수 있으며 붉은 안내로 표시됩니다.','progress');return;}
     const requirementToggle=event.target.closest('[data-requirement-toggle]');
     if(requirementToggle){const next=requirementToggle.getAttribute('aria-pressed')!=='true';if(next&&requirementToggle.hasAttribute('data-requirement-metric'))state.layer?.querySelectorAll('[data-requirement-metric]').forEach(button=>button.setAttribute('aria-pressed','false'));requirementToggle.setAttribute('aria-pressed',String(next));return;}
     if(event.target.closest('[data-requirement-apply]')){applyRequirementEditor(false);return;}

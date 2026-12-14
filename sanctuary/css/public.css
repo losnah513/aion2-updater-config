@@ -21,7 +21,7 @@
 .san-v3 [hidden]{display:none!important}
 .san-v3 :is(.sanctuary-management-wrap,.sanctuary-management-page-bar) *{box-sizing:border-box;min-width:0}
 .san-v3 .sanctuary-management-wrap{width:min(1200px,calc(100% - 24px));margin:var(--san-panel,0px) auto 0;padding:0}
-.san-v3 .sanctuary-management-content{display:flex;flex-direction:column;height:calc(100dvh - var(--kinojo-shell-top,56px) - 48px - var(--kinojo-bgm-bar-height,56px) - var(--san-panel,0px));min-height:340px;background:white}
+.san-v3 .sanctuary-management-content{display:flex;flex-direction:column;height:calc(100dvh - var(--kinojo-shell-top,56px) - 48px - var(--kinojo-bgm-bar-height,56px) - var(--san-panel,0px));min-height:280px;background:white;overflow-y:auto;overscroll-behavior:contain;scroll-padding:50px 0 8px;scrollbar-width:none}
 .san-v3 :is(.sanctuary-management-hero-bg,.sanctuary-management-hero-fade,.sanctuary-management-hero-kicker,.sanctuary-management-hero-text p,.sanctuary-management-overview-head span,.sanctuary-management-info-copy,.sanctuary-management-team-schedule>span,.sanctuary-management-recruitment-summary p,.sanctuary-management-scope-detail,.sanctuary-management-access-icon,.sanctuary-management-empty-icon,.sanctuary-management-empty p,.sanctuary-management-force-boss-visual){display:none}
 .san-v3 .sanctuary-management-hero{background:white;padding:0 12px;display:flex;height:38px;align-items:center;border-bottom:1px solid var(--v3-line)}
 .san-v3 .sanctuary-management-hero h1,.san-v3 .sanctuary-management-wrap :is(h2,h3){margin:0;font-size:14px;font-weight:750}
@@ -40,54 +40,95 @@
 .san-v3 #sanctuaryManagementAddTeam:enabled{background:var(--v3-blue);color:white}
 .sanctuary-management-overview-head,.sanctuary-management-section-head,.sanctuary-management-team-title-row,.sanctuary-management-team-head-actions,.sanctuary-management-team-title-band,.sanctuary-management-force-party-head,.sanctuary-management-force-title-row,.sanctuary-management-force-card-head{display:flex;align-items:center;gap:8px}
 .sanctuary-management-overview-head,.sanctuary-management-section-head,.sanctuary-management-force-party-head,.sanctuary-management-force-card-head,.sanctuary-management-team-title-band{justify-content:space-between;padding:0 12px;min-height:40px}
-.sanctuary-management-layout,.sanctuary-management-team-panel{min-height:0;flex:1;display:flex;flex-direction:column}
-.sanctuary-management-team-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:8px}
+.sanctuary-management-layout{flex:none}
 .sanctuary-management-empty{padding:32px;text-align:center;color:var(--v3-muted)}
 .sanctuary-management-team-card{border-bottom:1px solid var(--v3-line);padding-bottom:16px}
-#sanctuaryManagementTeamList .sanctuary-management-team-card-head .sanctuary-management-team-title-band{grid-area:band;border:0!important;background:transparent!important;padding:0}
-.sanctuary-management-team-schedule{grid-area:date}
-.sanctuary-management-team-schedule strong{font-weight:500}
-.sanctuary-management-team-mode{color:var(--v3-blue);white-space:nowrap}
-.sanctuary-management-team-title-row h3{overflow-wrap:anywhere}
-.sanctuary-management-team-head-actions>*{flex:none}
-.sanctuary-management-team-head-actions .kinojo-btn{width:102px}
 .sanctuary-management-force-grid>.sanctuary-management-force-card:not(.is-active){display:none}
 .sanctuary-management-force-card{display:block;min-width:0;position:relative}
 .sanctuary-management-force-card[data-sanctuary-support-available=true]{cursor:pointer}
-.sanctuary-management-force-card-head{padding:0 6px;flex-wrap:wrap}
-.sanctuary-management-force-title-row{flex-wrap:wrap}
 .sanctuary-management-force-title-row strong{white-space:nowrap}
 .san-v3 .sanctuary-management-role-text-button{width:auto;min-width:max-content;padding-inline:9px;white-space:nowrap;font-weight:600;font-family:inherit;font-size:12px;line-height:1.2}
 .sanctuary-management-power-value{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sanctuary-management-power-value img{width:14px;height:14px}
-.sanctuary-management-force-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.sanctuary-management-force-party-head{height:30px;min-height:30px;font-size:12px;background:#f6f8fb}
-.san-v3 .sanctuary-management-force-slot{display:flex;position:relative;align-items:center;gap:6px;padding:0 8px;width:100%;min-height:40px;text-align:left;background:transparent;border:0;color:inherit;font-size:12px;transition:background .2s var(--v3-ease)}
+.san-picker,.san-summary,.san-management,.san-entry-line{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:13px;border-bottom:1px solid var(--v3-line)}
+.san-picker,.san-entry-line{justify-content:space-between}
+#sanPlace{font-size:14px;overflow-wrap:anywhere}
+#sanTeamSwitch{max-width:64%}
+.san-v3 #sanTeamSwitch button{border:0;background:white;color:#53657e;font:inherit;height:34px;padding-inline:12px;cursor:pointer}
+.san-v3 #sanTeamSwitch button:hover{background:#edf3ff;color:#2058bd}
+.san-v3 #sanTeamSwitch button[aria-pressed=true]{color:white;background:var(--v3-blue)}
+#sanMode{white-space:nowrap;color:#60718a;border-right:1px solid var(--v3-line);padding-right:10px}
+#sanTime{font-weight:600}
+#sanEditCurrent{margin-left:auto;flex:none}
+.san-management{background:#f7f9fc;flex-wrap:wrap}
+.san-management small{margin-right:auto}
+.san-management .kinojo-btn{min-width:90px}
+.sanctuary-management-team-head-actions:not([hidden]){display:flex;align-items:center;gap:10px;padding:5px 12px;font-size:12px}
+.san-v3 .sanctuary-management-team-card-head [hidden],.san-v3 #sanEditCurrent[hidden]{display:none}
+.san-forces{position:sticky;top:0;z-index:4;overflow:auto;white-space:nowrap;gap:12px;padding-inline:12px;background:#fafbfd;border-bottom:1px solid var(--v3-line);scrollbar-width:none}
+.san-v3 .san-forces button{font:inherit;font-size:14px;min-height:46px;color:#60718a;background:transparent;border:0;border-bottom:2px solid transparent;cursor:pointer;padding:0 12px;flex:none}
+.san-v3 .san-forces button[aria-pressed=true]{color:var(--v3-blue);border-color:currentColor;font-weight:700}
+.san-v3 .san-forces button:hover{color:var(--v3-blue);background:#edf3ff}
+.sanctuary-management-force-card-head{padding:6px 0;min-height:48px;font-size:13px}
+.sanctuary-management-force-title-row{flex:1;flex-wrap:wrap;gap:8px}
+.sanctuary-management-force-grid .sanctuary-management-force-title-row>strong,.sanctuary-management-force-grid .sanctuary-management-force-card-head>em,.sanctuary-management-force-card-head .sanctuary-management-power-value img{display:none}
+.sanctuary-management-force-title-row .sanctuary-management-copy-button:not(.sanctuary-management-role-text-button){margin-left:auto}
+.sanctuary-management-force-average{font-size:13px}
+.san-v3 .sanctuary-management-force-card-state[hidden]{display:none}
+.san-entry-line{font-size:12px;background:#f7f9fc;color:#526680;padding-block:10px}
+.sanctuary-management-force-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.sanctuary-management-force-party{--columns:minmax(0,1fr) clamp(64px,18%,92px)}
+.san-with-roles .sanctuary-management-force-party{--columns:minmax(0,1fr) 19% 24% clamp(64px,18%,92px)}
+.san-v3 .sanctuary-management-force-party-head,.san-v3 .sanctuary-management-force-slot.is-occupied{display:grid;grid-template-columns:var(--columns);gap:0;padding:0 10px;align-items:center;font-variant-numeric:tabular-nums}
+.sanctuary-management-force-party-head{font-size:12px;min-height:36px;background:#f4f7fc;text-align:center}
+.sanctuary-management-force-party-head strong{text-align:left;font-size:13px}
+.sanctuary-management-force-party-head small{font-size:11px;font-weight:500;margin-left:6px}
+.sanctuary-management-force-party-head>span:last-child,.sanctuary-management-force-slot-power{text-align:right}
+.san-identity,.san-v3 .sanctuary-management-force-slot-copy{display:flex;align-items:center;min-width:0;gap:5px}
+.san-v3 .sanctuary-management-force-slot-copy{flex-wrap:wrap;gap:0 4px;line-height:17px}
+.san-v3 .sanctuary-management-force-slot-name{overflow-wrap:anywhere;white-space:normal;min-width:0;font-size:14px}
+.san-v3 .san-rel,.san-v3 .san-server{font-size:11px;color:var(--v3-muted)}
+.san-server{white-space:nowrap}
+.san-v3 .sanctuary-management-force-slot-power{font-size:14px;font-weight:700;line-height:1.3}
+.sanctuary-management-force-slot-power img{display:none}
+.san-duty{display:grid;justify-items:center;align-content:center;gap:2px;color:#154cb8;text-align:center;font-weight:700;font-size:13px}
+.san-duty:empty::before{content:'–';color:#bbc5d4;font-weight:400}
+.san-duty span{background:#e7efff;width:40px;line-height:20px;white-space:nowrap}
+.san-duty[aria-label="드리블"] span{min-width:48px}
+.san-duty span:not(:only-child){line-height:18px}
+@container (max-width:840px){
+ .sanctuary-management-force-parties{grid-template-columns:minmax(0,1fr);gap:12px}
+}
+@container (max-width:520px){
+ .san-v3 .sanctuary-management-force-party-head,.san-v3 .sanctuary-management-force-slot.is-occupied{padding-inline:6px}
+
+ .san-v3 .sanctuary-management-force-slot-power,.san-v3 .sanctuary-management-force-slot-name{font-size:13px}
+ .san-duty,.san-v3 .sanctuary-management-force-average,.san-v3 .sanctuary-management-force-title-row{font-size:12px}
+ .san-identity{gap:3px}
+ .san-v3 .sanctuary-management-force-slot-icon,.san-v3 .sanctuary-management-force-slot-icon img{width:17px;height:17px}
+ .san-v3 .sanctuary-management-force-title-row{gap:5px}
+ .san-entry-line{padding-inline:6px}
+}
+@media(max-width:900px){
+ .san-v3 .san-forces button{flex:1 0 auto;font-size:13px;padding:0 5px}
+ .san-picker,.san-summary,.san-management{padding-inline:6px;gap:6px}
+ #sanPlace{font-size:12px}
+ .san-management small{width:100%}
+ .san-management .kinojo-btn{min-width:0;flex:1}
+ .san-v3 #sanTeamSwitch button{font-size:12px;padding-inline:7px}
+}
+.san-v3 .sanctuary-management-force-slot{display:flex;position:relative;align-items:center;gap:6px;padding:0 8px;width:100%;min-height:48px;text-align:left;background:transparent;border:0;color:inherit;font-size:12px;transition:background .2s var(--v3-ease)}
 .sanctuary-management-force-slot::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,var(--v3-line) 10% 90%,transparent);pointer-events:none}
 .sanctuary-management-force-slot::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--v3-blue);transform:scaleY(0);transition:transform .2s var(--v3-ease)}
 .san-v3 .sanctuary-management-force-slot:is(:hover,:focus-visible){background:var(--v3-tint);color:var(--v3-blue)}
 .sanctuary-management-force-slot:is(:hover,:focus-visible)::before{transform:scaleY(1)}
 .sanctuary-management-force-slot-icon,.sanctuary-management-force-slot-icon img{display:grid;place-items:center;width:20px;height:20px;flex:none}
-.sanctuary-management-force-slot-copy{flex:1;display:flex;align-items:center;gap:3px;flex-wrap:wrap}
-.sanctuary-management-force-slot-name{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;flex:1}
-.sanctuary-management-force-slot-power{font-size:12px}
 .san-v3 .sanctuary-management-force-slot.is-empty{color:#687991;cursor:pointer}
 .is-empty .sanctuary-management-force-slot-power,.sanctuary-management-force-average>span+span{display:none}
 .sanctuary-management-force-card-state{display:block;line-height:32px;text-align:center;font-size:12px;color:var(--v3-muted);margin-top:5px;background:#f6f8fb}
 [data-sanctuary-support-available=true]>.sanctuary-management-force-card-state{background:var(--v3-blue);color:white;font-weight:700}
 [data-sanctuary-support-available=true]:hover>.sanctuary-management-force-card-state{background:#174fc5}
 .sanctuary-management-requirement-warning{display:block;padding:6px;font-size:12px}
-@media(max-width:900px){
- .sanctuary-management-team-title-band{flex-direction:column;align-items:stretch;gap:4px}
- .sanctuary-management-team-head-actions{gap:4px;flex-wrap:wrap}
- .san-v3 .sanctuary-management-team-head-actions .kinojo-btn{width:auto;flex:1 0 auto;padding:0 6px;font-size:11px}
- .sanctuary-management-force-card-head{justify-content:center;padding:0 32px;gap:4px}
- .sanctuary-management-force-title-row{justify-content:center;gap:4px}
- .sanctuary-management-force-parties{gap:2px}
- .san-v3 .sanctuary-management-force-slot{padding:3px 4px;gap:3px}
- .is-occupied .sanctuary-management-force-slot-copy{display:grid;gap:0}
- .sanctuary-management-force-slot-power{font-size:11px}
-}
 
 /* Reserve the pending picker until the common header adopts it. */
 .san-v3>.sanctuary-management-page-bar{height:70px;overflow:auto}
@@ -101,30 +142,13 @@
 .san-v3 .sanctuary-management-force-card{container-type:inline-size}
 .san-v3 .sanctuary-management-access[aria-busy=true]{min-height:calc(100dvh - 160px);overflow:hidden}
 .san-v3 .sanctuary-management-force-slot-name .is-faded{opacity:.6}
-.san-v3 .sanctuary-management-force-slot-copy>.san-rel{font-size:10px;color:var(--v3-blue);padding-inline:3px;background:var(--v3-tint)}
-.san-v3 .sanctuary-management-force-slot-copy>.san-rel.alt{color:var(--v3-muted);background:#f2f5fa}
-.san-v3 .sanctuary-management-force-slot-copy>.san-server{font-size:11px;color:var(--v3-muted);white-space:nowrap}
-.san-v3 .sanctuary-management-force-slot-name{flex:0 1 auto}
-.san-v3 .sanctuary-management-force-slot-power{margin-left:auto}
-.san-v3 .sanctuary-management-force-slot-copy{flex-wrap:nowrap}
-.san-v3 .sanctuary-management-force-slot-copy:has(.sanctuary-boss-badge){flex-wrap:wrap}
-@container (max-width:520px){
- .san-v3 .is-occupied .sanctuary-management-force-slot-copy{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px}
- .san-v3 .sanctuary-management-force-slot-name{grid-column:2}
- .san-v3 .sanctuary-management-force-slot-power{margin:0;grid-column:1/-1}
- .san-v3 .sanctuary-management-force-slot-icon{width:20px}
- .san-v3 .san-server{display:none}
-}
 .san-v3 .sanctuary-management-force-overview-dialog,.san-v3 .sanctuary-management-support-dialog{animation:v3-expand .2s var(--v3-ease);box-shadow:none;background:white}
 .san-v3 .sanctuary-management-force-overview-dialog>header span,.san-v3 .sanctuary-management-support-dialog>header span,.san-v3 .sanctuary-management-force-overview-dialog>footer p{display:none}
 .san-v3 .sanctuary-management-force-overview-dialog>footer{justify-content:flex-end}
-.san-v3 .sanctuary-management-force-overview-scroll{background:#020202;color:white;padding:12px;mask-image:none}
-.san-v3 .sanctuary-management-force-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;--v3-muted:#cbd5e1;--v3-line:#2a3341;--v3-tint:#152032;--v3-blue:#60a5fa}
+.san-v3 .sanctuary-management-force-overview-scroll{background:white;color:var(--v3-ink);padding:12px;mask-image:none}
+.san-v3 .sanctuary-management-force-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .san-v3 .sanctuary-management-force-overview-grid *{min-width:0;box-sizing:border-box}
-.san-v3 .sanctuary-management-force-overview-grid .sanctuary-management-force-party-head,.san-v3 .sanctuary-management-force-overview-grid .sanctuary-management-force-card-state{background:#17191e}
 .san-v3 .sanctuary-management-force-overview-grid [data-sanctuary-support-available=true] .sanctuary-management-force-card-state{background:#2563eb}
-.san-v3 .sanctuary-management-force-overview-grid .sanctuary-management-force-slot.is-empty{color:#a4b2c6}
-.san-v3 .sanctuary-management-force-overview-grid .san-rel.alt{background:#242932}
 .san-v3 .sanctuary-management-support-dialog .sanctuary-management-support-scroll{background:white;padding:12px}
 .san-v3 .sanctuary-management-support-dialog footer button{flex:1;min-width:96px;height:36px}
 .san-v3 .sanctuary-management-support-dialog footer>div{display:flex;flex-wrap:wrap}
@@ -146,14 +170,6 @@
 @media(max-width:900px){
  .san-v3 .sanctuary-management-force-overview-grid{grid-template-columns:1fr}
  .san-v3 .sanctuary-management-force-overview-grid .sanctuary-management-force-card-head{padding:0 4px}
- .san-v3 .sanctuary-management-force-title-row .sanctuary-management-force-average{grid-area:2/1/3/4;text-align:center}
- .san-v3 .sanctuary-management-force-card-head{display:grid;grid-template-columns:1fr auto 1fr;gap:6px}
- .san-v3 .sanctuary-management-force-title-row{display:contents}
- .san-v3 .sanctuary-management-force-title-row strong{grid-area:1/2;line-height:32px}
- .san-v3 .sanctuary-management-force-card-head em{grid-area:1/3}
- .san-v3 .sanctuary-management-force-title-row .sanctuary-management-copy-button{grid-area:1/1;justify-self:end}
- .san-v3 .sanctuary-management-force-title-row .sanctuary-management-role-text-button{grid-area:3/3;justify-self:start}
- .san-v3 .sanctuary-management-force-title-row .sanctuary-management-force-difficulty{grid-area:3/1/4/3;justify-self:end;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.san-v3 *,.san-v3 *::before{animation:none!important;transition:none!important}}
 
@@ -165,7 +181,6 @@
 .san-v3 .sanctuary-management-week-event span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .san-v3 .sanctuary-management-force-party{min-width:0}
 .san-v3 .sanctuary-management-force-slot-copy{min-width:0}
-.san-v3 .sanctuary-management-force-card-head{font-size:13px}
 .san-v3 .sanctuary-management-force-slot:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
 .san-v3 .sanctuary-management-team-card.is-deep-linked{background:var(--v3-tint)}
 .san-v3 .sanctuary-management-support-status{overflow-wrap:anywhere}
@@ -180,14 +195,25 @@
 .sanctuary-management-overview{border-block:1px solid var(--v3-line)}
 .sanctuary-management-section-info,.san-tools,.san-forces,.sanctuary-management-recruitment-panel,.sanctuary-management-recruitment-counts{display:flex;align-items:center;gap:6px}
 .sanctuary-management-section-info h2{color:var(--v3-blue);line-height:40px;border-bottom:2px solid currentColor}
-.san-v3 :is(.sanctuary-management-section-info,.san-tools,.san-forces) :is(button,select){font:inherit;font-size:12px;border:1px solid var(--v3-line);background:white;color:inherit;cursor:pointer;height:32px;padding-inline:10px}
-.san-v3 :is(.sanctuary-management-section-info,.san-tools) select{background:linear-gradient(45deg,transparent 50%,#64748b 50%) right 12px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,#64748b 50%) right 7px center/5px 5px no-repeat;padding-right:22px;max-width:168px}
-.san-v3 #sanEditCurrent{border:0;font-weight:700}
-.san-tools,.san-forces{padding:5px 12px;border-bottom:1px solid var(--v3-line)}
+.san-v3 :is(.sanctuary-management-section-info,.san-tools) :is(button,select){font:inherit;font-size:12px;border:1px solid var(--v3-line);background:white;color:inherit;cursor:pointer;height:32px;padding-inline:10px}
+.san-tools{padding:5px 12px;border-bottom:1px solid var(--v3-line)}
+.san-options{display:flex;gap:3px;overflow:auto;min-width:0;scrollbar-width:none}
+.san-options[hidden]{display:none}
+.san-v3 .san-options button{white-space:nowrap;flex:none}
+.san-v3 .san-options button[aria-pressed=true],.san-v3 .sg-seats button[aria-pressed=true]{background:#edf4ff;color:#1752b7;border-color:#2563eb}
+.sg-fields>div{min-width:0;align-content:start}
+.sg-forces{display:flex;gap:3px;overflow:auto}
+.san-v3 .sg-panel .sg-forces button{flex:1;white-space:nowrap;padding-inline:6px}
+.san-v3 .sg-panel .sg-forces button[aria-pressed=true]{background:#142441;color:white;border-color:#142441}
+.san-v3 .san-draft-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.san-v3 .san-draft-options button{white-space:normal;height:auto;min-height:34px;line-height:1.3;font-size:12px;padding:4px}
+.san-v3 .san-draft-options button[aria-pressed=true]{color:white;background:#2563eb}
+.san-v3 [name=draftSanctuary][hidden]{display:none}
+.sg-seats{display:grid;max-height:140px;overflow:auto;gap:3px}
+.san-v3 .sg-seats button{min-height:34px;width:100%}
 #sanScope{margin-left:auto}
-.san-forces{overflow:auto;white-space:nowrap}
-.san-v3 .san-forces button[aria-pressed=true]{color:white;background:#142441}
-.san-v3 :is(.san-tools,.san-forces,.sanctuary-management-section-info) button:enabled:hover{color:white;background:var(--v3-blue)}
+#sanScope b{display:none}
+.san-v3 :is(.san-tools,.sanctuary-management-section-info) button:enabled:hover{color:white;background:var(--v3-blue)}
 .sanctuary-management-week{display:grid;position:relative;grid-template-columns:repeat(7,minmax(0,1fr));background:#fafbfd}
 .sanctuary-management-week-day{border-right:1px solid var(--v3-line)}
 .sanctuary-management-week button{cursor:pointer;border:0;width:100%;color:#405674;font:inherit;font-size:12px}
@@ -206,11 +232,6 @@
 .sanctuary-management-recruitment-panel .sanctuary-management-overview-head{display:none}
 .sanctuary-management-recruitment-counts strong{color:var(--v3-blue);margin-right:4px}
 .san-v3 .sanctuary-management-hero{display:none}
-.sanctuary-management-team-card-head{background:linear-gradient(90deg,#0b162b 4%,#0b162b94),var(--san-art,none) center/cover,#142441;color:white;display:grid;grid-template-areas:"band" "date";padding:8px 16px}
-.sanctuary-management-team-card-head::before{content:attr(data-place);font-size:12px;grid-row:1}
-.san-v3 .sanctuary-management-team-card-head{grid-template-areas:"place" "band" "date"}
-.san-v3 .sanctuary-management-team-card-head :is(h3,.sanctuary-management-team-mode,.sanctuary-management-team-schedule,.sanctuary-management-team-schedule strong,.sanctuary-management-team-head-actions){color:white}
-.san-v3 .sanctuary-management-team-title-row h3{font-size:18px}
 .san-v3 .sanctuary-management-force-arrow{display:none}
 .sanctuary-management-force-grid{display:grid;padding:0 12px;grid-template-columns:minmax(0,1fr)}
 @media(max-width:900px){
@@ -222,12 +243,19 @@
  .san-events .san-event{min-width:45%;margin:0}
  .san-tools,.san-forces,.sanctuary-management-section-head{padding-inline:5px;gap:3px}
  .san-v3 .san-tools :is(button,select),.san-v3 .sanctuary-management-section-info :is(button,select){padding-inline:6px;font-size:11px}
- #sanScope,#sanTeamSwitch{max-width:clamp(68px,24vw,144px);padding-right:19px}
+ .san-tools{flex-wrap:wrap}
+ #sanScope{order:1;width:100%}
+ #sanScope button{flex:1}
+ #sanScope span{display:none}
+ #sanScope b{display:inline;font-weight:inherit}
+ #sanctuaryManagementMonthlySchedule{margin-left:auto}
+ .sanctuary-management-section-info{min-width:0}
  #sanDates{font-size:11px;white-space:nowrap}
  .san-v3 .sanctuary-management-section-info h2{font-size:12px;white-space:nowrap}
- .sanctuary-management-team-card-head{padding:7px 9px}
  .sanctuary-management-force-grid{padding:0 3px}
 }
+
+@media(max-width:900px){.san-v3 .sanctuary-management-force-slot{min-height:44px}}
 
 /* Team editor */
 .san-v3 .sanctuary-management-draft-frame{width:min(1200px,100%);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
@@ -330,7 +358,7 @@
 .sg-panel header{top:0;border-bottom:1px solid var(--v3-line)}
 .sg-panel footer{bottom:0;border-top:1px solid var(--v3-line);justify-content:flex-end}
 .sg-panel h2{font-size:16px;margin:0;overflow-wrap:anywhere}
-.san-v3 .sg-panel :is(input,select,button),.san-v3 .sg-roles button{
+.san-v3 .sg-panel :is(input,button),.san-v3 .sg-roles button{
   font:inherit;font-size:13px;line-height:1.3;min-height:38px;padding:0 11px;color:#142441;background:white;
   border:1px solid var(--v3-line);cursor:pointer;transition:background .14s,color .14s
 }
@@ -339,7 +367,6 @@
 .sg-fields>div{display:grid;gap:6px}
 .sg-fields label{font-size:13px;font-weight:700}
 .san-v3 .sg-panel input{cursor:text;width:100%;font-size:16px;min-height:42px}
-.san-v3 .sg-panel select{width:100%;padding-right:19px;background:linear-gradient(45deg,transparent 50%,#607394 50%) right 14px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,#607394 50%) right 9px center/5px 5px no-repeat}
 .san-v3 .sg-grid{display:block;width:100%}
 .sg-tabs:empty{display:none}
 .san-v3 .sg-roles h3{font-size:13px;margin:13px 0 7px}
@@ -369,8 +396,7 @@
  .san-v3 .sg-panel{margin:auto auto 0;width:100%}
  .sg-fields,.sg-tabs,.sg-roles,.sg-summary{margin:12px 12px 0}
  .sg-panel header,.sg-panel footer,.sg-message{padding-inline:12px}
- .san-v3 .sg-panel :is(select,button){font-size:12px;padding-inline:6px}
- .san-v3 .sg-panel select{padding-right:18px}
+ .san-v3 .sg-panel button{font-size:12px;padding-inline:6px}
  .san-v3 .sg-panel .sg-roles button{padding:0}
  .san-v3 .san-selection:has([data-edit-roles]) strong{display:none}
  .san-v3 .san-selection:has([data-edit-roles]){overflow-x:auto}
@@ -390,3 +416,13 @@
  .san-v3 .sanctuary-management-force-list .sg-add{padding:0 7px}
  .san-v3 .sanctuary-management-force-list:has(.sg-add) [data-draft-add-force]{padding:0 6px}
 }
+
+.san-entry .san-options{margin:12px}
+.san-v3 .san-entry .san-options button{flex:1;padding:0 4px}
+.san-entry table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.san-entry :is(th,td){text-align:right;white-space:nowrap;border-bottom:1px solid var(--v3-line);padding:10px 8px}
+.san-entry :is(th,td):first-child{text-align:left;white-space:normal;word-break:keep-all}
+.san-entry th{background:#f4f7fc;color:#536784}
+.san-entry td b{color:#245bd4}
+
+.san-v3 .sg-panel .sg-seats button{min-height:32px;height:32px}
