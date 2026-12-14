@@ -56,6 +56,7 @@ async function run(browser, width, reference, mode) {
   const scenario = mode==='pair' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3').replaceAll('power:123456','power:450000')
     .replace('const sanctuaries=[',`
       const force=teams[0].forces[0],party=force.parties[0];
+      force.viewerAlreadyAssigned=true;
       const [first,second]=party.slots;
       first.bossRoles={boss1:'9>12',boss2:[7,10]};
       second.occupied=true;
@@ -75,7 +76,7 @@ async function run(browser, width, reference, mode) {
     if(request.origin !== url.origin || route.request().method()!=='GET') return route.abort();
     if (name === file) {
       const html = reference ? fixture.replace(mock,scenario+spy) : read(file)
-        .replace(/<section class="sanctuary-management-page-bar"[\s\S]*?<\/section>/,'<details class="kinojo-page-filter"><summary>필터</summary><div class="kinojo-page-filter-panel">$&</div></details>')
+        .replace(/<section class="sanctuary-management-page-bar"[\s\S]*?<\/section>/,'<header class="kinojo-page-heading"><h1>성역</h1><details class="kinojo-page-filter"><summary>필터</summary><div class="kinojo-page-filter-panel">$&</div></details></header>')
         .replace('kinojo-page-booting','') // Normally cleared by the authentication shell.
         .replace(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g,(tag,src) =>
           /sanctuary-management\/js\/|sanctuary\/js\/public|core\/kinojo-motion/.test(src) ? tag : '')
@@ -110,11 +111,28 @@ async function run(browser, width, reference, mode) {
     const click=selector=>page.locator(selector).first().click();
     const open='[data-add-pair]';
     const submit='.sg-panel [type=submit]';
+    const leave=page.locator('#sanLeaveActions button:visible');
+    assert.equal(await leave.innerText(),'내 참가 취소');
+    const manageBox=await page.locator('#sanEditCurrent').boundingBox();
+    const leaveBox=await leave.boundingBox();
+    assert(leaveBox.x>=manageBox.x+manageBox.width&&leaveBox.y===manageBox.y);
     await click('#sanEntry');
     assert.match(await page.innerText('.san-entry tbody'),/400.0K/);
     await click('.san-entry header button');
     await click('#sanEditCurrent');
     await page.locator('[data-sanctuary-edit-team]:visible').first().click();
+    const seats=await page.locator('[data-draft-slot]').evaluateAll(nodes=>nodes.map(node=>{
+      const seat=node.getBoundingClientRect();
+      const control=node.parentElement.querySelector('[data-slot-class-open]').getBoundingClientRect();
+      const icon=node.querySelector('.sanctuary-management-draft-character-icon img');
+      return {height:seat.height,center:Math.abs(control.y+control.height/2-seat.y-seat.height/2),
+        size:Math.min(control.width,control.height),icon:icon?.getBoundingClientRect().width};
+    }));
+    assert.equal(seats.length,10);
+    assert(seats.every(s=>s.height===seats[0].height&&s.center<1&&s.size>=36));
+    assert(seats[0].icon>=30);
+    await click('[data-slot-class-open]');
+    await click('[data-slot-class="ALL"]');
     const first=page.locator('[data-draft-slot][data-slot-number="1"]');
     const second=page.locator('[data-draft-slot][data-slot-number="2"]');
     await first.click();
@@ -200,10 +218,17 @@ async function run(browser, width, reference, mode) {
     await click('#sanEditCurrent');
     assert.equal(await page.locator('[data-sanctuary-edit-team]:visible').count(),1);
     await click('#sanEditCurrent');
+    assert(await page.locator('#sanWeekPanel').isHidden());
+    await click('#sanWeekToggle');
+    await page.locator('#sanWeekPanel').waitFor({state:'visible'});
+    assert.deepEqual(await page.locator('.kinojo-page-heading #sanScope button').allTextContents(),['전체','1성역','2성역','3성역','4성역']);
+    assert.match(await page.locator('.kinojo-page-heading h1').innerText(),/^1성역 · /);
     const dates=await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top));
     assert.equal(dates.length,7);
     assert.deepEqual(await page.locator('.san-day').evaluateAll(nodes=>nodes.map(el=>el.textContent.trim()[0])),Array.from('수목금토일월화'));
     assert.equal(new Set(dates).size,1);
+    await click('#sanWeekToggle');
+    await page.locator('#sanWeekPanel').waitFor({state:'hidden'});
     await click('[data-force-tab="1"]:visible');
     assert.equal(await page.getAttribute('[data-force-tab="1"]:visible','aria-pressed'),'true');
     await click('#sanEditCurrent');

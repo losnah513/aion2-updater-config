@@ -27,6 +27,18 @@
     const panel = document.querySelector('.kinojo-page-filter-panel');
     if (!panel) return;
     const filter = panel.closest('details');
+    const bar = filter.closest('.kinojo-page-heading');
+    if(bar){
+      filter.before(heading);
+      const syncTitle=()=>{
+        if(hero.dataset.pageTitle)bar.querySelector('h1').textContent=hero.dataset.pageTitle;
+      };
+      syncTitle();
+      new MutationObserver(syncTitle).observe(hero,{attributes:true,attributeFilter:['data-page-title']});
+      const measure=()=>document.body.style.setProperty('--san-heading-height',bar.offsetHeight+'px');
+      new ResizeObserver(measure).observe(bar);
+      measure();
+    }
     // A collapsed details panel may stop sending resize notifications.
     const size = () => document.body.style.setProperty('--san-panel', filter?.open ? panel.offsetHeight+'px' : '0px');
     filter?.addEventListener('toggle',size);

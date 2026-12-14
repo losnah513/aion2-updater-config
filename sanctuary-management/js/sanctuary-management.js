@@ -563,6 +563,10 @@
     const hero=byId('sanctuaryManagementHero');if(hero)hero.dataset.sanctuaryCode=code;
     byId('sanctuaryManagementHeroKicker').textContent='성역 '+order;
     byId('sanctuaryManagementTitle').textContent=sanctuaryOfficialName(item)||value(master.name)||sanctuaryLabel(item);
+    if(workspace&&hero){
+      hero.dataset.pageTitle=order+'성역 · '+byId('sanctuaryManagementTitle').textContent;
+      document.title='KINOJO INFO - '+hero.dataset.pageTitle;
+    }
     const boss=value(master.bossName||item.bossName||asset.bossName);
     byId('sanctuaryManagementHeroSub').textContent=boss?'Boss. '+boss+' · 성역 '+order:'성역 '+order+' · 팀·포스 운영 관리';
   }
@@ -585,7 +589,7 @@
     const shell=byId('sanctuaryManagementScopeShell');
     const root=byId('sanctuaryManagementScope');
     root.replaceChildren();
-    const items=bootstrapData.sanctuaries.map((item,index)=>({key:sanctuaryKey(item),short:sanctuaryLabel(item,index),full:sanctuaryFullLabel(item,index)}));
+    const items=bootstrapData.sanctuaries.map((item,index)=>({key:sanctuaryKey(item),short:workspace?sanctuaryOrder(item,index)+'성역':sanctuaryLabel(item,index),full:sanctuaryFullLabel(item,index)}));
     items.forEach(item=>{
       const button=document.createElement('button');
       button.type='button';
@@ -1155,7 +1159,18 @@
       if(team.canManageSchedule&&['ACTIVE','FULL'].includes(value(team.status))){const schedule=document.createElement('button');schedule.type='button';schedule.className='kinojo-btn secondary';schedule.textContent='일정 관리';schedule.dataset.sanctuaryScheduleTeam=value(team.teamId);schedule.disabled=!bootstrapData?.writeEnabled;headActions.appendChild(schedule);}
       if(team.canEdit){const edit=document.createElement('button');edit.type='button';edit.className='kinojo-btn sanctuary-management-edit-team is-checking';edit.textContent='확인 중';edit.dataset.sanctuaryEditTeam=value(team.teamId);edit.disabled=true;headActions.appendChild(edit);}
       if(team.canArchive){const archive=document.createElement('button');archive.type='button';archive.className='kinojo-btn danger sanctuary-management-archive-team';archive.textContent='팀 해산';archive.dataset.sanctuaryArchiveTeam=value(team.teamId);archive.disabled=!bootstrapData?.writeEnabled;headActions.appendChild(archive);}
-      if(team.forces.some(force=>force.viewerAlreadyAssigned)){const leave=document.createElement('button');leave.type='button';leave.className='kinojo-btn secondary';leave.textContent='참가 취소';leave.dataset.sanctuaryLeaveTeam=value(team.teamId);leave.disabled=!bootstrapData?.writeEnabled;headActions.appendChild(leave);}
+      if(team.forces.some(force=>force.viewerAlreadyAssigned)){const leave=document.createElement('button');leave.type='button';leave.className='kinojo-btn secondary';leave.textContent='참가 취소';leave.dataset.sanctuaryLeaveTeam=value(team.teamId);leave.disabled=!bootstrapData?.writeEnabled;
+        if(workspace){
+          leave.textContent='내 참가 취소';
+          leave.title='이 팀에 참가하거나 승인 대기 중인 내 캐릭터 모두 제외';
+          leave.hidden=true;
+          leave.addEventListener('click',()=>{
+            const current=selectedDraftTeam(leave.dataset.sanctuaryLeaveTeam);
+            if(current&&!leave.disabled)leaveTeam(current,leave);
+          });
+          byId('sanLeaveActions').append(leave);
+        }else headActions.appendChild(leave);
+      }
     }
     titleBand.append(titleRow,headActions);head.append(schedule,titleBand);
     const carousel=document.createElement('div');carousel.className='sanctuary-management-force-carousel';
@@ -1213,7 +1228,7 @@
 
   function renderTeams(){
     const root=byId('sanctuaryManagementTeamList');
-    if(workspace)byId('sanTeamBar').hidden=true;
+    if(workspace){byId('sanTeamBar').hidden=true;byId('sanLeaveActions').replaceChildren();}
     root.replaceChildren();
     const addButton=byId('sanctuaryManagementAddTeam');
     addButton.disabled=!bootstrapData.writeEnabled||bootstrapData.actor?.canCreateTeam!==true;
@@ -1270,6 +1285,7 @@
     }
     const schedule=active?.querySelector('[data-sanctuary-schedule-team]');
     if(schedule)schedule.dataset.occurrence=(monthData?.occurrences||[]).some(item=>value(item.teamId)===current&&item.occurrenceDate===pickedDay)?pickedDay:'';
+    for(const leave of byId('sanLeaveActions').children)leave.hidden=leave.dataset.sanctuaryLeaveTeam!==current;
     const edit=byId('sanEditCurrent');
     const actions=active?.querySelector('.san-management');
     edit.hidden=!actions?.querySelector('button');
@@ -1277,9 +1293,6 @@
       edit.setAttribute('aria-controls',actions.id);
       edit.setAttribute('aria-expanded',String(!actions.hidden));
       edit.textContent=actions.hidden?'팀 관리':'관리 닫기';
-      byId('sanMode').textContent=active.dataset.mode;
-      byId('sanTime').textContent=active.dataset.time;
-      byId('sanPlace').textContent=byId('sanctuaryManagementHeroKicker').textContent+' · '+byId('sanctuaryManagementHero').querySelector('h1').textContent;
     }
     const carousel=active?.querySelector('.sanctuary-management-force-carousel');
     if(carousel)updateForceCarousel(carousel);
@@ -1307,8 +1320,7 @@
       byId('sanEntry').hidden=!bootstrapData.entryCatalog?.length;
       byId('sanEntry').onclick=openEntryCatalog;
       if(!scopes.some(s=>sanctuaryKey(s)===weekScope))weekScope='';
-      const shortNames={rudra:'루드라',bagot:'정화소',kaldrix:'무스펠',sanctuary4:'설원'};
-      renderOptions(scopeSelect,[['','전체 성역','전체'],...scopes.map(s=>[sanctuaryKey(s),sanctuaryOfficialName(s),shortNames[s.code]])],weekScope);
+      renderOptions(scopeSelect,[['','전체'],...scopes.map((s,i)=>[sanctuaryKey(s),sanctuaryOrder(s,i)+'성역'])],weekScope);
       byId('sanDates').textContent=days[0].slice(5).replace('-','.')+' – '+days[6].slice(5).replace('-','.');
     }
     const add=byId('sanctuaryManagementAddTeam');
@@ -1336,9 +1348,26 @@
     if(bootstrapData)renderWeek();
   }
 
+  function showWeek(open){
+    const toggle=byId('sanWeekToggle');
+    if(!toggle)return;
+    const panel=byId('sanWeekPanel');
+    const from=panel.hidden?0:panel.getBoundingClientRect().height;
+    panel.getAnimations().forEach(animation=>animation.cancel());
+    panel.hidden=false;
+    const to=open?panel.scrollHeight:0;
+    if(from!==to&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const slide=panel.animate([{height:from+'px'},{height:to+'px'}],{duration:210,easing:'ease-out'});
+      slide.onfinish=()=>{panel.hidden=toggle.getAttribute('aria-expanded')!=='true';};
+    }else panel.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.textContent=open?'일정 접기':'주간 일정';
+  }
+
   function bindWorkspace(){
     const toolbar=byId('sanWeekTools');
     if(!toolbar)return;
+    byId('sanWeekToggle').addEventListener('click',()=>showWeek(byId('sanWeekToggle').getAttribute('aria-expanded')!=='true'));
     toolbar.addEventListener('click',async event=>{
       const control=event.target.closest('[data-week-step]');
       if(!control||!bootstrapData)return;
@@ -1812,6 +1841,7 @@
     if(deepLinkApplied||!bootstrapData)return;const params=new URLSearchParams(location.search);
     if(params.get('view')==='schedule'){
       const panel=byId('sanctuaryManagementSchedulePanel');if(!panel)return;deepLinkApplied=true;
+      showWeek(true);
       panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});panel.classList.add('is-deep-linked');setTimeout(()=>panel.classList.remove('is-deep-linked'),2400);return;
     }
     const teamId=Number(params.get('team')||0);if(!teamId)return;

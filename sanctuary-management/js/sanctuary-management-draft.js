@@ -1563,6 +1563,21 @@
       resetCharacterLookup();
       renderRosterState();
     }
+    // Keep off-screen seats reachable without releasing the dragged character.
+    cancelAnimationFrame(drag.scrollFrame);
+    const roster=state.layer.querySelector('.sanctuary-management-roster');
+    if(roster&&roster.scrollHeight>roster.clientHeight){
+      const bounds=roster.getBoundingClientRect();
+      if(x>=bounds.left&&x<=bounds.right&&y>=bounds.top&&y<=bounds.bottom){
+        const edge=32;
+        const step=y<bounds.top+edge?-6:y>bounds.bottom-edge?6:0;
+        if(step)drag.scrollFrame=requestAnimationFrame(()=>{
+          const before=roster.scrollTop;
+          roster.scrollTop+=step;
+          if(roster.scrollTop!==before)handleDragOver(event);
+        });
+      }
+    }
     const target=dropSlot(event);
     if(target!==drag.target){
       drag.target?.classList.remove('is-drop-target');
@@ -1588,6 +1603,7 @@
 
   function handleDragEnd(){
     if(!drag)return;
+    cancelAnimationFrame(drag.scrollFrame);
     const {slot,label,target,id}=drag;
     drag=null;
     slot.classList.remove('is-dragging');
