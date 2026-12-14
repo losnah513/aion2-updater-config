@@ -200,3 +200,71 @@ body.reaction-popover-open::before { content: ""; position: fixed; inset: 0; z-i
 .hof-family-loading{display:flex;flex-direction:column;gap:16px;padding:30px 0;font-size:14px}.hof-family-loading span,.hof-family-complete span{font-size:12px;color:#64748b}.hof-family-dialog progress{width:100%;height:8px;accent-color:#3f5af5}.hof-family-complete{display:flex;flex-direction:column;gap:7px}.hof-family-asof{font-size:11px;color:#64748b;line-height:1.5}
 .hof-family-ranking-list{padding:0;margin:12px 0;list-style:none}.hof-family-ranking-list li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e6eaf4;font-size:14px}.hof-family-ranking-list li>div{display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}.hof-family-ranking-list small{font-size:10px;color:#64748b}.hof-family-ranking-list li>strong{color:#244cda}.hof-family-dialog nav{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}.hof-family-empty{text-align:center;padding:30px 10px}
 @media(max-width:760px){.hof-family-dialog h2{font-size:16px}.hof-family-ranking-list li{gap:6px;font-size:12px;grid-template-columns:34px minmax(0,1fr) auto}}
+
+/* Desktop overview. Keep the expanded rows in normal flow. */
+@media (min-width:1024px) {
+  .hof-layout {
+    --hof-gap:clamp(8px,calc(5vh - 30px),18px);
+    --hof-height:clamp(38px,calc(8vh - 19px),54px);
+    grid-template-columns:minmax(0,1fr) clamp(240px,22vw,270px);
+    grid-template-rows:auto auto auto;
+    gap:var(--hof-gap) 16px;
+    padding-block:var(--hof-gap) 0;
+    align-items:start;
+  }
+  .hof-layout > :is(.hof-table-grid,#hallSlotEnhance){grid-column:1;min-width:0}
+  .hof-table-grid{gap:14px}
+  #hallSlotMyRank{grid-area:1/2/4/3;min-width:0;align-self:stretch}
+  .hof-ranking-section{position:relative}
+  .hof-panel-head,.hof-v2-my-head,#hof-title-weekly{display:flex;height:32px;align-items:center;padding:0;margin:0 0 4px}
+  .hof-ranking-section h2,.hof-v2-my-head h2{font-size:16px;padding:0}
+  .hof-table-actions{position:absolute;right:0;top:1px;padding:0}
+  .hof-ranking-table :is(th,td){box-sizing:border-box;padding:2px 5px}
+  .hof-ranking-table thead th{height:27px;background:#f5f7fb}
+  .hof-ranking-table tbody .v3-row > :is(th,td){height:var(--hof-height)}
+  .hof-ranking-table .hof-rank{width:38px}
+  .hof-ranking-table .hof-photo{width:44px}
+  .hof-ranking-table .hof-score{width:82px}
+  .hof-ranking-table .hof-arrow{width:18px}
+  .hof-avatar{height:clamp(32px,4vh,36px);width:clamp(32px,4vh,36px)}
+  .hof-identity{gap:4px}
+  .hof-character-link{flex-shrink:0;max-width:calc(100% - 26px)}
+  .hof-identity:has(.hof-role) .hof-character-link{max-width:calc(100% - 60px)}
+  .hof-character small{font-size:11px;white-space:nowrap}
+  .hof-weekly-table{display:block;border:0}
+  .hof-weekly-table tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+  .hof-weekly-table tr{display:table;table-layout:fixed;width:100%}
+  .hof-weekly-table tr:not(.v3-detail-row){grid-row:1;border:1px solid var(--hof-line);background:white;white-space:nowrap}
+  .hof-weekly-table .v3-detail-row{grid-column:1/-1}
+  .hof-weekly-table .hof-rank{width:80px;font-size:13px}
+  .hof-weekly-table .hof-table-empty{padding:0;height:var(--hof-height)}
+  .hof-v2-my-rank{padding:0;border:0;font-size:14px;font-variant-numeric:tabular-nums}
+  .hof-v2-my-profile,.hof-v2-my-list,.hof-v2-login-guide,.hof-v2-my-state{background:white;padding:0 14px;border:1px solid var(--hof-line)}
+  .hof-v2-my-profile,.hof-v2-login-guide,.hof-v2-my-state{padding-block:12px}
+  .hof-v2-login-guide{display:grid;justify-items:center;gap:12px;padding:20px 6px;text-align:center}
+  .hof-v2-login-guide span{display:none}
+  .hof-v2-my-rank:has(.hof-v2-my-list){display:flex;flex-direction:column;min-height:100%;box-sizing:border-box}
+  .hof-v2-my-profile{margin:0;flex-wrap:nowrap;font-size:16px}
+  .hof-v2-my-profile strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .hof-v2-my-profile .hof-v2-portrait{width:44px;height:44px}
+  .hof-v2-my-list{flex:1;grid-template-columns:minmax(0,1fr);border-top:0;align-content:stretch}
+  .hof-v2-my-list > *{padding-block:clamp(6px,calc(3vh - 14px),15px);line-height:1.45}
+  .hof-v2-my-list > :last-child{border:0}
+  .hof-v2-my-primary-head{font-weight:700}
+  .hof-v2-my-primary-head strong,.hof-v2-my-family b{color:var(--hof-link)}
+  .hof-v2-my-stats,.hof-v2-my-row div>span,.hof-v2-my-family small{font-size:13px}
+  .hof-v2-my-stats dt{color:var(--hof-muted)}
+  .hof-v2-my-family>strong{display:block;margin:3px 0}
+  .hof-v2-login-guide{font-size:12px}
+  .kinojo-page-hall .kinojo-page-content .common-footer{grid-auto-flow:column;justify-content:center;align-items:center;gap:18px;margin-top:6px!important;padding:0;min-height:30px}
+  .kinojo-page-hall .common-footer .footer-powered{margin:0}
+}
+@media (min-width:1024px) and (max-height:700px) {
+  .hof-layout{--hof-height:36px;--hof-gap:5px}
+  .hof-ranking-table thead th{height:23px}
+  .hof-panel-head,.hof-v2-my-head,#hof-title-weekly{height:30px;margin-bottom:2px}
+  .hof-v2-my-list > *{padding-block:5px;line-height:1.35}
+  .hof-v2-my-profile{padding-block:7px}
+  .hof-v2-my-stats{margin-top:2px}
+  .hof-ranking-table tbody .v3-row>:is(th,td){padding-block:1px}
+}

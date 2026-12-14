@@ -14,7 +14,7 @@ const root=path.resolve(__dirname,'..');
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
- try{for(const [width,height] of [[1440,1000],[900,1100],[1180,800],[390,844],[320,740],[844,480]]){
+ try{for(const [width,height] of [[1366,768],[1280,720],[1440,1000],[900,1100],[1180,800],[390,844],[320,740],[844,480]]){
   const page=await browser.newPage({viewport:{width,height}});await isolatePlaywrightPage(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+'/hof/family-test');
   await page.evaluate(()=>{
@@ -30,6 +30,7 @@ const root=path.resolve(__dirname,'..');
    hallData=structuredClone(window.__familyFixture);app.innerHTML=hofV2Layout();
    window.openReactionModal=(item)=>{window.__opened=item;};bindCharacterButtons();
   });
+  const overview=await page.locator('.hof-layout').boundingBox();
   const a=page.locator('[data-hof-panel="allForOne"]'),b=page.locator('[data-hof-panel="oneForAll"]');
   assert.equal(await page.locator('.hof-ranking-section:has([data-hof-family-ranking])').count(),2);assert.match(await a.innerText(),/ALL FOR ONE/);assert.match(await a.innerText(),/12\.00M/);assert.equal(await a.locator('.v3-row .hof-score').first().getAttribute('title'),'12,000,345');
   assert.match(await a.innerText(),/미확인 2명 제외/);assert.match(await b.innerText(),/ONE FOR ALL/);assert.match(await b.innerText(),/12명/);
@@ -84,7 +85,15 @@ const root=path.resolve(__dirname,'..');
   assert.equal(geometry.overflow,false,JSON.stringify({width,geometry}));
   assert.equal(geometry.columns,width>=900?2:1);
   assert.equal(geometry.rows.length,6);
-  assert.ok(geometry.rows.every(row=>row.w===40&&row.h===40&&row.before&&Math.abs(row.height-56)<1));
+  if(width>=1024){
+    assert.ok(geometry.rows.every(row=>row.w===row.h&&row.w>=32&&row.w<=36&&row.before&&row.height>=36&&row.height<=55),JSON.stringify(geometry));
+    const records=page.locator('.hof-weekly-table .v3-row');
+    const left=await records.first().boundingBox(),right=await records.last().boundingBox();
+    const personal=await page.locator('#hallSlotMyRank').boundingBox();
+    assert.equal(left.y,right.y);
+    assert(left.x+left.width<=right.x&&right.x+right.width<=personal.x);
+    assert(overview.height<=height-200,'reserve space for shell, music and footer');
+  }else assert.ok(geometry.rows.every(row=>row.w===40&&row.h===40&&row.before&&Math.abs(row.height-56)<1));
   assert.deepEqual(geometry.scores,[true,true]);
   if(process.env.HOF_SCREENSHOT_DIR){await page.mouse.move(1,1);await page.evaluate(()=>hideCharacterPreview_());fs.mkdirSync(process.env.HOF_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.HOF_SCREENSHOT_DIR,'hof-family-'+width+'.png'),fullPage:true});}
   await page.evaluate(()=>{hallFamilyPreviews.clear();window.KinojoAuth=null;hallData.summarySections.allForOne=null;hallData.summarySections.oneForAll=null;app.innerHTML=hofV2Layout();});
