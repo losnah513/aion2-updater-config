@@ -177,10 +177,13 @@ ArcanaApp.skillSelector = {
     state.targetSkillPriority20 = state.targetSkillPriority20 || [];
 
     const currentLevel = Number(state.targetSkillLevels[skill] || 0);
-    const nextLevel = currentLevel <= 0 ? 16 : (currentLevel === 16 ? 20 : 0);
-    const ruleCheck = ArcanaApp.skillTargetRules
-      ? ArcanaApp.skillTargetRules.canSetLevel(skill, nextLevel, state.targetSkillLevels)
-      : { ok: true };
+    const rules = ArcanaApp.skillTargetRules;
+    let nextLevel = currentLevel <= 0 ? 20 : (currentLevel === 20 ? 16 : 0);
+    let ruleCheck = rules.canSetLevel(skill, nextLevel, state.targetSkillLevels);
+    if (nextLevel === 20 && !ruleCheck.ok) {
+      nextLevel = 16;
+      ruleCheck = rules.canSetLevel(skill, nextLevel, state.targetSkillLevels);
+    }
 
     if (!ruleCheck.ok) {
       ArcanaApp.skillSelector.updateCountText(true, ArcanaApp.skillTargetRules.getLimitText(ruleCheck.reason));

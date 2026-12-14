@@ -121,7 +121,6 @@ async function checkCharacterImport(page, root, mobile){
   assert.match(await skill.textContent(),/현재 18/);
   assert.ok(await page.locator('.arcana-active-choice[data-skill="도약 찍기"]').isDisabled());
   await skill.click();
-  await skill.click();
   assert.match(await skill.textContent(),/현재 18 → 20/);
   await page.locator('#arcanaSaveCharacterLevels').click();
   if(mobile)await page.locator('#arcanaAnalysisTab').click();
@@ -258,8 +257,24 @@ async function main(){
     const labelOffset=()=>firstSkill.evaluate(button=>
       button.querySelector('.arcana-skill-label').getBoundingClientRect().top-button.getBoundingClientRect().top);
     const before=await labelOffset();
-    await firstSkill.click();
-    assert.equal(await firstSkill.getAttribute('data-level'),'16');
+    for(const level of ['20','16','0']){
+      await firstSkill.click();
+      assert.equal(await firstSkill.getAttribute('data-level'),level);
+    }
+    const choicesForLevel=page.locator('.arcana-active-choice');
+    for(let n=0;n<7;n++)await choicesForLevel.nth(n).click();
+    await choicesForLevel.nth(7).click();
+    assert.equal(await choicesForLevel.nth(7).getAttribute('data-level'),'0');
+    await choicesForLevel.nth(6).click();
+    for(const n of [7,8]){
+      await choicesForLevel.nth(n).click();
+      assert.equal(await choicesForLevel.nth(n).getAttribute('data-level'),'16');
+    }
+    for(let n=0;n<9;n++){
+      if(n<6)await choicesForLevel.nth(n).click();
+      await choicesForLevel.nth(n).click();
+      assert.equal(await choicesForLevel.nth(n).getAttribute('data-level'),'0');
+    }
     await firstSkill.click();
     assert.equal(await firstSkill.getAttribute('data-level'),'20');
     const after=await labelOffset();
