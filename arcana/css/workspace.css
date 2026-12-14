@@ -5,6 +5,7 @@
   --arcana-accent: #174ea6;
   --arcana-level16: #1659b7;
   --arcana-level20: #825500;
+  --arcana-two-column-gap: 8px;
   background: #fff;
   color: var(--arcana-ink);
 }
@@ -90,7 +91,7 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
 .arcana-mobile-tabs { display: none; }
 .arcana-board {
   display: grid;
-  grid-template-columns: 1.15fr 24px 1fr 24px 1.15fr;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr);
   grid-template-areas: "skills divider1 rings divider2 cards" "analysis analysis analysis analysis analysis";
   row-gap: 16px;
 }
@@ -119,7 +120,11 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
 .arcana-workspace .arcana-board-panel > .arcana-board-actions { margin-top: auto; }
 .arcana-board-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
 .arcana-board-heading span, .arcana-option-count { font-size: 12px; color: var(--arcana-muted); }
-.arcana-workspace .arcana-board-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 284px); }
+.arcana-workspace .arcana-board-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--arcana-two-column-gap);
+}
 .arcana-kinojo-synced .arcana-workspace .arcana-btn {
   height: auto;
   min-height: 44px;
@@ -176,10 +181,20 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
 .arcana-kinojo-synced .arcana-choice.has-error, .arcana-card-warning { color: #9a291f; }
 .arcana-card-warning { margin: 8px 0 0; font-size: 12px; }
 .arcana-owned-pages { position: relative; overflow: hidden; }
-.arcana-owned-page { padding: 2px; }
+.arcana-owned-page { padding-block: 2px; }
 .arcana-owned-page.is-outgoing { position: absolute; inset: 0; pointer-events: none; }
-.arcana-owned-slots { margin-top: 7px; }
-.arcana-kinojo-synced .arcana-owned-slots .arcana-choice { display: grid; align-content: center; text-align: left; justify-content: stretch; padding-inline: 8px; container-type: inline-size; }
+.arcana-owned-slots { margin-top: 7px; column-gap: var(--arcana-two-column-gap); }
+.arcana-kinojo-synced .arcana-owned-slots .arcana-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  padding-inline: 8px;
+  container-type: inline-size;
+}
+.arcana-owned-slots .arcana-active-text { max-width: 100%; }
+.arcana-kinojo-synced .arcana-owned-slots .arcana-choice:focus-visible { outline-offset: -2px; }
 .arcana-owned-slots small { color: var(--arcana-muted); }
 
 .arcana-slot-dialog {
@@ -255,7 +270,6 @@ html:has(.arcana-kinojo-synced) { scrollbar-width: none; }
   .arcana-board { display: block; }
   .arcana-board::before, .arcana-board::after { display: none; }
   .arcana-workspace .arcana-board-panel { border: 0; }
-  .arcana-workspace .arcana-board-actions { width: 100%; }
   .arcana-ring-choices, .arcana-owned-tabs { --columns: 2; }
   .arcana-option-icon { flex-basis: 22px; height: 22px; }
   .arcana-analysis-summary { grid-template-columns: 1fr; }
