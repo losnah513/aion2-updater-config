@@ -150,7 +150,7 @@ const SLOT_ORDER:Record<string,number>={
   MainHand:10,SubHand:20,Helmet:30,Shoulder:40,Torso:50,Belt:60,Pants:70,Gloves:80,Cape:90,Boots:100,Rune1:110,Rune2:120,
   Earring1:210,Earring2:220,EarringL:210,EarringR:220,Necklace:230,Amulet:240,Brooch1:250,Brooch2:260,Ring1:270,Ring2:280,
   Bracelet1:290,Bracelet2:300,Seal1:301,Seal2:302,Pendant:310,
-  Arcana1:410,Arcana2:420,Arcana3:430,Arcana4:440,Arcana5:450,Arcana6:460,Arcana7:470,Arcana8:480
+  Arcana1:410,Arcana2:420,Arcana3:430,Arcana4:440,Arcana5:450,Arcana6:460,Arcana7:470,Arcana8:480,Arcana9:490,Arcana10:500
 };
 
 function collectOfficialEffects(info:Record<string,any>){
@@ -208,21 +208,36 @@ function equipmentCategory(slotName:string){
   return"accessory";
 }
 
-function equipmentItems(equipmentPayload:Record<string,any>){
-  const equipmentRoot=object(equipmentPayload.equipment);
-  const skins=Array.isArray(equipmentRoot.skinList)?equipmentRoot.skinList:[];
-  const skinBySlot=new Map<number,Record<string,any>>();
-  for(const source of skins){
-    const skin=object(source),slotPos=positiveInt(skin.slotPos);
-    if(slotPos&&!skinBySlot.has(slotPos))skinBySlot.set(slotPos,skin);
+// Keep slot matching identical to character-detail-refresh for stored snapshots.
+function canonicalAppearanceSlot(value:unknown){
+  const source=clean(value,80).replace(/[\s_-]+/g,"");
+  // Official weapon skins use weapon types, not the equipment slot index.
+  if(/^(Orb|MagicBook|Bow|DaggerMain|SwordMain|MaceMain|Staff|Greatsword)$/i.test(source))return "mainhand";
+  const sideMatch=source.match(/^(Earring|Ring|Bracelet|Brooch)(1|2|L|R)$/i);
+  if(sideMatch){
+    const side=/^(1|l)$/i.test(sideMatch[2])?"L":"R";
+    return `${sideMatch[1].toLowerCase()}${side.toLowerCase()}`;
   }
-  return(Array.isArray(equipmentRoot.equipmentList)?equipmentRoot.equipmentList:[]).map((item:any)=>{
-    const slotPos=positiveInt(item.slotPos),slotPosName=clean(item.slotPosName,80),category=equipmentCategory(slotPosName);
-    const skin=slotPos?skinBySlot.get(slotPos):null;
+  return source.toLowerCase();
+}
+
+function equipmentItems(payload:Record<string,any>){
+  const root=object(object(payload).equipment);
+  const skins=Array.isArray(root.skinList)?root.skinList:[];
+  const skinByName=new Map<string,Record<string,any>>();
+  const unnamedSkinBySlot=new Map<number,Record<string,any>>();
+  for(const source of skins){
+    const skin=object(source),slotPos=positiveInt(skin.slotPos),slotKey=canonicalAppearanceSlot(skin.slotPosName);
+    if(slotKey&&!skinByName.has(slotKey))skinByName.set(slotKey,skin);
+    else if(!slotKey&&slotPos&&!unnamedSkinBySlot.has(slotPos))unnamedSkinBySlot.set(slotPos,skin);
+  }
+  return (Array.isArray(root.equipmentList)?root.equipmentList:[]).map((source:any)=>{
+    const item=object(source),slotPos=positiveInt(item.slotPos),slotPosName=clean(item.slotPosName,80),category=equipmentCategory(slotPosName);
+    const skin=skinByName.get(canonicalAppearanceSlot(slotPosName))||(slotPos?unnamedSkinBySlot.get(slotPos):null);
     return{
       id:positiveInt(item.id),name:clean(item.name,240),grade:clean(item.grade,80),icon:clean(item.icon,1600),
       enchantLevel:Number(item.enchantLevel||0),exceedLevel:Number(item.exceedLevel||0),
-      slotPos,slotPosName,slotLabel:SLOT_LABELS[slotPosName]||slotPosName,
+      slotPos,slotPosName,slotLabel:SLOT_LABELS[slotPosName]||slotPosName.replace(/^Arcana(\d+)$/i,"아르카나 $1"),
       category,group:category==="arcana"?"arcana":category==="accessory"?"accessory":"weaponArmor",
       slotOrder:SLOT_ORDER[slotPosName]||Number(slotPos||9999),
       skinId:positiveInt(skin?.id),skinName:clean(skin?.name,240),skinIcon:clean(skin?.icon,1600),skinGrade:clean(skin?.grade,80)

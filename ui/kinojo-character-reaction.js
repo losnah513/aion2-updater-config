@@ -16,7 +16,6 @@
     tab: 'overview',
     live: null,
     liveLoading: false,
-    detailLoading: false,
     compare: null,
     compareLoading: false,
     statTab: 'basic',
@@ -240,7 +239,7 @@
         '<button class="kinojo-character-reaction-close" type="button" aria-label="닫기" data-kinojo-character-reaction-close>×</button>' +
         '<div class="kinojo-character-live-status" id="kinojoCharacterLiveStatus" role="status" aria-live="polite"></div>' +
         '<header class="kinojo-character-reaction-profile">' +
-          '<div class="kinojo-character-reaction-kicker">CHARACTER SNAPSHOT</div>' +
+          '<div class="kinojo-character-reaction-kicker">캐릭터 상세</div>' +
           '<div class="kinojo-character-reaction-visual" aria-hidden="true"><div class="kinojo-character-reaction-avatar is-empty" id="kinojoCharacterReactionAvatar"></div><div class="kinojo-character-reaction-class" id="kinojoCharacterReactionClass"></div></div>' +
           '<div class="kinojo-character-reaction-info">' +
             '<div class="kinojo-character-reaction-name-row"><h2 class="kinojo-character-reaction-title" id="kinojoCharacterReactionTitle">캐릭터</h2><a class="kinojo-character-reaction-detail" id="kinojoCharacterReactionDetail" href="#" target="_blank" rel="noopener noreferrer">PLAYNC 정보실 ↗</a></div>' +
@@ -284,7 +283,7 @@
           '<section class="kinojo-character-live-panel" data-kinojo-character-panel="daevanion"></section>' +
           '<section class="kinojo-character-live-panel" data-kinojo-character-panel="compare"></section>' +
           '<section class="kinojo-character-live-panel" data-kinojo-character-panel="reaction">' +
-            '<div class="kinojo-character-reaction-actions"><button class="kinojo-character-reaction-type active" id="kinojoCharacterReactionLikeBtn" type="button" data-kinojo-reaction-type="like">👍 좋아요</button><button class="kinojo-character-reaction-type" id="kinojoCharacterReactionDislikeBtn" type="button" data-kinojo-reaction-type="dislike">👎 싫어요</button></div>' +
+            '<div class="kinojo-character-reaction-actions"><button class="kinojo-character-reaction-type active" id="kinojoCharacterReactionLikeBtn" type="button" data-kinojo-reaction-type="like">좋아요</button><button class="kinojo-character-reaction-type" id="kinojoCharacterReactionDislikeBtn" type="button" data-kinojo-reaction-type="dislike">싫어요</button></div>' +
             '<div class="kinojo-character-reaction-input"><label for="kinojoCharacterReactionComment">코멘트 · 20자 이내로 한마디</label><textarea id="kinojoCharacterReactionComment" class="kinojo-character-reaction-comment" maxlength="20" rows="3" placeholder="전하고 싶은 말을 남겨주세요"></textarea></div>' +
             '<div class="kinojo-character-reaction-foot"><span class="kinojo-character-reaction-status" id="kinojoCharacterReactionStatus"></span><button class="kinojo-character-reaction-submit" id="kinojoCharacterReactionSubmitBtn" type="button">전송</button></div>' +
           '</section>' +
@@ -306,7 +305,7 @@
       if(category) setEquipmentCategory(category.dataset.equipmentCategory || 'weaponArmor');
       const item = event.target.closest('[data-live-equipment-item]');
       if(item){
-        selectEquipmentButton(item);
+        if(!compactDetail.matches) selectEquipmentButton(item);
         if(!event.defaultPrevented) loadEquipmentDetail(item);
       }
       const board = event.target.closest('[data-live-daevanion-board]');
@@ -320,6 +319,11 @@
       const closeDetail = event.target.closest('[data-live-detail-close]');
       if(closeDetail && closeDetail.parentElement) closeDetail.parentElement.hidden = true;
     });
+    const titles=document.createElement('details');
+    titles.className='cd-titles';
+    titles.innerHTML='<summary>적용 중인 타이틀</summary>';
+    titles.appendChild(modal.querySelector('#kinojoCharacterTitles'));
+    modal.querySelector('[data-kinojo-character-panel="overview"]').after(titles);
     modal.querySelector('#kinojoCharacterReactionSubmitBtn')?.addEventListener('click', submit);
     modal.querySelector('#kinojoCharacterReactionComment')?.addEventListener('input', updateSubmitState);
     document.addEventListener('keydown', event => {
@@ -351,6 +355,9 @@
   }
 
   function setTab(tab){
+    document.querySelector('.kinojo-character-live-panel.active')?.releaseAnchor?.();
+    const viewport=document.querySelector('#kinojoCharacterReactionModal .kinojo-character-live-panels');
+    if(viewport) viewport.scrollTop=0;
     const allowed = ['overview','equipment','arcana','daevanion','compare','reaction'];
     state.tab = allowed.includes(tab) ? tab : 'overview';
     document.querySelectorAll('#kinojoCharacterReactionModal [data-kinojo-character-tab]').forEach(btn => {
@@ -359,6 +366,7 @@
     document.querySelectorAll('#kinojoCharacterReactionModal [data-kinojo-character-panel]').forEach(panel => {
       panel.classList.toggle('active', panel.dataset.kinojoCharacterPanel === state.tab);
     });
+    if(state.tab==='daevanion') scheduleBoard();
     if(state.tab === 'compare' && !state.compare && !state.compareLoading) loadComparison();
     if(state.tab === 'equipment') scheduleDefaultEquipment('equipment',state.selectedEquipmentKey);
     if(state.tab === 'arcana') scheduleDefaultEquipment('arcana',state.selectedArcanaKey);
@@ -522,7 +530,7 @@
 
   function renderCoreStatCard(stat){
     const available = stat && stat.available;
-    return '<article class="' + (available ? 'available' : 'unavailable') + '">' +
+    return '<article title="'+esc(statSourceText(stat))+'" class="' + (available ? 'available' : 'unavailable') + '">' +
       '<div class="kinojo-character-stat-card-head"><span>' + esc(stat?.label || '-') + '</span><em>' + esc(available ? '확인 합계' : '미제공') + '</em></div>' +
       '<strong>' + esc(formattedStatValue(stat)) + '</strong>' +
       '<small>' + esc(statSourceText(stat)) + '</small>' +
@@ -637,6 +645,84 @@
     { key:'accessory', label:'장신구' }
   ];
 
+  const compactDetail=window.matchMedia('(max-width:850px)');
+  const detailRows='[data-live-equipment-item],[data-live-daevanion-board]';
+  let foldId=0;
+  const rowArrow='<svg class="cd-arrow" viewBox="0 0 20 20" aria-hidden="true"><path class="cd-shaft" d="M2 10H15"/><path d="M10 4l6 6-6 6"/></svg>';
+
+  function prepareRows(panel){
+    panel.querySelectorAll(detailRows).forEach(button=>{
+      if(!button.querySelector('.cd-arrow')) button.insertAdjacentHTML('beforeend',rowArrow);
+      button.setAttribute('aria-expanded','false');
+      button.classList.remove('is-selected','is-active');
+      button.removeAttribute('aria-selected');
+      button.removeAttribute('aria-pressed');
+      if(!compactDetail.matches){
+        button.removeAttribute('aria-expanded');
+        button.removeAttribute('aria-controls');
+      }
+    });
+  }
+
+  // Freeze the tapped row while a taller fold above it retracts. Stop on manual scroll.
+  function anchorDetail(button,panel){
+    const viewport=panel.closest('.kinojo-character-live-panels');
+    if(!viewport) return;
+    const top=button.getBoundingClientRect().top;
+    const controller=new AbortController();
+    panel.releaseAnchor?.(true);
+    function reserve(){
+      panel.style.minHeight=viewport.scrollTop ? (viewport.scrollTop+viewport.clientHeight)+'px' : '';
+    }
+    reserve();
+    const observer=new ResizeObserver(()=>{
+      if(!button.isConnected||!compactDetail.matches||!panel.classList.contains('active')) return;
+      const delta=button.getBoundingClientRect().top-top;
+      if(Math.abs(delta)>.5) viewport.scrollTop+=delta;
+    });
+    panel.querySelectorAll('.cd-fold').forEach(el=>observer.observe(el));
+    panel.releaseAnchor=(retain=false)=>{observer.disconnect();controller.abort();if(!retain) panel.style.minHeight='';};
+    for(const type of ['pointerdown','touchstart','wheel','keydown']){
+      viewport.addEventListener(type,()=>observer.disconnect(),{passive:true,signal:controller.signal});
+    }
+    viewport.addEventListener('scroll',reserve,{passive:true,signal:controller.signal});
+  }
+
+  function detailTarget(button,desktop){
+    if(!compactDetail.matches) return desktop;
+    const panel=button.closest('[data-kinojo-character-panel]');
+    const opening=button.getAttribute('aria-expanded')!=='true';
+    let fold=button.nextElementSibling;
+    if(!fold?.classList.contains('cd-fold')){
+      fold=document.createElement('div');
+      fold.className='cd-fold';
+      fold.id='cd-fold-'+(++foldId);
+      fold.innerHTML='<div><div data-persistent-detail class="kinojo-character-live-detail"></div></div>';
+      button.after(fold);
+      button.setAttribute('aria-controls',fold.id);
+      fold.getBoundingClientRect();
+    }
+    anchorDetail(button,panel);
+    panel.querySelectorAll(detailRows).forEach(row=>{
+      const expanded=opening&&row===button;
+      row.setAttribute('aria-expanded',String(expanded));
+      const next=row.nextElementSibling;
+      if(next?.classList.contains('cd-fold')) next.inert=!expanded;
+    });
+    return opening?fold.firstElementChild.firstElementChild:null;
+  }
+
+  compactDetail.addEventListener('change',()=>{
+    const modal=document.getElementById('kinojoCharacterReactionModal');
+    if(!modal) return;
+    modal.querySelectorAll('[data-kinojo-character-panel]').forEach(panel=>{
+      panel.releaseAnchor?.();
+      panel.querySelectorAll('.cd-fold').forEach(el=>el.remove());
+      prepareRows(panel);
+    });
+    if(state.open) setTab(state.tab);
+  });
+
   function equipmentKey(item){
     return [Number(item?.slotPos||0),Number(item?.id||0)].join(':');
   }
@@ -690,16 +776,16 @@
     return '<button type="button" class="kinojo-character-equipment-row '+gradeClass(item.grade)+(selected?' is-selected':'')+'" '+
       'data-live-equipment-item data-equipment-key="'+esc(key)+'" data-item-id="'+Number(item.id||0)+'" data-slot-pos="'+Number(item.slotPos||0)+'" '+
       'data-detail-root="'+esc(detailRoot)+'" aria-selected="'+(selected?'true':'false')+'" title="'+esc(item.slotLabel||item.slotPosName||'')+'">'+
-      '<span class="kinojo-character-equipment-main-icon">'+(icon?'<img src="'+icon+'" alt="">':'')+'</span>'+
-      (exceed?'<span class="kinojo-character-equipment-exceed" aria-label="초월 '+exceed+'"><i>'+exceed+'</i></span>':'<span class="kinojo-character-equipment-exceed is-empty" aria-hidden="true"></span>')+
-      '<span class="kinojo-character-equipment-name"><b>'+(enchant?'<em>+'+enchant+'</em> ':'')+esc(item.name||'-')+'</b><small>'+esc(item.slotLabel||item.slotPosName||'')+'</small></span>'+
-      '<span class="kinojo-character-equipment-skin '+(skinIcon?'':'is-empty')+'" title="'+esc(item.skinName||'적용 외형 없음')+'">'+(skinIcon?'<img src="'+skinIcon+'" alt="">':'')+'</span>'+
+      '<span class="kinojo-character-equipment-main-icon">'+(icon?'<img src="'+icon+'" alt="착용 장비">':'')+'</span>'+
+      (exceed?'<span class="kinojo-character-equipment-exceed" aria-label="돌파 '+exceed+'"><i>'+exceed+'</i></span>':'<span class="kinojo-character-equipment-exceed is-empty" aria-hidden="true"></span>')+
+      '<span class="kinojo-character-equipment-name"><b>'+(enchant?'<em>+'+enchant+'</em> ':'')+esc(item.name||'-')+'</b><small>'+esc(item.slotLabel||item.slotPosName||'')+esc(item.skinName?' · 외형 '+item.skinName:'')+'</small></span>'+
+      '<span class="kinojo-character-equipment-skin '+(skinIcon?'':'is-empty')+'" title="'+esc(item.skinName||'적용 외형 없음')+'">'+(skinIcon?'<img src="'+skinIcon+'" alt="'+esc(item.skinName||'적용 외형')+'">':'')+'</span>'+
     '</button>';
   }
 
   function scheduleDefaultEquipment(panelName,preferredKey){
     requestAnimationFrame(()=>{
-      if(!state.open||state.tab!==panelName) return;
+      if(compactDetail.matches||!state.open||state.tab!==panelName) return;
       const panel=livePanel(panelName);
       if(!panel) return;
       const buttons=[...panel.querySelectorAll('[data-live-equipment-item]')];
@@ -722,7 +808,7 @@
     state.selectedEquipmentKey=selected;
     const total=groups.weaponArmor.length+groups.accessory.length;
     panel.innerHTML=
-      '<div class="kinojo-character-live-section-head"><div><strong>장착 장비</strong><span>공식 슬롯 순서 · 목록에서 장비를 선택하면 오른쪽에 상세정보가 표시됩니다.</span></div><em>총 '+total+'개</em></div>'+
+      '<div class="kinojo-character-live-section-head"><div><strong>장착 장비</strong></div><em>총 '+total+'개</em></div>'+
       '<nav class="kinojo-character-equipment-subtabs" aria-label="장비 구분">'+
         EQUIPMENT_CATEGORIES.map(category=>'<button type="button" class="'+(category.key===activeCategory.key?'active':'')+'" data-equipment-category="'+category.key+'"><span>'+esc(category.label)+'</span><strong>'+(groups[category.key]||[]).length+'</strong></button>').join('')+
       '</nav>'+
@@ -731,6 +817,7 @@
           '<div class="kinojo-character-equipment-list">'+(currentItems.length?currentItems.map(item=>equipmentRow(item,'kinojoLiveEquipmentDetail',selected)).join(''):'<div class="kinojo-character-equipment-empty">장착된 '+esc(activeCategory.label)+'가 없습니다.</div>')+'</div></aside>'+
         '<div class="kinojo-character-live-detail kinojo-character-equipment-detail-pane is-persistent" id="kinojoLiveEquipmentDetail" data-persistent-detail><div class="kinojo-character-equipment-detail-empty"><strong>장비를 선택해 주세요.</strong><span>아이템 정보·옵션·영혼 각인·마석·신석을 표시합니다.</span></div></div>'+
       '</section>';
+    panel.releaseAnchor?.();prepareRows(panel);
     if(currentItems.length) scheduleDefaultEquipment('equipment',selected);
   }
 
@@ -742,16 +829,24 @@
     const setEffects=Array.isArray(data?.arcanaSetEffects)?data.arcanaSetEffects:[];
     state.selectedArcanaKey=selected;
     panel.innerHTML=
-      '<div class="kinojo-character-live-section-head"><div><strong>아르카나</strong><span>일반 장착 장비와 분리된 아르카나 8개 슬롯입니다.</span></div><em>'+rows.length+'개</em></div>'+
-      (setEffects.length?'<section class="kinojo-character-arcana-sets" aria-label="장착 아르카나 세트 효과">'+setEffects.map(set=>
+      '<div class="kinojo-character-live-section-head"><div><strong>아르카나</strong></div><em>'+rows.length+'개</em></div>'+
+      (setEffects.length?'<details class="cd-sets"><summary>장착 세트 효과</summary><section class="kinojo-character-arcana-sets" aria-label="장착 아르카나 세트 효과">'+setEffects.map(set=>
         '<article><header><div><span>장착 세트</span><strong>'+esc(set.name||'-')+'</strong></div><em>'+Number(set.equippedCount||0)+'세트</em></header><div>'+
           (Array.isArray(set.bonuses)?set.bonuses:[]).map(bonus=>'<section class="'+(bonus.active?'is-active':'is-inactive')+'"><b>'+Number(bonus.degree||0)+'세트 효과</b><p>'+((Array.isArray(bonus.descriptions)?bonus.descriptions:[]).map(text=>esc(text)).join('<br>')||'-')+'</p><i>'+(bonus.active?'적용 중':'미적용')+'</i></section>').join('')+
-        '</div></article>').join('')+'</section>':'')+
+        '</div></article>').join('')+'</section></details>':'')+
       '<section class="kinojo-character-arcana-layout">'+
         '<div class="kinojo-character-arcana-list">'+(rows.length?rows.map(item=>equipmentRow(item,'kinojoLiveArcanaDetail',selected)).join(''):'<div class="kinojo-character-equipment-empty">저장된 아르카나 정보가 없습니다.</div>')+'</div>'+
         '<div class="kinojo-character-live-detail kinojo-character-equipment-detail-pane is-persistent" id="kinojoLiveArcanaDetail" data-persistent-detail><div class="kinojo-character-equipment-detail-empty"><strong>아르카나를 선택해 주세요.</strong><span>선택한 아르카나의 저장 상세정보를 표시합니다.</span></div></div>'+
       '</section>';
+    panel.releaseAnchor?.();prepareRows(panel);
     if(rows.length) scheduleDefaultEquipment('arcana',selected);
+  }
+
+  function scheduleBoard(){
+    requestAnimationFrame(()=>{
+      const panel=livePanel('daevanion');
+      if(state.open&&state.tab==='daevanion'&&!compactDetail.matches&&!panel?.querySelector('.is-active')) panel?.querySelector('[data-live-daevanion-board]')?.click();
+    });
   }
 
   function renderLiveDaevanion(data){
@@ -759,8 +854,8 @@
     if(!panel) return;
     const boards = Array.isArray(data.daevanion) ? data.daevanion : [];
     panel.innerHTML =
-      '<div class="kinojo-character-live-section-head"><div><strong>데바니온 보드</strong><span>보드를 누를 때만 해당 노드 정보를 1회 추가 조회합니다.</span></div><em>' + boards.length + '개</em></div>' +
-      '<div class="kinojo-character-daevanion-grid">' +
+      '<div class="kinojo-character-live-section-head"><div><strong>데바니온 보드</strong></div><em>' + boards.length + '개</em></div>' +
+      '<section class="cd-boards"><div class="kinojo-character-daevanion-grid">' +
         boards.map(board => {
           const icon = normalizedImageUrl(board?.icon);
           return '<button type="button" data-live-daevanion-board data-board-id="' + Number(board.id || 0) + '">' +
@@ -769,7 +864,8 @@
             '<strong><span>' + Number(board.openNodeCount || 0) + ' / ' + Number(board.totalNodeCount || 0) + '</span><small>' + Number(board.openPercent || 0) + '%</small></strong>' +
           '</button>';
         }).join('') +
-      '</div><div class="kinojo-character-live-detail" id="kinojoLiveDaevanionDetail" hidden></div>';
+      '</div><div class="kinojo-character-live-detail" id="kinojoLiveDaevanionDetail" hidden></div></section>';
+    panel.releaseAnchor?.();prepareRows(panel);scheduleBoard();
   }
 
   function applyLiveProfile(data){
@@ -917,23 +1013,24 @@
   }
 
   async function loadEquipmentDetail(button){
-    if(state.detailLoading) return;
     const itemId = Number(button.dataset.itemId || 0), slotPos = Number(button.dataset.slotPos || 0);
-    const root = document.getElementById('kinojoLiveEquipmentDetail');
+    const root = detailTarget(button,document.getElementById(button.dataset.detailRoot));
     if(!itemId || !slotPos || !root) return;
-    state.detailLoading = true;
+    const request=Symbol();root.currentRequest=request;
     root.hidden = false;
     root.innerHTML = '<div class="kinojo-character-live-loading">선택한 장비 상세를 불러오는 중입니다.</div>';
     try{
       const data = await liveRequest('equipmentItem',{ itemId, slotPos },itemId + ':' + slotPos);
+      if(root.currentRequest!==request)return;
       const main = detailArrays(data.item,['mainStats'],0), sub = detailArrays(data.item,['subStats'],0), magic = detailArrays(data.item,['magicStoneStat'],0);
       root.innerHTML = '<button type="button" class="kinojo-character-live-detail-close" data-live-detail-close>닫기</button><strong>' + esc(button.querySelector('b')?.textContent || '선택 장비') + '</strong>' +
         '<div class="kinojo-character-live-detail-stats">' +
           [...main,...sub,...magic].map(row => '<span><b>' + esc(row.name || row.id || '-') + '</b><em>' + esc(row.value ?? row.extra ?? '-') + '</em></span>').join('') +
         '</div>';
     }catch(error){
+      if(root.currentRequest!==request)return;
       root.innerHTML = '<strong>장비 상세 조회 실패</strong><span>' + esc(error.message || error) + '</span>';
-    }finally{ state.detailLoading = false; }
+    }
   }
 
   function compareValue(value, unit){
@@ -1008,22 +1105,23 @@
   }
 
   async function loadDaevanionDetail(button){
-    if(state.detailLoading) return;
     const boardId = Number(button.dataset.boardId || 0);
-    const root = document.getElementById('kinojoLiveDaevanionDetail');
+    const root = detailTarget(button,document.getElementById('kinojoLiveDaevanionDetail'));
     if(!boardId || !root) return;
-    state.detailLoading = true;
+    const request=Symbol();root.currentRequest=request;
     root.hidden = false;
     root.innerHTML = '<div class="kinojo-character-live-loading">선택한 보드 노드를 불러오는 중입니다.</div>';
     try{
       const data = await liveRequest('daevanionDetail',{ boardId },String(boardId));
+      if(root.currentRequest!==request)return;
       const nodes = detailArrays(data.board,['nodeList'],0).filter(row => Number(row.open || 0) === 1);
       const effects = nodes.flatMap(row => Array.isArray(row.effectList) ? row.effectList : []).map(row => row.desc).filter(Boolean);
       root.innerHTML = '<button type="button" class="kinojo-character-live-detail-close" data-live-detail-close>닫기</button><strong>활성 노드 효과</strong><div class="kinojo-character-live-detail-stats">' +
         effects.slice(0,80).map(value => '<span><b>' + esc(value) + '</b></span>').join('') + '</div>';
     }catch(error){
+      if(root.currentRequest!==request)return;
       root.innerHTML = '<strong>데바니온 상세 조회 실패</strong><span>' + esc(error.message || error) + '</span>';
-    }finally{ state.detailLoading = false; }
+    }
   }
 
   function setType(type){
@@ -1128,7 +1226,6 @@
     state.submitting = false;
     state.live = null;
     state.liveLoading = false;
-    state.detailLoading = false;
     state.compare = null;
     state.compareLoading = false;
     state.statTab = 'basic';
@@ -1146,6 +1243,7 @@
     setStatus('');
     renderTarget();
     setType('like');
+    modal.querySelector('.cd-titles').open=false;
     setTab('overview');
     updateCompareVisibility();
     updateSubmitState();
@@ -1175,10 +1273,10 @@
       modal.setAttribute('aria-hidden', 'true');
     }
     document.body.classList.remove('kinojo-character-reaction-open');
+    document.querySelectorAll('#kinojoCharacterReactionModal [data-kinojo-character-panel]').forEach(panel=>panel.releaseAnchor?.());
     state.open = false;
     state.submitting = false;
     state.liveLoading = false;
-    state.detailLoading = false;
     state.compareLoading = false;
     state.compare = null;
     state.selectedEquipmentKey = '';
@@ -1258,7 +1356,7 @@
     candidates: characterImageCandidates
   };
   window.KinojoPowerFormat = { short: shortPower, full: fullPower, number: powerNumber };
-  window.KinojoCharacterReaction = { open, close, setType, reloadOverview };
+  window.KinojoCharacterReaction = { open, close, setType, reloadOverview, detailTarget };
   window.addEventListener('kinojo:auth-changed', () => {
     liveCache.clear();
     state.compare = null;

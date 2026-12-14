@@ -2,83 +2,6 @@
  * KINOJO Character Daevanion UI · 307
  * Server가 정규화한 15×15 보드 좌표와 누적 효과를 공식 정보실에 가까운 판형으로 표시한다.
  */
-.kinojo-character-daevanion-grid{
-  display:grid;
-  grid-template-columns:repeat(8,minmax(0,1fr));
-  gap:7px;
-}
-.kinojo-character-daevanion-grid button{
-  display:grid;
-  grid-template-columns:34px minmax(0,1fr);
-  grid-template-rows:auto 40px;
-  align-items:center;
-  gap:7px;
-  min-width:0;
-  min-height:104px;
-  aspect-ratio:1.06/1;
-  padding:9px;
-  border:1px solid #dbe5f0;
-  border-radius:14px;
-  background:linear-gradient(145deg,#fff,#f8fbff);
-  box-shadow:0 6px 16px rgba(15,23,42,.035);
-  color:#0f172a;
-  text-align:left;
-  cursor:pointer;
-  overflow:hidden;
-  box-sizing:border-box;
-}
-.kinojo-character-daevanion-grid button:hover,
-.kinojo-character-daevanion-grid button:focus-visible{
-  border-color:#93c5fd;
-  background:linear-gradient(145deg,#eff6ff,#fff);
-  outline:none;
-}
-.kinojo-character-daevanion-grid button.is-active{
-  border-color:#60a5fa;
-  background:linear-gradient(145deg,#dbeafe,#fff 72%);
-  box-shadow:0 8px 20px rgba(37,99,235,.14),inset 0 0 0 1px rgba(37,99,235,.08);
-}
-.kinojo-character-daevanion-grid button>.kinojo-daevanion-board-visual{
-  display:grid;
-  place-items:center;
-  width:34px;
-  height:34px;
-  border:1px solid #334155;
-  border-radius:10px;
-  background:radial-gradient(circle at 35% 28%,#334155,#0f172a 72%);
-  object-fit:cover;
-  color:#bfdbfe;
-  font-size:12px;
-  font-style:normal;
-  font-weight:1000;
-  box-sizing:border-box;
-}
-.kinojo-character-daevanion-grid button>span{min-width:0}
-.kinojo-character-daevanion-grid button>span b{
-  display:block;
-  color:#0f172a;
-  font-size:10px;
-  line-height:1.2;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-.kinojo-character-daevanion-grid button>strong{
-  grid-column:1/-1;
-  display:grid;
-  grid-template-rows:1fr 1fr;
-  place-items:center;
-  width:100%;
-  height:40px;
-  padding:4px 6px;
-  border-radius:10px;
-  background:linear-gradient(135deg,#eff6ff,#eef2ff);
-  box-shadow:inset 0 0 0 1px rgba(59,130,246,.11);
-  color:#1d4ed8;
-  box-sizing:border-box;
-}
-.kinojo-character-daevanion-grid button>strong span{font-size:8px;line-height:1;color:#64748b;white-space:nowrap}
-.kinojo-character-daevanion-grid button>strong small{font-size:12px;line-height:1;color:#2563eb;font-weight:1000}
 
 .kinojo-daevanion-detail-hero{
   display:grid;
@@ -219,23 +142,14 @@
 .kinojo-daevanion-board-map.is-class-chanter>span.is-start{background-image:url("../assets/images/classes/class_icon_chanter.png")}
 .kinojo-daevanion-board-map.is-class-fighter>span.is-start{background-image:url("../assets/images/classes/class_icon_fighter.png")}
 
-@media(max-width:900px){
-  .kinojo-character-daevanion-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .kinojo-character-daevanion-grid button{aspect-ratio:auto;min-height:100px}
-}
 @media(max-width:760px){
-  .kinojo-character-daevanion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .kinojo-character-daevanion-grid button{min-height:94px}
+
   .kinojo-daevanion-workspace{grid-template-columns:1fr}
   .kinojo-daevanion-detail-hero{grid-template-columns:44px minmax(0,1fr) auto;padding:10px 40px 10px 10px}
   .kinojo-daevanion-detail-hero>img,.kinojo-daevanion-detail-hero>i{width:44px;height:44px}
 }
 @media(max-width:430px){
-  .kinojo-character-daevanion-grid button{grid-template-columns:32px minmax(0,1fr);padding:8px}
-  .kinojo-character-daevanion-grid button>.kinojo-daevanion-board-visual{width:32px;height:32px}
+
   .kinojo-daevanion-effect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kinojo-daevanion-board-map{gap:2px;padding:6px}
-}
-@media(prefers-reduced-motion:reduce){
-  .kinojo-character-daevanion-grid button{transition:none!important;transform:none!important}
 }

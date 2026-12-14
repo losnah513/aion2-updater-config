@@ -36,7 +36,7 @@ const root=path.resolve(__dirname,'..');
     }};
     document.querySelector('#open').onclick=()=>KinojoCharacterReaction.open({target:{name:'더샷',serverId:2002,server:'지켈',className:'궁성',detailUrl:'https://aion2.plaync.com/ko-kr/characters/2002/example'}});
    },titles);
-   await page.click('#open');await page.waitForSelector('[data-title-category="Attack"] .kinojo-character-title-name');
+   await page.click('#open');await page.click('.cd-titles summary');await page.waitForSelector('[data-title-category="Attack"] .kinojo-character-title-name');
    assert.equal(await page.locator('#kinojoCharacterReactionDetail').count(),1);
    assert.equal(await page.locator('.kinojo-character-reaction-name-row #kinojoCharacterReactionDetail').count(),1);
    assert.equal(await page.locator('#kinojoCharacterLiveTime').count(),0);
@@ -49,18 +49,28 @@ const root=path.resolve(__dirname,'..');
    await page.click('[data-kinojo-character-tab="equipment"]');
    await page.click('[data-equipment-category="accessory"]');
    assert.deepEqual(await page.locator('[data-live-equipment-item]').evaluateAll(rows=>rows.map(r=>r.title)),['인장 1','인장 2']);
+   if(width<=850){
+     assert.equal(await page.locator('[data-live-equipment-item][aria-expanded=true]').count(),0);
+     await page.click('[data-slot-pos="25"]');
+   }
    await page.waitForFunction(()=>window.selectedSeal?.slotPos===25);
    await page.click('[data-slot-pos="26"]');
    await page.waitForFunction(()=>window.selectedSeal?.slotPos===26);
+   if(width<=850){
+     assert.equal(await page.locator('[data-slot-pos="25"]').getAttribute('aria-expanded'),'false');
+     assert.equal(await page.locator('.cd-fold:not([inert])').count(),1);
+     await page.click('[data-slot-pos="26"]');
+     assert.equal(await page.locator('.cd-fold:not([inert])').count(),0);
+   }
    await page.evaluate(()=>{KinojoCharacterReaction.close();document.querySelector('#open').click()});
-   await page.waitForSelector('.kinojo-character-title-name');
+   await page.click('.cd-titles summary');await page.waitForSelector('.kinojo-character-title-name');
    assert.equal(await page.evaluate(()=>titleCalls),calls+1,'reopen checks the latest official snapshot');
    await page.evaluate(()=>KinojoCharacterReaction.reloadOverview());
    assert.equal(await page.evaluate(()=>titleCalls),calls+2,'manual reload checks the latest official snapshot');
    await page.evaluate(()=>{mode='delayed';KinojoCharacterReaction.open({target:{name:'식별값보강',serverId:2002}})});
    await page.waitForFunction(()=>document.querySelector('#kinojoCharacterLiveStatus').textContent.includes('조회 완료'));
    await page.evaluate(()=>resolveOld(titleFixture));
-   await page.waitForSelector('.kinojo-character-title-name');
+   await page.click('.cd-titles summary');await page.waitForSelector('.kinojo-character-title-name');
    assert.equal(await page.locator('.kinojo-character-title-name').count(),3,'profile identity enrichment must not discard titles');
    await page.evaluate(()=>{mode='delayed';KinojoCharacterReaction.open({target:{name:'이전',serverId:2002}})});
    await page.evaluate(()=>{mode='error';KinojoCharacterReaction.open({target:{name:'새캐릭터이름이매우긴경우',serverId:2002}})});

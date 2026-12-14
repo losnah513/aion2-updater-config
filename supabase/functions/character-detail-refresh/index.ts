@@ -35,7 +35,7 @@ const SLOT_ORDER:Record<string,number>={
   MainHand:10,SubHand:20,Helmet:30,Shoulder:40,Torso:50,Belt:60,Pants:70,Gloves:80,Cape:90,Boots:100,Rune1:110,Rune2:120,
   Earring1:210,Earring2:220,EarringL:210,EarringR:220,Necklace:230,Amulet:240,Brooch1:250,Brooch2:260,Ring1:270,Ring2:280,
   Bracelet1:290,Bracelet2:300,Seal1:301,Seal2:302,Pendant:310,
-  Arcana1:410,Arcana2:420,Arcana3:430,Arcana4:440,Arcana5:450,Arcana6:460,Arcana7:470,Arcana8:480
+  Arcana1:410,Arcana2:420,Arcana3:430,Arcana4:440,Arcana5:450,Arcana6:460,Arcana7:470,Arcana8:480,Arcana9:490,Arcana10:500
 };
 
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:CORS});
@@ -124,6 +124,8 @@ function equipmentCategory(slotName:string){
 
 function canonicalAppearanceSlot(value:unknown){
   const source=clean(value,80).replace(/[\s_-]+/g,"");
+  // Official weapon skins use weapon types, not the equipment slot index.
+  if(/^(Orb|MagicBook|Bow|DaggerMain|SwordMain|MaceMain|Staff|Greatsword)$/i.test(source))return "mainhand";
   const sideMatch=source.match(/^(Earring|Ring|Bracelet|Brooch)(1|2|L|R)$/i);
   if(sideMatch){
     const side=/^(1|l)$/i.test(sideMatch[2])?"L":"R";
@@ -148,7 +150,7 @@ function equipmentItems(payload:Record<string,any>){
     return {
       id:positiveInt(item.id),name:clean(item.name,240),grade:clean(item.grade,80),icon:clean(item.icon,1600),
       enchantLevel:Math.max(0,Number(item.enchantLevel||0)),exceedLevel:Math.max(0,Number(item.exceedLevel||0)),
-      slotPos,slotPosName,slotLabel:SLOT_LABELS[slotPosName]||slotPosName,
+      slotPos,slotPosName,slotLabel:SLOT_LABELS[slotPosName]||slotPosName.replace(/^Arcana(\d+)$/i,"아르카나 $1"),
       category,group:category==="arcana"?"arcana":category==="accessory"?"accessory":"weaponArmor",
       slotOrder:SLOT_ORDER[slotPosName]||Number(slotPos||9999),
       skinId:positiveInt(skin?.id),skinName:clean(skin?.name,240),skinIcon:clean(skin?.icon,1600),skinGrade:clean(skin?.grade,80)
@@ -481,7 +483,7 @@ async function overviewAction(body:Record<string,any>){
   const jobs=await dbRows("character_detail_refresh_jobs",{select:"*",character_master_id:`eq.${master.id}`,status:"in.(completed,partial_failed)",order:"completed_at.desc",limit:"1"});
   const job=jobs[0];
   if(!job||!job.base_info_payload||!job.base_equipment_payload)return {ok:true,available:false,characterMasterId:master.id};
-  const arcanaRows=await dbRows("character_equipment_detail_latest",{select:"raw_payload",character_master_id:`eq.${master.id}`,category:"eq.arcana",order:"slot_pos.asc",limit:"8"});
+  const arcanaRows=await dbRows("character_equipment_detail_latest",{select:"raw_payload",character_master_id:`eq.${master.id}`,category:"eq.arcana",order:"slot_pos.asc",limit:"10"});
   return {ok:true,available:true,apiVersion:API_VERSION,source:"KINOJO_MANUAL_DETAIL_REFRESH",...profilePayload(object(job.base_info_payload),object(job.base_equipment_payload),master,job),arcanaSetEffects:arcanaSetEffects(arcanaRows),
     detailSnapshot:{createdAt:job.completed_at||job.updated_at},equipmentDetailStored:true};
 }

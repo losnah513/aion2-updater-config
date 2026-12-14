@@ -1,9 +1,5 @@
 /* KINOJO manual character detail refresh · 305.1 */
-.kinojo-character-detail-refresh{margin:0 0 14px;padding:13px;border:1px solid #dbeafe;border-radius:16px;background:linear-gradient(180deg,#f8fbff,#fff);box-sizing:border-box}
-.kinojo-detail-refresh-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.kinojo-detail-refresh-head>div{display:grid;gap:3px}.kinojo-detail-refresh-head strong{font-size:12px;color:#0f172a}.kinojo-detail-refresh-head span{font-size:9px;color:#64748b}
-.kinojo-detail-refresh-head button{flex:0 0 auto;border:0;border-radius:10px;padding:9px 12px;background:#2563eb;color:#fff;font-size:10px;font-weight:900;cursor:pointer}
-.kinojo-detail-refresh-head button:disabled{background:#cbd5e1;color:#475569;cursor:not-allowed}
+
 .kinojo-detail-refresh-message{margin:9px 0 0;color:#475569;font-size:10px;line-height:1.55}
 .kinojo-detail-refresh-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:11px}
 .kinojo-detail-refresh-progress article{display:grid;gap:6px;padding:8px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
@@ -21,7 +17,7 @@
 .kinojo-official-stones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}.kinojo-official-stones>div{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:5px;font-size:10px}.kinojo-official-stones img{width:18px;height:18px}.kinojo-official-stones span{color:#475569}.kinojo-official-stones strong{color:#2563eb}.kinojo-official-stones .grade-rare span,.kinojo-official-stones .grade-rare strong{color:#16a34a}.kinojo-official-stones .grade-unique span,.kinojo-official-stones .grade-unique strong{color:#f97316}
 .kinojo-official-godstones{display:grid;gap:10px}.kinojo-official-godstones article{display:flex;align-items:flex-start;gap:8px}.kinojo-official-godstones img{width:24px;height:24px}.kinojo-official-godstones div{display:grid;gap:4px}.kinojo-official-godstones strong{color:#2583d8;font-size:10px}.kinojo-official-godstones p{margin:0;color:#64748b;font-size:9px;line-height:1.5}
 .kinojo-official-flags{display:flex;flex-wrap:wrap;gap:6px}.kinojo-official-flags span{display:inline-flex;gap:4px;padding:5px 7px;border:1px solid #e2e8f0;border-radius:999px;background:#fff;color:#64748b;font-size:8px}.kinojo-official-flags b{color:#334155}.kinojo-official-item-section.is-muted>small{display:block;margin-top:9px;color:#94a3b8;font-size:8px}
-@media(max-width:760px){.kinojo-detail-refresh-progress{grid-template-columns:repeat(2,minmax(0,1fr))}.kinojo-detail-refresh-progress article:last-child{grid-column:1/-1}.kinojo-detail-refresh-head{align-items:flex-start}.kinojo-detail-refresh-head button{max-width:150px}.kinojo-official-item-head{padding-left:12px}.kinojo-official-item-section{padding:12px}.kinojo-official-info-list,.kinojo-official-stat-list,.kinojo-official-soul-options{grid-template-columns:1fr}.kinojo-official-info-list>div,.kinojo-detail-stat{grid-template-columns:88px 1fr}.kinojo-official-stones{grid-template-columns:1fr}}
+@media(max-width:760px){.kinojo-detail-refresh-progress{grid-template-columns:repeat(2,minmax(0,1fr))}.kinojo-detail-refresh-progress article:last-child{grid-column:1/-1}.kinojo-official-item-head{padding-left:12px}.kinojo-official-item-section{padding:12px}.kinojo-official-info-list,.kinojo-official-stat-list,.kinojo-official-soul-options{grid-template-columns:1fr}.kinojo-official-info-list>div,.kinojo-detail-stat{grid-template-columns:88px 1fr}.kinojo-official-stones{grid-template-columns:1fr}}
 
 /* 2026-08-03 · 캐릭터 모달 장비/아르카나 좌우 상세 2단계 */
 .kinojo-character-live-detail.kinojo-character-equipment-detail-pane.kinojo-official-item-detail{margin:0;padding:0;max-height:610px;overflow-y:auto;border-color:#dbe5f0;border-radius:15px;background:#fff}
@@ -34,35 +30,16 @@
 }
 
 /* 2026-08-03 · 캐릭터 모달 모바일 장비 목록/상세 전환 3-1 */
-.kinojo-character-equipment-detail-view{display:contents;min-width:0;min-height:0}
+
 .kinojo-character-equipment-mobile-back{display:none}
 @media(max-width:640px){
-  .kinojo-character-equipment-layout.is-mobile-detail-view .kinojo-character-equipment-list-pane{display:none}
-  .kinojo-character-equipment-layout:not(.is-mobile-detail-view) .kinojo-character-equipment-detail-view{display:none}
-  .kinojo-character-equipment-detail-view{display:grid;grid-column:1/-1;grid-template-rows:auto minmax(0,1fr);gap:8px;min-width:0}
+
   .kinojo-character-equipment-mobile-back{display:inline-flex;align-items:center;justify-content:flex-start;width:max-content;min-height:36px;padding:8px 11px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:900;cursor:pointer}
   .kinojo-character-equipment-mobile-back:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-  .kinojo-character-equipment-detail-view>.kinojo-character-equipment-detail-pane{width:100%;min-width:0;box-sizing:border-box}
+
 }
 
 /* 2026-08-03 · 캐릭터 모달 모바일 긴 장비명·적용 외형 3-2 */
-.kinojo-character-equipment-skin:not(.is-empty){position:relative;border-color:#bfdbfe;border-radius:10px;background:#eff6ff;box-shadow:inset 0 0 0 1px rgba(37,99,235,.05)}
-.kinojo-character-equipment-skin:not(.is-empty)::after{content:"외형";position:absolute;right:2px;bottom:2px;min-width:22px;padding:2px 4px;border-radius:999px;background:rgba(15,23,42,.82);color:#fff;font-size:7px;font-style:normal;font-weight:900;line-height:1;text-align:center;box-sizing:border-box}
-@media(max-width:640px){
-  .kinojo-character-equipment-row{grid-template-columns:42px 20px minmax(0,1fr);min-height:68px;padding:7px 8px;align-items:center}
-  .kinojo-character-equipment-row:has(.kinojo-character-equipment-skin:not(.is-empty)){grid-template-columns:42px 20px minmax(0,1fr) 42px}
-  .kinojo-character-equipment-skin.is-empty{display:none}
-  .kinojo-character-equipment-name{gap:4px}
-  .kinojo-character-equipment-name b{display:-webkit-box;max-height:2.8em;line-height:1.4;white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:anywhere;word-break:keep-all;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-  .kinojo-character-equipment-name small{line-height:1.3}
-  .kinojo-character-equipment-skin:not(.is-empty){width:42px;height:42px}
-}
-@media(max-width:390px){
-  .kinojo-character-equipment-row{grid-template-columns:38px 18px minmax(0,1fr);gap:6px;padding:7px 6px}
-  .kinojo-character-equipment-row:has(.kinojo-character-equipment-skin:not(.is-empty)){grid-template-columns:38px 18px minmax(0,1fr) 38px}
-  .kinojo-character-equipment-main-icon,.kinojo-character-equipment-skin:not(.is-empty){width:38px;height:38px}
-  .kinojo-character-equipment-exceed{width:18px;height:18px}
-}
 
 /* 2026-08-03 · 캐릭터 모달 상세 미갱신 상태 3-3 */
 .kinojo-detail-state{display:grid;place-items:center;align-content:center;gap:8px;min-height:180px;padding:28px;text-align:center;box-sizing:border-box}
@@ -84,25 +61,7 @@
 }
 
 /* 2026-08-04 · 전체 상세 정보 한 줄 요약 카드 4-1 */
-.kinojo-character-detail-refresh{
-  display:grid;
-  grid-template-columns:auto auto minmax(80px,1fr) auto;
-  align-items:center;
-  gap:5px 9px;
-  padding:10px 11px;
-}
-.kinojo-detail-refresh-head,
-.kinojo-detail-refresh-head>div{display:contents}
-.kinojo-detail-refresh-head strong{font-size:12px;color:#0f172a;white-space:nowrap}
-.kinojo-detail-refresh-head span{
-  padding:3px 7px;
-  border-radius:999px;
-  background:#eff6ff;
-  color:#1d4ed8;
-  font-size:8px;
-  font-weight:900;
-  white-space:nowrap;
-}
+
 .kinojo-detail-refresh-message{
   min-width:0;
   margin:0;
@@ -114,81 +73,13 @@
   overflow:hidden;
   text-overflow:ellipsis;
 }
-.kinojo-detail-refresh-head button{
-  min-height:34px;
-  padding:7px 11px;
-  white-space:nowrap;
-  transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s ease,filter .16s ease;
-}
-.kinojo-detail-refresh-head button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(37,99,235,.18)}
-.kinojo-detail-refresh-head button:not(:disabled):active{transform:scale(.97)}
+
 .kinojo-detail-refresh-progress{grid-column:1/-1;margin-top:4px}
 
 @media(max-width:760px){
-  .kinojo-character-detail-refresh{grid-template-columns:auto minmax(70px,1fr) auto}
-  .kinojo-detail-refresh-head span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
   .kinojo-detail-refresh-message{display:none}
-  .kinojo-detail-refresh-head button{max-width:138px}
-}
-@media(max-width:430px){
-  .kinojo-character-detail-refresh{gap:5px 6px;padding:9px}
-  .kinojo-detail-refresh-head strong{font-size:11px}
-  .kinojo-detail-refresh-head span{font-size:7px}
-  .kinojo-detail-refresh-head button{max-width:128px;padding:7px 9px;font-size:9px}
-}
-@media(prefers-reduced-motion:reduce){
-  .kinojo-detail-refresh-head button{transition:none!important;transform:none!important}
+
 }
 
 /* 2026-08-10 · 캐릭터 요약 우측 전체 상세 정보 카드 */
-.kinojo-character-reaction-refresh-slot .kinojo-character-detail-refresh{
-  grid-template-columns:minmax(0,1fr);
-  grid-template-rows:auto 1fr auto;
-  align-content:center;
-  height:100%;
-  min-height:112px;
-  margin:0;
-  padding:13px 14px;
-  border-color:#bfdbfe;
-  border-radius:17px;
-  background:linear-gradient(135deg,#eff6ff 0%,#fff 54%,#f5f3ff 100%);
-  box-shadow:0 10px 26px rgba(37,99,235,.09);
-}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-head{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  align-items:center;
-  gap:10px;
-}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-head>div{display:grid;gap:5px;min-width:0}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-head strong{font-size:14px}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-head span{width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-head button{
-  min-height:38px;
-  padding:8px 13px;
-  background:linear-gradient(135deg,#1d4ed8,#3b82f6 58%,#8b5cf6);
-  box-shadow:0 8px 18px rgba(37,99,235,.2);
-}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-head button:disabled{
-  background:linear-gradient(135deg,#cbd5e1,#94a3b8);
-  box-shadow:none;
-}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-message{
-  display:-webkit-box;
-  margin:8px 0 0;
-  white-space:normal;
-  line-height:1.5;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:2;
-}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-progress{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:9px}
-.kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-progress article:last-child{grid-column:1/-1}
-
-@media(max-width:760px){
-  .kinojo-character-reaction-refresh-slot .kinojo-character-detail-refresh{height:auto;min-height:96px}
-  .kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-message{display:-webkit-box}
-}
-@media(max-width:430px){
-  .kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-head{grid-template-columns:1fr}
-  .kinojo-character-reaction-refresh-slot .kinojo-detail-refresh-head button{width:100%;max-width:none}
-}
