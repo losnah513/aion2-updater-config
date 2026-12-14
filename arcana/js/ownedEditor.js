@@ -35,7 +35,10 @@ ArcanaApp.ownedEditor = {
       `;
       const tabs = root.querySelector('.arcana-owned-tabs');
       for (const name of state.arcanaTypes) {
-        const button = editor.button(name, () => editor.switchCard(name));
+        const label = document.createElement('span');
+        label.className = 'arcana-segment-label';
+        label.textContent = name;
+        const button = editor.button(label, () => editor.switchCard(name));
         button.dataset.arcanaType = name;
         tabs.append(button);
       }

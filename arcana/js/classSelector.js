@@ -56,10 +56,21 @@ ArcanaApp.classSelector = {
   },
 
   bind() {
-    document.getElementById('arcanaClassPicker').addEventListener('click', event => {
+    const picker = document.getElementById('arcanaClassPicker');
+    picker.addEventListener('click', event => {
       const button = event.target.closest('button[data-class-key]:enabled');
       if (button) ArcanaApp.classSelector.choose(button.dataset.classKey);
     });
+    const rail = picker.parentElement;
+    const updateEdges = () => {
+      rail.toggleAttribute('data-more-left', picker.scrollLeft > 1);
+      rail.toggleAttribute('data-more-right', picker.scrollWidth - picker.clientWidth - picker.scrollLeft > 1);
+    };
+    picker.addEventListener('scroll', updateEdges, { passive: true });
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(picker);
+    for (const button of picker.children) observer.observe(button);
+    updateEdges();
   },
 
   async choose(nextKey) {

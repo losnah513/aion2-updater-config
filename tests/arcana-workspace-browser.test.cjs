@@ -52,6 +52,65 @@ async function checkAlignment(page, desktop){
   near(layout.slots[2].top,layout.slots[3].top);
 }
 
+async function checkClassToolbar(page,mobile){
+  const layout=await page.locator('.arcana-workspace-header').evaluate(header=>{
+    const picker=header.querySelector('.arcana-class-deck');
+    const title=header.querySelector('h1').getBoundingClientRect();
+    const strip=picker.getBoundingClientRect();
+    const rows=[...picker.children].map(button=>button.getBoundingClientRect().top);
+    return {titleRight:title.right,pickerLeft:strip.left,rows:new Set(rows).size,
+      overflow:picker.scrollWidth>picker.clientWidth,scrollbar:getComputedStyle(picker).scrollbarWidth};
+  });
+  assert.ok(layout.pickerLeft>=layout.titleRight);
+  assert.equal(layout.rows,1);
+  assert.equal(layout.scrollbar,'none');
+  if(mobile)assert.equal(layout.overflow,true);
+  await page.evaluate(()=>{
+    const spacer=document.createElement('div');
+    spacer.id='arcanaTestSpacer';
+    spacer.style.height='1200px';
+    document.querySelector('.arcana-page').append(spacer);
+    window.scrollTo(0,400);
+  });
+  await page.waitForFunction(()=>{
+    const toolbar=document.querySelector('.arcana-workspace-header');
+    return window.scrollY>200 && Math.abs(toolbar.getBoundingClientRect().top-parseFloat(getComputedStyle(toolbar).top))<1;
+  });
+  await page.evaluate(()=>{
+    document.getElementById('arcanaTestSpacer').remove();
+    window.scrollTo(0,0);
+  });
+}
+
+async function checkSegments(page){
+  const layout=await page.evaluate(()=>{
+    const colors=['#arcanaSkillsPanel','#arcanaRingsPanel','#arcanaCardsPanel']
+      .map(panel=>getComputedStyle(document.querySelector(panel+' > header')).backgroundColor);
+    const tight=selector=>{
+      const boxes=[...document.querySelectorAll(selector+' button')].map(button=>button.getBoundingClientRect());
+      return boxes.slice(1).every((box,index)=>{
+        const previous=boxes[index];
+        return Math.abs(box.top-previous.top)<1 ? Math.abs(box.left-previous.right)<1 : Math.abs(box.top-previous.bottom)<1;
+      });
+    };
+    return {colors:new Set(colors).size,rings:tight('.arcana-ring-tabs'),cards:tight('.arcana-owned-tabs')};
+  });
+  assert.deepEqual(layout,{colors:3,rings:true,cards:true});
+  const tab=page.locator('[data-ring-key="ring2"]');
+  const properties=()=>tab.evaluate(button=>{
+    const line=getComputedStyle(button,'::after');
+    const label=getComputedStyle(button.querySelector('span'));
+    return {opacity:Number(line.opacity),scale:new DOMMatrix(label.transform).a,weight:Number(label.fontWeight)};
+  });
+  assert.equal((await properties()).opacity,0);
+  await tab.hover();
+  await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('[data-ring-key="ring2"]'),'::after').opacity)>.99);
+  const hovered=await properties();
+  assert.ok(hovered.scale>1.04 && hovered.weight>=700);
+  assert.equal(await tab.getAttribute('aria-pressed'),'false');
+  await page.mouse.move(0,0);
+}
+
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const root='http://127.0.0.1:'+server.address().port;
@@ -86,6 +145,8 @@ async function main(){
       assert.ok(await page.locator(sel(key)).isVisible(),key);
     }
     await checkAlignment(page,true);
+    await checkClassToolbar(page,false);
+    await checkSegments(page);
     await page.setViewportSize({width:1208,height:900});
     await checkAlignment(page,true);
     await page.setViewportSize({width:1440,height:900});
@@ -167,6 +228,7 @@ async function main(){
     await mobile.goto(root+'/m/arcana/',{waitUntil:'domcontentloaded'});
     await mobile.waitForURL('**/arcana/?view=mobile');
     await mobile.locator('[data-class-key="elementalist"]').click();
+    await checkClassToolbar(mobile,true);
     await mobile.locator('.arcana-skill-label.has-prefix').first().waitFor();
     for(const [tab,panel] of [['Skills','characterLevels'],['Rings','equipmentOptions'],['Cards','ownedArcanaCards'],['Analysis','recommendArcanaCards']]){
       await mobile.locator('#arcana'+tab+'Tab').click();
