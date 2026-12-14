@@ -17,7 +17,7 @@ window.KinojoSupabase.searchSanctuaryManagementCharacter=async(teamId,query)=>{
  await new Promise(r=>setTimeout(r,window.guestDelay??800));
  const [characterName,serverName]=query.replace(']','').split('[');
  if(characterName==='없음')throw new Error('캐릭터를 찾을 수 없습니다.');
- const candidate={candidateId:crypto.randomUUID(),serverId:serverName==='지켈'?2:3,characterName,serverName,className:'치유성',allowedRelations:['GUEST'],membershipRelation:'GUEST',isOperationalLegion:false,power:1070000,itemLevel:5100};
+ const candidate={candidateId:crypto.randomUUID(),serverId:serverName==='지켈'?2:3,characterName,serverName,className:'치유성',allowedRelations:['GUEST'],membershipRelation:'GUEST',isOperationalLegion:false,power:characterName==='미달'?399999:400000,itemLevel:characterName==='미달'?9999:1};
  pairCandidates.set(candidate.candidateId,candidate);
  return {ok:true,apiVersion:'2.6',schemaVersion:554,source:'OFFICIAL',candidate};
 };
@@ -53,7 +53,10 @@ async function run(browser, width, reference, mode) {
   const file = reference ? 'tests/sanctuary-management-fixed-draft-e2e.html' : prefix+'sanctuary/index.html';
   const url = new URL('http://localhost/'+file);
   if(mode==='readonly' || mode==='layout') url.search = 'pilot=0&canCreate=0&canEdit=0';
-  const scenario = mode==='pair' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3').replaceAll('itemLevel:4321','itemLevel:5300')+guestAdapter : mode==='layout' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3') : mock;
+  const scenario = mode==='pair' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3').replaceAll('power:123456','power:450000')
+    .replace('minItemLevel:4300','minCombatPower:400000,minLevel:45')
+    .replace('minItemLevel:4500','minCombatPower:450000,minLevel:45')
+    .replace('sanctuaries,teams:structuredClone(teams)',"entryCatalog:[{category:'성역',name:'무스펠의 성배',level:45,power:400000,mode:'보통'}],sanctuaries,teams:structuredClone(teams)")+guestAdapter : mode==='layout' ? mock.replaceAll('sanctuaryId:1','sanctuaryId:3') : mock;
   if(mode==='layout'||mode==='pair') url.searchParams.set('id','kaldrix');
   await page.route('**/*', async route => {
     const request = new URL(route.request().url());
@@ -95,8 +98,16 @@ async function run(browser, width, reference, mode) {
     const click=selector=>page.locator(selector).first().click();
     const open='[data-add-pair]';
     const submit='.sg-panel [type=submit]';
+    await click('#sanEntry');
+    assert.match(await page.innerText('.san-entry tbody'),/400.0K/);
+    await click('.san-entry header button');
     await click('#sanEditCurrent');
     await click(open);
+    assert.equal(await page.locator('.sg-panel select').count(),0);
+    if(width===390){
+      await click('[data-seat="0"]:has-text("2포스")');
+      assert.match(await page.innerText('.sg-summary'),/본캐\s+2포스[\s\S]*부캐\s+1포스/);
+    }
     const total=()=>page.textContent('.san-selection');
     const before=await total();
     await page.fill('#sgName0','별[시엘]');
@@ -109,6 +120,11 @@ async function run(browser, width, reference, mode) {
     await page.waitForSelector('.sg-message.is-error');
     assert.equal(await total(),before);
     assert.deepEqual(await page.evaluate(()=>guestCalls.map(c=>c[0])),['lookup','team-guest','lookup','release-guests']);
+    await page.fill('#sgName1','미달');
+    await click(submit);
+    await page.waitForSelector('.sg-message.is-error');
+    assert.match(await page.innerText('.sg-message'),/전투력/);
+    assert.equal(await total(),before);
     await page.fill('#sgName1','별');
     await click('[data-role-code="3>3"]');
     await click('[data-role-code="1"]');
@@ -132,6 +148,7 @@ async function run(browser, width, reference, mode) {
     const pair=saved[2].composition.flatMap(f=>f.slots.filter(s=>s.guestId));
     assert.equal(pair.length,2);
     assert.equal(pair[0].familyRoot,pair[1].familyRoot);
+    if(width===390)pair.reverse();
     assert.deepEqual(pair.map(s=>s.familyRole),['MAIN','ALT']);
     assert.deepEqual(pair.map(s=>s.bossRoles),[{boss1:'3>3',boss2:[1,12]},{boss1:'6>6',boss2:[]}]);
     assert.deepEqual(errors,[]);
@@ -178,7 +195,7 @@ async function run(browser, width, reference, mode) {
     await page.close();
     return;
   }
-  if(!reference)await page.selectOption('#sanTeamSwitch','78');
+  if(!reference)await page.click('#sanTeamSwitch button[value="78"]');
   const force = page.locator('[data-sanctuary-support-team="78"]').first();
   await force.waitFor();
   if(!reference && mode==='layout'){

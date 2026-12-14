@@ -220,6 +220,7 @@
       supportDisabledCode:value(item.supportDisabledCode),
       supportDisabledMessage:value(item.supportDisabledMessage),
       difficulty:value(item.difficulty||options.teamDifficulty||'NORMAL').toUpperCase(),
+      minimumCombatPower:combatPowerValue(item.minimumCombatPower),
       minimumItemLevel:item.minimumItemLevel==null?null:itemLevelValue(item.minimumItemLevel),
       combatPower:validateCombatPower(item.combatPower),
       requirements:validateRequirements(item.requirements,10),
@@ -247,6 +248,7 @@
       vacancyCount:integer(item.vacancyCount),
       forces,
       difficulty:teamDifficulty,
+      minimumCombatPower:combatPowerValue(item.minimumCombatPower),
       minimumItemLevel:item.minimumItemLevel==null?null:itemLevelValue(item.minimumItemLevel),
       supportCharacters:item.supportCharacters&&typeof item.supportCharacters==='object'&&!Array.isArray(item.supportCharacters)?{
         ownerResolved:item.supportCharacters.ownerResolved===true,
@@ -335,6 +337,7 @@
       selectedSanctuaryId:integer(data.selectedSanctuaryId),
       selectedSanctuaryCode:value(data.selectedSanctuaryCode),
       revisionKey:value(data.revisionKey),
+      entryCatalog:Array.isArray(data.entryCatalog)?data.entryCatalog:[],
       sanctuaries:data.sanctuaries.filter(item=>item&&typeof item==='object'),
       teams:data.teams.filter(item=>item&&typeof item==='object').map(item=>validateTeam(item,{publicRead}))
     };
@@ -641,7 +644,7 @@
   function bootstrapFingerprint(data){
     return JSON.stringify({
       readEnabled:data?.readEnabled===true,writeEnabled:data?.writeEnabled===true,globalWriteEnabled:data?.globalWriteEnabled===true,
-      rollout:data?.rollout||{},actor:data?.actor||{},composerCharacters:data?.composerCharacters||{},sanctuaries:data?.sanctuaries||[],teams:data?.teams||[]
+      rollout:data?.rollout||{},actor:data?.actor||{},composerCharacters:data?.composerCharacters||{},entryCatalog:data?.entryCatalog||[],sanctuaries:data?.sanctuaries||[],teams:data?.teams||[]
     });
   }
 
@@ -867,10 +870,14 @@
     const forceDifficultyEnabled=Array.isArray(sanctuary?.entryModes)&&sanctuary.entryModes.length>1;
     const difficulty=normalizeDifficulty(force.difficulty);
     const difficultyBadge=document.createElement('span');difficultyBadge.className='sanctuary-management-force-difficulty is-'+difficulty.toLowerCase();
-    const difficultyLabel=DIFFICULTY_LABELS[difficulty];const minimumItemLevel=integer(force.minimumItemLevel);difficultyBadge.textContent=difficultyLabel+(minimumItemLevel?' · '+minimumItemLevel+'+':'');difficultyBadge.title=difficultyLabel+(minimumItemLevel?' · 아이템레벨 '+minimumItemLevel+' 이상':'');
+    const mode=sanctuary?.entryModes?.find(m=>m.key===difficulty.toLowerCase()||m.key==='default');
+    const threshold=integer(mode?.minCombatPower||force.minimumCombatPower);
+    const difficultyLabel=mode?.label||DIFFICULTY_LABELS[difficulty];
+    difficultyBadge.textContent=threshold?[mode?.key==='default'?'':difficultyLabel,mode?.minLevel?'Lv.'+integer(mode.minLevel):'',formatCombatPower(threshold)+'+'].filter(Boolean).join(' · '):difficultyLabel;
+    difficultyBadge.title=threshold?'입장 전투력 '+threshold.toLocaleString('ko-KR')+' 이상':difficultyLabel;
     const power=document.createElement('small');power.className='sanctuary-management-force-average';power.innerHTML=combatPowerMarkup(force.combatPower?.average,'평균')+'<span> · '+escapeHtml(force.combatPower.knownCount)+'/'+escapeHtml(force.occupiedCount)+'명 확인</span>';
     const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='sanctuary-management-copy-button';copyButton.dataset.sanctuaryCopyForce=value(force.forceId);copyButton.dataset.sanctuaryCopyTeam=value(team.teamId);copyButton.setAttribute('aria-label',force.forceNo+'포스 이미지 클립보드 복사');copyButton.title='해당 포스 전체를 이미지로 복사';copyButton.innerHTML='<span aria-hidden="true"><i></i><i></i></span>';
-    titleWrap.append(name);if(forceDifficultyEnabled)titleWrap.appendChild(difficultyBadge);titleWrap.append(copyButton);
+    titleWrap.append(name);if(forceDifficultyEnabled||threshold)titleWrap.appendChild(difficultyBadge);titleWrap.append(copyButton);
     if(value(sanctuary?.code)==='kaldrix'){
       const textButton=document.createElement('button');textButton.type='button';textButton.className='sanctuary-management-copy-button sanctuary-management-role-text-button';textButton.dataset.sanctuaryCopyRoles=value(force.forceId);textButton.dataset.sanctuaryRoleTeam=value(team.teamId);textButton.textContent='TEXT복사';textButton.setAttribute('aria-label',force.forceNo+'포스 역할 텍스트 복사');textButton.title='해당 포스의 드리블·신호 역할 복사';titleWrap.appendChild(textButton);
     }
@@ -1160,8 +1167,7 @@
     const selector=byId('sanTeamSwitch');
     if(selector){
       selector.hidden=cards.length<2;
-      selector.replaceChildren(...cards.map(card=>new Option(card.querySelector('h3').textContent,card.dataset.sanctuaryTeam)));
-      selector.value=current;
+      renderOptions(selector,cards.map(c=>[c.dataset.sanctuaryTeam,c.querySelector('h3').textContent]),current);
     }
     for(const button of document.querySelectorAll('[data-week-team]')){
       button.setAttribute('aria-pressed',String(button.dataset.weekTeam===current&&button.dataset.day===pickedDay));
@@ -1200,9 +1206,11 @@
     }
     const scopeSelect=byId('sanScope');
     if(scopeSelect){
-      scopeSelect.replaceChildren(new Option('전체 성역',''),...scopes.map(s=>new Option('성역 '+sanctuaryOrder(s)+' · '+sanctuaryOfficialName(s),sanctuaryKey(s))));
+      byId('sanEntry').hidden=!bootstrapData.entryCatalog?.length;
+      byId('sanEntry').onclick=openEntryCatalog;
       if(!scopes.some(s=>sanctuaryKey(s)===weekScope))weekScope='';
-      scopeSelect.value=weekScope;
+      const shortNames={rudra:'루드라',bagot:'정화소',kaldrix:'무스펠',sanctuary4:'설원'};
+      renderOptions(scopeSelect,[['','전체 성역','전체'],...scopes.map(s=>[sanctuaryKey(s),sanctuaryOfficialName(s),shortNames[s.code]])],weekScope);
       byId('sanDates').textContent=days[0].slice(5).replace('-','.')+' – '+days[6].slice(5).replace('-','.');
     }
     const add=byId('sanctuaryManagementAddTeam');
@@ -1248,12 +1256,14 @@
       else renderWeek();
       if(!step)await chooseWeekItem(pickedDay);
     });
-    byId('sanScope').addEventListener('change',async e=>{
+    byId('sanScope').addEventListener('click',async e=>{
+      if(!e.target.matches('button'))return;
       weekScope=e.target.value;
       if(weekScope&&weekScope!==selectedSanctuary){pickedTeam='';await selectSanctuary(weekScope);}
       renderWeek();
     });
-    byId('sanTeamSwitch').addEventListener('change',event=>{
+    byId('sanTeamSwitch').addEventListener('click',event=>{
+      if(!event.target.matches('button'))return;
       pickedTeam=event.target.value;
       pickedDay=document.querySelector('[data-week-team="'+CSS.escape(pickedTeam)+'"]')?.dataset.day||pickedDay;
       renderWeek();
@@ -1268,6 +1278,47 @@
     });
   }
 
+  function openEntryCatalog(){
+    const rows=bootstrapData?.entryCatalog||[];
+    if(!rows.length)return;
+    const panel=document.createElement('dialog');
+    panel.className='sg-panel san-entry';
+    panel.setAttribute('aria-label','콘텐츠 입장 기준');
+    panel.innerHTML='<header><h2>콘텐츠 입장 기준</h2><button type="button" aria-label="닫기">×</button></header>'
+      +'<div class="san-options" role="group" aria-label="콘텐츠"></div>'
+      +'<table><thead><tr><th>콘텐츠</th><th>레벨</th><th>PvE 전투력</th></tr></thead><tbody></tbody></table>';
+    const tabs=panel.querySelector('.san-options');
+    const categories=[...new Set(rows.map(r=>r.category))];
+    function select(category){
+      renderOptions(tabs,categories.map(c=>[c,c]),category);
+      panel.querySelector('tbody').innerHTML=rows.filter(r=>r.category===category).map(r=>
+        '<tr><td>'+(r.tier?integer(r.tier)+'티어 · ':'')+escapeHtml(r.name)+(r.mode?' <b>'+escapeHtml(r.mode)+'</b>':'')
+        +'</td><td>Lv.'+integer(r.level)+'</td><td>'+(r.power?formatCombatPower(r.power):'—')+'</td></tr>').join('');
+    }
+    tabs.onclick=e=>{if(e.target.matches('button'))select(e.target.value);};
+    panel.querySelector('header button').onclick=()=>panel.close();
+    panel.onclose=()=>panel.remove();
+    document.body.appendChild(panel);
+    select('성역');panel.showModal();
+  }
+  function renderOptions(group,items,current){
+    const focus=group.contains(document.activeElement);
+    group.replaceChildren(...items.map(([id,label,short])=>{
+      const button=document.createElement('button');
+      button.type='button';button.value=id;button.textContent=label;
+      if(short){
+        button.setAttribute('aria-label',label);button.title=label;
+        button.innerHTML='<span>'+escapeHtml(label)+'</span><b>'+escapeHtml(short)+'</b>';
+      }
+      button.setAttribute('aria-pressed',String(id===current));
+      return button;
+    }));
+    const active=group.querySelector('[aria-pressed=true]');
+    if(active){
+      group.scrollLeft+=active.getBoundingClientRect().left-group.getBoundingClientRect().left+(active.offsetWidth-group.clientWidth)/2;
+      if(focus)active.focus({preventScroll:true});
+    }
+  }
   function renderWeek(){
     const root=byId('sanctuaryManagementScheduleState');if(!root)return;
     if(!selectedWeekStart)selectedWeekStart=wednesdayStart(dateKeyKst());

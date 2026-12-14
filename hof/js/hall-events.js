@@ -31,7 +31,7 @@ function loadHallFamilyPreviews(){
   hallFamilyPreviews.set(scope,preview);
   for(const metric of ['power','alts']){
     fetchHallFamilyPage(metric,1,scope).then(result=>{
-      preview[metric]={items:result.items.slice(0,5)};
+      preview[metric]={items:result.items.slice(0,3)};
     }).catch(()=>{
       preview[metric]={failed:true};
     }).finally(()=>{

@@ -181,10 +181,24 @@
 .sanctuary-management-section-info,.san-tools,.san-forces,.sanctuary-management-recruitment-panel,.sanctuary-management-recruitment-counts{display:flex;align-items:center;gap:6px}
 .sanctuary-management-section-info h2{color:var(--v3-blue);line-height:40px;border-bottom:2px solid currentColor}
 .san-v3 :is(.sanctuary-management-section-info,.san-tools,.san-forces) :is(button,select){font:inherit;font-size:12px;border:1px solid var(--v3-line);background:white;color:inherit;cursor:pointer;height:32px;padding-inline:10px}
-.san-v3 :is(.sanctuary-management-section-info,.san-tools) select{background:linear-gradient(45deg,transparent 50%,#64748b 50%) right 12px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,#64748b 50%) right 7px center/5px 5px no-repeat;padding-right:22px;max-width:168px}
 .san-v3 #sanEditCurrent{border:0;font-weight:700}
 .san-tools,.san-forces{padding:5px 12px;border-bottom:1px solid var(--v3-line)}
+.san-options{display:flex;gap:3px;overflow:auto;min-width:0;scrollbar-width:none}
+.san-options[hidden]{display:none}
+.san-v3 .san-options button{white-space:nowrap;flex:none}
+.san-v3 .san-options button[aria-pressed=true],.san-v3 .sg-seats button[aria-pressed=true]{background:#edf4ff;color:#1752b7;border-color:#2563eb}
+.sg-fields>div{min-width:0;align-content:start}
+.sg-forces{display:flex;gap:3px;overflow:auto}
+.san-v3 .sg-panel .sg-forces button{flex:1;white-space:nowrap;padding-inline:6px}
+.san-v3 .sg-panel .sg-forces button[aria-pressed=true]{background:#142441;color:white;border-color:#142441}
+.san-v3 .san-draft-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.san-v3 .san-draft-options button{white-space:normal;height:auto;min-height:34px;line-height:1.3;font-size:12px;padding:4px}
+.san-v3 .san-draft-options button[aria-pressed=true]{color:white;background:#2563eb}
+.san-v3 [name=draftSanctuary][hidden]{display:none}
+.sg-seats{display:grid;max-height:140px;overflow:auto;gap:3px}
+.san-v3 .sg-seats button{min-height:34px;width:100%}
 #sanScope{margin-left:auto}
+#sanScope b{display:none}
 .san-forces{overflow:auto;white-space:nowrap}
 .san-v3 .san-forces button[aria-pressed=true]{color:white;background:#142441}
 .san-v3 :is(.san-tools,.san-forces,.sanctuary-management-section-info) button:enabled:hover{color:white;background:var(--v3-blue)}
@@ -222,7 +236,14 @@
  .san-events .san-event{min-width:45%;margin:0}
  .san-tools,.san-forces,.sanctuary-management-section-head{padding-inline:5px;gap:3px}
  .san-v3 .san-tools :is(button,select),.san-v3 .sanctuary-management-section-info :is(button,select){padding-inline:6px;font-size:11px}
- #sanScope,#sanTeamSwitch{max-width:clamp(68px,24vw,144px);padding-right:19px}
+ .san-tools{flex-wrap:wrap}
+ #sanScope{order:1;width:100%}
+ #sanScope button{flex:1}
+ #sanScope span{display:none}
+ #sanScope b{display:inline;font-weight:inherit}
+ #sanctuaryManagementMonthlySchedule{margin-left:auto}
+ .sanctuary-management-section-info{min-width:0}
+ .san-v3 #sanTeamSwitch button{padding-inline:5px}
  #sanDates{font-size:11px;white-space:nowrap}
  .san-v3 .sanctuary-management-section-info h2{font-size:12px;white-space:nowrap}
  .sanctuary-management-team-card-head{padding:7px 9px}
@@ -330,7 +351,7 @@
 .sg-panel header{top:0;border-bottom:1px solid var(--v3-line)}
 .sg-panel footer{bottom:0;border-top:1px solid var(--v3-line);justify-content:flex-end}
 .sg-panel h2{font-size:16px;margin:0;overflow-wrap:anywhere}
-.san-v3 .sg-panel :is(input,select,button),.san-v3 .sg-roles button{
+.san-v3 .sg-panel :is(input,button),.san-v3 .sg-roles button{
   font:inherit;font-size:13px;line-height:1.3;min-height:38px;padding:0 11px;color:#142441;background:white;
   border:1px solid var(--v3-line);cursor:pointer;transition:background .14s,color .14s
 }
@@ -339,7 +360,6 @@
 .sg-fields>div{display:grid;gap:6px}
 .sg-fields label{font-size:13px;font-weight:700}
 .san-v3 .sg-panel input{cursor:text;width:100%;font-size:16px;min-height:42px}
-.san-v3 .sg-panel select{width:100%;padding-right:19px;background:linear-gradient(45deg,transparent 50%,#607394 50%) right 14px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,#607394 50%) right 9px center/5px 5px no-repeat}
 .san-v3 .sg-grid{display:block;width:100%}
 .sg-tabs:empty{display:none}
 .san-v3 .sg-roles h3{font-size:13px;margin:13px 0 7px}
@@ -369,8 +389,7 @@
  .san-v3 .sg-panel{margin:auto auto 0;width:100%}
  .sg-fields,.sg-tabs,.sg-roles,.sg-summary{margin:12px 12px 0}
  .sg-panel header,.sg-panel footer,.sg-message{padding-inline:12px}
- .san-v3 .sg-panel :is(select,button){font-size:12px;padding-inline:6px}
- .san-v3 .sg-panel select{padding-right:18px}
+ .san-v3 .sg-panel button{font-size:12px;padding-inline:6px}
  .san-v3 .sg-panel .sg-roles button{padding:0}
  .san-v3 .san-selection:has([data-edit-roles]) strong{display:none}
  .san-v3 .san-selection:has([data-edit-roles]){overflow-x:auto}
@@ -390,3 +409,13 @@
  .san-v3 .sanctuary-management-force-list .sg-add{padding:0 7px}
  .san-v3 .sanctuary-management-force-list:has(.sg-add) [data-draft-add-force]{padding:0 6px}
 }
+
+.san-entry .san-options{margin:12px}
+.san-v3 .san-entry .san-options button{flex:1;padding:0 4px}
+.san-entry table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.san-entry :is(th,td){text-align:right;white-space:nowrap;border-bottom:1px solid var(--v3-line);padding:10px 8px}
+.san-entry :is(th,td):first-child{text-align:left;white-space:normal;word-break:keep-all}
+.san-entry th{background:#f4f7fc;color:#536784}
+.san-entry td b{color:#245bd4}
+
+.san-v3 .sg-panel .sg-seats button{min-height:32px;height:32px}

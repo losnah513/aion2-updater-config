@@ -363,8 +363,8 @@ function hallSlotTasks(){
     {id:'hallSlotPve',group:'top',table:{title:'PvE TOP3',metric:'pve',items:summary.pveTop||summary.pveTop3||hallData?.pveTop||hallData?.pveTop3||[],limit:3}},
     {id:'hallSlotPvp',group:'top',table:{title:'PvP TOP3',metric:'pvp',items:summary.pvpTop||summary.pvpTop3||hallData?.pvpTop||hallData?.pvpTop3||[],limit:3}},
     {id:'hallSlotEnhance',group:'weekly',render:hofWeeklyTable},
-    {id:'hallSlotMeter',group:'category',table:{title:'ALL FOR ONE',metric:'allForOne',family:'power',limit:5,items:family.power?.items||(summary.allForOne?[summary.allForOne]:[]),failed:family.power?.failed}},
-    {id:'hallSlotRankingLink',group:'category',table:{title:'ONE FOR ALL',metric:'oneForAll',family:'alts',limit:5,items:family.alts?.items||(summary.oneForAll?[summary.oneForAll]:[]),failed:family.alts?.failed}},
+    {id:'hallSlotMeter',group:'category',table:{title:'ALL FOR ONE',metric:'allForOne',family:'power',limit:3,items:family.power?.items||(summary.allForOne?[summary.allForOne]:[]),failed:family.power?.failed}},
+    {id:'hallSlotRankingLink',group:'category',table:{title:'ONE FOR ALL',metric:'oneForAll',family:'alts',limit:3,items:family.alts?.items||(summary.oneForAll?[summary.oneForAll]:[]),failed:family.alts?.failed}},
     {id:'hallSlotMyRank',group:'personal',render:hofMyRankingPanel}
   ];
 }

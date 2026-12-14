@@ -61,7 +61,7 @@ for(const token of [
   "listSyncEnabled:true","data-list-sync=\"Y\"","data-list-sync=\"N\"",
   '게스트로 추가','본캐 찾기','의 부캐로 추가',
   '공식 본캐 후보 확인 완료 · 추가할 때 함께 등록',
-  '아이템레벨 확인 필요','List 반영 재시도',
+  '전투력 확인 필요','List 반영 재시도',
   'state.mainLookup?.character||state.mainLookup?.candidate',
 ])assert.ok(draft.includes(token),`Stage 13 relation UI missing ${token}`);
 

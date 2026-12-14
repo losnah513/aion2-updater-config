@@ -54,6 +54,14 @@ const root=path.resolve(__dirname,'..');
   await b.locator('[data-hof-family-ranking]').click();assert.equal(await page.evaluate(()=>__calls.at(-1).args.p_metric),'alts');
   await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});await page.evaluate(()=>__pending.shift().resolve({ok:true,page:1,total:0,items:[]}));
   assert.equal(await page.locator('#hofFamilyRankingDialog').count(),0,'closed late responses cannot reopen dialog');
+  await page.evaluate(()=>{
+    loadHallFamilyPreviews();
+    for(const req of __pending.splice(0))req.resolve({ok:true,page:1,items:Array.from({length:5},(_,i)=>({name:'본캐'+i,rank:i+1,familyPower:5000000-i,altCount:5-i}))});
+  });
+  for(const panel of [a,b]){
+    await panel.locator('.v3-row').nth(2).waitFor();
+    assert.equal(await panel.locator('.v3-row').count(),3);
+  }
   const geometry=await page.evaluate(()=>{
     const top=document.querySelector('.hof-table-grid');
     const rows=[...top.querySelectorAll('tbody .v3-row')];
@@ -79,7 +87,7 @@ const root=path.resolve(__dirname,'..');
   assert.ok(geometry.rows.every(row=>row.w===40&&row.h===40&&row.before&&Math.abs(row.height-56)<1));
   assert.deepEqual(geometry.scores,[true,true]);
   if(process.env.HOF_SCREENSHOT_DIR){await page.mouse.move(1,1);await page.evaluate(()=>hideCharacterPreview_());fs.mkdirSync(process.env.HOF_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.HOF_SCREENSHOT_DIR,'hof-family-'+width+'.png'),fullPage:true});}
-  await page.evaluate(()=>{window.KinojoAuth=null;hallData.summarySections.allForOne=null;hallData.summarySections.oneForAll=null;app.innerHTML=hofV2Layout();});
+  await page.evaluate(()=>{hallFamilyPreviews.clear();window.KinojoAuth=null;hallData.summarySections.allForOne=null;hallData.summarySections.oneForAll=null;app.innerHTML=hofV2Layout();});
   assert.equal(await page.locator('.hof-ranking-section:has([data-hof-family-ranking]) .hof-table-empty').count(),2);
   await page.evaluate(()=>{hallData=structuredClone(window.__familyFixture);hallData.summarySections.oneForAll.name='<img src=x onerror="window.__xss=1">';app.innerHTML=hofV2Layout();});
   assert.equal(await page.evaluate(()=>window.__xss),undefined);assert.deepEqual(errors,[]);await page.close();
