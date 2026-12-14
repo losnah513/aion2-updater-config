@@ -58,8 +58,13 @@ ArcanaApp.classSelector = {
     trigger.setAttribute('aria-label', selectedClass ? '클래스 선택, 현재 ' + selectedClass.name : '클래스 선택');
     triggerIcon.hidden = !selectedClass;
     if (selectedClass) triggerIcon.src = selectedClass.icon;
-    document.getElementById('arcanaMainLayout').hidden = !state.hasSelectedClass;
-    document.getElementById('arcanaClassPrompt').hidden = state.hasSelectedClass;
+    const workspace = document.getElementById('arcanaMainLayout');
+    const prompt = document.getElementById('arcanaClassPrompt');
+    const entry = prompt.parentElement;
+    workspace.hidden = !state.hasSelectedClass;
+    prompt.hidden = state.hasSelectedClass;
+    if (state.hasSelectedClass && workspace.nextElementSibling !== entry) workspace.after(entry);
+    if (!state.hasSelectedClass && workspace.previousElementSibling !== entry) workspace.before(entry);
   },
 
   bind() {
@@ -119,21 +124,17 @@ ArcanaApp.classSelector = {
     try {
       const hadClass = state.hasSelectedClass;
       if (hadClass && selector.hasSavedData()) {
-        const confirmed = await ArcanaApp.confirmModal.open('클래스를 변경하면 지금 저장한 내용은 초기화돼요. 그래도 새 클래스로 바꿔볼까요?');
+        const confirmed = await ArcanaApp.confirmModal.open(state.importedCharacter
+          ? '클래스를 변경하면 불러온 캐릭터의 시뮬레이션이 종료돼요. 직접 입력으로 전환할까요?'
+          : '클래스를 변경하면 지금 저장한 내용은 초기화돼요. 그래도 새 클래스로 바꿔볼까요?');
         if (!confirmed) return;
       }
-      ArcanaApp.ownedEditor.close();
-      if (hadClass) selector.resetClassDependentState();
-      state.currentClassKey = nextKey;
-      state.pendingClassKey = nextKey;
-      state.hasSelectedClass = true;
-      selector.applyClassSkillData(nextKey);
-      selector.clearSavedPanels();
-      ArcanaApp.tabs.showPanel('arcanaSkillsTab', false);
-      ArcanaApp.ui.renderAll();
-      ArcanaApp.skillSelector.ensureIconData().then(() => {
-        if (state.currentClassKey === nextKey) ArcanaApp.skillSelector.refreshIcons();
-      });
+      if (state.importedCharacter) {
+        ArcanaApp.characterImport.clear(nextKey);
+      } else {
+        if (hadClass) selector.resetClassDependentState();
+        selector.activate(nextKey);
+      }
     } finally {
       picker.removeAttribute('aria-busy');
       selector.changingClass = false;
@@ -144,7 +145,23 @@ ArcanaApp.classSelector = {
   },
 
 
-  applyClassSkillData(classKey) {
+  activate(classKey) {
+    const state = ArcanaApp.state;
+    ArcanaApp.ownedEditor.close();
+    state.currentClassKey = classKey;
+    state.pendingClassKey = classKey;
+    state.hasSelectedClass = Boolean(classKey);
+    if (classKey) ArcanaApp.classSelector.applyClassSkillData(classKey);
+    else Object.assign(state, { activeSkills: [], passiveSkills: [], skillsByArcana: {} });
+    ArcanaApp.classSelector.clearSavedPanels();
+    ArcanaApp.tabs.showPanel('arcanaSkillsTab', false);
+    ArcanaApp.ui.renderAll();
+    ArcanaApp.skillSelector.ensureIconData().then(() => {
+      if (state.currentClassKey === classKey) ArcanaApp.skillSelector.refreshIcons();
+    });
+  },
+
+  resolveClassSkillData(classKey) {
     const normalizedKey = ArcanaApp.classSelector.normalizeClassKey(classKey);
     const keys = ArcanaApp.classService
       ? ArcanaApp.classService.getLookupKeys(normalizedKey)
@@ -192,6 +209,11 @@ ArcanaApp.classSelector = {
       console.warn('[Arcana] 클래스 스킬 DB 전체가 비어 있어 내장 스킬 데이터로 보정합니다:', normalizedKey);
     }
 
+    return classData;
+  },
+
+  applyClassSkillData(classKey) {
+    const classData = ArcanaApp.classSelector.resolveClassSkillData(classKey);
     ArcanaApp.state.arcanaTypes = ['성배', '양피지', '나침반', '종', '거울', '천칭'];
     ArcanaApp.state.activeSkills = Array.from(new Set((classData.active || []).map(skill => String(skill).trim()).filter(Boolean)));
     ArcanaApp.state.passiveSkills = Array.from(new Set((classData.passive || []).map(skill => String(skill).trim()).filter(Boolean)));
@@ -295,7 +317,7 @@ ArcanaApp.classSelector = {
     );
   },
 
-  resetClassDependentState() {
+  resetClassDependentState({ persist = true } = {}) {
     const state = ArcanaApp.state;
 
     state.selectedTargetSkills = [];
@@ -308,14 +330,18 @@ ArcanaApp.classSelector = {
     state.ownedCards = {};
     state.recommendationCards = {};
     state.recommendationMeta = null;
+    state.recommendationResult = null;
+    state.recommendationValidation = null;
     state.recommendationGenerated = false;
     state.recommendationTab = 'cards';
     state.activeSkillTargets = {};
     state.characterSkillsSaved = false;
 
-    ArcanaApp.api.clearCharacterLevels();
-    ArcanaApp.api.clearEquipmentOptions();
-    ArcanaApp.api.clearOwnedCards();
+    if (persist) {
+      ArcanaApp.api.clearCharacterLevels();
+      ArcanaApp.api.clearEquipmentOptions();
+      ArcanaApp.api.clearOwnedCards();
+    }
   },
 
   clearSavedPanels() {
