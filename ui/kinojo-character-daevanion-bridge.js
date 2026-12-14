@@ -7,7 +7,7 @@
   'use strict';
 
   const RPC='kinojo_character_daevanion_detail_v307';
-  let pending=false;
+
   let observer=null;
   const CLASS_KEY={
     '수호성':'templar','검성':'gladiator','살성':'assassin','궁성':'ranger',
@@ -98,31 +98,32 @@
   }
 
   async function load(button){
-    if(pending) return;
+
     const modal=button.closest('#kinojoCharacterReactionModal');
-    const root=modal?.querySelector('#kinojoLiveDaevanionDetail');
+    const root=window.KinojoCharacterReaction.detailTarget(button,modal?.querySelector('#kinojoLiveDaevanionDetail'));
     const boardId=Number(button.dataset.boardId||0);
     const target=identity(modal);
     const rpc=window.KinojoSupabaseRpcCore;
     if(!root || !boardId) return;
-    modal.querySelectorAll('[data-live-daevanion-board]').forEach(item=>{
+    if(!button.hasAttribute('aria-expanded')) modal.querySelectorAll('[data-live-daevanion-board]').forEach(item=>{
       const active=item===button;
       item.classList.toggle('is-active',active);
       item.setAttribute('aria-pressed',String(active));
     });
     root.hidden=false;
     root.innerHTML='<div class="kinojo-character-live-loading">선택한 보드 맵과 효과를 불러오는 중입니다.</div>';
-    pending=true;
+    const request=Symbol();root.currentRequest=request;
     try{
       if(!rpc || typeof rpc.rpc!=='function' || !target.name || !target.serverId) throw new Error('데바니온 Server RPC 연결 정보를 확인하지 못했습니다.');
       const result=await rpc.rpc(RPC,{p_server_id:target.serverId,p_character_name:target.name,p_board_id:boardId});
+      if(!root.isConnected||root.currentRequest!==request)return;
       if(!result || result.ok!==true || !result.board) throw new Error(result?.message||'SQL 307 데바니온 상세정보를 불러오지 못했습니다.');
       render(root,result.board);
     }catch(error){
+      if(root.currentRequest!==request)return;
       root.innerHTML='<strong>데바니온 상세 조회 실패</strong><span>'+esc(error?.message||error)+'</span>';
       console.error('[KINOJO daevanion 4-4]',error);
-    }finally{
-      pending=false;
+
     }
   }
 

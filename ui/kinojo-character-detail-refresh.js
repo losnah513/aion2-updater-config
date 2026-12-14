@@ -16,8 +16,6 @@
     tickTimer:null,
     statusLoading:false,
     starting:false,
-    mobileEquipmentView:'list',
-    mobileEquipmentScrollTop:{weaponArmor:0,accessory:0}
   };
 
   function esc(value){
@@ -97,7 +95,7 @@
   function formatDate(value){
     if(!value) return '';
     const date=new Date(value);if(Number.isNaN(date.getTime())) return '';
-    return date.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    return new Date(date.getTime()+9*3600000).toISOString().slice(2,16).replaceAll('-','/').replace('T',' ');
   }
 
   function formatRemaining(seconds){
@@ -202,7 +200,7 @@
     panel.innerHTML=
       '<header class="kinojo-detail-refresh-head">'+
         '<div><strong>전체 상세 정보</strong><span id="kinojoDetailRefreshMeta">저장 상태 확인 중</span></div>'+
-        '<button type="button" id="kinojoDetailRefreshBtn">전체 상세 정보 갱신</button>'+
+        '<button type="button" id="kinojoDetailRefreshBtn">상세 갱신</button>'+
       '</header>'+
       '<p class="kinojo-detail-refresh-message" id="kinojoDetailRefreshMessage">기본 조회 외 장비 옵션·마석·신석·데바니온 상세를 사용자가 요청할 때만 갱신합니다.</p>'+
       '<div class="kinojo-detail-refresh-progress" id="kinojoDetailRefreshProgress" hidden></div>';
@@ -220,9 +218,9 @@
     const root=document.getElementById('kinojoDetailRefreshProgress');
     if(!root) return;
     const progress=job && job.progress || {};
-    const hasTotals=PROGRESS_ROWS.some(([key])=>number(progress[key]?.total)>0);
-    root.hidden=!job || (!hasTotals && !isActive(job));
-    if(root.hidden){root.innerHTML='';return;}
+
+    root.hidden=!job || (!isActive(job) && !number(progress.overall?.failed));
+    if(root.hidden){if(root.childElementCount)root.replaceChildren();return;}
     root.innerHTML=PROGRESS_ROWS.map(([key,label])=>{
       const row=progress[key]||{};
       const done=number(row.done),failed=number(row.failed),total=number(row.total);
@@ -252,9 +250,11 @@
     const refreshFinished=isActive(previousJob)&&!isActive(job);
     const remaining=cooldownRemaining(job);
 
+    message.hidden=false;
     if(!job){
-      if(btn){btn.disabled=state.starting;btn.textContent=state.starting?'갱신 요청 중':'전체 상세 정보 갱신';}
-      if(meta) meta.textContent=data?.hasStoredDetail?'저장된 일부 상세 정보 있음':'아직 상세 갱신 기록 없음';
+      message.hidden=true;
+      if(btn){btn.disabled=state.starting;btn.textContent=state.starting?'갱신 요청 중':'상세 갱신';}
+      if(meta) meta.textContent=data?.hasStoredDetail?'일부 수집':'미수집';
       if(message) message.textContent=data?.message||'버튼을 누른 캐릭터만 장비·데바니온 상세를 순차 갱신합니다.';
       renderProgress(null);syncVisibleDetailStates();
       if(refreshFinished) window.KinojoCharacterReaction?.reloadOverview?.();
@@ -274,10 +274,11 @@
           (failed>0?'상세 갱신 완료 · 실패 '+failed+'건은 다음 갱신에서 다시 확인합니다.':'전체 상세정보가 저장되었습니다. 장비를 누르면 옵션·마석·신석을 확인할 수 있습니다.');
       }
     }else{
-      if(btn){btn.disabled=state.starting;btn.textContent=state.starting?'갱신 요청 중':'전체 상세 정보 갱신';}
+      if(btn){btn.disabled=state.starting;btn.textContent=state.starting?'갱신 요청 중':'상세 갱신';}
       if(meta) meta.textContent=job.completedAt?'마지막 갱신 '+formatDate(job.completedAt):'다시 갱신 가능';
       if(message) message.textContent=job.status==='failed'?(job.lastErrorMessage||'이전 갱신에 실패했습니다.'):'30분 대기시간이 끝났습니다.';
     }
+    message.hidden=!isActive(job)&&job.status!=='failed'&&!number(job.progress?.overall?.failed);
     renderProgress(job);
     syncVisibleDetailStates();
     if(refreshFinished) window.KinojoCharacterReaction?.reloadOverview?.();
@@ -293,29 +294,46 @@
 
   async function loadStatus(fromPoll){
     if(state.statusLoading || !state.identity) return;
+    const current=state.identity;
     state.statusLoading=true;
     try{
-      const data=await invoke('status',state.identity);
+      const data=await invoke('status',current);
+      if(current!==state.identity)return;
       renderStatus(data);
       if(isActive(data?.job)) schedulePoll(); else stopPoll();
     }catch(error){
+      if(current!==state.identity)return;
       const message=document.getElementById('kinojoDetailRefreshMessage');
+      if(message)message.hidden=false;
       if(message) message.textContent='상세 갱신 상태 확인 실패: '+(error.message||error);
       if(fromPoll) schedulePoll(3500);
-    }finally{state.statusLoading=false;}
+    }finally{if(current===state.identity)state.statusLoading=false;}
   }
 
   async function startRefresh(){
     if(state.starting || !state.identity) return;
+    const current=state.identity;
     state.starting=true;renderStatus(state.status||{});
     try{
-      const data=await invoke('start',state.identity);
+      const data=await invoke('start',current);
+      if(current!==state.identity)return;
       renderStatus(Object.assign({},data,{job:data.job||state.status?.job||null}));
       schedulePoll(650);
     }catch(error){
+      if(current!==state.identity)return;
       const message=document.getElementById('kinojoDetailRefreshMessage');
+      if(message)message.hidden=false;
       if(message) message.textContent='전체 상세 갱신 시작 실패: '+(error.message||error);
-    }finally{state.starting=false;}
+    }finally{
+      if(current===state.identity){
+        state.starting=false;
+        const button=document.getElementById('kinojoDetailRefreshBtn');
+        if(button&&!isActive(state.status?.job)&&!cooldownRemaining(state.status?.job)){
+          button.disabled=false;
+          button.textContent='상세 갱신';
+        }
+      }
+    }
   }
 
   function setupOverviewBridge(){
@@ -353,107 +371,18 @@
     Object.defineProperty(api,'__manualDetailOverviewWrapped',{value:true,configurable:false});
   }
 
-  function isMobileEquipmentViewport(){
-    if(typeof window.matchMedia==='function') return window.matchMedia('(max-width: 640px)').matches;
-    return number(window.innerWidth)<=640;
-  }
-
-  function equipmentPanel(){
-    return document.querySelector('[data-kinojo-character-panel="equipment"]');
-  }
-
-  function equipmentLayout(){
-    return equipmentPanel()?.querySelector('.kinojo-character-equipment-layout')||null;
-  }
-
-  function activeEquipmentCategory(){
-    const active=equipmentPanel()?.querySelector('[data-equipment-category].active');
-    return String(active?.dataset?.equipmentCategory||'weaponArmor');
-  }
-
-  function resetMobileEquipmentState(){
-    state.mobileEquipmentView='list';
-    state.mobileEquipmentScrollTop={weaponArmor:0,accessory:0};
-  }
-
-  function resetClosedMobileEquipmentState(){
-    resetMobileEquipmentState();
+  function resetModalIdentity(){
     state.currentKey='';
     state.identity=null;
   }
 
   function observeModalState(){
     const modal=document.getElementById('kinojoCharacterReactionModal');
-    if(!modal || modal.dataset.mobileEquipmentObserver==='ready') return;
-    modal.dataset.mobileEquipmentObserver='ready';
+    if(!modal || modal.dataset.detailIdentityObserver==='ready') return;
+    modal.dataset.detailIdentityObserver='ready';
     new MutationObserver(()=>{
-      if(!modal.classList.contains('open')) resetClosedMobileEquipmentState();
+      if(!modal.classList.contains('open')) resetModalIdentity();
     }).observe(modal,{attributes:true,attributeFilter:['class','aria-hidden']});
-  }
-
-  function rememberMobileEquipmentScroll(){
-    if(!isMobileEquipmentViewport()) return;
-    const list=equipmentPanel()?.querySelector('.kinojo-character-equipment-list');
-    if(!list) return;
-    state.mobileEquipmentScrollTop[activeEquipmentCategory()]=number(list.scrollTop);
-  }
-
-  function ensureMobileEquipmentDetailView(root){
-    if(!root) return null;
-    const current=root.closest('.kinojo-character-equipment-detail-view');
-    if(current) return current;
-    const parent=root.parentNode;
-    if(!parent) return null;
-    const wrapper=document.createElement('section');
-    wrapper.className='kinojo-character-equipment-detail-view';
-    const back=document.createElement('button');
-    back.type='button';
-    back.className='kinojo-character-equipment-mobile-back';
-    back.dataset.mobileEquipmentBack='';
-    back.textContent='← 장비 목록';
-    parent.insertBefore(wrapper,root);
-    wrapper.append(back,root);
-    return wrapper;
-  }
-
-  function syncMobileEquipmentView(options){
-    const layout=equipmentLayout();
-    if(!layout) return;
-    const root=document.getElementById('kinojoLiveEquipmentDetail');
-    ensureMobileEquipmentDetailView(root);
-    const detail=isMobileEquipmentViewport()&&state.mobileEquipmentView==='detail';
-    layout.classList.toggle('is-mobile-detail-view',detail);
-    layout.dataset.mobileEquipmentView=detail?'detail':'list';
-    if(!detail&&options?.restoreScroll){
-      requestAnimationFrame(()=>{
-        const currentLayout=equipmentLayout();
-        const list=currentLayout?.querySelector('.kinojo-character-equipment-list');
-        if(list) list.scrollTop=number(state.mobileEquipmentScrollTop[activeEquipmentCategory()]);
-        const selected=currentLayout?.querySelector('[data-live-equipment-item].is-selected');
-        try{selected?.focus({preventScroll:true});}catch(_err){selected?.focus();}
-      });
-    }
-  }
-
-  function showMobileEquipmentDetail(button){
-    if(!isMobileEquipmentViewport()) return;
-    const panel=button?.closest?.('[data-kinojo-character-panel]');
-    if(panel?.dataset?.kinojoCharacterPanel!=='equipment') return;
-    rememberMobileEquipmentScroll();
-    state.mobileEquipmentView='detail';
-    syncMobileEquipmentView();
-    requestAnimationFrame(()=>{
-      const detail=equipmentLayout()?.querySelector('.kinojo-character-equipment-detail-pane');
-      if(detail) detail.scrollTop=0;
-      const back=equipmentLayout()?.querySelector('[data-mobile-equipment-back]');
-      try{back?.focus({preventScroll:true});}catch(_err){back?.focus();}
-    });
-  }
-
-  function showMobileEquipmentList(){
-    if(!isMobileEquipmentViewport()) return;
-    state.mobileEquipmentView='list';
-    syncMobileEquipmentView({restoreScroll:true});
   }
 
   function syncModal(){
@@ -461,17 +390,18 @@
     const identity=modalIdentity();
     if(!identity){
       stopPoll();
-      if(state.currentKey) resetClosedMobileEquipmentState();
+      if(state.currentKey) resetModalIdentity();
       return;
     }
     ensurePanel();
     observeModalState();
     const key=identityKey(identity);
     if(key!==state.currentKey){
-      stopPoll();resetMobileEquipmentState();state.currentKey=key;state.identity=identity;state.status=null;
+      stopPoll();state.starting=false;state.statusLoading=false;state.currentKey=key;state.identity=identity;state.status=null;
+      renderStatus({});
       loadStatus(false);
     }
-    syncMobileEquipmentView();
+
   }
 
   function itemValue(row){
@@ -533,10 +463,11 @@
     const classes=Array.isArray(item.classNames)?item.classNames.join(', '):String(item.classNames||'');
     const levelExtra=number(item.levelValue)>0?' <em>(+'+number(item.levelValue)+')</em>':'';
     const info=[
-      ['분류',item.categoryName||item.slotLabel||item.slotPosName||'-'],
+      ['분류',esc(item.categoryName||item.slotLabel||item.slotPosName||'-')],
+      ['적용 외형',esc(button.querySelector('.kinojo-character-equipment-skin')?.title||'없음')],
       ['아이템 레벨',String(item.level??'-')+levelExtra],
-      ['종족 제한',item.raceName||'-'],
-      ['직업 제한',classes||'-'],
+      ['종족 제한',esc(item.raceName||'-')],
+      ['직업 제한',esc(classes||'-')],
       ['장착 제한 레벨',item.equipLevel??'-']
     ];
     root.hidden=false;
@@ -574,10 +505,12 @@
   }
 
   async function loadEquipmentDetail(button){
-    const root=equipmentDetailRoot(button);if(!root) return;
+    const target=equipmentDetailRoot(button);
+    const root=window.KinojoCharacterReaction.detailTarget(button,target);if(!root) return;
+    const request=Symbol();root.currentRequest=request;
     if(!state.identity) state.identity=modalIdentity();
     if(!state.identity) return;
-    markEquipmentSelection(button);
+    if(!button.hasAttribute("aria-expanded")) markEquipmentSelection(button);
     root.hidden=false;
     root.classList.remove('kinojo-official-item-detail');
     delete root.dataset.detailStateKind;
@@ -586,42 +519,31 @@
     root.innerHTML='<div class="kinojo-character-live-loading">저장된 장비 상세 옵션을 불러오는 중입니다.</div>';
     try{
       const data=await invoke('equipmentItem',Object.assign({},state.identity,{itemId:number(button.dataset.itemId),slotPos:number(button.dataset.slotPos)}));
-      renderEquipmentDetail(data,button,root);
+      if(root.isConnected&&root.currentRequest===request) renderEquipmentDetail(data,button,root);
     }catch(error){
-      renderDetailState(root,'equipment',error);
+      if(root.isConnected&&root.currentRequest===request) renderDetailState(root,'equipment',error);
     }
   }
 
   document.addEventListener('click',event=>{
     const target=event.target instanceof Element?event.target:null;if(!target) return;
     const modal=document.getElementById('kinojoCharacterReactionModal');
-    if(target.closest('[data-kinojo-character-reaction-close]') && modal?.contains(target)) resetClosedMobileEquipmentState();
+    if(target.closest('[data-kinojo-character-reaction-close]') && modal?.contains(target)) resetModalIdentity();
     const jump=target.closest('[data-detail-refresh-jump]');
     if(jump && modal?.contains(jump)){
       event.preventDefault();focusDetailRefreshPanel();return;
-    }
-    const back=target.closest('[data-mobile-equipment-back]');
-    if(back && modal?.contains(back)){
-      event.preventDefault();showMobileEquipmentList();return;
-    }
-    const category=target.closest('[data-equipment-category]');
-    if(category && modal?.contains(category)){
-      rememberMobileEquipmentScroll();
-      state.mobileEquipmentView='list';
-      requestAnimationFrame(()=>syncMobileEquipmentView({restoreScroll:true}));
     }
     const equipment=target.closest('[data-live-equipment-item]');
     if(equipment && modal?.contains(equipment)){
       event.preventDefault();
       loadEquipmentDetail(equipment);
-      if(event.isTrusted) showMobileEquipmentDetail(equipment);
+
       return;
     }
   },true);
 
-  window.addEventListener('resize',()=>requestAnimationFrame(()=>syncMobileEquipmentView()));
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape' && document.getElementById('kinojoCharacterReactionModal')?.classList.contains('open')) resetClosedMobileEquipmentState();
+    if(event.key==='Escape' && document.getElementById('kinojoCharacterReactionModal')?.classList.contains('open')) resetModalIdentity();
   },true);
 
   state.tickTimer=setInterval(()=>{
