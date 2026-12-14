@@ -27,7 +27,9 @@ async function checkAlignment(page, desktop){
     return {
       footers:footers.map(row=>[...row.children].map(box)),
       slots:[...document.querySelectorAll('.arcana-owned-slots button')].map(box),
-      labels:[...document.querySelectorAll('.arcana-owned-slots .arcana-skill-label')].map(box)
+      sidebar:box(document.querySelector('.arcana-owned-tabs')),
+      pane:box(document.querySelector('.arcana-owned-pages')),
+      tabs:[...document.querySelectorAll('[data-arcana-type]')].map(box)
     };
   });
   const near=(a,b)=>assert.ok(Math.abs(a-b)<1,`${a} and ${b} should align`);
@@ -40,14 +42,19 @@ async function checkAlignment(page, desktop){
       near(button.width,first.width);
     }
   }
-  const ownedActions=layout.footers.at(-1);
   assert.equal(layout.slots.length,4);
-  layout.slots.forEach((slot,index)=>{
-    const action=ownedActions[index%2];
-    near(slot.left,action.left);
-    near(slot.width,action.width);
-    if(layout.labels[index]?.width)near(slot.left+slot.width/2,layout.labels[index].left+layout.labels[index].width/2);
-  });
+  assert.equal(layout.tabs.length,6);
+  near(layout.sidebar.width * 2,layout.pane.width);
+  near(layout.sidebar.left+layout.sidebar.width,layout.pane.left);
+  for(const tab of layout.tabs)near(tab.left,layout.tabs[0].left);
+  for(let index=1;index<layout.tabs.length;index++)near(layout.tabs[index].top,layout.tabs[index-1].top+layout.tabs[index-1].height);
+  const [one,two,three,four]=layout.slots;
+  near(one.left,layout.pane.left);
+  near(one.left+one.width,two.left);
+  near(one.left,three.left);
+  near(two.left,four.left);
+  near(one.top+one.height,three.top);
+  near(one.width,two.width);
   near(layout.slots[0].top,layout.slots[1].top);
   near(layout.slots[2].top,layout.slots[3].top);
 }
@@ -175,11 +182,13 @@ async function main(){
     assert.match(await page.locator('#arcanaRingCount').textContent(),/^0 \/ 6/);
 
     const slot=page.locator('.arcana-owned-slots button');
+    assert.deepEqual(await slot.allTextContents(),['','','','']);
     const slotBefore=await slot.first().boundingBox();
     await slot.first().click();
     const dialog=page.locator('#arcanaSlotDialog');
     assert.ok(await dialog.isVisible());
     assert.equal((await slot.first().boundingBox()).y,slotBefore.y);
+    assert.ok(Math.abs((await dialog.boundingBox()).y-slotBefore.y-slotBefore.height-8)<1);
     assert.equal(await dialog.locator('.arcana-slot-scroll').evaluate(el=>getComputedStyle(el).scrollbarWidth),'none');
     assert.equal(await dialog.locator('.arcana-slot-scroll img').count(),12);
     const dialogBefore=await dialog.boundingBox();
@@ -237,15 +246,25 @@ async function main(){
     }
     await mobile.locator('#arcanaCardsTab').click();
     await checkAlignment(mobile,false);
-    await mobile.locator('.arcana-owned-slots button').first().click();
+    const mobileSlot=mobile.locator('.arcana-owned-slots button').last();
+    await mobileSlot.click();
     const mobileDialog=mobile.locator('#arcanaSlotDialog');
     await mobileDialog.locator('.arcana-slot-dialog-types button').last().click();
     await mobile.waitForFunction(()=>Array.from(document.querySelectorAll('#arcanaSlotDialog .arcana-slot-scroll img')).filter(img=>img.naturalWidth>0).length===10);
     const dimensions=await mobileDialog.boundingBox();
     assert.ok(dimensions.x>=0 && dimensions.x+dimensions.width<=390);
+    const mobileAnchor=await mobileSlot.boundingBox();
+    assert.ok(Math.abs(dimensions.y-mobileAnchor.y-mobileAnchor.height-8)<1);
     const close=await mobileDialog.locator('[data-close-slot]').boundingBox();
     assert.ok(close.width>=48&&close.height>=48);
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await mobileDialog.locator('[data-close-slot]').click();
+    await mobile.setViewportSize({width:320,height:640});
+    await mobileSlot.click();
+    const smallPopup=await mobileDialog.boundingBox();
+    const smallAnchor=await mobileSlot.boundingBox();
+    assert.ok(smallPopup.height>=150 && smallPopup.y+smallPopup.height<=640);
+    assert.ok(Math.abs(smallPopup.y-smallAnchor.y-smallAnchor.height-8)<1);
     assert.deepEqual(errors,[]);
     console.log('Desktop and mobile browser checks passed, including recommendation math and passive icons.');
   }finally{await browser.close();server.close();}
