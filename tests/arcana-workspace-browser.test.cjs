@@ -17,6 +17,41 @@ const server=http.createServer(async(req,res)=>{
   }catch{res.writeHead(404).end();}
 });
 const sel=(name)=>'[data-panel-key="'+name+'"]';
+async function checkAlignment(page, desktop){
+  const layout=await page.evaluate(()=>{
+    const box=element=>{
+      const {left,top,width,height}=element.getBoundingClientRect();
+      return {left,top,width,height};
+    };
+    const footers=[...document.querySelectorAll('.arcana-board-actions')].filter(row=>row.getClientRects().length);
+    return {
+      footers:footers.map(row=>[...row.children].map(box)),
+      slots:[...document.querySelectorAll('.arcana-owned-slots button')].map(box),
+      labels:[...document.querySelectorAll('.arcana-owned-slots .arcana-skill-label')].map(box)
+    };
+  });
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1,`${a} and ${b} should align`);
+  assert.equal(layout.footers.length,desktop?3:1);
+  const first=layout.footers[0][0];
+  for(const row of layout.footers){
+    for(const button of row){
+      near(button.top,first.top);
+      near(button.height,first.height);
+      near(button.width,first.width);
+    }
+  }
+  const ownedActions=layout.footers.at(-1);
+  assert.equal(layout.slots.length,4);
+  layout.slots.forEach((slot,index)=>{
+    const action=ownedActions[index%2];
+    near(slot.left,action.left);
+    near(slot.width,action.width);
+    if(layout.labels[index]?.width)near(slot.left+slot.width/2,layout.labels[index].left+layout.labels[index].width/2);
+  });
+  near(layout.slots[0].top,layout.slots[1].top);
+  near(layout.slots[2].top,layout.slots[3].top);
+}
+
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const root='http://127.0.0.1:'+server.address().port;
@@ -50,8 +85,10 @@ async function main(){
     for(const key of ['characterLevels','equipmentOptions','ownedArcanaCards','recommendArcanaCards']){
       assert.ok(await page.locator(sel(key)).isVisible(),key);
     }
-    const footers=await page.locator('.arcana-board-actions').evaluateAll(rows=>rows.map(row=>Math.round(row.getBoundingClientRect().top)));
-    assert.equal(new Set(footers).size,1);
+    await checkAlignment(page,true);
+    await page.setViewportSize({width:1208,height:900});
+    await checkAlignment(page,true);
+    await page.setViewportSize({width:1440,height:900});
     const firstSkill=page.locator('.arcana-active-choice').first();
     const labelOffset=()=>firstSkill.evaluate(button=>
       button.querySelector('.arcana-skill-label').getBoundingClientRect().top-button.getBoundingClientRect().top);
@@ -137,6 +174,7 @@ async function main(){
       assert.equal(await mobile.locator('.arcana-board-panel:visible').count(),1);
     }
     await mobile.locator('#arcanaCardsTab').click();
+    await checkAlignment(mobile,false);
     await mobile.locator('.arcana-owned-slots button').first().click();
     const mobileDialog=mobile.locator('#arcanaSlotDialog');
     await mobileDialog.locator('.arcana-slot-dialog-types button').last().click();
