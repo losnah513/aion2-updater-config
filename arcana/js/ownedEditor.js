@@ -28,7 +28,7 @@ ArcanaApp.ownedEditor = {
           <div class="arcana-owned-tabs" role="group" aria-label="아르카나 종류"></div>
           <div class="arcana-owned-pages">
             <div class="arcana-owned-page">
-              <div class="arcana-owned-page-heading"><h3></h3><span class="arcana-card-growth" role="status"></span></div>
+              <h3 class="arcana-owned-page-name"></h3>
               <div class="arcana-owned-slots" role="group" aria-label="보유 카드 슬롯"></div>
               <p class="arcana-card-warning" role="status" hidden></p>
             </div>
@@ -67,24 +67,35 @@ ArcanaApp.ownedEditor = {
     }
     const page = root.querySelector('.arcana-owned-page:not(.is-outgoing)');
     page.querySelector('h3').textContent = name;
-    page.querySelector('.arcana-card-growth').textContent = `성장 포인트 ${editor.growth(slots)} / ${state.maxCardLevel}`;
+    document.getElementById('arcanaOwnedGrowth').textContent = `성장 포인트 ${editor.growth(slots)} / ${state.maxCardLevel}`;
     const warning = page.querySelector('.arcana-card-warning');
     warning.hidden = !badCard && !invalidSlots.length;
     warning.textContent = badCard?.reason || invalidSlots[0]?.reason || '';
     page.querySelectorAll('.arcana-owned-slots button').forEach((button, index) => {
       const slot = slots[index];
+      const number = document.createElement('span');
+      number.className = 'arcana-owned-slot-number';
+      number.textContent = index + 1;
+      const text = document.createElement('span');
       if (slot.skill) {
-        const label = ArcanaApp.skillSelector.createLabel(slot.skill);
-        const text = document.createElement('span');
-        text.className = 'arcana-active-text';
-        text.classList.toggle('has-prefix', label.classList.contains('has-prefix'));
+        const label = document.createElement('span');
+        label.className = 'arcana-skill-label';
+        label.textContent = slot.skill;
         const level = document.createElement('span');
         level.className = 'arcana-active-level';
         level.textContent = `[LV. ${slot.level}]`;
+        text.className = 'arcana-active-text';
         text.append(label, level);
-        button.replaceChildren(text);
-      } else button.replaceChildren();
-      button.setAttribute('aria-label', `${index + 1}번 슬롯, ${slot.skill || '스킬 입력'}, ${slot.skill ? slot.level + '레벨' : '비어 있음'}`);
+      } else {
+        const hint = document.createElement('small');
+        hint.textContent = '눌러서 스킬 추가';
+        text.className = 'arcana-owned-slot-empty';
+        text.append('빈 슬롯', hint);
+      }
+      button.replaceChildren(number, text);
+      button.setAttribute('aria-label', slot.skill
+        ? `${index + 1}번 슬롯, ${slot.skill}, ${slot.level}레벨`
+        : `${index + 1}번 빈 슬롯, 눌러서 스킬 추가`);
       button.setAttribute('aria-expanded', editor.editing?.index === index);
       button.classList.toggle('has-error', invalidSlots.some(item => item.slotIndex === index));
       button.disabled = locked;
@@ -225,7 +236,7 @@ ArcanaApp.ownedEditor = {
         rect = anchor.getBoundingClientRect();
       }
     }
-    const popupWidth = Math.min(264, width - gap * 2);
+    const popupWidth = Math.min(320, width - gap * 2);
     const top = rect.bottom + gap;
     const popupHeight = Math.min(310, height - top - gap);
     if (popupHeight < 100) {
