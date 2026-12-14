@@ -13,7 +13,7 @@ const CORS: Record<string,string> = {
   "cache-control":"no-store",
   "x-content-type-options":"nosniff"
 };
-const API_VERSION="305.10";
+const API_VERSION="305.11";
 const CONTRACT="302";
 const SUPABASE_URL=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 const SERVICE_ROLE_KEY=String(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
@@ -503,7 +503,7 @@ async function arcanaSkillSources(job:Record<string,any>){
   if(job.status!=="completed")return null;
   const filter={character_master_id:"eq."+job.character_master_id,refresh_job_id:"eq."+job.id};
   const [items,boards]=await Promise.all([
-    dbRows("character_equipment_detail_latest",{...filter,select:"category,slot_pos_name,item_name,options:raw_payload->subSkills"}),
+    dbRows("character_equipment_detail_latest",{...filter,select:"category,slot_pos_name,item_name,options:raw_payload->subSkills,stats:raw_payload->subStats"}),
     dbRows("character_daevanion_detail_latest",{...filter,select:"effects:raw_payload->openSkillEffectList"})
   ]);
   if(items.length!==job.equipment_targets?.length || boards.length!==job.daevanion_targets?.length ||
@@ -512,6 +512,8 @@ async function arcanaSkillSources(job:Record<string,any>){
   return {
     boardCount:boards.length,
     parts:items.map((i:any)=>({slot:i.slot_pos_name,name:i.item_name,
+      stats:(Array.isArray(i.stats)?i.stats:[]).filter((s:any)=>s?.name&&!s.added)
+        .map((s:any)=>({name:s.name,value:s.value})),
       skills:(i.options||[]).map((s:any)=>({name:s.name,level:s.level}))})),
     effects:boards.flatMap((b:any)=>b.effects.map((e:any)=>e.desc)),
     options:items.flatMap((i:any)=>(i.options||[]).map((s:any)=>({

@@ -248,7 +248,8 @@ ArcanaApp.app = {
         state.equipmentOptions = equipment;
         state.ringOptions = equipment;
         state.ownedCards = cards;
-        const joint = state.importedCharacter?.equipped || state.passiveTargets?.length;
+        const hasOptions = [...Object.values(equipment), ...Object.values(cards)].some(list=>list.some(slot=>slot?.skill));
+        const joint = state.importedCharacter?.equipped || state.passiveTargets?.length || hasOptions;
         ArcanaApp.ui.renderRecommendationResult(joint ? ArcanaApp.gearPlan.generate() : ArcanaApp.recommendation.generate());
         if (joint) ArcanaApp.tabs.setRecommendTab('advice');
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta?.ok === false

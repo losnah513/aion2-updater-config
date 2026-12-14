@@ -25,11 +25,46 @@ ArcanaApp.cardEditor = {
     }
 
     area.innerHTML = '';
+    const result = ArcanaApp.state.recommendationResult;
+    if (result?.routes?.length) area.appendChild(ArcanaApp.cardEditor.createRoutes(result));
     area.appendChild(ArcanaApp.cardEditor.createRecommendationTabs());
     area.appendChild(ArcanaApp.cardEditor.createRecommendationContent());
   },
 
 
+
+  createRoutes(result) {
+    const group = document.createElement('div');
+    group.className = 'arcana-routes';
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label','변경 방법 선택');
+    const selected = result.selectedRoute || 0;
+    result.routes.forEach(({ meta }, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.route = index;
+      button.setAttribute('aria-pressed',String(index === selected));
+      const number = document.createElement('b');
+      number.textContent = String(index+1);
+      const label = document.createElement('span');
+      label.textContent = meta.label;
+      const count = document.createElement('small');
+      count.textContent = '옵션 ' + meta.changes.total + '곳';
+      button.append(number,label,count);
+      button.addEventListener('click', () => {
+        const state=ArcanaApp.state;
+        if (state.recommendationResult !== result) return;
+        const route=result.routes[index];
+        result.selectedRoute=index;
+        state.recommendationCards=result.cards=route.cards;
+        state.recommendationMeta=result.meta=route.meta;
+        ArcanaApp.tabs.setRecommendTab('advice');
+        document.querySelector('#arcanaRecommendArea [data-route="'+index+'"]')?.focus({preventScroll:true});
+      });
+      group.append(button);
+    });
+    return group;
+  },
 
   createRecommendationTabs() {
     const tabs = document.createElement('div');
@@ -121,7 +156,7 @@ ArcanaApp.cardEditor = {
           <strong>${row.skill}</strong>
           <span>${row.autoTarget ? '자동 16' : `목표 ${row.targetLevel}`}</span>
           <span>장비 ${row.equipment}</span>
-          <span>${joint?'카드':'보유'} ${row.owned}</span>
+          <span>${joint?'카드':'보유'} ${joint?row.cardTotal:row.owned}</span>
           <span>${joint?'기준 '+(row.current+row.bonus):'추천 '+row.recommended}</span>
           <b>${row.finalLevel}레벨</b>
           <em>${row.achieved ? '달성' : (row.over > 0 ? `${row.over} 초과` : `${row.shortage} 부족`)}</em>
@@ -162,10 +197,29 @@ ArcanaApp.cardEditor = {
     body.className = 'arcana-guide-body';
 
     const advice = (ArcanaApp.state.recommendationMeta && ArcanaApp.state.recommendationMeta.advice) || [];
+    const meta = ArcanaApp.state.recommendationMeta;
+    if (meta?.edits?.length) {
+      const table=document.createElement('table');
+      table.className='arcana-route-details';
+      table.setAttribute('aria-label',meta.label+' 옵션 변경 내역');
+      const head=table.createTHead().insertRow();
+      for (const name of ['부위','현재 옵션','추천 옵션']) {
+        const th=document.createElement('th');
+        th.textContent=name;
+        head.append(th);
+      }
+      const rows=table.createTBody();
+      for (const edit of meta.edits) {
+        const row=rows.insertRow();
+        for(const value of [edit.part,edit.from,edit.to])row.insertCell().textContent=value;
+      }
+      body.append(table);
+    }
     if (advice.length === 0) {
       body.innerHTML = '<div class="arcana-empty-line">추천 결과가 나오면 제작 부담을 줄이는 가이드를 함께 남겨드릴게요.</div>';
     } else {
-      advice.forEach(text => {
+      const listed = new Set((meta?.edits || []).map(edit=>edit.part+' · '+edit.from+' → '+edit.to));
+      advice.filter(text=>!listed.has(text)).forEach(text => {
         const item = document.createElement('div');
         item.className = 'arcana-advice-item arcana-guide-item';
         item.textContent = text;
@@ -181,6 +235,8 @@ ArcanaApp.cardEditor = {
     const advice = (ArcanaApp.state.recommendationMeta && ArcanaApp.state.recommendationMeta.advice) || [];
     const rows = (ArcanaApp.state.recommendationMeta && ArcanaApp.state.recommendationMeta.rows) || [];
     const lines = ['아르카나 추천 가이드'];
+    const current=ArcanaApp.state.recommendationMeta;
+    if(current?.label)lines.push(current.label);
 
     [36, 32, 20, 16].forEach(level => {
       const levelRows = rows.filter(row => Number(row.targetLevel || 20) === level);

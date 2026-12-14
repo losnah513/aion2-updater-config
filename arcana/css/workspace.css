@@ -503,3 +503,16 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 #arcanaPassives .plan-passive { flex-direction:column; gap:2px; font-size:13px; }
 #arcanaPassives .plan-passive small { font-size:11px; }
 #arcanaPassives .plan-passive[aria-pressed="true"] { background:#edf4ff; color:var(--arcana-accent); font-weight:700; }
+
+.arcana-routes {display:grid;gap:6px;margin:8px 0 12px}
+.arcana-routes button {display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:7px;align-items:center;min-height:44px;text-align:left;border:1px solid var(--arcana-border);border-radius:6px;background:white;padding:7px 9px;font:inherit;font-size:13px;line-height:1.45;color:var(--arcana-ink);cursor:pointer;word-break:keep-all}
+.arcana-routes button:is([aria-pressed="true"],:hover) {color:var(--arcana-accent);border-color:currentColor;background:#f2f7ff}
+.arcana-routes button[aria-pressed="true"] {font-weight:700}
+.arcana-routes b {display:grid;place-items:center;height:22px;border-radius:50%;background:#e5ebf3;color:#243950}
+.arcana-routes [aria-pressed="true"] b {background:var(--arcana-accent);color:white}
+.arcana-routes small {font-size:11px;white-space:nowrap}
+.arcana-route-details {width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.arcana-route-details :is(th,td) {padding:8px 4px;border-bottom:1px solid var(--arcana-border);text-align:left}
+.arcana-route-details th {color:var(--arcana-muted);background:#f5f7fa}
+.arcana-route-details :is(th,td):first-child {width:22%}
+.arcana-route-details td:last-child {color:var(--arcana-accent);font-weight:700}
