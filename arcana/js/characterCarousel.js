@@ -22,6 +22,20 @@ ArcanaApp.characterCarousel = {
     })).filter(row=>row.officialProfileImageUrl || row.effectiveProfileImageUrl);
   },
 
+  async members(importer,token) {
+    const data = await importer.invoke('kinojo-member-profile',{action:'batch-bootstrap',sessionToken:token}).catch(()=>null);
+    if (!Array.isArray(data?.items)) {
+      if (data?.characters) return data.characters;
+      if (token!==importer.getToken()) return [];
+      return (await importer.invoke('kinojo-member-profile',{action:'characters',sessionToken:token})).characters || [];
+    }
+    return data.items.map(({character,profile,isMain,characterId})=>({
+      ...character, characterId, isMain,
+      effectiveProfileImageUrl:profile?.effectiveProfileImageUrl || character?.officialProfileImageUrl,
+      officialProfileImageUrl:profile?.officialProfileImageUrl || character?.officialProfileImageUrl
+    }));
+  },
+
   show(importer, request, rows) {
     const {dialog, list, status} = importer;
     const demo = !request.token;
@@ -33,6 +47,7 @@ ArcanaApp.characterCarousel = {
     const events = new AbortController();
     const cleanup = () => {
       events.abort();
+      request.plate?.remove();
       dialog.classList.remove('is-carousel');
       list.replaceChildren();
     };
@@ -68,12 +83,13 @@ ArcanaApp.characterCarousel = {
         window.KinojoAuth.openLoginModal('로그인하면 내 캐릭터를 선택할 수 있어요.');
         return;
       }
-      cleanup();
+      if (request.plate) return;
+      request.plate = ArcanaApp.cardProgress.mount(importer,request,make);
       importer.loadCharacter(request,characters[index]);
     });
     list.replaceChildren(prev, select, next, counter);
     function move(delta) {
-      if (!importer.isCurrent(request) || characters.length < 2) return;
+      if (request.plate || !importer.isCurrent(request) || characters.length < 2) return;
       index = (index + delta + characters.length) % characters.length;
       render(delta);
     }
@@ -129,22 +145,20 @@ ArcanaApp.characterCarousel = {
         portrait.append(img);
       }
       async function resolvePhoto() {
-        const first = c.effectiveProfileImageUrl || c.officialProfileImageUrl || c.profileImageUrl;
-        const initial = load(first).then(img=>{ display(img); return img; });
-        let alternative = c.officialProfileImageUrl;
-        if (!demo && !c.effectiveProfileImageUrl) {
+        let preferred = c.effectiveProfileImageUrl;
+        const official = c.officialProfileImageUrl || c.profileImageUrl;
+        if (!demo && !preferred) {
           if (!profiles.has(c.characterId)) {
             profiles.set(c.characterId, importer.invoke('kinojo-member-profile',{
               action:'profile-bootstrap',sessionToken:request.token,characterId:c.characterId
             }).then(data=>data.profile?.effectiveProfileImageUrl || data.character?.officialProfileImageUrl).catch(()=>null));
           }
-          alternative = await profiles.get(c.characterId);
+          preferred = await profiles.get(c.characterId);
         }
-        const img = await initial;
-        if (alternative && alternative !== first && (!img || !c.effectiveProfileImageUrl)) {
-          display(await load(alternative));
-        }
-        if (current() && placeholder.isConnected) placeholder.textContent = '프로필 사진을 불러오지 못했어요';
+        const first = preferred || official;
+        const img = await load(first) || (official!==first && await load(official));
+        if (img) display(img);
+        else if (current()) placeholder.textContent = '프로필 사진을 불러오지 못했어요';
       }
       resolvePhoto();
     }
@@ -171,6 +185,23 @@ ArcanaApp.characterCarousel = {
       }
     },{signal:events.signal});
     render(0);
+    // Preload neighbours first, then the remaining resolved photos, two at a time.
+    const queue = characters.slice(1);
+    if (queue.length>2) queue.splice(1,0,queue.pop());
+    const warm = ()=>{
+      while (queue.length && importer.isCurrent(request) && !request.plate) {
+        const url = queue.shift().effectiveProfileImageUrl;
+        if (!url) continue;
+        const photo = new Image();
+        photo.referrerPolicy = 'no-referrer';
+        photo.fetchPriority = 'low';
+        photo.onload = photo.onerror = warm;
+        photo.src = url;
+        break;
+      }
+    };
+    warm();
+    warm();
     select.focus({preventScroll:true,focusVisible:false});
   }
 };

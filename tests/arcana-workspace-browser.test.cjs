@@ -96,7 +96,7 @@ async function checkCharacterImport(page, root, mobile){
         id:alt?'alt-job':'main-job',status:'completed',
         cooldownUntil:new Date(Date.now()+60000).toISOString()
       };
-      if(body.action==='start')return {ok:true,job:{...job,status:'queued'}};
+      if(body.action==='start')return {ok:true,job:{...job,status:'running',progress:{overall:{done:8,total:24}}}};
       if(body.action==='status'){
         const started=requests.some(row=>row[1]==='start'&&row[2]===67);
         return {ok:true,job:alt&&!started?null:{...job,id:null,completedJobId:job.id}};
@@ -213,7 +213,24 @@ async function checkCharacterImport(page, root, mobile){
   assert.match(await dialog.locator('.picker-trim').evaluate(el=>getComputedStyle(el).boxShadow),/2px/);
   assert.equal(await dialog.locator('.picker-badge').evaluate(el=>getComputedStyle(el).borderTopWidth),'2px');
   await dialog.locator('.picker-next').click();
+  const face=await dialog.locator('.picker-portrait').elementHandle();
   await dialog.getByRole('button',{name:/테스트 부캐/}).click();
+  await dialog.locator('.picker-cell.filled').nth(3).waitFor({timeout:2200});
+  assert.equal(await face.evaluate(node=>node.isConnected),true);
+  assert.equal(await dialog.locator('.picker-cell').count(),12);
+  assert.equal(await dialog.locator('.picker-cell.filled').count(),4);
+  await page.waitForTimeout(390);
+  assert.equal(await dialog.locator('.picker-line').count(),1);
+  assert.equal(await dialog.locator('.picker-line').innerText(),'방어구 옵션을 살펴봐요.');
+  const stages=await page.evaluate(()=>{
+    const ui=ArcanaApp.characterImport.request.plate;
+    return Array.from({length:25},(_,done)=>{
+      ui.update({progress:{overall:{done,total:24}}},1,0);
+      const line=document.querySelector('.picker-line:last-child');
+      return [document.querySelectorAll('.picker-cell.filled').length,line.scrollWidth<=line.clientWidth+1];
+    });
+  });
+  assert.ok(stages.every(([n,fits],i)=>n===Math.floor(i/2)&&fits),JSON.stringify(stages));
   await dialog.waitFor({state:'hidden'});
   const alt=page.locator('.arcana-active-choice[data-skill="소환: 불의 정령"]');
   assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.cost('소환: 불의 정령',20)),8);
