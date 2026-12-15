@@ -13,6 +13,14 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          git ls-files | grep -Ei 'palette|color|class.*(js|css|json)$' | head -70
-          git grep -inE '검성.{0,100}(color|rgb|#)|class.{0,10}(tint|palette|accent|hue)|class[-_]?(color|palette)' -- '*.js' '*.css' '*.json' '*.html' '*.md' | cut -c1-175 | head -50
-          git grep -l '검성' -- '*.css' '*.js' | head -45
+          git grep -ih 'gladiator' -- '*.css' |cut -c1-130|head -12
+          python -m pip install --quiet Pillow
+          python <<'PY'
+          import glob,colorsys,statistics
+          from PIL import Image
+          for f in glob.glob("assets/images/classes/class_icon_*.png"):
+            im=Image.open(f).convert('RGBA')
+            p=[(r,g,b) for r,g,b,a in im.getdata() if a>180 and max(r,g,b)>100]
+            p.sort(key=lambda x:max(x)-min(x),reverse=True)
+            print(f,im.size,'#%02x%02x%02x'%tuple(round(statistics.mean(c)) for c in zip(*p[:max(1,len(p)//4)])))
+          PY
