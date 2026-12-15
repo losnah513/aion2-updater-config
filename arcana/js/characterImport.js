@@ -357,13 +357,32 @@ ArcanaApp.characterImport = {
     });
   },
 
-  showBreakdown(rows) {
+  showBreakdown(rows, equipped) {
     const box = document.getElementById('arcanaSkillBasis');
     const missing = rows.filter(row => row.missing > 0);
     const unknown = rows.filter(row => !row.valid);
-    box.open = false;
+    const issues = equipped?.issues || [];
+    const notice = box.querySelector('[data-option-issues]');
+    notice.replaceChildren();
+    notice.hidden = !issues.length;
+    if (issues.length) {
+      const intro = document.createElement('strong');
+      intro.textContent = '확인이 필요한 옵션만 제외했어요. 나머지는 그대로 불러왔어요.';
+      notice.append(intro);
+      for (const issue of issues) {
+        const line = document.createElement('p');
+        line.textContent = issue;
+        notice.append(line);
+      }
+      if (equipped.heldCards.length) {
+        const held = document.createElement('p');
+        held.textContent = equipped.heldCards.join(', ')+' 카드의 변경은 추천하지 않아요. 장착 정보가 달라졌다면 최신화를 눌러 주세요.';
+        notice.append(held);
+      }
+    }
+    box.open = issues.length > 0;
     box.hidden = false;
-    box.querySelector('summary').textContent = '기본 스킬 투자 확인 · ' +
+    box.querySelector('summary').textContent = (issues.length ? '장착 옵션 확인 '+issues.length+'건 · ' : '') + '기본 스킬 투자 확인 · ' +
       (missing.length ? '10레벨 미만 ' + missing.length + '개' : '10레벨 미만 없음') +
       (unknown.length ? ' · 확인 불가 ' + unknown.length + '개' : '');
     const body = box.querySelector('tbody');
@@ -420,7 +439,7 @@ ArcanaApp.characterImport = {
       ? (state.passiveTargets || []).filter(name => rows.some(r => r.category === 'Passive' && r.name === name && r.valid))
       : equipped && rows.some(row => row.name === '불꽃의 로브' && row.valid) ? ['불꽃의 로브'] : [];
     state.showPassive = false;
-    importer.showBreakdown(rows);
+    importer.showBreakdown(rows, equipped);
     importer.importToken = token;
     const updatedAt = new Date(snapshot.detailRefresh.refreshedAt);
     const checked = Number.isFinite(updatedAt.getTime()) ? ' · ' + new Intl.DateTimeFormat('ko-KR', {
@@ -428,6 +447,7 @@ ArcanaApp.characterImport = {
     }).format(updatedAt) + ' 확인' : '';
     importer.source.textContent = (snapshot.profile?.characterName || character.characterName) + ' · 공식 스킬' + checked +
       (equipped ? ' · 반지·카드 불러옴 · 기준에 데바니온 반영' : ' · 장비·카드 제외, 데바니온 반영');
+    if (equipped?.issues?.length) importer.source.textContent = '장착 옵션 '+equipped.issues.length+'건 제외 · '+importer.source.textContent;
     importer.source.hidden = false;
     importer.clearButton.hidden = false;
     if (sameCharacter) {
@@ -474,6 +494,7 @@ ArcanaApp.characterImport = {
     importer.source.textContent = '';
     const box = document.getElementById('arcanaSkillBasis');
     box.hidden = true;
+    box.querySelector('[data-option-issues]').replaceChildren();
     box.querySelector('tbody').replaceChildren();
     importer.source.hidden = true;
     importer.clearButton.hidden = true;

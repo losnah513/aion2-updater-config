@@ -610,6 +610,38 @@ async function main(){
     await mobileDialog.locator('.arcana-slot-skill-row > button').first().click();
     await checkLevelRow(mobileDialog);
     await checkCharacterImport(page,root,false);
+    for (const client of [page,mobile]) {
+      await client.goto(root+'/arcana/'+(client===mobile?'?view=mobile':''),{waitUntil:'domcontentloaded'});
+      await client.locator('[data-class-key="cleric"]').waitFor({state:'attached'});
+      const result=await client.evaluate(()=>{
+        const a=ArcanaApp;
+        const skills=[['고통의 연쇄',2],['약화의 낙인',1],['단죄',2],['대지의 응보',1]].map(([name,level])=>({name,level}));
+        const snapshot={profile:{className:'치유성',characterName:'샘플'},detailRefresh:{refreshedAt:new Date().toISOString()},
+          skills:skills.map(({name,level})=>({name,level:10+level,category:'Active'})),
+          skillSources:{effects:[],options:skills.map(x=>({...x,arcana:true})),parts:[
+            {slot:'Arcana2',name:'활력의 양피지',skills},
+            {slot:'Ring1',name:'반지',skills:[{name:'심판의 번개',level:1}]},
+            {slot:'Arcana3',name:'나침반',skills:[{name:'재생의 빛',level:1}]}
+          ]}};
+        const apply=()=>a.characterImport.apply({characterId:111,characterName:'샘플'},snapshot,'');
+        apply();
+        const original=a.ownedEditor.draft['양피지'].map(x=>x.skill);
+        const level=a.state.importedCharacter.levels['단죄'];
+        const mismatch={slot:'Arcana4',name:'마력의 종',skills:[{name:'불사의 장막',level:2},{name:'찬란한 가호',level:1}]};
+        snapshot.skillSources.parts.push(mismatch);
+        apply();
+        const box=document.querySelector('#arcanaSkillBasis');
+        const warning=box.querySelector('[data-option-issues]').textContent;
+        const kept=box.open && a.state.ownedCards['종'].length===1 && a.state.ownedCards['양피지'].length===4 && a.state.equipmentOptions.ring1.length===1;
+        snapshot.skillSources.parts.pop();
+        apply();
+        return {original,level,warning,kept,cleared:!box.open&&!box.querySelector('[data-option-issues]').textContent};
+      });
+      assert.deepEqual(result.original,['고통의 연쇄','약화의 낙인','단죄','대지의 응보']);
+      assert.equal(result.level,10);
+      assert.match(result.warning,/마력의 종.*찬란한 가호.*거울/);
+      assert.ok(result.kept&&result.cleared);
+    }
     const joint=await page.evaluate(()=>{
       const a=ArcanaApp, p=a.gearPlan;
       const types=['성배','양피지','나침반','종','거울','천칭'];
