@@ -76,3 +76,27 @@ for(let i=1;i<=8;i++)for(let j=1;j<=8;j++)for(let k=1;k<=8;k++){
   assert.equal(fit.targets.reduce((n,t)=>n*10+t.goal,0),best);
 }
 console.log('Arcana priority, equipment, passive, trade and 512 oracle checks passed');
+
+// Two targets compete for a single removable skill. Never spend a protected stat.
+s.currentClassKey='chanter';
+const goals=['충격 적중','바람의 약속'].map(skill=>({...active(skill),goal:15,passive:true}));
+const option=skill=>({skill,level:1});
+const protectedStats=['완벽','강타','공격력 증가','전투 속도','피해 증폭','공격력','알 수 없음'].map(name=>({name}));
+const setup={...empty,pools:{},gear:{Helmet:[],Gloves:[option('고취의 주문')]},
+  stats:{Helmet:protectedStats,Gloves:protectedStats},targets:goals};
+const shared=p.recommend(setup).meta;
+assert.deepEqual(shared.rows.map(r=>r.finalLevel),[15,14]);
+assert.deepEqual(shared.edits,[{part:'장갑',from:'고취의 주문 +1 (목표 외 스킬 · 선호 4위)',to:'충격 적중 +1'}]);
+const swapped=p.recommend({...setup,targets:[...goals].reverse()}).meta;
+assert.equal(swapped.edits[0].to,'바람의 약속 +1');
+const keepBoth=p.recommend({...setup,gear:{Helmet:[option('바람의 약속')],Gloves:[option('바람의 약속'),option('고취의 주문')]},
+  stats:{...setup.stats,Helmet:[...protectedStats,{name:'비행력'}]}}).meta;
+assert.deepEqual(keepBoth.edits,shared.edits);
+const ranked=p.recommend({...setup,targets:goals.slice(0,1),
+  gear:{Helmet:[option('공격 준비')],Gloves:[option('고취의 주문')]}}).meta;
+assert.deepEqual(ranked.edits,shared.edits);
+const pair=p.recommend({...setup,stats:{...setup.stats,Gloves:[{name:'방어력',value:126}]}}).meta;
+assert.deepEqual(pair.rows.map(r=>r.finalLevel),[15,15]);
+assert.deepEqual(pair.edits.map(e=>e.from),['고취의 주문 +1 (목표 외 스킬 · 선호 4위)','방어력 126 (보조 옵션)']);
+assert.equal(pair.affected.armor,1);
+console.log('PVE option preservation, rank and exclusive slot checks passed');
