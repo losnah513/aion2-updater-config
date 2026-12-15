@@ -199,11 +199,15 @@ async function checkCharacterImport(page, root, mobile){
   assert.match(await skill.textContent(),/18 → –/);
   assert.deepEqual(await page.evaluate(()=>[ArcanaApp.equipmentEditor.draft.ring1[0],ArcanaApp.ownedEditor.draft['성배'][0].level]),['예리한 일격',3]);
   assert.ok(await page.locator('#arcanaPassivePanel').isVisible());
-  for(const [selector,name] of [['#arcanaTargetSkillList','내려찍기'],['#arcanaPassives','충격 적중']]){
+  for(const [selector,name] of [['#arcanaTargetSkillList','내려찍기'],['#arcanaPassives','노련한 반격']]){
     const rows=page.locator(selector+' button');
     assert.equal(await rows.first().getAttribute('data-skill'),name);
     assert.ok(await rows.evaluateAll(nodes=>nodes.every((node,i)=>!i || node.offsetTop>nodes[i-1].offsetTop)));
   }
+  assert.deepEqual(await page.locator('#arcanaPassives button').evaluateAll(nodes=>
+    nodes.slice(0,3).map(node=>[node.dataset.skill,node.querySelector('.rank-number').textContent])),
+    [['노련한 반격','1'],['살기 파열','2'],['충격 적중','3']]);
+  assert.match(await page.locator('#arcanaPassivePanel .rank-source').textContent(),/36레벨.*32레벨 이상.*장비 채용률/);
   const basis=page.locator('#arcanaSkillBasis');
   assert.match(await basis.locator('summary').textContent(),/10레벨 미만 2개/);
   await basis.locator('summary').click();
