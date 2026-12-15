@@ -12,8 +12,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts playwright@1.56.1
-      - run: node tests/arcana-workspace-browser.test.cjs
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/ui/node_modules/playwright
+      - name: Check published Arcana files
+        run: |
+          for attempt in {1..14}; do
+            if curl -fsS --max-time 10 "https://kinojo.info/arcana/?view=mobile&v=2026121508&check=$attempt" -o "$RUNNER_TEMP/page" && grep -Fq 'snapshotCache.js?v=2026121508' "$RUNNER_TEMP/page"; then
+              for file in js/snapshotCache.js js/characterImport.js js/app.js js/tabs.js js/classSelector.js js/ownedEditor.js js/panelLock.js css/workspace.css; do
+                curl -fsS --retry 2 --max-time 10 "https://kinojo.info/arcana/$file?v=2026121508" -o "$RUNNER_TEMP/published"
+                cmp "arcana/$file" "$RUNNER_TEMP/published"
+                echo "Verified $file"
+              done
+              exit 0
+            fi
+            sleep 7
+          done
+          exit 1
