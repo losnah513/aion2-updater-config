@@ -89,7 +89,20 @@ ArcanaApp.characterImport = {
     importer.status.textContent = '내 캐릭터 목록을 불러오는 중이에요.';
     importer.dialog.showModal();
     try {
-      if (!token) return ArcanaApp.characterCarousel.show(importer, request, []);
+      if (!token) {
+        importer.status.textContent = '공개 랭킹에서 프로필을 불러오는 중이에요.';
+        const rows = await ArcanaApp.characterCarousel.publicProfiles().catch(() => []);
+        if (!importer.isCurrent(request)) return;
+        if (rows.length) return ArcanaApp.characterCarousel.show(importer, request, rows);
+        importer.status.textContent = '공개 프로필을 불러오지 못했어요. 다시 시도하거나 로그인해 주세요.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'arcana-btn';
+        retry.textContent = '다시 시도';
+        retry.onclick = () => importer.open();
+        importer.list.append(retry);
+        return;
+      }
       const response = await importer.invoke('kinojo-member-profile', { action: 'characters', sessionToken: token });
       if (!importer.isCurrent(request)) return;
       const characters = (response.characters || []).filter(character => Number.isSafeInteger(character.characterId) && character.characterId > 0);

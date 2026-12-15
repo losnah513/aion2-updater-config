@@ -1,5 +1,5 @@
 #arcanaImportDialog.is-carousel {
-  width: min(484px, 100vw, calc(100dvh - 36px));
+  width: min(484px, 100vw, calc(88px + (100dvh - 120px) * var(--photo-ratio, 1)));
   max-width: 100vw;
   max-height: 100dvh;
   background: transparent;
@@ -50,7 +50,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-#arcanaImportList button[class^="picker-"]:focus-visible { outline: 2px solid #1562b8; outline-offset: 2px; }
+#arcanaImportList button[class^="picker-"]:focus-visible { outline: none; }
 .picker-next, .picker-prev { grid-row: 1; height: 68px; transform: translateY(-30px); }
 .picker-next { grid-column: 3; }
 .picker-prev { grid-column: 1; }
@@ -71,25 +71,33 @@
   width: 100%;
   touch-action: pan-y pinch-zoom;
   user-select: none;
-  border-radius: 14px;
+  border-radius: 26px;
 }
 .picker-portrait {
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
-  border-radius: 14px;
+  aspect-ratio: var(--photo-ratio,1);
+  border-radius: 26px;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 40%,#436488,#172a45 60%,#081322);
 }
-.picker-portrait > .picker-emblem { width: 42%; }
-.picker-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.picker-placeholder { color: white; font-size: 13px; }
+.picker-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 60%, rgb(0 9 24 / 58%));
+  pointer-events: none;
+}
+.picker-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .picker-level, .picker-power {
   z-index: 1;
   position: absolute;
   bottom: 10px;
-  background: rgb(0 0 0 / 85%);
-  padding: 6px 11px;
+  background: transparent;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000, 0 0 2px #000;
+  padding: 5px 8px;
   font-size: clamp(16px,4.6vw,21px);
   line-height: 1.2;
   font-weight: 750;
@@ -106,10 +114,14 @@
   padding: 6px;
   margin-top: 12px;
   border-radius: 30px;
-  background: #102640;
-  color: white;
+  background: rgb(255 255 255 / 65%);
+  border: 1px solid rgb(255 255 255 / 92%);
+  color: #11253e;
+  -webkit-backdrop-filter: blur(12px) saturate(1.35);
+  backdrop-filter: blur(12px) saturate(1.35);
+  box-shadow: inset 0 1px 1px white, 0 2px 8px rgb(24 51 81 / 14%);
 }
-.picker-badge { display: grid; place-items: center; border-radius: 50%; background: #050e1d; width: 40px; height: 40px; }
+.picker-badge { display: grid; place-items: center; border-radius: 50%; border: 1px solid #acb7c5; background: rgb(255 255 255 / 48%); overflow:hidden; width: 40px; height: 40px; }
 .picker-badge img { width: 32px; height: 32px; }
 .picker-name { font-size: clamp(18px,5vw,22px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
 .picker-counter {
@@ -124,7 +136,7 @@
   text-shadow: 0 0 5px white;
 }
 @media (hover:hover) {
-  .picker-select:hover .picker-identity { background:#155ba8; }
+  .picker-select:hover .picker-identity { background:rgb(255 255 255 / 85%); }
   #arcanaImportList .picker-prev:hover, #arcanaImportList .picker-next:hover { color:#075eaf; }
 }
 @media (max-height:350px) {
@@ -132,3 +144,8 @@
   .picker-counter { margin-top: 2px; }
   .picker-level,.picker-power { font-size: 14px; padding: 4px 6px; }
 }
+
+#arcanaImportList .picker-select:focus-visible .picker-identity {
+  box-shadow: inset 0 0 0 2px #3870a7;
+}
+#arcanaImportList :is(.picker-next,.picker-prev):focus-visible::before { color:#0061bd; scale:1.2; }
