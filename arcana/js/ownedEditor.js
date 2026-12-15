@@ -224,6 +224,18 @@ ArcanaApp.ownedEditor = {
       return;
     }
     const gap = 8;
+    if (ArcanaApp.tabs.media?.matches) {
+      const popupWidth = Math.min(340, width - 2 * gap);
+      const top = document.querySelector('.arcana-workspace-header').getBoundingClientRect().bottom;
+      const available = height - top - gap*2;
+      const popupHeight = Math.min(350, Math.max(200, available));
+      Object.assign(dialog.style, {
+        width: popupWidth+'px', height: popupHeight+'px',
+        left: (width-popupWidth)/2+'px', top: Math.max(gap, Math.min(rect.bottom+gap, height-popupHeight-gap))+'px'
+      });
+      editor.updateHint();
+      return;
+    }
     if (animate && height - rect.bottom - gap * 2 < 190) {
       const toolbar = document.querySelector('.arcana-workspace-header').getBoundingClientRect();
       const move = Math.ceil(Math.min(220 - (height - rect.bottom - gap * 2), rect.top - toolbar.bottom - gap));
