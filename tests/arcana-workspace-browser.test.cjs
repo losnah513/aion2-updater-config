@@ -683,6 +683,9 @@ async function main(){
       assert.ok(ratioError<0.01);
       await client.locator('.picker-next').click();
       assert.equal(await client.locator('.picker-name').innerText(),'본캐');
+      assert.match(await client.locator('.picker-power').innerText(),/901\.0K/);
+      assert.deepEqual(await client.evaluate(()=>[0,388000,388178,999900,999999,1000000,1232000]
+        .map(ArcanaApp.characterCarousel.formatPower)),['—','388.0K','388.2K','999.9K','999.9K','1.000M','1.232M']);
       await client.keyboard.press('ArrowLeft');
       assert.equal(await client.locator('.picker-name').innerText(),'부캐');
       for (const [width,height] of client===mobile?[[320,640],[844,390],[390,844]]:[[1440,900]]) {
