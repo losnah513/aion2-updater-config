@@ -55,7 +55,8 @@ ArcanaApp.panelLock = {
 
     if (saveButton) {
       saveButton.disabled = false;
-      saveButton.textContent = saveButton.dataset.originalText || saveButton.textContent;
+      saveButton.textContent = saveButton.closest('#arcanaMobileActions')
+        ? '저장' : saveButton.dataset.originalText || saveButton.textContent;
       delete saveButton.dataset.editMode;
     }
 

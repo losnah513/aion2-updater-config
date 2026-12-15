@@ -9,6 +9,20 @@ ArcanaApp.characterImport = {
     importer.openButton = document.getElementById('arcanaImportOpen');
     importer.source = document.getElementById('arcanaImportSource');
     importer.clearButton = document.getElementById('arcanaImportClear');
+    importer.refresh = document.getElementById('arcanaRefresh');
+    ArcanaApp.snapshotCache.prune();
+    window.addEventListener('pageshow', () => ArcanaApp.snapshotCache.prune());
+    importer.refresh.onclick = () => {
+      const last = importer.last;
+      if (!last || importer.getToken() !== importer.importToken) return;
+      if (last.name) return importer.search(last.name, last.server, true);
+      ArcanaApp.ownedEditor.close();
+      importer.list.replaceChildren();
+      importer.title.textContent = '내 캐릭터 최신화';
+      importer.dialog.showModal();
+      importer.request = {token:importer.getToken()};
+      importer.loadCharacter(importer.request, last.character, true);
+    };
     importer.openButton.addEventListener('click', () => importer.open());
     importer.title = document.getElementById('arcanaImportTitle');
     importer.field = document.getElementById('arcanaPublicName');
@@ -98,7 +112,32 @@ ArcanaApp.characterImport = {
     }
   },
 
-  async search(name, server) {
+  finish(request, lookup, snapshot, cached) {
+    const profile = snapshot.profile;
+    const character = lookup.character || {
+      characterId:'guest-' + profile.serverId + '-' + profile.characterName,
+      characterName:profile.characterName
+    };
+    this.apply(character, snapshot, request.token);
+    this.last = lookup;
+    this.refresh.hidden = false;
+    if (cached) this.source.textContent = '저장본 · ' + this.source.textContent;
+    else ArcanaApp.snapshotCache.write(lookup.key, snapshot);
+    this.dialog.close();
+    if (lookup.character) this.openButton.focus({preventScroll:true});
+    else this.field.blur();
+  },
+
+  async restore(request, lookup, force) {
+    if (force) return false;
+    const snapshot = await ArcanaApp.snapshotCache.read(lookup.key);
+    if (!this.isCurrent(request)) return true;
+    if (!snapshot) return false;
+    try { this.finish(request, lookup, snapshot, true); return true; }
+    catch { return false; }
+  },
+
+  async search(name, server, force = false) {
     const importer = ArcanaApp.characterImport;
     ArcanaApp.ownedEditor.close();
     const request = { token: importer.getToken() };
@@ -109,6 +148,8 @@ ArcanaApp.characterImport = {
     if (!importer.dialog.open) importer.dialog.showModal();
     const started = Date.now();
     try {
+      const lookup = {name, server, key:['public',server,name]};
+      if (await importer.restore(request, lookup, force)) return;
       let start = true;
       while (importer.isCurrent(request)) {
         const elapsed = Math.floor((Date.now() - started) / 1000);
@@ -120,10 +161,8 @@ ArcanaApp.characterImport = {
         ]).finally(() => clearTimeout(timer));
         if (!importer.isCurrent(request)) return;
         if (result.state === 'completed') {
-          const profile = result.snapshot.profile;
-          importer.apply({characterId:'guest-' + profile.serverId + '-' + profile.characterName, characterName:profile.characterName}, result.snapshot, request.token);
-          importer.dialog.close();
-          importer.field.blur();
+          importer.finish(request, lookup, result.snapshot, false);
+          if (force) window.KinojoToast?.show('서버에서 제공하는 최근 공식 정보를 불러왔어요.');
           return;
         }
         if (result.state !== 'running') throw new Error(result.label || '공식 정보를 확인하지 못했어요.');
@@ -136,7 +175,7 @@ ArcanaApp.characterImport = {
       importer.status.textContent = error.message || '조회에 실패했어요.';
       const retry = document.createElement('button');
       retry.className = 'arcana-btn arcana-btn-ghost';
-      importer.configureRetry(retry, error, () => importer.search(name, server));
+      importer.configureRetry(retry, error, () => importer.search(name, server, force));
       importer.list.append(retry);
     }
   },
@@ -162,13 +201,17 @@ ArcanaApp.characterImport = {
     return lines.join('\n');
   },
 
-  async loadCharacter(request, character) {
+  async loadCharacter(request, character, force = false) {
     const importer = ArcanaApp.characterImport;
     const buttons = Array.from(importer.list.querySelectorAll('button'));
     buttons.forEach(button => { button.disabled = true; });
     importer.status.textContent = character.characterName + '의 공식 스킬 정보를 확인하는 중이에요.';
     try {
       const id = character.characterId;
+      const account = window.KinojoAuth?.getAccount?.()?.id;
+      const lookup = {character, key:['member',String(account || ''),id,character.serverName || '',character.characterName]};
+      if (await importer.restore(request, lookup, force)) return;
+      if (!importer.isCurrent(request)) return;
       const started = Date.now();
       const deadline = started + 4 * 60 * 1000;
       const timeoutMessage = '4분 동안 완료를 확인하지 못해 상태 조회를 종료했어요. 다시 시도하면 기존 작업부터 확인해요.';
@@ -222,9 +265,11 @@ ArcanaApp.characterImport = {
       if (!snapshot.available || !completedId || snapshot.detailRefresh?.jobId !== completedId) {
         throw new Error('이번에 확인한 공식 스킬 정보가 아직 준비되지 않았어요. 다시 시도해 주세요.');
       }
-      importer.apply(character, snapshot, request.token);
-      importer.dialog.close();
-      importer.openButton.focus({ preventScroll: true });
+      importer.finish(request, lookup, snapshot, false);
+      if (force && Date.parse(status.job?.cooldownUntil) > Date.now() && !active(status.job)) {
+        const time = new Date(status.job.cooldownUntil).toLocaleTimeString('ko-KR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        window.KinojoToast?.show('서버 저장본을 불러왔어요. 공식 갱신은 ' + time + ' 이후 가능해요.', {duration:4500});
+      }
     } catch (error) {
       if (importer.isCurrent(request)) {
         importer.status.textContent = error.message || '공식 스킬 정보를 불러오지 못했어요. 다시 시도해 주세요.';
@@ -233,7 +278,7 @@ ArcanaApp.characterImport = {
         retry.type = 'button';
         retry.className = 'arcana-btn arcana-btn-ghost';
         importer.configureRetry(retry, error, () => {
-          if (importer.isCurrent(request)) importer.loadCharacter(request, character);
+          if (importer.isCurrent(request)) importer.loadCharacter(request, character, force);
         });
         importer.status.append('\n', retry);
       }
@@ -343,7 +388,9 @@ ArcanaApp.characterImport = {
       state.ownedCards = structuredClone(equipped.cards);
       importer.resetEditors();
     }
-    state.passiveTargets = equipped && rows.some(row => row.name === '불꽃의 로브' && row.valid) ? ['불꽃의 로브'] : [];
+    state.passiveTargets = sameCharacter
+      ? (state.passiveTargets || []).filter(name => rows.some(r => r.category === 'Passive' && r.name === name && r.valid))
+      : equipped && rows.some(row => row.name === '불꽃의 로브' && row.valid) ? ['불꽃의 로브'] : [];
     state.showPassive = false;
     importer.showBreakdown(rows);
     importer.importToken = token;
@@ -370,11 +417,11 @@ ArcanaApp.characterImport = {
         state.targetSkillPriority20 = [];
         importer.source.textContent += ' · 기준 변경으로 42점을 초과해 목표를 초기화했어요.';
       }
-      if (!state.selectedTargetSkills.length) {
-        state.characterSkillsSaved = false;
-        selector.clearSavedPanels();
-      }
+      if (!state.selectedTargetSkills.length) state.characterSkillsSaved = false;
       selector.clearSavedPanels();
+      if (state.characterSkillsSaved) {
+        ArcanaApp.panelLock.setSaved('characterLevels', document.getElementById('arcanaSaveCharacterLevels'), '저장한 목표를 유지했어요.');
+      }
       ArcanaApp.equipmentEditor.render();
       ArcanaApp.ownedEditor.render(true);
       ArcanaApp.skillSelector.render();
@@ -394,6 +441,8 @@ ArcanaApp.characterImport = {
     ArcanaApp.state.passiveTargets = [];
     ArcanaApp.state.showPassive = false;
     importer.importToken = null;
+    importer.last = null;
+    importer.refresh.hidden = true;
     importer.source.textContent = '';
     const box = document.getElementById('arcanaSkillBasis');
     box.hidden = true;

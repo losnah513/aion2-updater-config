@@ -73,7 +73,7 @@ ArcanaApp.classSelector = {
     const trigger = document.getElementById('arcanaMobileClassButton');
     const dialog = document.getElementById('arcanaMobileClassDialog');
     const options = document.getElementById('arcanaMobileClassOptions');
-    const mobile = matchMedia('(max-width: 760px)');
+    const mobile = matchMedia('(max-width: 760px), (max-width: 1000px) and (pointer: coarse)');
     picker.addEventListener('click', event => {
       const button = event.target.closest('button[data-class-key]:enabled');
       if (!button || ArcanaApp.classSelector.changingClass) return;

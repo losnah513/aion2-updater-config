@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121507">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121508">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
   <div class="arcana-page kinojo-integrated-page">
@@ -57,6 +57,7 @@
       </form>
       </div>
       <p id="arcanaImportSource" role="status" hidden></p>
+      <button id="arcanaRefresh" class="arcana-btn arcana-btn-ghost" type="button" hidden>최신화</button>
       <button id="arcanaImportClear" class="arcana-btn arcana-btn-ghost" type="button" hidden>직접 입력</button>
     </section>
     <details id="arcanaSkillBasis" hidden>
@@ -124,6 +125,11 @@
           <div id="arcanaRecommendArea" class="arcana-recommend-area"></div>
         </section>
       </div>
+      <div id="arcanaMobileActions" class="arcana-board-actions" role="group" aria-label="현재 탭 작업" hidden></div>
+      <div id="arcanaResultActions" hidden>
+        <button id="arcanaSaveResult" type="button" class="arcana-btn" aria-label="분석 가이드 텍스트 저장">저장</button>
+        <button id="arcanaClearResult" type="button" class="arcana-btn" aria-label="분석 결과 초기화">초기화</button>
+      </div>
     </main>
   </div>
 
@@ -149,21 +155,22 @@
   <script src="js/api.js?v=2026121505"></script>
   <script src="js/classService.js?v=2026121505"></script>
   <script src="js/skillTargetRules.js?v=2026121408"></script>
-  <script src="js/panelLock.js?v=2026121401"></script>
+  <script src="js/panelLock.js?v=2026121508"></script>
   <script src="js/loadingOverlay.js"></script>
   <script src="js/simulator.js?v=2026121408"></script>
   <script src="js/recommendation.js?v=2026121408"></script>
-  <script src="js/classSelector.js?v=2026121409"></script>
-  <script src="js/tabs.js?v=2026121401"></script>
+  <script src="js/classSelector.js?v=2026121508"></script>
+  <script src="js/tabs.js?v=2026121508"></script>
   <script src="js/confirmModal.js"></script>
   <script src="js/cardEditor.js?v=2026121507"></script>
-  <script src="js/ownedEditor.js?v=2026121404"></script>
+  <script src="js/ownedEditor.js?v=2026121508"></script>
   <script src="js/equipmentEditor.js?v=2026121409"></script>
   <script src="js/skillSelector.js?v=2026121505"></script>
   <script src="js/ui.js?v=2026121401"></script>
   <script src="js/gearPlan.js?v=2026121507"></script>
-  <script src="js/characterImport.js?v=2026121505"></script>
-  <script src="js/app.js?v=2026121507"></script>
+  <script src="js/snapshotCache.js?v=2026121508"></script>
+  <script src="js/characterImport.js?v=2026121508"></script>
+  <script src="js/app.js?v=2026121508"></script>
 
   <dialog id="arcanaImportDialog" class="arcana-class-dialog arcana-import-dialog" aria-labelledby="arcanaImportTitle">
     <section>
