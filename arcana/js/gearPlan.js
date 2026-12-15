@@ -68,16 +68,122 @@ ArcanaApp.gearPlan = {
     return { rings, cards, gear, stats, issues, heldCards };
   },
 
+  // Use a class's own denominator. Ring and earring pairs count twice.
+  pvePolicy() {
+    const key=ArcanaApp.state.currentClassKey;
+    const sample=ArcanaApp.pveSample?.[key];
+    if(!sample)return null;
+    const normalize=name=>String(name).normalize('NFKC').replace(/\s/g,'');
+    const index=counts=>new Map(Object.entries(counts).map(([k,v])=>[normalize(k),v]));
+    const passive=index(sample.passives), ring=index(sample.ringSkills);
+    const data=ArcanaApp.classSelector.resolveClassSkillData(key);
+    const known=new Set(data.passive.map(normalize));
+    const high=0.8;
+    const stats=new Map(Object.entries(sample.stats).map(([name,counts])=>[name,index(counts)]));
+    return {
+      n:sample.n, high,
+      passive(skill){
+        const name=normalize(skill);
+        if(!known.has(name))return null;
+        const count=passive.get(name)??0, total=sample.n*10;
+        return {count,total,high:count/total>=high};
+      },
+      keepScore(skill){
+        const name=normalize(skill);
+        return known.has(name)?(passive.get(name)??0)/(10*sample.n):(ring.get(name)??0)/(2*sample.n);
+      },
+      stat(part,name){
+        const slot=part.replace(/ [12]$/,'');
+        const counts=stats.get(slot);
+        if(!counts)return null;
+        const total=sample.n*(['귀걸이','반지'].includes(slot)?2:1);
+        const count=counts.get(normalize(name))??0;
+        return {count,total,high:count/total>=high};
+      }
+    };
+  },
+
+  // Keep one cheapest physical assignment for each pair of passive gains.
+  // A slot can be spent once, and a passive cannot be duplicated on one item.
+  gearAllocation({gear,stats,targets,policy=this.pvePolicy()}) {
+    const skills=targets.filter(t=>t.passive).map(t=>t.skill);
+    const protectedNames=new Set(targets.map(t=>t.skill));
+    const worn=skills.map(()=>0);
+    let plans=new Map([[worn.join(','),{counts:worn.slice(),cost:0,edits:[]}]]);
+    // Explicit policy. Unknown and offensive stats are never a fallback.
+    const utility=['비행력','정신력자연회복','생명력자연회복','치명타저항','치명타방어력','막기','방어력','생명력'];
+    for(const key of Object.keys(this.gearNames)){
+      if(!gear[key])continue;
+      const missing=[], options=[];
+      skills.forEach((skill,i)=>{
+        if(gear[key].some(x=>x.skill===skill))worn[i]++;
+        else missing.push(i);
+      });
+      if(!missing.length)continue;
+      for(const {skill,level} of gear[key]){
+        if(!skill || level!==1 || protectedNames.has(skill))continue;
+        const rate=policy?.passive(skill);
+        if(!rate)continue;
+        const label=rate.high?'주의 · 자주 쓰는 스킬':'목표 외 스킬';
+        // A higher tier outweighs all lower-tier differences over 20 edits.
+        options.push({from:skill+' +1 ('+label+' '+rate.count+'/'+rate.total+')',
+          cost:(rate.high?100000000:0)+rate.count*10, caution:rate.high});
+      }
+      for(const {name,value} of stats[key]||[]){
+        const index=utility.indexOf(String(name).replace(/\s/g,''));
+        if(index<0)continue;
+        const rate=policy?.stat(this.gearNames[key],name);
+        if(!rate || rate.high || (ArcanaApp.state.currentClassKey==='templar' && utility[index]==='막기'))continue;
+        const label=[name,value].filter(v=>v!=null).join(' ');
+        const tier=index<3?100000:3000000;
+        options.push({from:label+' (보조 옵션 '+rate.count+'/'+rate.total+')',
+          cost:tier+Math.round(rate.count/rate.total*1000)+index});
+      }
+      options.sort((a,b)=>a.cost-b.cost);
+      const next=new Map(plans);
+      for(const plan of plans.values()){
+        for(let mask=1;mask<(1<<missing.length);mask++){
+          const picked=missing.filter((_,i)=>mask&(1<<i));
+          if(picked.length>options.length)continue;
+          const counts=plan.counts.slice(), edits=plan.edits.slice();
+          let cost=plan.cost+1;
+          picked.forEach((i,j)=>{
+            counts[i]++;
+            cost+=options[j].cost;
+            edits.push({key,skill:skills[i],from:options[j].from,caution:options[j].caution});
+          });
+          const id=counts.join(',');
+          if(cost<(next.get(id)?.cost??Infinity))next.set(id,{counts,cost,edits});
+        }
+      }
+      plans=next;
+    }
+    const all=[...plans.values()];
+    const frontier=all.filter(p=>!all.some(q=>q!==p && p.counts.every((n,i)=>n<=q.counts[i])))
+      .map(p=>Object.fromEntries(skills.map((skill,i)=>[skill,worn[i]+p.counts[i]])));
+    return {skills,plans,frontier};
+  },
+
   // Prove each prefix independently. A new skill may move every earlier
   // assignment, but cannot reduce a higher priority skill's attained level.
   fit(input, caps, budget) {
+    if(input.allocation && !input.gearLimits){
+      let best;
+      for(const gearLimits of input.allocation.frontier){
+        const trial=this.fit({...input,gearLimits},caps,budget);
+        const diff=best && trial.targets.findIndex((t,i)=>t.goal!==best.targets[i].goal);
+        if(!best || (diff>=0 && trial.targets[diff].goal>best.targets[diff].goal))best=trial;
+        if(budget.left<0 || best.targets.every(t=>t.goal===t.requested))break;
+      }
+      return {...best,limited:budget.left<0};
+    }
     const {types, pools, gear, targets} = input;
     const gearCount=Object.keys(this.gearNames).filter(k=>gear[k]).length;
     const capacity=[4,4,4,4,4,4,...caps];
     const jobs=targets.map(t=>{
       const allowed=types.map((k,i)=>pools[k]?.includes(t.skill)?i:-1).filter(i=>i>=0);
       if(!t.passive)for(const i of [6,7])if(capacity[i])allowed.push(i);
-      const base=t.base+(t.passive?gearCount:0);
+      const base=t.base+(t.passive?(input.gearLimits?.[t.skill]??gearCount):0);
       const need=Math.max(0,t.goal-base);
       const byLevel=Array.from({length:need+1},()=>[]);
       const put=[];
@@ -178,6 +284,10 @@ ArcanaApp.gearPlan = {
 
   recommend(input) {
     const {rings,manual,targets}=input;
+    input={...input,policy:this.pvePolicy()};
+    if(!manual && input.stats && targets.some(t=>t.passive)){
+      input={...input,allocation:this.gearAllocation(input)};
+    }
     const caps=[rings.ring1.length,rings.ring2.length].map(n=>n||(manual?6:0));
     const fit=this.fit(input,caps,{left:900000});
     const alternatives=[];
@@ -242,7 +352,10 @@ ArcanaApp.gearPlan = {
           if(!t.passive){
             const count=route.rings.filter(list=>list.some(x=>x.skill===r.skill)).length;
             why.push('반지 2개 중 '+count+'개에 적용');
-          }else why.push('방어구·장신구 +'+r.equipment);
+          }else {
+            why.push('방어구·장신구 +'+r.equipment);
+            if(input.allocation)why.push('목표 스킬과 PVE 핵심 옵션을 유지하고 교체 가능한 칸만 계산했어요');
+          }
           const tips=r.upgrade?[r.upgrade]:[];
           const gap=Math.min(r.shortage,Math.max(0,10-t.learned));
           if(gap)tips.push('기본 투자 '+t.learned+' → '+(t.learned+gap)+' 확인');
@@ -271,13 +384,16 @@ ArcanaApp.gearPlan = {
 
   // Enumerate one skill's legal distribution, then fit all selected skills
   // into the same card slots and growth points. Unselected options stay when possible.
-  solve({cards, rings, gear, stats = {}, targets, pools, types, manual = false, ringCaps, witness, limit = 1600000}) {
+  solve({cards, rings, gear, allocation, policy, targets, pools, types, manual = false, ringCaps, witness, limit = 1600000}) {
     const parts = [...types,'ring1','ring2'];
     const original = parts.map(k => (cards[k] || rings[k] || []).filter(x=>x.skill));
     const caps = original.map((list,i) => i<6 ? 4 : (ringCaps?.[i-6] ?? (list.length || (manual ? 6 : 0))));
     const baseline = original.map(list => new Map(list.map(x=>[x.skill,x.level])));
     const names = new Set(targets.map(t=>t.skill));
-    const other = original.map(list=>list.filter(s=>!names.has(s.skill)).sort((a,b)=>a.level-b.level));
+    // Keep high-adoption unselected skills when equally costly slots compete.
+    const keepScore=new Map(original.flat().map(s=>[s.skill,policy?.keepScore(s.skill)??0]));
+    const other = original.map(list=>list.filter(s=>!names.has(s.skill))
+      .sort((a,b)=>a.level-b.level || keepScore.get(b.skill)-keepScore.get(a.skill)));
     const gearKeys = Object.keys(this.gearNames).filter(k=>gear[k]);
     // Lexicographic cost: total edits, other equipment edits, ring edits.
     // One fewer edit always wins, even over keeping every equipped item.
@@ -339,15 +455,17 @@ ArcanaApp.gearPlan = {
     const ceiling = 36 + caps[6]+caps[7]-shared;
     if(!witness && activeNeed>ceiling) return {reason:'액티브에 '+activeNeed+'점이 필요해요. 반지 '+(caps[6]+caps[7])+'칸과 카드 36점 중 패시브가 공용 카드에서 최소 '+shared+'점을 써서 최대 '+ceiling+'점까지 가능해요.'};
     tasks.sort((a,b)=>a.options.length-b.options.length);
+    const passiveIndices=allocation?.skills.map(skill=>tasks.findIndex(t=>t.skill===skill));
     const used = parts.map(()=>0), growth = parts.map(()=>0), chosen=[];
     let best=null, attempts=0, limited=false;
     // Preserve the original optimum search before exploring trade-offs.
     let exploring=false, extraLimit=0;
     const frontier=[];
     const dominates=(a,b)=>a.cardCount<=b.cardCount && a.ringCount<=b.ringCount && a.gearCount<=b.gearCount;
+    const tieBreak=(a,b)=>(a.assignment?.cost??0)-(b.assignment?.cost??0) || a.lostUsage-b.lostUsage || a.pieces-b.pieces;
     function keep(candidate) {
       if (frontier.some(p=>dominates(p,candidate) &&
-          (p.score!==candidate.score || p.pieces<=candidate.pieces)))return;
+          (p.score!==candidate.score || tieBreak(p,candidate)<=0)))return;
       for(let i=frontier.length-1;i>=0;i--)if(dominates(candidate,frontier[i]))frontier.splice(i,1);
       frontier.push(candidate);
     }
@@ -366,7 +484,9 @@ ArcanaApp.gearPlan = {
     function visit(index,lower) {
       if(limited || shouldSkip(lower+minimum[index])) return;
       if(index===tasks.length) {
-        let cardCount=0,ringCount=0,pieces=0;
+        const assignment=allocation?.plans.get(passiveIndices.map(i=>chosen[i].add).join(','));
+        if(allocation && !assignment)return;
+        let cardCount=0,ringCount=0,pieces=0,lostUsage=0;
         const result=parts.map((p,i)=>{
           const list=[];
           for(let j=0;j<tasks.length;j++) {
@@ -379,6 +499,9 @@ ArcanaApp.gearPlan = {
             if(slot.level-1<=left){ list.push(slot); left-=slot.level-1; }
             else {list.push({skill:slot.skill,level:left+1});left=0;}
           }
+          for(const slot of other[i]){
+            if(!list.some(s=>s.skill===slot.skill && s.level===slot.level))lostUsage+=keepScore.get(slot.skill);
+          }
           const edits=Math.max(original[i].length,list.length)-list.filter(x=>baseline[i].get(x.skill)===x.level).length;
           if(edits)pieces++;
           if(i<6)cardCount+=edits;
@@ -388,7 +511,7 @@ ArcanaApp.gearPlan = {
         const gearCount=chosen.reduce((n,o)=>n+o.add,0);
         const count=cardCount+ringCount+gearCount;
         const score=cost(count,gearCount,ringCount);
-        const candidate={score,count,cardCount,ringCount,gearCount,pieces,result,chosen:chosen.slice()};
+        const candidate={assignment,lostUsage,score,count,cardCount,ringCount,gearCount,pieces,result,chosen:chosen.slice()};
         if(!best || score<best.score)best=candidate;
         keep(candidate);
         return;
@@ -415,6 +538,7 @@ ArcanaApp.gearPlan = {
         hash=hash*gearRadix*ringRadix+(lower%(gearRadix*ringRadix));
       }
       if(full){
+        if(allocation)hash+=':'+passiveIndices.map(i=>i<index?chosen[i].add:'').join(',');
         if((memo[index].get(hash)??Infinity)<=lower)return;
         memo[index].set(hash,lower);
       }
@@ -456,27 +580,20 @@ ArcanaApp.gearPlan = {
     }
     const describe=best=>{
     const advice=[], edits=[], affected={cards:0,rings:0,armor:0,accessories:0};
-    const changedGear=new Set(), reserved=new Map();
+    const changedGear=new Set();
     const labelGear=k=>['Necklace','Earring1','Earring2'].includes(k)?'accessories':'armor';
-    const candidates=k=>(stats[k]||[]).filter(x=>x.name).slice().sort((a,b)=>{
-      // Prefer a utility option as a candidate. This is not an automatic reroll.
-      const priority=x=>/저항|받는 치유량/.test(x.name)?0:/방어력|내성|철벽/.test(x.name)?1:2;
-      return priority(a)-priority(b);
-    });
     const note=(part,from,to)=>{edits.push({part,from,to});advice.push(part+' · '+from+' → '+to);};
     const rows=tasks.map((t,j)=>{
       const opt=best.chosen[j];
       if(opt.add){
-        const available=gearKeys.filter(k=>!t.wearing.includes(k)).sort((a,b)=>
-          Number(changedGear.has(b))-Number(changedGear.has(a)) || gear[a].length-gear[b].length);
-        for(const k of available.slice(0,opt.add)){
-          if(!changedGear.has(k))affected[labelGear(k)]++;
-          changedGear.add(k);
-          const idx=reserved.get(k)||0;
-          reserved.set(k,idx+1);
-          const stat=candidates(k)[idx];
-          const from=stat ? [stat.name,stat.value].filter(v=>v!=null).join(' ')+' (후보)' : '교체 가능 옵션 확인';
-          note(this.gearNames[k],from,t.skill+' +1');
+        const changes=best.assignment
+          ? best.assignment.edits.filter(e=>e.skill===t.skill)
+          : gearKeys.filter(k=>!t.wearing.includes(k)).slice(0,opt.add)
+              .map(key=>({key,from:'교체 가능 옵션 확인'}));
+        for(const {key,from} of changes){
+          if(!changedGear.has(key))affected[labelGear(key)]++;
+          changedGear.add(key);
+          note(this.gearNames[key],from,t.skill+' +1');
         }
       }
       const equipment=t.passive?t.wearing.length+opt.add:opt.put.filter(([i])=>i>=6).length;
@@ -511,6 +628,20 @@ ArcanaApp.gearPlan = {
       ? (firstLimited?'탐색 한도 내 제안':'변경 제안')+' · 옵션 '+best.count+'곳 변경'
         +' (아르카나 '+best.cardCount+' · 반지 '+best.ringCount+' · 기타 장비 '+best.gearCount+')'
       : rows.every(r=>r.achieved)?'현재 옵션을 모두 유지해도 목표를 달성해요.':'현재 옵션 유지 · 아래 부족한 스킬을 확인해 주세요.');
+    const caution=new Set();
+    if(best.assignment?.edits.length){
+      advice.push('아툴 PVE '+policy.n+'명 · '+ArcanaApp.pveSample.date+' 기준이에요. 괄호 안 숫자는 채용 장비 수 / 조사 장비 수예요.');
+      for(const x of best.assignment.edits)if(x.caution)caution.add(x.from.split(' +')[0]);
+    }
+    // Compare totals, so moving a skill to another card never triggers a warning.
+    if(policy){
+      for(const [skill,rate] of keepScore){
+        if(rate<policy.high || names.has(skill))continue;
+        const total=lists=>lists.reduce((n,list)=>n+(list.find(x=>x.skill===skill)?.level||0),0);
+        if(total(best.result)<total(original))caution.add(skill);
+      }
+      if(caution.size)advice.unshift('주의 · '+[...caution].join(', ')+' 레벨이 내려가요. 장비 채용률 '+(policy.high*100)+'% 이상인 스킬이라 교체 전에 확인해 주세요.');
+    }
     advice.push('입력한 반지 칸 수와 장착 부위 기준이에요. 장비 +1은 기존 옵션을 교체할 수 있다는 가정이며, 재설정 비용은 포함하지 않아요.');
     return {rings:best.result.slice(6),cards:Object.fromEntries(types.map((k,i)=>[k,best.result[i]])),meta:{rows,advice,ok:true,gearPlan:true,edits,label,affected,
       changes:{total:best.count,cards:best.cardCount,rings:best.ringCount,gear:best.gearCount}},limited:firstLimited||limited};

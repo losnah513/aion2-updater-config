@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 global.window=global;
 global.localStorage={getItem:()=>null};
-for(const name of ['state','api','skillTargetRules','skillSelector','classService','classSelector','gearPlan','cardEditor']){
+for(const name of ['state','api','skillTargetRules','skillSelector','classService','classSelector','pveSample','gearPlan','cardEditor']){
   require('../arcana/js/'+name+'.js');
 }
 const a=ArcanaApp, s=a.state, p=a.gearPlan;
@@ -76,3 +76,67 @@ for(let i=1;i<=8;i++)for(let j=1;j<=8;j++)for(let k=1;k<=8;k++){
   assert.equal(fit.targets.reduce((n,t)=>n*10+t.goal,0),best);
 }
 console.log('Arcana priority, equipment, passive, trade and 512 oracle checks passed');
+
+// Two targets compete for a single removable skill. Never spend a protected stat.
+s.currentClassKey='chanter';
+const goals=['충격 적중','바람의 약속'].map(skill=>({...active(skill),goal:15,passive:true}));
+const option=skill=>({skill,level:1});
+const protectedStats=['완벽','강타','공격력 증가','전투 속도','피해 증폭','공격력','알 수 없음'].map(name=>({name}));
+const setup={...empty,pools:{},gear:{Helmet:[],Gloves:[option('고취의 주문')]},
+  stats:{Helmet:protectedStats,Gloves:protectedStats},targets:goals};
+const shared=p.recommend(setup).meta;
+assert.deepEqual(shared.rows.map(r=>r.finalLevel),[15,14]);
+assert.deepEqual(shared.edits,[{part:'장갑',from:'고취의 주문 +1 (목표 외 스킬 37/90)',to:'충격 적중 +1'}]);
+const swapped=p.recommend({...setup,targets:[...goals].reverse()}).meta;
+assert.equal(swapped.edits[0].to,'바람의 약속 +1');
+const keepBoth=p.recommend({...setup,gear:{Helmet:[option('바람의 약속')],Gloves:[option('바람의 약속'),option('고취의 주문')]},
+  stats:{...setup.stats,Helmet:[...protectedStats,{name:'비행력'}]}}).meta;
+assert.deepEqual(keepBoth.edits,shared.edits);
+const ranked=p.recommend({...setup,targets:goals.slice(0,1),
+  gear:{Helmet:[option('공격 준비')],Gloves:[option('고취의 주문')]}}).meta;
+assert.deepEqual(ranked.edits,shared.edits);
+const pair=p.recommend({...setup,stats:{...setup.stats,Gloves:[{name:'방어력',value:126}]}}).meta;
+assert.deepEqual(pair.rows.map(r=>r.finalLevel),[15,15]);
+assert.deepEqual(pair.edits.map(e=>e.from),['고취의 주문 +1 (목표 외 스킬 37/90)','방어력 126 (보조 옵션 0/9)']);
+assert.equal(pair.affected.armor,1);
+console.log('PVE option preservation, rank and exclusive slot checks passed');
+
+// All nine samples use equipped items, not players, as denominators.
+let players=0;
+for(const {key} of a.classService.list){
+  s.currentClassKey=key;
+  const policy=p.pvePolicy(), sample=a.pveSample[key];
+  players+=sample.n;
+  for(const [skill,count] of Object.entries(sample.passives)){
+    assert.equal(policy.passive(skill).count,count);
+    assert.equal(policy.keepScore(skill),count/(10*sample.n));
+  }
+  for(const [skill,count] of Object.entries(sample.ringSkills)){
+    assert.equal(policy.keepScore(skill),count/(2*sample.n));
+  }
+  assert.equal(policy.stat('귀걸이 2','공격력').total,2*sample.n);
+  assert.equal(policy.stat('장갑','완벽').high,true);
+  assert.equal(policy.stat('투구','공격력 증가').high,true);
+}
+assert.equal(players,73);
+function choose(key,skill,slots,stats){
+  s.currentClassKey=key;
+  return p.recommend({...empty,pools:{},gear:{Earring2:slots.map(option)},
+    stats:{Earring2:stats.map(name=>({name}))},targets:[{...active(skill),passive:true,goal:15}]}).meta;
+}
+const shield=choose('templar','격앙',[],['막기','강타','완벽','공격력 증가','피해 내성']);
+assert.equal(shield.edits.length,0);
+assert.equal(shield.rows[0].shortage,1);
+assert.match(choose('gladiator','노련한 반격',[],['막기']).edits[0].from,/막기.*2\/16/);
+assert.match(choose('assassin','배후 강타',['빈틈 노리기','각오'],['비행력']).edits[0].from,/각오/);
+assert.match(choose('assassin','배후 강타',['빈틈 노리기'],['방어력','비행력']).edits[0].from,/비행력/);
+assert.match(choose('assassin','배후 강타',['빈틈 노리기'],['방어력']).edits[0].from,/방어력/);
+const careful=choose('assassin','배후 강타',['빈틈 노리기'],['완벽']);
+assert.match(careful.edits[0].from,/주의.*100\/100/);
+assert.ok(careful.advice.some(x=>x.includes('빈틈 노리기')&&x.includes('80%')));
+assert.equal(choose('assassin','배후 강타',['미확인'],['완벽']).edits.length,0);
+s.currentClassKey='brawler';
+const ringChoice=p.recommend({...empty,pools:{},rings:{ring1:['폭주','태풍 연타'].map(option),ring2:[]},
+  targets:[{...active('비각'),goal:15}]});
+assert.deepEqual(ringChoice.rings[0].map(x=>x.skill).sort(),['비각','폭주'].sort());
+console.log('9-class PVE, protected block, fallback warnings and ring priorities passed');
