@@ -270,26 +270,19 @@ ArcanaApp.gearPlan = {
 Object.assign(ArcanaApp.gearPlan, {
   render() {
     const a=ArcanaApp, s=a.state, panel=document.getElementById('arcanaPassivePanel');
-    const sw=document.getElementById('arcanaSwitchSkills');
-    if(!panel || !sw)return;
-    const passive=Boolean(s.showPassive);
-    document.getElementById('arcanaSaveCharacterLevels').textContent=passive
-      ? (s.characterSkillsSaved?'액티브 수정':'액티브 저장')
-      : (document.getElementById('arcanaSaveCharacterLevels').dataset.editMode==='saved'?'수정하기':'스킬 선택 저장');
+    if(!panel)return;
     const picked=s.passiveTargets || (s.passiveTargets=[]);
-    sw.textContent=passive?'패시브 ⇄ 액티브':'액티브 ⇄ 패시브';
-    sw.setAttribute('aria-pressed',String(passive));
-    sw.setAttribute('aria-label',passive?'액티브 스킬로 전환':'패시브 스킬로 전환');
-    sw.onclick=()=>{s.showPassive=!passive;this.render();};
-    panel.hidden=!passive;
-    document.getElementById('arcanaTargetSkillList').hidden=passive;
-    document.getElementById('arcanaTargetCountText').hidden=passive;
     const list=document.getElementById('arcanaPassives');
+    const focus=list.contains(document.activeElement)?document.activeElement.dataset.skill:null;
+    const top=list.dataset.job===s.currentClassKey?list.scrollTop:0;
+    list.dataset.job=s.currentClassKey;
+    const caption=s.importedCharacter?'현재':'기본';
+    document.querySelectorAll('#arcanaSkillsPanel .rank-current').forEach(el=>{el.textContent=caption;});
     list.replaceChildren();
-    if(!passive)return;
+
     const hint=document.getElementById('arcanaPassiveHint');
-    hint.textContent=(s.importedCharacter?'장착 부위 기준':'직접 입력 · 방어구·장신구 10부위 가정')+' · 액티브와 함께 분석해요.';
-    for(const skill of s.passiveSkills){
+    hint.textContent='패시브 선택 순서대로 36, 32레벨 · 다시 누르면 해제';
+    for(const {skill,rank} of a.skillSelector.ranked(s.passiveSkills || [],true)){
       const row=s.importedCharacter?.rows.find(r=>r.name===skill && r.category==='Passive');
       const index=picked.indexOf(skill);
       const button=document.createElement('button');
@@ -297,10 +290,9 @@ Object.assign(ArcanaApp.gearPlan, {
       button.className='arcana-choice plan-passive';
       button.setAttribute('aria-pressed',String(index>=0));
       button.disabled=Boolean(s.importedCharacter && !row?.valid);
-      const label=document.createElement('span'),level=document.createElement('small');
-      label.textContent=skill;
-      level.textContent=(row?'현재 '+row.official:'기준 14')+(index>=0?' → '+(index===0?36:32):'');
-      button.append(label,level);
+      button.dataset.skill=skill;
+      const goal=index<0?0:index===0?36:32;
+      a.skillSelector.populate(button,skill,rank,s.importedCharacter?row?.official:14,goal);
       button.onclick=()=>{
         if(index>=0)picked.splice(index,1);
         else if(picked.length<2)picked.push(skill);
@@ -310,7 +302,9 @@ Object.assign(ArcanaApp.gearPlan, {
         a.app.updateRecommendationButtonState();
       };
       list.append(button);
+      if(focus===skill)button.focus({preventScroll:true});
     }
+    list.scrollTop=top;
   },
 
   generate() {
