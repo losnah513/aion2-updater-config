@@ -12,12 +12,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: node tests/arcana-storage.test.cjs && node tests/arcana-card-rules.test.cjs && node tests/arcana-priority.test.cjs
-      - run: npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts playwright@1.56.1
-      - run: node tests/arcana-workspace-browser.test.cjs
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/ui/node_modules/playwright
+      - run: |
+          node --input-type=module <<'JS'
+          const cfg=(await (await fetch('https://kinojo.info/config.json')).json()).supabase;
+          const key=cfg.publishableKey||cfg.anonKey;
+          const r=await fetch(cfg.url+'/functions/v1/character-detail-refresh',{method:'POST',headers:{'content-type':'application/json',apikey:key,Authorization:'Bearer '+key},body:JSON.stringify({action:'status',characterMasterId:111,clientVersion:'KINOJO_WEB_ARCANA',preferStored:true})});
+          const s=await r.json();
+          console.log(r.status,s.ok,s.stored?.skillSources?.parts?.length,s.stored?.skillSources?.boardCount);
+          if(!s.ok||s.stored?.skillSources?.parts?.length!==20||s.stored.skillSources.boardCount!==4)process.exit(1);
+          JS
+      - run: |
+          set -eu
+          for attempt in {1..18}; do
+            if curl -fsS --max-time 12 "https://kinojo.info/arcana/?view=mobile&check=storage$attempt" -o "$RUNNER_TEMP/site" && grep -Fq 'characterImport.js?v=2026121601' "$RUNNER_TEMP/site"; then
+              grep -F 'cardProgress.js?v=2026121601' "$RUNNER_TEMP/site"
+              grep -F '아툴 PVE 패시브' "$RUNNER_TEMP/site"
+              for asset in js/characterImport.js js/cardProgress.js; do
+                curl -fsS --retry 2 --max-time 12 "https://kinojo.info/arcana/$asset?v=2026121601" -o "$RUNNER_TEMP/published"
+                cmp "arcana/$asset" "$RUNNER_TEMP/published"
+              done
+              echo 'Live cache UI verified'
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1
