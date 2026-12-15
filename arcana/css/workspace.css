@@ -584,3 +584,14 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   .arcana-import-controls { margin-inline:auto; }
   .arcana-character-entry:has(#arcanaClassPrompt:not([hidden])) { flex-wrap:nowrap; }
 }
+
+
+.arcana-priority {width:100%;font-size:13px;line-height:1.5;color:var(--arcana-ink);text-align:left}
+.arcana-priority > strong {display:block;padding:6px 0;color:var(--arcana-muted);font-size:12px}
+.arcana-priority > div {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 9px;padding:9px 0;border-top:1px solid var(--arcana-border)}
+.arcana-priority b {word-break:keep-all;overflow-wrap:anywhere}
+.arcana-priority span {font-size:12px;font-variant-numeric:tabular-nums}
+.arcana-priority div strong {color:var(--arcana-accent)}
+.arcana-priority .is-short strong {color:#a13b10}
+.arcana-priority small {grid-column:1/-1;font-size:12px;color:#4e5e70;word-break:keep-all}
+.arcana-priority small:last-child {color:#164e97;font-weight:600}

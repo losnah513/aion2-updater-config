@@ -49,7 +49,7 @@ ArcanaApp.cardEditor = {
       const label = document.createElement('span');
       label.textContent = meta.label;
       const count = document.createElement('small');
-      count.textContent = '옵션 ' + meta.changes.total + '곳';
+      count.textContent = meta.summary || '옵션 ' + meta.changes.total + '곳';
       button.append(number,label,count);
       button.addEventListener('click', () => {
         const state=ArcanaApp.state;
@@ -59,6 +59,7 @@ ArcanaApp.cardEditor = {
         state.recommendationCards=result.cards=route.cards;
         state.recommendationMeta=result.meta=route.meta;
         ArcanaApp.tabs.setRecommendTab('advice');
+        ArcanaApp.panelLock.showMessage('recommendArcanaCards', route.meta.summary);
         document.querySelector('#arcanaRecommendArea [data-route="'+index+'"]')?.focus({preventScroll:true});
       });
       group.append(button);
@@ -198,6 +199,30 @@ ArcanaApp.cardEditor = {
 
     const advice = (ArcanaApp.state.recommendationMeta && ArcanaApp.state.recommendationMeta.advice) || [];
     const meta = ArcanaApp.state.recommendationMeta;
+    if(meta?.ranking){
+      const summary=document.createElement('div');
+      summary.className='arcana-priority';
+      const caption=document.createElement('strong');
+      caption.textContent=meta.ranking[0];
+      summary.append(caption);
+      for(const row of meta.rows){
+        const line=document.createElement('div');
+        const name=document.createElement('b'), level=document.createElement('span'), state=document.createElement('strong');
+        name.textContent=row.priority+'. '+row.skill;
+        level.textContent='예상 '+row.finalLevel+' / 목표 '+row.targetLevel;
+        state.textContent=row.achieved?'달성':row.shortage+' 부족';
+        line.append(name,level,state);
+        if(!row.achieved){
+          line.className='is-short';
+          const why=document.createElement('small'), how=document.createElement('small');
+          why.textContent=row.reason;
+          how.textContent=row.tip;
+          line.append(why,how);
+        }
+        summary.append(line);
+      }
+      body.append(summary);
+    }
     if (meta?.edits?.length) {
       const table=document.createElement('table');
       table.className='arcana-route-details';
@@ -219,6 +244,7 @@ ArcanaApp.cardEditor = {
       body.innerHTML = '<div class="arcana-empty-line">추천 결과가 나오면 제작 부담을 줄이는 가이드를 함께 남겨드릴게요.</div>';
     } else {
       const listed = new Set((meta?.edits || []).map(edit=>edit.part+' · '+edit.from+' → '+edit.to));
+      for(const r of meta?.rows||[])if(r.reason)listed.add(r.skill+' '+r.shortage+' 부족 · '+r.reason+' / '+r.tip);
       advice.filter(text=>!listed.has(text)).forEach(text => {
         const item = document.createElement('div');
         item.className = 'arcana-advice-item arcana-guide-item';
@@ -238,7 +264,8 @@ ArcanaApp.cardEditor = {
     const current=ArcanaApp.state.recommendationMeta;
     if(current?.label)lines.push(current.label);
 
-    [36, 32, 20, 16].forEach(level => {
+    if(current?.ranking)lines.push(...current.ranking);
+    else [36, 32, 20, 16].forEach(level => {
       const levelRows = rows.filter(row => Number(row.targetLevel || 20) === level);
       if (levelRows.length === 0) return;
       lines.push('', `${level}레벨 목표`);

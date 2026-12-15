@@ -256,12 +256,9 @@ ArcanaApp.app = {
         state.equipmentOptions = equipment;
         state.ringOptions = equipment;
         state.ownedCards = cards;
-        const hasOptions = [...Object.values(equipment), ...Object.values(cards)].some(list=>list.some(slot=>slot?.skill));
-        const joint = state.importedCharacter?.equipped || state.passiveTargets?.length || hasOptions;
-        ArcanaApp.ui.renderRecommendationResult(joint ? ArcanaApp.gearPlan.generate() : ArcanaApp.recommendation.generate());
-        if (joint) ArcanaApp.tabs.setRecommendTab('advice');
-        ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta?.ok === false
-          ? '목표 레벨에 부족한 스킬을 분석 탭에서 확인해주세요.' : '추천 결과가 준비되었어요.');
+        ArcanaApp.ui.renderRecommendationResult(ArcanaApp.gearPlan.generate());
+        ArcanaApp.tabs.setRecommendTab('advice');
+        ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta.summary);
       } catch (error) {
         state.recommendationGenerated = false;
         state.recommendationMeta = null;
