@@ -38,6 +38,7 @@ ArcanaApp.gearPlan = {
         issues.push(label+' · '+(skill || '스킬명 없음')+' · '+reason);
         if (!ring && type && !heldCards.includes(type)) heldCards.push(type);
       };
+      if (!type && !slots.length) continue; // Full snapshots include non-skill relics.
       if (!type || seen.has(type)) {
         warn(slots.map(s=>s.skill).join(', '),type?'같은 부위가 두 번 전달됐어요.':'카드 종류를 확인할 수 없어요.');
         continue;
@@ -605,14 +606,14 @@ Object.assign(ArcanaApp.gearPlan, {
     const plan=this.recommend({cards,rings:s.equipmentOptions,gear,stats:profile?.equipped?.stats,targets,pools,types:s.arcanaTypes,manual:!profile});
 
     for(const route of plan.routes){
-    for (const card of held) route.cards[card]=s.ownedCards[card] || [];
-    if (held.length) route.meta.advice.unshift(held.join(', ')+' 변경 제외 · 확인된 옵션만 계산했어요.');
-    if (profile?.equipped?.issues?.length) route.meta.advice.unshift(...profile.equipped.issues);
-    if(profile && s.passiveTargets?.length) {
-      route.meta.advice.unshift(...route.meta.rows.filter(row => row.targetLevel>20).map(row =>
-        row.skill+' · 기준 '+(row.current+row.bonus)+' + 장비 '+row.equipment+' + 카드 '+row.cardTotal+' = '+row.finalLevel));
-    }
-    if(!profile)route.meta.advice.push('직접 입력은 장비 10부위와 미입력 반지당 6칸을 가정해요.');
+      for (const card of held) route.cards[card]=s.ownedCards[card] || [];
+      if (held.length) route.meta.advice.unshift(held.join(', ')+' 변경 제외 · 확인된 옵션만 계산했어요.');
+      if (profile?.equipped?.issues?.length) route.meta.advice.unshift(...profile.equipped.issues);
+      if(profile && s.passiveTargets?.length) {
+        route.meta.advice.unshift(...route.meta.rows.filter(row => row.targetLevel>20).map(row =>
+          row.skill+' · 기준 '+(row.current+row.bonus)+' + 장비 '+row.equipment+' + 카드 '+row.cardTotal+' = '+row.finalLevel));
+      }
+      if(!profile)route.meta.advice.push('직접 입력은 장비 10부위와 미입력 반지당 6칸을 가정해요.');
     }
     return plan;
   }
