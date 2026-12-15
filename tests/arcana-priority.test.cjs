@@ -86,7 +86,7 @@ const setup={...empty,pools:{},gear:{Helmet:[],Gloves:[option('고취의 주문'
   stats:{Helmet:protectedStats,Gloves:protectedStats},targets:goals};
 const shared=p.recommend(setup).meta;
 assert.deepEqual(shared.rows.map(r=>r.finalLevel),[15,14]);
-assert.deepEqual(shared.edits,[{part:'장갑',from:'고취의 주문 +1 (목표 외 스킬)',to:'충격 적중 +1'}]);
+assert.deepEqual(shared.edits,[{part:'장갑',from:'고취의 주문 +1 (목표 외 스킬 · 선호 4위)',to:'충격 적중 +1'}]);
 const swapped=p.recommend({...setup,targets:[...goals].reverse()}).meta;
 assert.equal(swapped.edits[0].to,'바람의 약속 +1');
 const keepBoth=p.recommend({...setup,gear:{Helmet:[option('바람의 약속')],Gloves:[option('바람의 약속'),option('고취의 주문')]},
@@ -97,6 +97,6 @@ const ranked=p.recommend({...setup,targets:goals.slice(0,1),
 assert.deepEqual(ranked.edits,shared.edits);
 const pair=p.recommend({...setup,stats:{...setup.stats,Gloves:[{name:'방어력',value:126}]}}).meta;
 assert.deepEqual(pair.rows.map(r=>r.finalLevel),[15,15]);
-assert.deepEqual(pair.edits.map(e=>e.from),['고취의 주문 +1 (목표 외 스킬)','방어력 126 (보조 옵션)']);
+assert.deepEqual(pair.edits.map(e=>e.from),['고취의 주문 +1 (목표 외 스킬 · 선호 4위)','방어력 126 (보조 옵션)']);
 assert.equal(pair.affected.armor,1);
 console.log('PVE option preservation, rank and exclusive slot checks passed');

@@ -88,7 +88,8 @@ ArcanaApp.gearPlan = {
       for(const {skill,level} of gear[key]){
         if(!skill || level!==1 || protectedNames.has(skill))continue;
         const rank=ArcanaApp.skillSelector?.ranked?.([skill],true)[0]?.rank || 0;
-        options.push({from:skill+' +1 (목표 외 스킬)',cost:20-Math.min(rank,19)});
+        const label=rank?'목표 외 스킬 · 선호 '+rank+'위':'목표 외 스킬';
+        options.push({from:skill+' +1 ('+label+')',cost:20-Math.min(rank,19)});
       }
       for(const {name,value} of stats[key]||[]){
         const index=utility.indexOf(String(name).replace(/\s/g,''));
@@ -415,9 +416,10 @@ ArcanaApp.gearPlan = {
     let exploring=false, extraLimit=0;
     const frontier=[];
     const dominates=(a,b)=>a.cardCount<=b.cardCount && a.ringCount<=b.ringCount && a.gearCount<=b.gearCount;
+    const tieBreak=(a,b)=>(a.assignment?.cost??0)-(b.assignment?.cost??0) || a.pieces-b.pieces;
     function keep(candidate) {
       if (frontier.some(p=>dominates(p,candidate) &&
-          (p.score!==candidate.score || (p.assignment?.cost??0)<(candidate.assignment?.cost??0) || ((p.assignment?.cost??0)===(candidate.assignment?.cost??0) && p.pieces<=candidate.pieces))))return;
+          (p.score!==candidate.score || tieBreak(p,candidate)<=0)))return;
       for(let i=frontier.length-1;i>=0;i--)if(dominates(candidate,frontier[i]))frontier.splice(i,1);
       frontier.push(candidate);
     }
