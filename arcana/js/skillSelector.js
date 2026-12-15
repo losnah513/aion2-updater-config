@@ -4,18 +4,64 @@ ArcanaApp.skillSelector = {
   iconCache: {},
   iconLoading: {},
 
+  // Atool PVE 2026-12-14. Sort by 20+ count, then 16–19 count.
+  // These ranks are independent of the user's selection order and solver priority.
+  preferences: {
+    sorcerer: ['혹한의바람 지옥의화염 집중의기원 불꽃폭발 불꽃작살 겨울의속박 불꽃화살 충격해제 얼음사슬 빙결폭발 빙결 화염난사', '불꽃의로브 불의표식 냉기의로브 회생의계약 강화의은혜 생기증발 대지의로브 저항의은혜 냉기소환 정기흡수'],
+    gladiator: ['내려찍기 파멸의맹타 절단의맹타 돌진일격 충격해제 도약찍기 발목베기 분쇄파동 검기난무 유린의검 예리한일격 공중결박', '충격적중 노련한반격 살기파열 공격준비 생존자세 생존의지 약점파악 피의흡수 파괴충동 보호의갑옷'],
+    templar: ['심판 연속난타 섬멸 맹렬한일격 징벌 비호의일격 방패돌격 포획 충격해제 쇠약의맹타 방패강타 섬광난무', '충격적중 격앙 모욕의포효 철벽방어 생존의지 체력강화 고통차단 단죄의가호 수호의인장 비호의방패'],
+    assassin: ['심장찌르기 문양폭발 기습 맹수의포효 빠른베기 충격해제 암습 회오리베기 폭풍난무 섬광베기 침투 그림자낙하', '충격적중 강습자세 배후강타 빈틈노리기 회생의계약 기습자세 육감극대화 각오 독바르기 방어균열'],
+    ranger: ['조준화살 송곳화살 광풍화살 파열화살 화살난사 올가미화살 속사 표적화살 저격 충격해제 폭발의덫 제압화살', '집중의눈 사냥꾼의결의 사냥꾼의혼 회생의계약 저항의결의 경계의눈 집중포화 바람의활력 속박의눈 근접사격'],
+    elementalist: ['원소융합 화염전소 소환:불의정령 협공:저주 냉기충격 충격해제 공간지배 소환:물의정령 소환:땅의정령 영혼의절규 소환:바람의정령 연속난사', '정신집중 정령타격 원소결집 정령강림 회생의계약 정령회생 침식 정령보호 연속역류 정령교감'],
+    cleric: ['신성한기운 벽력 대지의응보 쾌유의광휘 단죄 치유의빛 재생의빛 심판의번개 충격해제 고통의연쇄 약화의낙인 벼락난사', '대지의은총 주신의은총 찬란한가호 불사의장막 생존의지 치유력강화 따뜻한가호 집중의기도 주신의가호 회복차단'],
+    chanter: ['회전격 쾌유의주문 격파쇄 암격쇄 백열격 충격해제 돌진격파 타격쇄 열파격 질풍난무 진동쇄 파동격', '충격적중 바람의약속 공격준비 고취의주문 생존의지 생명의축복 대지의약속 십자방어 보호진 격노의주문']
+  },
+
+  ranked(skills, passive = false) {
+    const state = ArcanaApp.state;
+    const order = this.preferences[state.currentClassKey]?.[passive ? 1 : 0]?.split(' ') || [];
+    return skills.map(skill => {
+      const rank = order.indexOf(skill.replace(/\s/g,'')) + 1;
+      return { skill, rank };
+    }).sort((a,b) => (a.rank || Infinity) - (b.rank || Infinity));
+  },
+
+  populate(button, skill, rank, current, target, priority) {
+    const position = document.createElement('span');
+    position.className = 'rank-number';
+    position.textContent = rank || '–';
+    const icon = this.createIcon(skill);
+    const label = document.createElement('span');
+    label.className = 'arcana-skill-label';
+    label.classList.toggle('has-prefix', skill.includes(':'));
+    label.textContent = skill;
+    const levels = document.createElement('span');
+    levels.className = 'rank-levels';
+    const goal = document.createElement('strong');
+    goal.textContent = target || '–';
+    const actual = document.createElement('span');
+    actual.textContent = current ?? '?';
+    levels.append(actual, ' → ', goal);
+    button.append(position, icon, label, levels);
+    button.setAttribute('aria-label', (rank ? rank + '위 ' : '') + skill + ', ' +
+      (ArcanaApp.state.importedCharacter ? '현재 ' : '기본 ') + (current == null ? '미확인' : current + '레벨') +
+      (target ? ', 목표 ' + target + '레벨' : ', 목표 미선택') + (priority ? ', 선택 순서 ' + priority : ''));
+  },
+
   render() {
     ArcanaApp.gearPlan.render();
     const selector = ArcanaApp.skillSelector;
     const state = ArcanaApp.state;
     const wrapper = document.getElementById('arcanaTargetSkillList');
+    const top = wrapper.dataset.job === state.currentClassKey ? wrapper.scrollTop : 0;
+    wrapper.dataset.job = state.currentClassKey;
     const focusedSkill = wrapper.contains(document.activeElement) ? document.activeElement.dataset.skill : null;
     const locked = wrapper.closest('.is-saved, .is-saving');
     wrapper.replaceChildren();
 
-    for (const skill of selector.getActiveSkills()) {
+    for (const {skill,rank} of selector.ranked(selector.getActiveSkills())) {
       const level = Number(state.targetSkillLevels[skill] || 0);
-      const current = state.importedCharacter?.levels[skill];
+      const current = state.importedCharacter ? state.importedCharacter.breakdown?.[skill]?.official : 14;
       const known = ArcanaApp.characterImport.canUseSkill(skill);
       const priority = ArcanaApp.skillTargetRules.getPriorityNumber(skill, state.targetSkillPriority20, state.targetSkillLevels);
       const button = document.createElement('button');
@@ -26,33 +72,12 @@ ArcanaApp.skillSelector = {
       button.dataset.editorInput = '';
       button.disabled = Boolean(locked) || !known;
       button.setAttribute('aria-pressed', level > 0);
-      button.setAttribute('aria-label', skill + (current == null ? (known ? '' : ', 현재 레벨 미확인') : ', 기준 ' + current + '레벨') + (level ? ', 목표 ' + level + '레벨' : '') + (priority ? ', 중요 ' + priority : ''));
-
-      const icon = selector.createIcon(skill);
-      if (priority) {
-        const rank = document.createElement('span');
-        rank.className = 'arcana-skill-priority';
-        rank.textContent = priority;
-        icon.append(rank);
-      }
-      const label = selector.createLabel(skill);
-      const text = document.createElement('span');
-      text.className = 'arcana-active-text';
-      text.classList.toggle('has-prefix', label.classList.contains('has-prefix'));
-      const badge = document.createElement('span');
-      badge.className = 'arcana-active-level';
-      badge.setAttribute('aria-hidden', 'true');
-      badge.textContent = '[LV. ' + (level || 20) + ']';
-      if (state.importedCharacter) {
-        badge.classList.add('arcana-current-level');
-        badge.textContent = known ? '기준 ' + current + (level ? ' → ' + level : '') : '미확인';
-      }
-      text.append(label, badge);
-      button.append(icon, text);
+      selector.populate(button, skill, rank, current, level, priority);
       button.addEventListener('click', () => selector.toggle(skill));
       wrapper.append(button);
       if (focusedSkill === skill) button.focus({ preventScroll: true });
     }
+    wrapper.scrollTop = top;
     selector.updateCountText();
   },
 

@@ -129,11 +129,14 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
   const skill=page.locator('.arcana-active-choice[data-skill="예리한 일격"]');
-  assert.match(await skill.textContent(),/기준 14/);
+  assert.match(await skill.textContent(),/18 → –/);
   assert.deepEqual(await page.evaluate(()=>[ArcanaApp.equipmentEditor.draft.ring1[0],ArcanaApp.ownedEditor.draft['성배'][0].level]),['예리한 일격',3]);
-  await page.locator('#arcanaSwitchSkills').click();
   assert.ok(await page.locator('#arcanaPassivePanel').isVisible());
-  await page.locator('#arcanaSwitchSkills').click();
+  for(const [selector,name] of [['#arcanaTargetSkillList','내려찍기'],['#arcanaPassives','충격 적중']]){
+    const rows=page.locator(selector+' button');
+    assert.equal(await rows.first().getAttribute('data-skill'),name);
+    assert.ok(await rows.evaluateAll(nodes=>nodes.every((node,i)=>!i || node.offsetTop>nodes[i-1].offsetTop)));
+  }
   const basis=page.locator('#arcanaSkillBasis');
   assert.match(await basis.locator('summary').textContent(),/10레벨 미만 2개/);
   await basis.locator('summary').click();
@@ -143,7 +146,7 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.getBudget({'예리한 일격':20,'절단의 맹타':16}).used),9);
   assert.ok(await page.locator('.arcana-active-choice[data-skill="도약 찍기"]').isDisabled());
   await skill.click();
-  assert.match(await skill.textContent(),/기준 14 → 20/);
+  assert.match(await skill.textContent(),/18 → 20/);
   await page.locator('#arcanaSaveCharacterLevels').click();
   if(mobile)await page.locator('#arcanaAnalysisTab').click();
   await page.locator('#arcanaRunSimulation').click();
@@ -164,7 +167,7 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.waitFor({state:'hidden'});
   const alt=page.locator('.arcana-active-choice[data-skill="소환: 불의 정령"]');
   assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.cost('소환: 불의 정령',20)),8);
-  assert.match(await alt.textContent(),/기준 12/);
+  assert.match(await alt.textContent(),/12 → –/);
   assert.equal(await alt.getAttribute('data-level'),'0');
   const requests=await page.evaluate(()=>window.arcanaFixtureRequests);
   assert.ok(requests.some(row=>row[0]==='kinojo-member-profile'&&row[2]==='fixture-session'));
