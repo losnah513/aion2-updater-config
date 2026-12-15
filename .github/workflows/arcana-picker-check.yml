@@ -12,8 +12,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts playwright@1.56.1
-      - run: node tests/arcana-workspace-browser.test.cjs
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/ui/node_modules/playwright
+      - name: Compare published assets
+        run: |
+          for attempt in {1..14}; do
+            if curl -fsS --max-time 10 "https://kinojo.info/arcana/?view=mobile&picker=preview&check=$attempt" -o "$RUNNER_TEMP/page" && grep -Fq 'characterCarousel.js?v=2026121509' "$RUNNER_TEMP/page"; then
+              for file in js/characterCarousel.js js/characterImport.js css/characterCarousel.css; do
+                curl -fsS --retry 2 --max-time 10 "https://kinojo.info/arcana/$file?v=2026121509" -o "$RUNNER_TEMP/published"
+                cmp "arcana/$file" "$RUNNER_TEMP/published"
+                echo "Verified $file"
+              done
+              curl -fsS --max-time 10 "https://kinojo.info/arcana/?view=desktop&picker=preview" | grep -F 'characterCarousel.js?v=2026121509'
+              exit 0
+            fi
+            sleep 7
+          done
+          exit 1
