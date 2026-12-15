@@ -10,6 +10,13 @@ ArcanaApp.characterCarousel = {
     chanter:'#e2a45a', cleric:'#e4cc7b', brawler:'#db6b6b'
   },
 
+  formatPower(value) {
+    if (!(value > 0)) return '—';
+    if (value >= 1000000) return (value / 1000000).toFixed(3) + 'M';
+    // Keep values just below a million from rounding up to 1000.0K.
+    return Math.min(999.9, value / 1000).toFixed(1) + 'K';
+  },
+
   async publicProfiles() {
     const data = await window.KinojoSupabaseRpcCore.rpc('kinojo_web_get_legion_ranking',{
       p_page:1, p_page_size:5, p_include_subs:false, p_class_name:'전체', p_search:''
@@ -125,7 +132,7 @@ ArcanaApp.characterCarousel = {
       const placeholder = make('span','placeholder','프로필 불러오는 중…');
       portrait.append(placeholder);
       const left = make('span','level',item ? item.toLocaleString('ko-KR') : '—');
-      const right = make('span','power',power(c) ? (power(c)/1000000).toFixed(3)+'M' : '—');
+      const right = make('span','power',ArcanaApp.characterCarousel.formatPower(power(c)));
       left.prepend(make('small','label','아이템 레벨'));
       right.prepend(make('small','label','전투력'));
       portrait.append(left, right);
