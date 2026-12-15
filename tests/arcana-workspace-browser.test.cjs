@@ -99,7 +99,7 @@ async function checkCharacterImport(page, root, mobile){
         const started=requests.some(row=>row[1]==='start'&&row[2]===67);
         return {ok:true,job:alt&&!started?null:{...job,id:null,completedJobId:job.id}};
       }
-      return {
+      const snapshot={
         ok:true,available:true,
         detailRefresh:{jobId:job.id,refreshedAt:new Date().toISOString()},
         profile:{className:alt?'정령성':'검성',characterName:alt?'테스트 부캐':'테스트 본캐'},
@@ -112,6 +112,11 @@ async function checkCharacterImport(page, root, mobile){
           [{name:'예리한 일격',level:18,category:'Active'},{name:'절단의 맹타',level:13,category:'Active'},
            {name:'테스트 패시브',level:3,category:'Passive'}]
       };
+      if(body.action==='guestSkills'){
+        window.guestRequest=body;
+        return {ok:true,state:'completed',snapshot};
+      }
+      return snapshot;
     }};
   });
   const open=page.locator('#arcanaImportOpen');
@@ -171,6 +176,17 @@ async function checkCharacterImport(page, root, mobile){
   });
   assert.equal(await page.locator('#arcanaImportSource').isVisible(),false);
   assert.ok(await page.locator('#arcanaClassPrompt').isVisible());
+  const field=page.locator('#arcanaPublicName');
+  const button=await open.boundingBox(), input=await field.boundingBox();
+  assert.ok(button.height>=48 && input.height>=44 && input.y>=button.y+button.height);
+  await field.fill('고데기');
+  await field.press('Enter');
+  assert.equal(await field.evaluate(el=>el.validity.valid),false);
+  await field.fill('고데기[지켈]');
+  await field.press('Enter');
+  await page.locator('#arcanaImportSource').waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.guestRequest),{action:'guestSkills',name:'고데기',server:'지켈',start:true});
+  assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.draft.ring1[0]),'예리한 일격');
 }
 
 async function checkClassToolbar(page,mobile){

@@ -10,6 +10,19 @@ ArcanaApp.characterImport = {
     importer.source = document.getElementById('arcanaImportSource');
     importer.clearButton = document.getElementById('arcanaImportClear');
     importer.openButton.addEventListener('click', () => importer.open());
+    importer.title = document.getElementById('arcanaImportTitle');
+    importer.field = document.getElementById('arcanaPublicName');
+    importer.field.addEventListener('input', () => importer.field.setCustomValidity(''));
+    document.getElementById('arcanaPublicSearch').addEventListener('submit', event => {
+      event.preventDefault();
+      const match = importer.field.value.normalize('NFKC').trim().match(/^([가-힣a-zA-Z0-9]{1,20})\s*\[\s*([가-힣]{1,12})\s*\]$/);
+      if (!match) {
+        importer.field.setCustomValidity('캐릭터명[서버] 형식으로 입력해 주세요. 예) 고데기[지켈]');
+        importer.field.reportValidity();
+        return;
+      }
+      importer.search(match[1], match[2]);
+    });
     importer.clearButton.addEventListener('click', () => importer.clear());
     document.getElementById('arcanaImportClose').addEventListener('click', () => importer.dialog.close());
     importer.dialog.addEventListener('click', event => {
@@ -54,6 +67,7 @@ ArcanaApp.characterImport = {
       return;
     }
     ArcanaApp.ownedEditor.close();
+    importer.title.textContent = '내 캐릭터 선택';
     const request = { token };
     importer.request = request;
     importer.list.replaceChildren();
@@ -81,6 +95,50 @@ ArcanaApp.characterImport = {
       }
     } catch {
       if (importer.isCurrent(request)) importer.status.textContent = '캐릭터 목록을 불러오지 못했어요. 로그인 상태를 확인하고 다시 열어 주세요.';
+    }
+  },
+
+  async search(name, server) {
+    const importer = ArcanaApp.characterImport;
+    ArcanaApp.ownedEditor.close();
+    const request = { token: importer.getToken() };
+    importer.request = request;
+    importer.title.textContent = name + '[' + server + '] 공식 조회';
+    importer.list.replaceChildren();
+    importer.status.textContent = '공식 홈페이지에서 캐릭터를 찾고 있어요.';
+    if (!importer.dialog.open) importer.dialog.showModal();
+    const started = Date.now();
+    try {
+      let start = true;
+      while (importer.isCurrent(request)) {
+        const elapsed = Math.floor((Date.now() - started) / 1000);
+        if (elapsed >= 155) throw new Error('조회 시간이 초과됐어요. 다시 시도해 주세요.');
+        let timer;
+        const result = await Promise.race([
+          importer.invoke('character-detail-refresh', { action:'guestSkills', name, server, start }),
+          new Promise((_,reject) => { timer = setTimeout(() => reject(new Error('응답이 늦어지고 있어요. 다시 시도해 주세요.')), 20000); })
+        ]).finally(() => clearTimeout(timer));
+        if (!importer.isCurrent(request)) return;
+        if (result.state === 'completed') {
+          const profile = result.snapshot.profile;
+          importer.apply({characterId:'guest-' + profile.serverId + '-' + profile.characterName, characterName:profile.characterName}, result.snapshot, request.token);
+          importer.dialog.close();
+          importer.field.blur();
+          return;
+        }
+        if (result.state !== 'running') throw new Error(result.label || '공식 정보를 확인하지 못했어요.');
+        importer.status.textContent = result.label + ' · ' + elapsed + '초 경과';
+        start = false;
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+    } catch (error) {
+      if (!importer.isCurrent(request)) return;
+      importer.status.textContent = error.message || '조회에 실패했어요.';
+      const retry = document.createElement('button');
+      retry.className = 'arcana-btn arcana-btn-ghost';
+      retry.textContent = '다시 시도';
+      retry.onclick = () => importer.search(name, server);
+      importer.list.append(retry);
     }
   },
 
