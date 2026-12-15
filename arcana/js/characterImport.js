@@ -106,7 +106,7 @@ ArcanaApp.characterImport = {
       const response = await importer.invoke('kinojo-member-profile', { action: 'characters', sessionToken: token });
       if (!importer.isCurrent(request)) return;
       const characters = (response.characters || []).filter(character => Number.isSafeInteger(character.characterId) && character.characterId > 0);
-      if (characters.length && ArcanaApp.characterCarousel?.preview) {
+      if (characters.length && ArcanaApp.characterCarousel?.show) {
         return ArcanaApp.characterCarousel.show(importer, request, characters);
       }
       characters.sort((a, b) => Number(b.isMain === true) - Number(a.isMain === true));

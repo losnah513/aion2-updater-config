@@ -27,7 +27,7 @@ ArcanaApp.characterCarousel = {
     const demo = !request.token;
     const number = value => Number(String(value ?? '').replaceAll(',', '')) || 0;
     const power = row => number(row.displayCombatPower ?? row.latestPveCombatPower);
-    const characters = [...rows].sort((a,b) => power(b) - power(a));
+    const characters = [...rows].sort((a,b) => power(b) - power(a) || Number(b.isMain === true) - Number(a.isMain === true));
     let index = 0;
     const profiles = new Map();
     const events = new AbortController();
