@@ -85,6 +85,11 @@ async function checkCharacterImport(page, root, mobile){
       if(!['kinojo-member-profile','character-detail-refresh'].includes(name))return core.invokeEdgeFunction(name,body);
       requests.push([name,body.action,body.characterMasterId??body.sessionToken]);
       if(name==='kinojo-member-profile'){
+        if(body.action==='batch-bootstrap')return {ok:true,items:[
+          {characterId:23,isMain:true,character:{characterName:'테스트 본캐',className:'검성',serverName:'루미엘',displayCombatPower:1200000,displayItemLevel:7000},profile:{officialProfileImageUrl:'/unused-official.png',effectiveProfileImageUrl:'/arcana/assets/emblems/class_icon_gladiator.png'}},
+          {characterId:67,character:{characterName:'테스트 부캐',className:'정령성',serverName:'루미엘',displayCombatPower:1100000,displayItemLevel:6000},profile:{effectiveProfileImageUrl:'/arcana/assets/emblems/class_icon_elementalist.png'}},
+          {characterId:81,character:{characterName:'테스트 권성',className:'권성',serverName:'지켈',displayCombatPower:1000000,displayItemLevel:5000},profile:{effectiveProfileImageUrl:'/arcana/assets/emblems/class_icon_fighter.png'}}
+        ]};
         return {ok:true,characters:[
           {characterId:67,characterName:'테스트 부캐',serverName:'루미엘',className:'정령성',isMain:false},
           {characterId:81,characterName:'테스트 권성',serverName:'지켈',className:'권성',isMain:false},
@@ -96,7 +101,7 @@ async function checkCharacterImport(page, root, mobile){
         id:alt?'alt-job':'main-job',status:'completed',
         cooldownUntil:new Date(Date.now()+60000).toISOString()
       };
-      if(body.action==='start')return {ok:true,job:{...job,status:'queued'}};
+      if(body.action==='start')return {ok:true,job:{...job,status:'running',progress:{overall:{done:8,total:24}}}};
       if(body.action==='status'){
         const started=requests.some(row=>row[1]==='start'&&row[2]===67);
         return {ok:true,job:alt&&!started?null:{...job,id:null,completedJobId:job.id}};
@@ -132,6 +137,9 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await page.evaluate(()=>window.arcanaFixtureAskedToLogin),true);
   await page.evaluate(()=>{window.arcanaFixtureToken='fixture-session';});
   await open.click();
+  await dialog.locator('.picker-photo').waitFor();
+  assert.match(await dialog.locator('.picker-photo').getAttribute('src'),/class_icon_gladiator/);
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('unused-official.png'))),false);
   await dialog.getByRole('button',{name:/테스트 본캐/}).click();
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
@@ -213,7 +221,34 @@ async function checkCharacterImport(page, root, mobile){
   assert.match(await dialog.locator('.picker-trim').evaluate(el=>getComputedStyle(el).boxShadow),/2px/);
   assert.equal(await dialog.locator('.picker-badge').evaluate(el=>getComputedStyle(el).borderTopWidth),'2px');
   await dialog.locator('.picker-next').click();
+  const face=await dialog.locator('.picker-portrait').elementHandle();
   await dialog.getByRole('button',{name:/테스트 부캐/}).click();
+  await dialog.locator('.picker-cell.filled').nth(3).waitFor({timeout:2200});
+  assert.equal(await face.evaluate(node=>node.isConnected),true);
+  assert.equal(await dialog.locator('.picker-cell').count(),12);
+  assert.equal(await dialog.locator('.picker-cell.filled').count(),4);
+  const motion=await dialog.locator('.picker-track').evaluate(track=>{
+    const ui=ArcanaApp.characterImport.request.plate;
+    ui.update({progress:{overall:{done:4,total:24}}},1,0);
+    const frames=track.lastElementChild.getAnimations()[0].effect.getKeyframes();
+    ui.update({progress:{overall:{done:8,total:24}}},1,0);
+    return frames.map(f=>[Number(f.opacity),f.transform]);
+  });
+  assert.equal(motion[0][0],0);
+  assert.equal(motion.at(-1)[0],1);
+  assert.ok(motion.some(f=>f[1].includes('-3px')));
+  await page.waitForTimeout(590);
+  assert.equal(await dialog.locator('.picker-line').count(),1);
+  assert.equal(await dialog.locator('.picker-line').innerText(),'방어구 옵션을 살펴봐요.');
+  const stages=await page.evaluate(()=>{
+    const ui=ArcanaApp.characterImport.request.plate;
+    return Array.from({length:25},(_,done)=>{
+      ui.update({progress:{overall:{done,total:24}}},1,0);
+      const line=document.querySelector('.picker-line:last-child');
+      return [document.querySelectorAll('.picker-cell.filled').length,line.scrollWidth<=line.clientWidth+1];
+    });
+  });
+  assert.ok(stages.every(([n,fits],i)=>n===Math.floor(i/2)&&fits),JSON.stringify(stages));
   await dialog.waitFor({state:'hidden'});
   const alt=page.locator('.arcana-active-choice[data-skill="소환: 불의 정령"]');
   assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.cost('소환: 불의 정령',20)),8);

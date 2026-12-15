@@ -103,9 +103,9 @@ ArcanaApp.characterImport = {
         importer.list.append(retry);
         return;
       }
-      const response = await importer.invoke('kinojo-member-profile', { action: 'characters', sessionToken: token });
+      const rows = await ArcanaApp.characterCarousel.members(importer,token);
       if (!importer.isCurrent(request)) return;
-      const characters = (response.characters || []).filter(character => Number.isSafeInteger(character.characterId) && character.characterId > 0);
+      const characters = rows.filter(character => Number.isSafeInteger(character.characterId) && character.characterId > 0);
       if (characters.length && ArcanaApp.characterCarousel?.show) {
         return ArcanaApp.characterCarousel.show(importer, request, characters);
       }
@@ -141,9 +141,13 @@ ArcanaApp.characterImport = {
     this.refresh.hidden = false;
     if (cached) this.source.textContent = '저장본 · ' + this.source.textContent;
     else ArcanaApp.snapshotCache.write(lookup.key, snapshot);
-    this.dialog.close();
-    if (lookup.character) this.openButton.focus({preventScroll:true});
-    else this.field.blur();
+    const close = () => {
+      this.dialog.close();
+      if (lookup.character) this.openButton.focus({preventScroll:true});
+      else this.field.blur();
+    };
+    if (request.plate) request.plate.complete(cached,close);
+    else close();
   },
 
   async restore(request, lookup, force) {
@@ -221,6 +225,8 @@ ArcanaApp.characterImport = {
 
   async loadCharacter(request, character, force = false) {
     const importer = ArcanaApp.characterImport;
+    request.plate?.reset();
+    request.partial = false;
     const buttons = Array.from(importer.list.querySelectorAll('button'));
     buttons.forEach(button => { button.disabled = true; });
     importer.status.textContent = character.characterName + '의 공식 스킬 정보를 확인하는 중이에요.';
@@ -263,7 +269,8 @@ ArcanaApp.characterImport = {
         if (now >= deadline) throw new Error(timeoutMessage);
         const marker = JSON.stringify([job.id, job.phase, job.requestCount, job.progress, job.currentLabel]);
         if (marker !== previous) { previous = marker; changed = now; }
-        importer.status.textContent = importer.progressText(character.characterName, job,
+        if (request.plate) request.plate.update(job,Math.floor((now-started)/1000),Math.floor((now-changed)/1000));
+        else importer.status.textContent = importer.progressText(character.characterName, job,
           Math.floor((now - started) / 1000), Math.floor((now - changed) / 1000));
         await new Promise(resolve => setTimeout(resolve, Math.min(2500, deadline - now)));
         if (!importer.isCurrent(request)) return;
@@ -276,6 +283,8 @@ ArcanaApp.characterImport = {
         const suffix = retryAt > Date.now() ? ' ' + new Date(retryAt).toLocaleTimeString('ko-KR') + ' 이후 다시 시도해 주세요.' : '';
         throw new Error((job?.lastErrorMessage || '공식 스킬 정보를 갱신하지 못했어요.') + suffix);
       }
+      request.partial = job.status === 'partial_failed';
+      request.plate?.update(job,0,0);
       importer.status.textContent = '공식 스킬 정보를 시뮬레이터에 반영하고 있어요.';
       const completedId = job.completedJobId || job.id;
       const snapshot = await detail('overview');
@@ -291,7 +300,8 @@ ArcanaApp.characterImport = {
     } catch (error) {
       if (importer.isCurrent(request)) {
         importer.status.textContent = error.message || '공식 스킬 정보를 불러오지 못했어요. 다시 시도해 주세요.';
-        buttons.forEach(button => { button.disabled = false; });
+        if (request.plate) request.plate.error();
+        else buttons.forEach(button => { button.disabled = false; });
         const retry = document.createElement('button');
         retry.type = 'button';
         retry.className = 'arcana-btn arcana-btn-ghost';
