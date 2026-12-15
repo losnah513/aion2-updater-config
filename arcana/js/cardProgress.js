@@ -49,12 +49,23 @@ ArcanaApp.cardProgress = {
       if (old?.textContent===text) return;
       const line = make('span','line',text);
       track.replaceChildren(line);
-      if (!old || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      old.setAttribute('aria-hidden','true');
-      track.prepend(old);
-      const options = {duration:330,easing:'cubic-bezier(.3,.75,.2,1)'};
-      old.animate([{transform:'none'},{transform:'translateX(-105%)'}],options).onfinish=()=>old.remove();
-      line.animate([{transform:'translateX(105%)'},{transform:'none'}],options);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (old) {
+        old.setAttribute('aria-hidden','true');
+        track.prepend(old);
+        old.getAnimations().forEach(animation=>animation.cancel());
+        old.animate([
+          {opacity:1,transform:'translateX(0) scale(1)'},
+          {opacity:0,transform:'translateX(-30px) scale(.96)'}
+        ],{duration:185,easing:'cubic-bezier(.48,0,.9,.55)',fill:'forwards'}).onfinish=()=>old.remove();
+      }
+      // Quick arrival, a small overshoot and a softer settle. Only the text moves.
+      line.animate([
+        {offset:0,opacity:0,transform:'translateX(42px) scale(.94)',easing:'cubic-bezier(.16,.65,.31,1)'},
+        {offset:.62,opacity:1,transform:'translateX(-3px) scale(1.012)',easing:'ease-in-out'},
+        {offset:.84,opacity:1,transform:'translateX(.8px) scale(.998)',easing:'ease-out'},
+        {offset:1,opacity:1,transform:'translateX(0) scale(1)'}
+      ],{duration:445,delay:old?110:0,fill:'backwards'});
     }
     function paint(next) {
       state = next;

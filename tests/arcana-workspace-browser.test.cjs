@@ -227,7 +227,17 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await face.evaluate(node=>node.isConnected),true);
   assert.equal(await dialog.locator('.picker-cell').count(),12);
   assert.equal(await dialog.locator('.picker-cell.filled').count(),4);
-  await page.waitForTimeout(390);
+  const motion=await dialog.locator('.picker-track').evaluate(track=>{
+    const ui=ArcanaApp.characterImport.request.plate;
+    ui.update({progress:{overall:{done:4,total:24}}},1,0);
+    const frames=track.lastElementChild.getAnimations()[0].effect.getKeyframes();
+    ui.update({progress:{overall:{done:8,total:24}}},1,0);
+    return frames.map(f=>[Number(f.opacity),f.transform]);
+  });
+  assert.equal(motion[0][0],0);
+  assert.equal(motion.at(-1)[0],1);
+  assert.ok(motion.some(f=>f[1].includes('-3px')));
+  await page.waitForTimeout(590);
   assert.equal(await dialog.locator('.picker-line').count(),1);
   assert.equal(await dialog.locator('.picker-line').innerText(),'방어구 옵션을 살펴봐요.');
   const stages=await page.evaluate(()=>{
