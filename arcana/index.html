@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121503">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121506">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
   <div class="arcana-page kinojo-integrated-page">
@@ -117,10 +117,10 @@
         <section id="arcanaAnalysisPanel" class="arcana-panel arcana-board-panel" data-panel-key="recommendArcanaCards" aria-labelledby="arcanaAnalysisTitle">
           <header class="arcana-board-heading">
             <h2 id="arcanaAnalysisTitle">추천 분석</h2>
-            <button id="arcanaRunSimulation" class="arcana-btn arcana-btn-primary" type="button">분석 시작</button>
           </header>
           <dl class="arcana-analysis-summary" id="arcanaAnalysisSummary"></dl>
-          <div class="arcana-panel-message arcana-recommend-message" data-message-for="recommendArcanaCards" role="status"></div>
+          <button id="arcanaRunSimulation" class="arcana-btn arcana-btn-primary" type="button" aria-describedby="arcanaAnalysisStatus">분석 시작</button>
+          <div id="arcanaAnalysisStatus" class="arcana-panel-message arcana-recommend-message" data-message-for="recommendArcanaCards" role="status"></div>
           <div id="arcanaRecommendArea" class="arcana-recommend-area"></div>
         </section>
       </div>
@@ -163,7 +163,7 @@
   <script src="js/ui.js?v=2026121401"></script>
   <script src="js/gearPlan.js?v=2026121503"></script>
   <script src="js/characterImport.js?v=2026121505"></script>
-  <script src="js/app.js?v=2026121411"></script>
+  <script src="js/app.js?v=2026121506"></script>
 
   <dialog id="arcanaImportDialog" class="arcana-class-dialog arcana-import-dialog" aria-labelledby="arcanaImportTitle">
     <section>

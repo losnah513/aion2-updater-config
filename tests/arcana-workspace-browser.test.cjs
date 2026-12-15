@@ -151,8 +151,19 @@ async function checkCharacterImport(page, root, mobile){
   await basis.locator('summary').click();
   assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.getBudget({'예리한 일격':20,'절단의 맹타':16}).used),9);
   assert.ok(await page.locator('.arcana-active-choice[data-skill="도약 찍기"]').isDisabled());
+  const runButton=page.locator('#arcanaRunSimulation');
+  if(mobile)await page.locator('#arcanaAnalysisTab').click();
+  await runButton.scrollIntoViewIfNeeded();
+  const box=await runButton.boundingBox();
+  assert.ok(Math.abs(box.x+box.width/2-page.viewportSize().width/2)<2 && box.height>=48);
+  assert.equal(await runButton.getAttribute('aria-disabled'),'true');
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+  await page.locator('.kinojo-common-toast').filter({hasText:'패시브 목표'}).waitFor();
+  assert.equal(await page.evaluate(()=>ArcanaApp.state.recommendationGenerated),false);
+  if(mobile)await page.locator('#arcanaSkillsTab').click();
   await skill.click();
   assert.match(await skill.textContent(),/18 → 20/);
+  assert.match(await page.locator('#arcanaAnalysisStatus').textContent(),/스킬 선택 저장/);
   await page.locator('#arcanaSaveCharacterLevels').click();
   if(mobile)await page.locator('#arcanaAnalysisTab').click();
   await page.locator('#arcanaRunSimulation').click();
@@ -347,7 +358,7 @@ async function main(){
     const after=await labelOffset();
     assert.ok(Math.abs(before-after)<=1);
     await page.locator('#arcanaSaveCharacterLevels').click();
-    await page.locator('#arcanaRunSimulation:enabled').waitFor();
+    await page.locator('#arcanaRunSimulation[aria-disabled="false"]').waitFor();
     const ring=page.locator('[data-ring-skill]');
     for(let index=0;index<3;index++)await ring.nth(index).click();
     assert.equal(await page.locator('#arcanaSaveEquipment').isDisabled(),true);

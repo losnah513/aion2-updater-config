@@ -125,6 +125,8 @@ ArcanaApp.app = {
     saveButton.addEventListener('click', async () => {
       if (saveButton.dataset.editMode === 'saved') {
         ArcanaApp.panelLock.unlock('characterLevels', saveButton);
+        ArcanaApp.state.characterSkillsSaved = false;
+        ArcanaApp.app.updateRecommendationButtonState();
         ArcanaApp.panelLock.showMessage('characterLevels', '기존 선택을 유지한 채 수정할 수 있어요. 변경 후 다시 저장해주세요.');
         return;
       }
@@ -240,7 +242,13 @@ ArcanaApp.app = {
   bindSimulation() {
     const button = document.getElementById('arcanaRunSimulation');
     button.addEventListener('click', () => {
-      if (!ArcanaApp.app.canRunRecommendation()) return;
+      const reason = ArcanaApp.app.analysisBlockReason();
+      if (reason) {
+        ArcanaApp.panelLock.showMessage('recommendArcanaCards', reason);
+        if (window.KinojoToast?.show) window.KinojoToast.show(reason, { duration: 3500 });
+        else window.alert(reason);
+        return;
+      }
       const state = ArcanaApp.state;
       try {
         const equipment = ArcanaApp.equipmentEditor.collect();
@@ -284,28 +292,32 @@ ArcanaApp.app = {
 
   },
 
+  analysisBlockReason() {
+    const state = ArcanaApp.state;
+    if (!state.hasSelectedClass) return '먼저 클래스를 선택하거나 캐릭터를 불러오세요.';
+    if (state.selectedTargetSkills.length) {
+      return state.characterSkillsSaved ? '' : '스킬 탭에서 ‘스킬 선택 저장’을 눌러 주세요.';
+    }
+    return state.passiveTargets?.length ? '' : '스킬 탭에서 액티브를 선택해 저장하거나 패시브 목표를 선택해 주세요.';
+  },
+
   canRunRecommendation() {
-    return Boolean(
-      ArcanaApp.state.hasSelectedClass &&
-      (ArcanaApp.state.selectedTargetSkills.length > 0
-        ? ArcanaApp.state.characterSkillsSaved
-        : ArcanaApp.state.passiveTargets?.length)
-    );
+    return !ArcanaApp.app.analysisBlockReason();
   },
 
   updateRecommendationButtonState() {
     const button = document.getElementById('arcanaRunSimulation');
     if (!button) return;
 
-    const canRun = ArcanaApp.app.canRunRecommendation();
+    const reason = ArcanaApp.app.analysisBlockReason();
     button.hidden = false;
-    button.disabled = !canRun;
+    button.setAttribute('aria-disabled', String(Boolean(reason)));
     ArcanaApp.ui.renderSummary();
 
-    if (!ArcanaApp.state.recommendationGenerated) {
+    if (reason || !ArcanaApp.state.recommendationGenerated) {
       ArcanaApp.panelLock.showMessage(
         'recommendArcanaCards',
-        canRun ? '분석을 시작할 준비가 되었어요.' : '액티브 스킬을 저장하면 분석을 시작할 수 있어요.'
+        reason || '분석을 시작할 준비가 되었어요.'
       );
     }
   },

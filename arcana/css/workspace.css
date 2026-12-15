@@ -424,6 +424,22 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 .arcana-analysis-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .arcana-analysis-summary div { display: flex; align-items: baseline; gap: 8px; }
 .arcana-analysis-summary dd { margin: 0; }
+.arcana-workspace #arcanaRunSimulation {
+  align-self: center;
+  width: min(100%, 340px);
+  min-height: 48px;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.arcana-workspace #arcanaRunSimulation[aria-disabled="true"] {
+  color: #596878 !important;
+  background: #f5f7fa !important;
+  border-color: var(--arcana-border);
+  pointer-events: auto;
+}
+#arcanaAnalysisStatus { text-align: center; word-break: keep-all; }
 .arcana-recommend-level { color: var(--arcana-accent); font-weight: 700; }
 .arcana-workspace .arcana-recommend-card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
 
