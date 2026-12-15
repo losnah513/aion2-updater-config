@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121508">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121520">
   <link rel="stylesheet" href="css/characterCarousel.css?v=2026121513">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
@@ -80,12 +80,12 @@
       <div class="arcana-board">
         <section id="arcanaSkillsPanel" class="arcana-panel arcana-board-panel" data-panel-key="characterLevels" aria-labelledby="arcanaSkillsTitle">
           <header class="arcana-board-heading"><h2 id="arcanaSkillsTitle">스킬 선택</h2><span id="arcanaTargetCountText"></span></header>
-          <div class="rank-source"><a href="https://db.aion2tool.com/statistics/skill" target="_blank" rel="noopener noreferrer">아툴 PVE 액티브</a> · 12.14 · 20레벨 이상 인원순</div>
-          <div class="rank-heading"><h3>액티브</h3><span class="rank-current">현재</span><span>목표</span></div>
+          <div class="rank-source"><a href="https://db.aion2tool.com/statistics/jobstats" target="_blank" rel="noopener noreferrer">아툴 전투력 상위</a> · 12.14 · 채택률 <span id="activeSample"></span></div>
+          <div class="rank-heading"><h3>액티브</h3><span class="rank-columns"><span class="rank-current">현재</span><span>목표</span></span><span>20+</span><span>16~19</span></div>
           <div id="arcanaTargetSkillList" class="arcana-skill-choices" role="group" aria-label="액티브 선호 순위"></div>
           <div id="arcanaPassivePanel">
-            <div class="rank-source"><a href="https://db.aion2tool.com/ranking/combat-score" target="_blank" rel="noopener noreferrer">아툴 PVE 패시브</a> · 12.15 · 36레벨 → 32레벨 이상 → 장비 채용률</div>
-            <div class="rank-heading"><h3>패시브</h3><span class="rank-current">현재</span><span>목표</span></div>
+            <div class="rank-source"><a href="https://db.aion2tool.com/ranking/combat-score" target="_blank" rel="noopener noreferrer">아툴 PVE 패시브</a> · 12.15 · 채택률 <span id="passiveSample"></span> · – 미집계</div>
+            <div class="rank-heading"><h3>패시브</h3><span class="rank-columns"><span class="rank-current">현재</span><span>목표</span></span><span>36+</span><span>32~35</span></div>
             <div id="arcanaPassives" class="arcana-skill-choices" role="group" aria-label="패시브 선호 순위"></div>
             <p id="arcanaPassiveHint" role="status"></p>
           </div>
@@ -168,9 +168,9 @@
   <script src="js/cardEditor.js?v=2026121518"></script>
   <script src="js/ownedEditor.js?v=2026121508"></script>
   <script src="js/equipmentEditor.js?v=2026121409"></script>
-  <script src="js/skillSelector.js?v=2026121519"></script>
+  <script src="js/skillSelector.js?v=2026121520"></script>
   <script src="js/ui.js?v=2026121401"></script>
-  <script src="js/pveSample.js?v=2026121519"></script>
+  <script src="js/pveSample.js?v=2026121520"></script>
   <script src="js/gearPlan.js?v=2026121517"></script>
   <script src="js/snapshotCache.js?v=2026121508"></script>
   <script src="js/cardProgress.js?v=2026121513"></script>
