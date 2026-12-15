@@ -125,7 +125,6 @@ ArcanaApp.app = {
     saveButton.addEventListener('click', async () => {
       if (saveButton.dataset.editMode === 'saved') {
         ArcanaApp.panelLock.unlock('characterLevels', saveButton);
-        if (ArcanaApp.tabs.media.matches) saveButton.textContent = '저장';
         ArcanaApp.state.characterSkillsSaved = false;
         ArcanaApp.app.updateRecommendationButtonState();
         ArcanaApp.panelLock.showMessage('characterLevels', '기존 선택을 유지한 채 수정할 수 있어요. 변경 후 다시 저장해주세요.');
@@ -214,7 +213,6 @@ ArcanaApp.app = {
     saveButton.addEventListener('click', async () => {
       if (saveButton.dataset.editMode === 'saved') {
         ArcanaApp.panelLock.unlock('ownedArcanaCards', saveButton);
-        if (ArcanaApp.tabs.media.matches) saveButton.textContent = '저장';
         ArcanaApp.panelLock.showMessage('ownedArcanaCards', '저장된 보유 아르카나를 유지한 채 수정할 수 있어요. 변경 후 다시 저장해주세요.');
         return;
       }

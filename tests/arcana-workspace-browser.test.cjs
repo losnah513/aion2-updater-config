@@ -135,6 +135,19 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.getByRole('button',{name:/테스트 본캐/}).click();
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
+  if(mobile){
+    for(const [width,height] of [[320,640],[840,880],[844,390],[390,844]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const layout=await page.evaluate(()=>{
+        const box=s=>document.querySelector(s)?.getBoundingClientRect();
+        return {space:box('#arcanaSkillsPanel').height, overflow:document.documentElement.scrollWidth-innerWidth,
+          bottom:box('.arcana-character-entry').bottom, bgm:box('[data-home-bgm]')?.top??innerHeight};
+      });
+      assert.ok(layout.space>=80 && layout.overflow<=0 && layout.bottom<=layout.bgm+1,JSON.stringify({width,height,layout}));
+    }
+    assert.deepEqual(await page.locator('#arcanaMobileActions button').allTextContents(),['저장','분석 시작','초기화']);
+  }
   const skill=page.locator('.arcana-active-choice[data-skill="예리한 일격"]');
   assert.match(await skill.textContent(),/18 → –/);
   assert.deepEqual(await page.evaluate(()=>[ArcanaApp.equipmentEditor.draft.ring1[0],ArcanaApp.ownedEditor.draft['성배'][0].level]),['예리한 일격',3]);
@@ -178,6 +191,9 @@ async function checkCharacterImport(page, root, mobile){
   });
   assert.deepEqual(main,{current:10,bonus:4,final:20,missing:false});
   if(mobile){
+    const download=page.waitForEvent('download');
+    await page.locator('#arcanaSaveResult').click();
+    assert.equal((await download).suggestedFilename(),'아르카나-추천-가이드.txt');
     await page.locator('#arcanaClearResult').click();
     assert.equal(await page.locator('.arcana-routes').count(),0);
     assert.equal(await page.evaluate(()=>ArcanaApp.state.characterSkillsSaved),true);
@@ -240,6 +256,9 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.draft.ring1[0]),'예리한 일격');
   const guestCalls=()=>page.evaluate(()=>window.arcanaFixtureRequests.filter(x=>x[1]==='guestSkills').length);
   assert.equal(await guestCalls(),1);
+  await page.locator('#arcanaRefresh').click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await guestCalls(),2);
   await page.evaluate(async()=>{
     const cache=ArcanaApp.snapshotCache;
     const key=['public','지켈','고데기'];
@@ -249,7 +268,7 @@ async function checkCharacterImport(page, root, mobile){
   });
   await field.press('Enter');
   await dialog.waitFor({state:'hidden'});
-  assert.equal(await guestCalls(),2);
+  assert.equal(await guestCalls(),3);
 }
 
 async function checkClassToolbar(page,mobile){

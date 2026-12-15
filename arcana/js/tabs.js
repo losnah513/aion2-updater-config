@@ -53,7 +53,7 @@ ArcanaApp.tabs = {
       const actions = current.querySelector('.arcana-board-actions') || document.getElementById('arcanaResultActions');
       const [save, clear] = actions.children;
       ArcanaApp.tabs.origin = actions;
-      if (!save.dataset.editMode && !save.classList.contains('is-saving')) {
+      if (!save.dataset.editMode && !current.classList.contains('is-saving')) {
         save.dataset.fullLabel ||= save.dataset.originalText || save.textContent;
         save.dataset.originalText ||= save.dataset.fullLabel;
         save.textContent = '저장';
