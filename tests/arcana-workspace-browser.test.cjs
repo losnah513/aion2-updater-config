@@ -279,6 +279,16 @@ async function main(){
     await page.evaluate(()=>document.fonts.ready);
     assert.equal(await page.locator('#arcanaMainLayout').isVisible(),false);
     assert.equal(await page.locator('#arcanaClassEntryGate').count(),0);
+    await page.locator('[data-class-key="brawler"]').click();
+    const active=page.locator('#arcanaTargetSkillList button');
+    const passive=page.locator('#arcanaPassives button');
+    assert.equal(await active.count(),12);
+    assert.equal(await passive.count(),10);
+    assert.equal(await active.first().getAttribute('data-skill'),'폭주');
+    assert.equal(await passive.first().getAttribute('data-skill'),'위세');
+    await active.first().click();
+    assert.equal(await active.first().getAttribute('data-level'),'20');
+    await page.goto(root+'/arcana/',{waitUntil:'domcontentloaded'});
     await page.locator('[data-class-key="gladiator"]').click();
     await page.waitForFunction(()=>Boolean(document.querySelector('.arcana-active-choice img')?.naturalWidth));
     assert.equal(await page.locator('.arcana-active-choice img').count(),12);
