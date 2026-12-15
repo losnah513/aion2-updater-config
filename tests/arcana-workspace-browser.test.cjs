@@ -141,7 +141,7 @@ async function checkCharacterImport(page, root, mobile){
         cooldownUntil:new Date(Date.now()+60000).toISOString()
       };
       if(body.action==='start')return {ok:true,job:{...job,status:'running',progress:{overall:{done:8,total:24}}}};
-      if(body.action==='status'){
+      if(body.action==='status' && !(body.characterMasterId===23 && body.preferStored)){
         const started=requests.some(row=>row[1]==='start'&&row[2]===67);
         return {ok:true,job:alt&&!started?null:{...job,id:null,completedJobId:job.id}};
       }
@@ -158,6 +158,7 @@ async function checkCharacterImport(page, root, mobile){
           [{name:'예리한 일격',level:18,category:'Active'},{name:'절단의 맹타',level:13,category:'Active'},
            {name:'테스트 패시브',level:3,category:'Passive'}]
       };
+      if(body.action==='status')return {ok:true,stored:snapshot,job};
       if(body.characterMasterId===81){
         snapshot.profile={className:'권성',characterName:'테스트 권성'};
         snapshot.skillSources={effects:['폭주 +4'],options:[]};
@@ -262,10 +263,10 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/저장본/);
   const calls=()=>page.evaluate(()=>window.arcanaFixtureRequests.filter(x=>x[2]===23).length);
-  assert.equal(await calls(),2);
+  assert.equal(await calls(),1);
   await page.locator('#arcanaRefresh').click();
   await dialog.waitFor({state:'hidden'});
-  assert.equal(await calls(),4);
+  assert.equal(await calls(),3);
   await open.click();
   await dialog.locator('.picker-trim').waitFor();
   assert.equal(await dialog.locator('.picker-name').innerText(),'테스트 본캐');
@@ -339,7 +340,7 @@ async function checkCharacterImport(page, root, mobile){
   await field.fill('고데기[지켈]');
   await field.press('Enter');
   await page.locator('#arcanaImportSource').waitFor();
-  assert.deepEqual(await page.evaluate(()=>window.guestRequest),{action:'guestSkills',name:'고데기',server:'지켈',start:true});
+  assert.deepEqual(await page.evaluate(()=>window.guestRequest),{action:'guestSkills',name:'고데기',server:'지켈',start:true,preferStored:true});
   assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.draft.ring1[0]),'예리한 일격');
   await page.evaluate(()=>{ArcanaApp.equipmentEditor.draft.ring1=[];});
   await field.press('Enter');
