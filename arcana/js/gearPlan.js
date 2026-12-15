@@ -14,31 +14,57 @@ ArcanaApp.gearPlan = {
     const names = new Map([...data.active,...data.passive].map(name => [norm(name),name]));
     const rings = { ring1:[], ring2:[] }, cards = {}, gear = {}, stats = {};
     const types = ArcanaApp.state.arcanaTypes;
-    const issues = [];
+    const issues = [], heldCards = [];
+    const pool = ArcanaApp.classSelector.buildArcanaSkillRules(data.active,data.passive,classKey);
+    const seen = new Set();
     for (const part of sources.parts) {
       const key = part.slot;
-      const slots = part.skills.map(s => ({skill:names.get(norm(s.name)) || s.name, level:Number(s.level)}));
-      if (key === 'Ring1' || key === 'Ring2') {
-        rings[key.toLowerCase()] = slots;
-        if (slots.some(s => !data.active.includes(s.skill) || s.level !== 1) || slots.length > 6) issues.push(part.name);
-      } else if (Object.hasOwn(this.gearNames,key)) {
+      const slots = (Array.isArray(part.skills) ? part.skills : []).map(s => {
+        const name = String(s?.name || '').trim();
+        return {skill:names.get(norm(name)) || name, level:Number(s?.level)};
+      });
+      if (Object.hasOwn(this.gearNames,key)) {
         gear[key] = slots;
         stats[key] = part.stats || [];
-      } else if (/^Arcana\d+$/.test(key)) {
-        const type = types.find(name => part.name.endsWith(name)) || types[Number(key.slice(6))-1];
-        if (!type) { if (slots.length) issues.push(part.name); continue; }
-        if (cards[type] || slots.length > 4) issues.push(part.name);
-        cards[type] = slots;
+        continue;
       }
+      const ring = key==='Ring1' || key==='Ring2';
+      if (!ring && !/^Arcana\d+$/.test(key)) continue;
+      const label = String(part.name || key).trim();
+      const type = ring ? key.toLowerCase() : types.find(name=>label.endsWith(name)) || types[Number(key.slice(6))-1];
+      const valid = [], used = new Set();
+      let growth = 0;
+      const warn = (skill,reason)=>{
+        issues.push(label+' · '+(skill || '스킬명 없음')+' · '+reason);
+        if (!ring && type && !heldCards.includes(type)) heldCards.push(type);
+      };
+      if (!type || seen.has(type)) {
+        warn(slots.map(s=>s.skill).join(', '),type?'같은 부위가 두 번 전달됐어요.':'카드 종류를 확인할 수 없어요.');
+        continue;
+      }
+      seen.add(type);
+      if (!Array.isArray(part.skills)) warn('', '옵션 목록이 없어요.');
+      for (const slot of slots) {
+        const {skill,level} = slot;
+        const max = ring ? 1 : 4;
+        if (!(ring ? data.active : pool[type]).includes(skill)) {
+          const other = !ring && ['양피지','나침반','종','거울'].find(k=>pool[k].includes(skill));
+          warn(skill, other ? '현재 '+other+' 옵션으로 분류돼요.' : '현재 부위의 스킬 목록에 없어요.');
+        } else if (!Number.isInteger(level) || level<1 || level>max) {
+          warn(skill,'옵션 레벨 '+level+'이 허용 범위를 벗어났어요.');
+        } else if (used.has(skill)) warn(skill,'중복 옵션이에요.');
+        else if (valid.length >= (ring ? 6 : 4)) warn(skill,'슬롯 수를 초과했어요.');
+        else if (growth+level-1>5) warn(skill,'성장 포인트가 5점을 넘어요.');
+        else {
+          valid.push(slot);
+          used.add(skill);
+          growth+=level-1;
+        }
+      }
+      if (ring) rings[type]=valid;
+      else cards[type]=valid;
     }
-    const pool = ArcanaApp.classSelector.buildArcanaSkillRules(data.active,data.passive);
-    for (const [card,slots] of Object.entries(cards)) {
-      if (slots.some(s => !pool[card].includes(s.skill) || s.level < 1 || s.level > 4) ||
-          new Set(slots.map(s=>s.skill)).size !== slots.length ||
-          slots.reduce((v,s)=>v+s.level-1,0)>5) issues.push(card);
-    }
-    if (issues.length) throw new Error('장착 옵션을 확인할 수 없어요. ' + issues.join(', '));
-    return { rings, cards, gear, stats };
+    return { rings, cards, gear, stats, issues, heldCards };
   },
 
   // Prove each prefix independently. A new skill may move every earlier
@@ -457,7 +483,7 @@ ArcanaApp.gearPlan = {
       const owned=baseline.slice(0,6).reduce((sum,map)=>sum+(map.get(t.skill)||0),0);
       const finalLevel=t.base+equipment+total;
       const goal=t.requested??t.goal;
-      return {skill:t.skill,targetLevel:goal,current:t.learned,bonus:t.board,equipment:equipment+(t.fixed||0),owned,cardTotal:total,recommended:total-owned,finalLevel,achieved:finalLevel>=goal,over:Math.max(0,finalLevel-goal),shortage:Math.max(0,goal-finalLevel)};
+      return {skill:t.skill,targetLevel:goal,current:t.learned,bonus:t.board,equipment:equipment+(t.fixed||0),owned:owned+(t.held||0),cardTotal:total+(t.held||0),recommended:total-owned,finalLevel,achieved:finalLevel>=goal,over:Math.max(0,finalLevel-goal),shortage:Math.max(0,goal-finalLevel)};
     });
     const format=x=>x.skill+' +'+x.level;
     for(let i=0;i<parts.length;i++){
@@ -562,9 +588,26 @@ Object.assign(ArcanaApp.gearPlan, {
       t.fixed=profile?.equipped?Math.max(0,(row?.equipment||0)-movable):0;
       t.base+=t.fixed;
     }
-    const plan=this.recommend({cards:s.ownedCards,rings:s.equipmentOptions,gear,stats:profile?.equipped?.stats,targets,pools:s.skillsByArcana,types:s.arcanaTypes,manual:!profile});
+    // Do not treat a rejected slot as free capacity or recommend rerolling its card.
+    const cards={...s.ownedCards}, pools={...s.skillsByArcana};
+    const held=profile?.equipped?.heldCards || [];
+    for (const card of held) {
+      for (const slot of cards[card] || []) {
+        const t=targets.find(target=>target.skill===slot.skill);
+        if (t) {
+          t.base+=slot.level;
+          t.held=(t.held||0)+slot.level;
+        }
+      }
+      cards[card]=[];
+      pools[card]=[];
+    }
+    const plan=this.recommend({cards,rings:s.equipmentOptions,gear,stats:profile?.equipped?.stats,targets,pools,types:s.arcanaTypes,manual:!profile});
 
     for(const route of plan.routes){
+    for (const card of held) route.cards[card]=s.ownedCards[card] || [];
+    if (held.length) route.meta.advice.unshift(held.join(', ')+' 변경 제외 · 확인된 옵션만 계산했어요.');
+    if (profile?.equipped?.issues?.length) route.meta.advice.unshift(...profile.equipped.issues);
     if(profile && s.passiveTargets?.length) {
       route.meta.advice.unshift(...route.meta.rows.filter(row => row.targetLevel>20).map(row =>
         row.skill+' · 기준 '+(row.current+row.bonus)+' + 장비 '+row.equipment+' + 카드 '+row.cardTotal+' = '+row.finalLevel));
