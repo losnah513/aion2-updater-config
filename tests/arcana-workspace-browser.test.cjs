@@ -380,7 +380,7 @@ async function main(){
     await page.setViewportSize({width:1208,height:900});
     await checkAlignment(page,true);
     await page.setViewportSize({width:1440,height:900});
-    const firstSkill=page.locator('.arcana-active-choice').first();
+    const firstSkill=page.locator('.arcana-active-choice[data-skill="예리한 일격"]');
     const labelOffset=()=>firstSkill.evaluate(button=>
       button.querySelector('.arcana-skill-label').getBoundingClientRect().top-button.getBoundingClientRect().top);
     const before=await labelOffset();
