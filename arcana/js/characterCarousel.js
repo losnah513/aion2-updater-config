@@ -3,21 +3,30 @@ window.ArcanaApp = window.ArcanaApp || {};
 ArcanaApp.characterCarousel = {
   preview: new URLSearchParams(location.search).get('picker') === 'preview',
 
+  async publicProfiles() {
+    const data = await window.KinojoSupabaseRpcCore.rpc('kinojo_web_get_legion_ranking',{
+      p_page:1, p_page_size:5, p_include_subs:false, p_class_name:'전체', p_search:''
+    },{timeoutMs:8000});
+    return (data.pveItems || []).slice(0,5).map(row=>({
+      characterName:row.character_name, className:row.class_name, serverName:row.server_name,
+      displayItemLevel:row.pve_item_level, displayCombatPower:row.pve_power_total ?? row.rank_power,
+      effectiveProfileImageUrl:row.profileImageUrl || row.profile_image_url,
+      officialProfileImageUrl:row.officialProfileImageUrl
+    })).filter(row=>row.officialProfileImageUrl || row.effectiveProfileImageUrl);
+  },
+
   show(importer, request, rows) {
     const {dialog, list, status} = importer;
     const demo = !request.token;
     const number = value => Number(String(value ?? '').replaceAll(',', '')) || 0;
     const power = row => number(row.displayCombatPower ?? row.latestPveCombatPower);
-    const characters = demo ? [
-      {characterName:'새벽별', className:'검성', displayItemLevel:4650, displayCombatPower:1245000},
-      {characterName:'달그림자', className:'마도성', displayItemLevel:4520, displayCombatPower:1000000},
-      {characterName:'여울', className:'권성', displayItemLevel:4290, displayCombatPower:915000}
-    ] : [...rows].sort((a,b) => power(b) - power(a));
+    const characters = [...rows].sort((a,b) => power(b) - power(a));
     let index = 0;
     const profiles = new Map();
     const events = new AbortController();
     const cleanup = () => {
       events.abort();
+      dialog.style.removeProperty('--photo-ratio');
       dialog.classList.remove('is-carousel');
       list.replaceChildren();
     };
@@ -69,11 +78,13 @@ ArcanaApp.characterCarousel = {
       if (icon) {
         const emblem = make('img','emblem');
         emblem.alt = c.className;
-        emblem.src = icon;
+        emblem.src = 'assets/emblems/' + icon.split('/').pop();
         emblem.draggable = false;
         badge.append(emblem);
-        portrait.append(emblem.cloneNode());
+
       }
+      const placeholder = make('span','placeholder','프로필 불러오는 중…');
+      portrait.append(placeholder);
       const left = make('span','level',item ? item.toLocaleString('ko-KR') : '—');
       const right = make('span','power',power(c) ? (power(c)/1000000).toFixed(3)+'M' : '—');
       left.prepend(make('small','label','아이템 레벨'));
@@ -82,38 +93,48 @@ ArcanaApp.characterCarousel = {
       identity.append(badge, make('strong','name',c.characterName));
       select.replaceChildren(portrait,identity);
       select.setAttribute('aria-label',[c.characterName,c.serverName,c.className,left.textContent,right.textContent,demo?'로그인':'불러오기'].filter(Boolean).join(' '));
-      counter.textContent = (demo?'미리보기 · 로그인 후 내 캐릭터 보기':'전투력순') + '   ' + (index+1) + ' / ' + characters.length;
+      counter.textContent = (demo?'공개 랭킹 미리보기 · 로그인하기':'전투력순') + '   ' + (index+1) + ' / ' + characters.length;
       if (delta && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         select.getAnimations().forEach(animation=>animation.cancel());
         select.animate([{opacity:.45,transform:'translateX('+delta*20+'px)'},{opacity:1,transform:'none'}],{duration:195,easing:'ease-out'});
       }
-      if (demo) return;
-      let latestPhoto;
-      function display(url) {
-        if (!url || !portrait.isConnected || !importer.isCurrent(request)) return;
+      const current = () => portrait.isConnected && importer.isCurrent(request);
+      const load = url => new Promise(resolve => {
+        if (!url || !current()) return resolve(null);
         const img = make('img','photo');
         img.alt = '';
         img.draggable = false;
-        const fallback = latestPhoto;
-        latestPhoto = img;
-        img.onerror = () => { if (latestPhoto === img && fallback?.naturalWidth) portrait.append(fallback); };
-        img.onload = () => {
-          if (latestPhoto === img && portrait.isConnected && importer.isCurrent(request)) portrait.append(img);
-        };
+        img.referrerPolicy = 'no-referrer';
+        img.onerror = () => resolve(null);
+        img.onload = () => resolve(img);
         img.src = url;
+      });
+      function display(img) {
+        if (!current() || !img) return;
+        dialog.style.setProperty('--photo-ratio',String(img.naturalWidth / img.naturalHeight));
+        portrait.querySelector('.picker-photo')?.remove();
+        placeholder.remove();
+        portrait.append(img);
       }
-      const initial = c.effectiveProfileImageUrl || c.officialProfileImageUrl;
-      display(initial);
-      if (!c.effectiveProfileImageUrl) {
-        if (!profiles.has(c.characterId)) {
-          profiles.set(c.characterId, importer.invoke('kinojo-member-profile',{
-            action:'profile-bootstrap',sessionToken:request.token,characterId:c.characterId
-          }).then(data=>data.profile?.effectiveProfileImageUrl || data.character?.officialProfileImageUrl).catch(()=>null));
+      async function resolvePhoto() {
+        const first = c.effectiveProfileImageUrl || c.officialProfileImageUrl || c.profileImageUrl;
+        const initial = load(first).then(img=>{ display(img); return img; });
+        let alternative = c.officialProfileImageUrl;
+        if (!demo && !c.effectiveProfileImageUrl) {
+          if (!profiles.has(c.characterId)) {
+            profiles.set(c.characterId, importer.invoke('kinojo-member-profile',{
+              action:'profile-bootstrap',sessionToken:request.token,characterId:c.characterId
+            }).then(data=>data.profile?.effectiveProfileImageUrl || data.character?.officialProfileImageUrl).catch(()=>null));
+          }
+          alternative = await profiles.get(c.characterId);
         }
-        profiles.get(c.characterId).then(url=>{
-          if (url && url !== initial) display(url);
-        });
+        const img = await initial;
+        if (alternative && alternative !== first && (!img || !c.effectiveProfileImageUrl)) {
+          display(await load(alternative));
+        }
+        if (current() && placeholder.isConnected) placeholder.textContent = '프로필 사진을 불러오지 못했어요';
       }
+      resolvePhoto();
     }
     let start, ignoreUntil = 0;
     select.onpointerdown = event => {
@@ -138,6 +159,6 @@ ArcanaApp.characterCarousel = {
       }
     },{signal:events.signal});
     render(0);
-    select.focus({preventScroll:true});
+    select.focus({preventScroll:true,focusVisible:false});
   }
 };
