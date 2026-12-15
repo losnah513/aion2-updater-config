@@ -518,16 +518,24 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 .arcana-route-details td:last-child {color:var(--arcana-accent);font-weight:700}
 
 .arcana-import-controls { display:grid; gap:10px; width:min(100%,340px); min-width:0; }
-#arcanaPublicSearch { display:grid; grid-template-columns:minmax(0,1fr) 76px; gap:8px; margin:0; }
+#arcanaPublicSearch { position:relative; display:block; margin:0; }
 .arcana-kinojo-synced #arcanaImportOpen,
 .arcana-kinojo-synced #arcanaPublicSearch button,
 .arcana-kinojo-synced #arcanaPublicName {
   width:100%; min-width:0; box-sizing:border-box; min-height:44px; font-size:16px; line-height:1.35;
 }
 .arcana-kinojo-synced #arcanaImportOpen { min-height:48px; font-weight:700; }
-.arcana-kinojo-synced #arcanaPublicName { padding:0 12px; border:1px solid var(--arcana-border); border-radius:0; color:var(--arcana-ink); background:white; }
+.arcana-kinojo-synced #arcanaPublicName { display:block; height:48px; padding:0 76px 0 12px; border:1px solid #b8c4d2; border-radius:0; color:var(--arcana-ink); background:white; }
 .arcana-kinojo-synced #arcanaPublicName:focus { outline:2px solid var(--arcana-accent); outline-offset:-2px; }
-.arcana-kinojo-synced #arcanaPublicSearch button { color:var(--arcana-accent); border:1px solid currentColor; font-weight:700; }
+.arcana-kinojo-synced #arcanaPublicSearch button {
+  position:absolute; inset:2px 2px 2px auto; width:66px; height:44px; padding:0;
+  border:0; border-radius:0; background:transparent; color:var(--arcana-accent);
+  font-weight:700; transform:none; box-shadow:none;
+}
+#arcanaPublicSearch button::before {
+  content:""; position:absolute; left:0; top:12px; bottom:12px; width:1px; background:var(--arcana-border);
+}
+#arcanaPublicSearch button:is(:hover,:focus-visible,:active) { background:#edf4ff; }
 @media (max-width:760px) {
   .arcana-import-controls { margin-inline:auto; }
   .arcana-character-entry:has(#arcanaClassPrompt:not([hidden])) { flex-wrap:nowrap; }
