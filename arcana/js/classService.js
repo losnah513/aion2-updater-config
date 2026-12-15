@@ -16,7 +16,7 @@ ArcanaApp.classService = {
     { key: 'elementalist', name: '정령성', englishName: 'Spiritmaster', icon: '/assets/images/classes/class_icon_elementalist.png', skillIconFile: 'spiritmaster.json' },
     { key: 'chanter', name: '호법성', englishName: 'Chanter', icon: '/assets/images/classes/class_icon_chanter.png', skillIconFile: 'chanter.json' },
     { key: 'cleric', name: '치유성', englishName: 'Cleric', icon: '/assets/images/classes/class_icon_cleric.png', skillIconFile: 'cleric.json' },
-    { key: 'brawler', name: '권성', englishName: 'Brawler', icon: '/assets/images/classes/class_icon_fighter.png', skillIconFile: 'brawler.json', disabled: true }
+    { key: 'brawler', name: '권성', englishName: 'Brawler', icon: '/assets/images/classes/class_icon_fighter.png', skillIconFile: 'brawler.json' }
   ],
 
   aliasMap: {
@@ -99,7 +99,8 @@ ArcanaApp.classService = {
       ranger: ['ranger', 'skill_db_ranger'],
       sorcerer: ['sorcerer', 'skill_db_sorcerer'],
       cleric: ['cleric', 'skill_db_cleric'],
-      chanter: ['chanter', 'skill_db_chanter']
+      chanter: ['chanter', 'skill_db_chanter'],
+      brawler: ['brawler', 'skill_db_brawler']
     };
     return legacy[key] || [key];
   }
