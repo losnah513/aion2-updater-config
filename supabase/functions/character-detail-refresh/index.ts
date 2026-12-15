@@ -13,7 +13,7 @@ const CORS: Record<string,string> = {
   "cache-control":"no-store",
   "x-content-type-options":"nosniff"
 };
-const API_VERSION="305.12";
+const API_VERSION="305.13";
 const CONTRACT="302";
 const SUPABASE_URL=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 const SERVICE_ROLE_KEY=String(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
@@ -576,11 +576,77 @@ async function daevanionDetailAction(body:Record<string,any>){
     board:{id:row.board_id,name:row.board_name,...object(row.raw_payload)}};
 }
 
+function rows(value:any,depth=0):any[]{
+  if(depth>6||value==null)return[];
+  if(Array.isArray(value))return value;
+  const item=object(value);
+  for(const key of ["list","content","items","characters"])if(Array.isArray(item[key]))return item[key];
+  for(const child of Object.values(item)){const found=rows(child,depth+1);if(found.length)return found;}
+  return[];
+}
+
+async function collectGuest(id:string,name:string,serverId:number){
+  const count={calls:0};
+  const progress=async(label:string,state="running",snapshot:any=null)=>{
+    const saved=await rpc("arcana_guest_progress",{p_id:id,p_label:label,p_state:state,p_snapshot:snapshot});
+    if(!saved.ok)throw new Error("expired");
+  };
+  const get=(path:string,params:any)=>officialJson(officialUrl(path,params),id,"ARCANA_GUEST",count);
+  try{
+    const result=await get("/ko-kr/api/search/aion2/search/v2/character",{keyword:name,serverId,page:1,size:20});
+    const hit=rows(result).find(item=>Number(item.serverId||item.server_id)===serverId &&
+      normalizeName(String(item.name||item.characterName||item.character_name).replace(/<[^>]+>/g,""))===normalizeName(name));
+    const characterId=decodeURIComponent(hit?.characterId||hit?.character_id||hit?.encryptedCharacterId||"");
+    if(!characterId)return await progress("이름과 서버가 일치하는 캐릭터가 없어요. 입력을 확인해 주세요.","failed");
+    const params={serverId,characterId};
+    await progress("기본 스킬과 장비 확인 중");
+    const info=await get("/api/character/info",params);
+    if(Number(info.profile?.serverId)!==serverId||normalizeName(info.profile?.characterName)!==normalizeName(name))
+      return await progress("공식 프로필의 이름 또는 서버가 일치하지 않아요.","failed");
+    const equipment=await get("/api/character/equipment",params);
+    const items=equipmentItems(equipment).filter((i:any)=>SKILL_SLOTS.has(i.slotPosName));
+    const boards=daevanionBoards(info).filter((b:any)=>SKILL_BOARDS.has(b.name));
+    if(!items.length||new Set(boards.map((b:any)=>b.name)).size!==SKILL_BOARDS.size)
+      return await progress("장비 또는 데바니온 보드 4종을 확인하지 못했어요.","failed");
+    let done=0;
+    for(const item of items){
+      if(done%4===0)await progress("장비·아르카나 확인 중 "+done+"/"+items.length);
+      const detail=await get("/api/character/equipment/item",{...params,id:item.id,slotPos:item.slotPos,enchantLevel:item.enchantLevel});
+      item.skillData={category:item.category,slot_pos_name:item.slotPosName,item_name:item.name,options:detail.subSkills,stats:detail.subStats};
+      done++;
+    }
+    await progress("데바니온 보드 4종 확인 중");
+    for(const board of boards){
+      const detail=await get("/api/character/daevanion/detail",{...params,id:board.id,boardId:board.id});
+      board.effects=detail.openSkillEffectList;
+    }
+    const job={arcana_only:true,status:"completed",completed_at:new Date().toISOString(),equipment_targets:items,base_info_payload:{skillBoards:boards}};
+    const skillSources=await arcanaSkillSources(job);
+    const {profile,skills,detailRefresh}=profilePayload(info,equipment,{},job);
+    if(!skillSources||!skills.length)throw new Error("incomplete");
+    await progress("조회 완료","completed",{profile:{characterName:profile.characterName,serverId,className:profile.className},skills,skillSources,detailRefresh});
+  }catch(error:any){
+    await progress(error.rateLimited?"공식 홈페이지 요청 제한 중이에요. 잠시 뒤 다시 조회해 주세요.":
+      error.code==="PLAYNC_TIMEOUT"?"공식 홈페이지 응답 시간이 초과됐어요.":"공식 스킬 조회에 실패했어요. 이름과 서버를 확인해 주세요.","failed");
+  }
+}
+
+async function guestSkills(body:Record<string,any>){
+  const name=String(body.name||"").trim(),server=String(body.server||"").trim();
+  if(!/^[가-힣a-zA-Z0-9]{1,20}$/.test(name)||!/^[가-힣]{1,12}$/.test(server))
+    return {ok:false,message:"캐릭터명[서버] 형식으로 입력해 주세요."};
+  const job=await rpc("arcana_guest_begin",{p_server:server,p_name:name,p_start:body.start===true});
+  if(!job.ok)return {ok:false,message:job.message};
+  if(job.claimed)background(collectGuest(job.id,name,job.serverId));
+  return {ok:true,state:job.state,label:job.label,snapshot:job.snapshot};
+}
+
 Deno.serve(async(request:Request)=>{
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
   if(request.method!=="POST")return json({ok:false,message:"POST만 허용합니다."},405);
   try{
     const body=object(await request.json().catch(()=>({}))),action=clean(body.action||"status",80);
+    if(action==="guestSkills")return json(await guestSkills(body));
     if(action==="health")return json({ok:true,service:FUNCTION_NAME,apiVersion:API_VERSION,databaseContract:CONTRACT,cooldownMinutes:30,
       features:["arcana_skill_scope","manual_only","shared_character_lock","equipment_item_details","equipment_option_skills","arcana_separate","arcana_set_effects","official_slot_order","equipment_skin_slot_name_match","daevanion_details","category_progress","global_plaync_rate_gate","canonical_master_detail_id","official_identity_verified","atomic_worker_identity_write_fence"]});
     if(action==="run"){
