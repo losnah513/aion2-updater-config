@@ -139,8 +139,9 @@ ArcanaApp.characterImport = {
     this.apply(character, snapshot, request.token);
     this.last = lookup;
     this.refresh.hidden = false;
-    if (cached) this.source.textContent = '저장본 · ' + this.source.textContent;
-    else ArcanaApp.snapshotCache.write(lookup.key, snapshot);
+    if (cached) this.source.textContent = (cached === 'previous' ? '갱신 실패 · 이전 정상본' :
+      cached === 'server' ? '키노조 저장본' : '저장본') + ' · ' + this.source.textContent;
+    if (!cached || cached === 'server') ArcanaApp.snapshotCache.write(lookup.key, snapshot);
     const close = () => {
       this.dialog.close();
       if (lookup.character) this.openButton.focus({preventScroll:true});
@@ -178,12 +179,12 @@ ArcanaApp.characterImport = {
         if (elapsed >= 155) throw new Error('조회 시간이 초과됐어요. 다시 시도해 주세요.');
         let timer;
         const result = await Promise.race([
-          importer.invoke('character-detail-refresh', { action:'guestSkills', name, server, start }),
+          importer.invoke('character-detail-refresh', { action:'guestSkills', name, server, start, preferStored: !force }),
           new Promise((_,reject) => { timer = setTimeout(() => reject(new Error('응답이 늦어지고 있어요. 다시 시도해 주세요.')), 20000); })
         ]).finally(() => clearTimeout(timer));
         if (!importer.isCurrent(request)) return;
         if (result.state === 'completed') {
-          importer.finish(request, lookup, result.snapshot, false);
+          importer.finish(request, lookup, result.snapshot, result.stored ? "server" : false);
           if (force) window.KinojoToast?.show('서버에서 제공하는 최근 공식 정보를 불러왔어요.');
           return;
         }
@@ -230,21 +231,22 @@ ArcanaApp.characterImport = {
     const buttons = Array.from(importer.list.querySelectorAll('button'));
     buttons.forEach(button => { button.disabled = true; });
     importer.status.textContent = character.characterName + '의 공식 스킬 정보를 확인하는 중이에요.';
+    let lookup, detail;
     try {
       const id = character.characterId;
       const account = window.KinojoAuth?.getAccount?.()?.id;
-      const lookup = {character, key:['member',String(account || ''),id,character.serverName || '',character.characterName]};
+      lookup = {character, key:['member',String(account || ''),id,character.serverName || '',character.characterName]};
       if (await importer.restore(request, lookup, force)) return;
       if (!importer.isCurrent(request)) return;
       const started = Date.now();
       const deadline = started + 4 * 60 * 1000;
       const timeoutMessage = '4분 동안 완료를 확인하지 못해 상태 조회를 종료했어요. 다시 시도하면 기존 작업부터 확인해요.';
-      const detail = async action => {
+      detail = async (action, options = {}) => {
         let timer;
         try {
           return await Promise.race([
             importer.invoke('character-detail-refresh', {
-              action, includeSkillSources: action === 'overview', characterMasterId: id, clientVersion: 'KINOJO_WEB_ARCANA'
+              action, ...options, includeSkillSources: action === 'overview', characterMasterId: id, clientVersion: 'KINOJO_WEB_ARCANA'
             }),
             new Promise((_, reject) => {
               timer = setTimeout(() => reject(new Error(Date.now() >= deadline ? timeoutMessage :
@@ -255,11 +257,15 @@ ArcanaApp.characterImport = {
         } finally { clearTimeout(timer); }
       };
       const active = job => ['queued', 'running', 'waiting'].includes(job?.status);
-      const status = await detail('status');
+      const status = await detail('status', {preferStored:!force});
       if (!importer.isCurrent(request)) return;
+      if (!force && status.stored) {
+        importer.finish(request, lookup, status.stored, 'server');
+        return;
+      }
       let job = status.job;
       if (!active(job) && !(Date.parse(job?.cooldownUntil) > Date.now())) {
-        job = (await detail('start')).job;
+        job = (await detail('start', {preferStored:!force})).job;
         if (!importer.isCurrent(request)) return;
       }
       let previous;
@@ -270,7 +276,8 @@ ArcanaApp.characterImport = {
         const marker = JSON.stringify([job.id, job.phase, job.requestCount, job.progress, job.currentLabel]);
         if (marker !== previous) { previous = marker; changed = now; }
         if (request.plate) request.plate.update(job,Math.floor((now-started)/1000),Math.floor((now-changed)/1000));
-        else importer.status.textContent = importer.progressText(character.characterName, job,
+        else importer.status.textContent = job.ahead ? '앞에 ' + job.ahead + '명 대기 중 · 자동으로 시작해요.' :
+          importer.progressText(character.characterName, job,
           Math.floor((now - started) / 1000), Math.floor((now - changed) / 1000));
         await new Promise(resolve => setTimeout(resolve, Math.min(2500, deadline - now)));
         if (!importer.isCurrent(request)) return;
@@ -309,6 +316,27 @@ ArcanaApp.characterImport = {
           if (importer.isCurrent(request)) importer.loadCharacter(request, character, force);
         });
         importer.status.append('\n', retry);
+        // Do not overwrite a user's draft or cache on a failed refresh.
+        if (detail && lookup && error.code !== 'ARCANA_CLASS_DATA') {
+          const previous = document.createElement('button');
+          previous.type = 'button';
+          previous.className = 'arcana-btn arcana-btn-ghost';
+          previous.textContent = '이전 정상본 열기';
+          previous.onclick = async () => {
+            previous.disabled = retry.disabled = true;
+            try {
+              const result = await importer.invoke('character-detail-refresh', {
+                action:'status', fallback:true, characterMasterId:character.characterId, clientVersion:'KINOJO_WEB_ARCANA'
+              });
+              if (!importer.isCurrent(request)) return;
+              if (!result.stored) { previous.textContent = '최근 7일 정상본 없음'; return; }
+              importer.finish(request, lookup, result.stored, 'previous');
+            } catch {
+              previous.textContent = '저장본 확인 실패';
+            } finally { retry.disabled = false; }
+          };
+          importer.status.append(' ',previous);
+        }
       }
     }
   },

@@ -88,7 +88,8 @@ ArcanaApp.cardProgress = {
       update:(job,elapsed,idle)=>{
         const next = this.count(job);
         if (job.progress?.overall?.total || next.done || next.failed) paint(next);
-        if (job.status==='waiting') say('조회 순서를 기다려요.');
+        if (job.ahead) say('앞에 ' + job.ahead + '명 기다리고 있어요.');
+        else if (job.status==='waiting') say('조회 순서를 기다려요.');
         else if (idle>=30) say('응답이 조금 늦어져요.');
         else say(this.messages[Math.min(5,Math.floor(state.units/2))]);
       },
