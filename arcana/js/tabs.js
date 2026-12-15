@@ -4,6 +4,16 @@ ArcanaApp.tabs = {
   activeId: 'arcanaSkillsTab',
 
   bind() {
+    const save = document.getElementById('arcanaSaveResult');
+    save.onclick = () => {
+      if (!ArcanaApp.state.recommendationGenerated) return;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([ArcanaApp.cardEditor.getGuideText()], {type:'text/plain;charset=utf-8'}));
+      link.download = '아르카나-추천-가이드.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    };
+    document.getElementById('arcanaClearResult').onclick = () => ArcanaApp.app.resetRecommendation();
     const list = document.getElementById('arcanaMobileTabs');
     list.addEventListener('click', event => {
       const tab = event.target.closest('[role="tab"]');
@@ -19,7 +29,7 @@ ArcanaApp.tabs = {
       event.preventDefault();
       ArcanaApp.tabs.showPanel(buttons[next].id, true);
     });
-    ArcanaApp.tabs.media = window.matchMedia('(max-width: 760px)');
+    ArcanaApp.tabs.media = window.matchMedia('(max-width: 760px), (max-width: 1000px) and (pointer: coarse)');
     ArcanaApp.tabs.media.addEventListener('change', () => ArcanaApp.tabs.showPanel(ArcanaApp.tabs.activeId, false));
     ArcanaApp.tabs.showPanel(ArcanaApp.tabs.activeId, false);
   },
@@ -28,6 +38,29 @@ ArcanaApp.tabs = {
     ArcanaApp.tabs.activeId = id;
     const mobile = ArcanaApp.tabs.media.matches;
     ArcanaApp.ownedEditor.close();
+    const dock = document.getElementById('arcanaMobileActions');
+    const run = document.getElementById('arcanaRunSimulation');
+    if (ArcanaApp.tabs.origin) {
+      const [save, , clear] = dock.children;
+      ArcanaApp.tabs.origin.append(save, clear);
+      if (!save.dataset.editMode && save.dataset.fullLabel) save.textContent = save.dataset.fullLabel;
+      ArcanaApp.tabs.origin = null;
+    }
+    dock.hidden = !mobile;
+    if (!mobile) document.getElementById('arcanaAnalysisStatus').before(run);
+    else {
+      const current = document.getElementById(document.getElementById(id).getAttribute('aria-controls'));
+      const actions = current.querySelector('.arcana-board-actions') || document.getElementById('arcanaResultActions');
+      const [save, clear] = actions.children;
+      ArcanaApp.tabs.origin = actions;
+      if (!save.dataset.editMode && !save.classList.contains('is-saving')) {
+        save.dataset.fullLabel ||= save.dataset.originalText || save.textContent;
+        save.dataset.originalText ||= save.dataset.fullLabel;
+        save.textContent = '저장';
+      }
+      dock.append(save, run, clear);
+      ArcanaApp.tabs.syncResultActions();
+    }
     for (const tab of document.querySelectorAll('#arcanaMobileTabs [role="tab"]')) {
       const selected = tab.id === id;
       tab.setAttribute('aria-selected', selected);
@@ -42,6 +75,12 @@ ArcanaApp.tabs = {
         panel.setAttribute('aria-labelledby', panel.querySelector('h2').id);
       }
       if (selected && focus) tab.focus();
+    }
+  },
+
+  syncResultActions() {
+    for (const id of ['arcanaSaveResult','arcanaClearResult']) {
+      document.getElementById(id).disabled = !ArcanaApp.state.recommendationGenerated;
     }
   },
 

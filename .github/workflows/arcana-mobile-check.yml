@@ -1,0 +1,19 @@
+name: Arcana mobile browser check
+on:
+  push:
+    branches: [codex/test-arcana-mobile-1508]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts playwright@1.56.1
+      - run: node tests/arcana-workspace-browser.test.cjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/ui/node_modules/playwright

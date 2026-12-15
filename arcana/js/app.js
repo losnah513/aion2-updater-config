@@ -125,6 +125,7 @@ ArcanaApp.app = {
     saveButton.addEventListener('click', async () => {
       if (saveButton.dataset.editMode === 'saved') {
         ArcanaApp.panelLock.unlock('characterLevels', saveButton);
+        if (ArcanaApp.tabs.media.matches) saveButton.textContent = '저장';
         ArcanaApp.state.characterSkillsSaved = false;
         ArcanaApp.app.updateRecommendationButtonState();
         ArcanaApp.panelLock.showMessage('characterLevels', '기존 선택을 유지한 채 수정할 수 있어요. 변경 후 다시 저장해주세요.');
@@ -213,6 +214,7 @@ ArcanaApp.app = {
     saveButton.addEventListener('click', async () => {
       if (saveButton.dataset.editMode === 'saved') {
         ArcanaApp.panelLock.unlock('ownedArcanaCards', saveButton);
+        if (ArcanaApp.tabs.media.matches) saveButton.textContent = '저장';
         ArcanaApp.panelLock.showMessage('ownedArcanaCards', '저장된 보유 아르카나를 유지한 채 수정할 수 있어요. 변경 후 다시 저장해주세요.');
         return;
       }
@@ -257,6 +259,10 @@ ArcanaApp.app = {
         state.ringOptions = equipment;
         state.ownedCards = cards;
         ArcanaApp.ui.renderRecommendationResult(ArcanaApp.gearPlan.generate());
+        if (ArcanaApp.tabs.media.matches) {
+          ArcanaApp.tabs.showPanel('arcanaAnalysisTab', false);
+          document.getElementById('arcanaAnalysisPanel').scrollTop = 0;
+        }
         ArcanaApp.tabs.setRecommendTab('advice');
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta.summary);
       } catch (error) {
@@ -264,6 +270,8 @@ ArcanaApp.app = {
         state.recommendationMeta = null;
         state.recommendationCards = {};
         ArcanaApp.cardEditor.renderRecommendationArea();
+        if (ArcanaApp.tabs.media.matches) window.KinojoToast?.show(error.message || '분석 중 오류가 발생했어요.');
+        ArcanaApp.tabs.syncResultActions();
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', error.message || '분석 중 오류가 발생했어요.');
       }
     });
@@ -309,6 +317,7 @@ ArcanaApp.app = {
     const reason = ArcanaApp.app.analysisBlockReason();
     button.hidden = false;
     button.setAttribute('aria-disabled', String(Boolean(reason)));
+    ArcanaApp.tabs.syncResultActions();
     ArcanaApp.ui.renderSummary();
 
     if (reason || !ArcanaApp.state.recommendationGenerated) {
