@@ -67,6 +67,45 @@ async function checkLevelRow(dialog){
   assert.ok(levels.every(level=>level.x>=skill.x+skill.width-11 && Math.abs(level.y-levels[0].y)<1));
 }
 
+async function checkResultColumns(page,mobile){
+  const original=page.viewportSize();
+  await page.locator('.arcana-recommend-tabs').getByText('분석',{exact:true}).click();
+  const table=page.locator('.arcana-skill-results');
+  assert.deepEqual(await table.locator('thead th').allTextContents(),['스킬명','목표','기준','장비','카드','최종','결과']);
+  await page.evaluate(()=>{
+    const state=ArcanaApp.state, previous=state.recommendationMeta;
+    const rows=['충격 적중','바람의 약속','회전격','쾌유의 주문','소환: 바람의 정령','격파쇄','암격쇄','백열격','충격 해제'].map((skill,i)=>({
+      skill,targetLevel:i===0?36:i===1?32:i===8?16:20,current:10,bonus:3,
+      equipment:i<2?9:3,cardTotal:i===0?12:i===1?9:i===2?4:0,
+      finalLevel:i===0?34:i===1?31:i===2?20:16,achieved:i===2||i===8,shortage:i===0?2:i===1?1:4
+    }));
+    try {
+      state.recommendationMeta={gearPlan:true,rows};
+      document.querySelector('.arcana-skill-results').replaceWith(ArcanaApp.cardEditor.createAnalysisTable());
+    } finally {state.recommendationMeta=previous;}
+  });
+  assert.deepEqual(await table.locator('tr.is-short').first().locator('th,td').allTextContents(),
+    ['충격 적중','36','13','9','12','34','2 부족']);
+  assert.equal(await table.locator('tr.is-achieved td:last-child').first().innerText(),'달성');
+  for(const width of mobile?[320,344,390,720]:[1208,1440]){
+    await page.setViewportSize({width,height:original.height});
+    await page.evaluate(()=>document.fonts.ready);
+    const layout=await table.evaluate(table=>{
+      const heads=Array.from(table.tHead.rows[0].cells);
+      const panel=document.getElementById('arcanaAnalysisPanel').getBoundingClientRect();
+      const cells=Array.from(table.rows).filter(row=>row.cells.length===7).flatMap(row=>Array.from(row.cells));
+      return {count:cells.length,width:table.clientWidth,bad:cells.filter(cell=>{
+        const r=cell.getBoundingClientRect(), h=heads[cell.cellIndex].getBoundingClientRect();
+        return cell.scrollWidth>cell.clientWidth+1 || r.right>Math.min(innerWidth,panel.right)+1 ||
+          r.left<Math.max(0,panel.left)-1 || Math.abs(h.left-r.left)>1;
+      }).map(cell=>cell.textContent)};
+    });
+    assert.ok(layout.width>0 && layout.count===70 && !layout.bad.length,JSON.stringify({width,layout}));
+  }
+  await page.setViewportSize(original);
+  await page.evaluate(()=>ArcanaApp.tabs.setRecommendTab('advice'));
+}
+
 async function checkCharacterImport(page, root, mobile){
   await page.goto(root+'/arcana/'+(mobile?'?view=mobile':''),{waitUntil:'domcontentloaded'});
   await page.locator('[data-class-key="gladiator"]').waitFor({state:'attached'});
@@ -198,6 +237,7 @@ async function checkCharacterImport(page, root, mobile){
     return {current:result.current,bonus:result.bonus,final:result.finalLevel,missing:ArcanaApp.state.recommendationMeta.rows.some(row=>row.skill==='도약 찍기')};
   });
   assert.deepEqual(main,{current:10,bonus:4,final:20,missing:false});
+  await checkResultColumns(page,mobile);
   if(mobile){
     const download=page.waitForEvent('download');
     await page.locator('#arcanaSaveResult').click();
