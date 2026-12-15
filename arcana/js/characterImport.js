@@ -45,6 +45,7 @@ ArcanaApp.characterImport = {
     importer.dialog.addEventListener('close', () => {
       if (!importer.dialog.open) importer.request = null;
     });
+    if (ArcanaApp.characterCarousel?.preview) queueMicrotask(() => importer.open());
     const updateFade = () => importer.list.parentElement.toggleAttribute(
       'data-more', importer.list.scrollHeight - importer.list.clientHeight - importer.list.scrollTop > 1
     );
@@ -76,7 +77,7 @@ ArcanaApp.characterImport = {
   async open() {
     const importer = ArcanaApp.characterImport;
     const token = importer.getToken();
-    if (!token) {
+    if (!token && !ArcanaApp.characterCarousel?.preview) {
       window.KinojoAuth.openLoginModal('로그인하면 본캐와 부캐의 공식 스킬 정보를 불러올 수 있어요.');
       return;
     }
@@ -88,9 +89,13 @@ ArcanaApp.characterImport = {
     importer.status.textContent = '내 캐릭터 목록을 불러오는 중이에요.';
     importer.dialog.showModal();
     try {
+      if (!token) return ArcanaApp.characterCarousel.show(importer, request, []);
       const response = await importer.invoke('kinojo-member-profile', { action: 'characters', sessionToken: token });
       if (!importer.isCurrent(request)) return;
       const characters = (response.characters || []).filter(character => Number.isSafeInteger(character.characterId) && character.characterId > 0);
+      if (characters.length && ArcanaApp.characterCarousel?.preview) {
+        return ArcanaApp.characterCarousel.show(importer, request, characters);
+      }
       characters.sort((a, b) => Number(b.isMain === true) - Number(a.isMain === true));
       importer.status.textContent = characters.length
         ? '캐릭터를 선택하면 공식 홈페이지 기준으로 현재 스킬을 확인해요.'
@@ -454,3 +459,4 @@ ArcanaApp.characterImport = {
     ArcanaApp.classSelector.activate(classKey);
   }
 };
+

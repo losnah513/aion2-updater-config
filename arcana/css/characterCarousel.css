@@ -1,0 +1,134 @@
+#arcanaImportDialog.is-carousel {
+  width: min(484px, 100vw, calc(100dvh - 36px));
+  max-width: 100vw;
+  max-height: 100dvh;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+#arcanaImportDialog.is-carousel::backdrop {
+  background: rgb(25 40 60 / 12%);
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
+}
+.is-carousel#arcanaImportDialog > section,
+.is-carousel#arcanaImportDialog header {
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+.is-carousel #arcanaImportTitle, .is-carousel #arcanaImportStatus:empty,
+.is-carousel .arcana-import-list-wrap::after { display: none; }
+.is-carousel #arcanaImportClose {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  color: #14273e;
+  background: transparent;
+}
+.is-carousel #arcanaImportList {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  align-items: center;
+  max-height: none;
+  overflow: visible;
+  font-family: inherit;
+}
+#arcanaImportList [class^="picker-"] { box-sizing: border-box; }
+#arcanaImportList button[class^="picker-"] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  color: #11263f;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#arcanaImportList button[class^="picker-"]:focus-visible { outline: 2px solid #1562b8; outline-offset: 2px; }
+.picker-next, .picker-prev { grid-row: 1; height: 68px; transform: translateY(-30px); }
+.picker-next { grid-column: 3; }
+.picker-prev { grid-column: 1; }
+.picker-next::before, .picker-prev::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(-45deg);
+}
+.picker-prev::before { transform: rotate(135deg); }
+.picker-select {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  width: 100%;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  border-radius: 14px;
+}
+.picker-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%,#436488,#172a45 60%,#081322);
+}
+.picker-portrait > .picker-emblem { width: 42%; }
+.picker-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.picker-level, .picker-power {
+  z-index: 1;
+  position: absolute;
+  bottom: 10px;
+  background: rgb(0 0 0 / 85%);
+  padding: 6px 11px;
+  font-size: clamp(16px,4.6vw,21px);
+  line-height: 1.2;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+}
+.picker-level { left: 10px; color: #9be5ff; text-align: left; }
+.picker-power { right: 10px; color: #ffdb84; text-align: right; }
+.picker-label { display: block; color: white; font-size: 11px; font-weight: 500; margin-bottom: 2px; }
+.picker-identity {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 40px minmax(0,1fr) 40px;
+  padding: 6px;
+  margin-top: 12px;
+  border-radius: 30px;
+  background: #102640;
+  color: white;
+}
+.picker-badge { display: grid; place-items: center; border-radius: 50%; background: #050e1d; width: 40px; height: 40px; }
+.picker-badge img { width: 32px; height: 32px; }
+.picker-name { font-size: clamp(18px,5vw,22px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.picker-counter {
+  grid-column: 1/-1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  color: #142942;
+  white-space: pre;
+  margin-top: 10px;
+  line-height: 20px;
+  text-shadow: 0 0 5px white;
+}
+@media (hover:hover) {
+  .picker-select:hover .picker-identity { background:#155ba8; }
+  #arcanaImportList .picker-prev:hover, #arcanaImportList .picker-next:hover { color:#075eaf; }
+}
+@media (max-height:350px) {
+  .picker-identity { margin-top: 4px; padding: 2px; }
+  .picker-counter { margin-top: 2px; }
+  .picker-level,.picker-power { font-size: 14px; padding: 4px 6px; }
+}

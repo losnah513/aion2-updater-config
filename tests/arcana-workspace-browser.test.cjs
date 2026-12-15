@@ -605,8 +605,47 @@ async function main(){
     ]);
     await mobile.setViewportSize({width:390,height:844});
     await checkCharacterImport(mobile,root,true);
+    for (const client of [page,mobile]) {
+      await client.goto(root+'/arcana/?picker=preview'+(client===mobile?'&view=mobile':''));
+      await client.locator('.picker-select').waitFor({timeout:5000});
+      await client.locator('#arcanaImportClose').click();
+      await client.waitForSelector('.picker-select',{state:'detached'});
+      await client.evaluate(()=>{
+        KinojoAuth.getToken=()=> 'test';
+        ArcanaApp.characterImport.invoke=async()=>({ok:true,characters:[
+          {characterId:1,isMain:true,characterName:'본캐',className:'검성',displayCombatPower:901020},
+          {characterId:2,characterName:'부캐',className:'권성',displayItemLevel:4200,displayCombatPower:1000000,effectiveProfileImageUrl:'/assets/images/classes/class_icon_fighter.png'}
+        ]});
+        ArcanaApp.characterImport.loadCharacter=(_,c)=>{window.chosen=c.characterId;};
+      });
+      await client.locator('#arcanaImportOpen').click();
+      assert.equal(await client.locator('.picker-name').innerText(),'부캐');
+      assert.match(await client.locator('.picker-power').innerText(),/1\.000M/);
+      await client.locator('.picker-photo').waitFor({timeout:4000});
+      await client.locator('.picker-next').click();
+      assert.equal(await client.locator('.picker-name').innerText(),'본캐');
+      await client.keyboard.press('ArrowLeft');
+      assert.equal(await client.locator('.picker-name').innerText(),'부캐');
+      for (const [width,height] of client===mobile?[[320,640],[844,390],[390,844]]:[[1440,900]]) {
+        await client.setViewportSize({width,height});
+        await client.waitForTimeout(230);
+        const bounds=await client.locator('.picker-prev,.picker-next,.picker-portrait,.picker-identity,.picker-counter,#arcanaImportClose').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+        assert.ok(bounds.every(b=>b.x>=-1 && b.y>=-1 && b.right<=width+1 && b.bottom<=height+1 && b.width>0),JSON.stringify(bounds));
+      }
+      const rect=await client.locator('.picker-portrait').boundingBox();
+      await client.mouse.move(rect.x+rect.width*.8,rect.y+60);
+      await client.mouse.down();
+      await client.mouse.move(rect.x+rect.width*.2,rect.y+60);
+      await client.mouse.up();
+      assert.equal(await client.locator('.picker-name').innerText(),'본캐');
+      await client.waitForTimeout(400);
+      await client.locator('.picker-select').click();
+      assert.equal(await client.evaluate(()=>window.chosen),1);
+      await client.keyboard.press('Escape');
+    }
     assert.deepEqual(errors,[]);
     console.log('Desktop and mobile browser checks passed, including character import, recommendation math and passive icons.');
   }finally{await browser.close();server.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;server.close()});
+
