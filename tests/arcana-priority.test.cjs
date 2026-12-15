@@ -1,0 +1,78 @@
+const assert=require('node:assert/strict');
+global.window=global;
+global.localStorage={getItem:()=>null};
+for(const name of ['state','api','skillTargetRules','skillSelector','classService','classSelector','gearPlan','cardEditor']){
+  require('../arcana/js/'+name+'.js');
+}
+const a=ArcanaApp, s=a.state, p=a.gearPlan;
+Object.assign(s,a.api.getFallbackData());
+s.currentClassKey='brawler';
+s.hasSelectedClass=true;
+a.classSelector.applyClassSkillData('brawler');
+const types=s.arcanaTypes;
+const empty={types,cards:{},rings:{ring1:[],ring2:[]},gear:{},pools:s.skillsByArcana};
+const names=['폭주','폭렬권','연환권','승천타','회전각'];
+const active=skill=>({skill,base:14,learned:10,board:4,goal:20});
+const samePool={...empty,targets:names.map(active)};
+const plan=p.recommend(samePool);
+assert.ok(plan.meta.ok);
+assert.ok(plan.meta.replacement.length);
+const keep=plan.routes.find(r=>!r.meta.replacement.length);
+assert.deepEqual(keep.meta.rows.map(r=>r.finalLevel),[20,20,20,20,17]);
+assert.equal(keep.meta.rows[4].shortage,3);
+assert.match(keep.meta.rows[4].tip,/승천타 20 → 16/);
+assert.match(keep.meta.rows[4].reason,/양피지/);
+assert.equal(keep.meta.ok,false);
+assert.ok(!keep.meta.advice.some(x=>x.includes('모두 유지해도 목표를 달성')));
+s.recommendationMeta=keep.meta;
+assert.match(a.cardEditor.getGuideText(),/회전각 3 부족/);
+const gear=Object.fromEntries(Object.keys(p.gearNames).map(k=>[k,[]]));
+const passives=['위세','폭주 증폭'].map((skill,i)=>({...active(skill),goal:i?32:36,passive:true}));
+assert.deepEqual(p.recommend({...empty,gear,targets:passives}).meta.rows.map(r=>r.finalLevel),[36,32]);
+const seven=a.skillSelector.ranked(s.activeSkills).slice(0,7).map(x=>active(x.skill));
+const mixed=p.recommend({...empty,gear,targets:[...seven,...passives],manual:true});
+assert.equal(mixed.meta.ok,false);
+assert.ok(mixed.meta.rows.slice(0,7).every(r=>r.achieved));
+assert.ok(mixed.meta.rows.slice(7).some(r=>r.shortage && r.reason && r.tip));
+const under=p.recommend({...empty,targets:[{...active('폭주'),base:3,learned:3,board:0}]});
+assert.equal(under.meta.rows[0].finalLevel,17);
+assert.match(under.meta.rows[0].tip,/기본 투자/);
+assert.match(under.meta.rows[0].tip,/데바니온/);
+for(const result of [plan,mixed,under])for(const route of result.routes){
+  assert.equal(route.meta.changes.total,route.meta.edits.length);
+  for(const [type,slots] of Object.entries(route.cards)){
+    assert.ok(slots.length<=4 && new Set(slots.map(t=>t.skill)).size===slots.length);
+    assert.ok(slots.every(t=>s.skillsByArcana[type].includes(t.skill)&&t.level>=1&&t.level<=4));
+    assert.ok(slots.reduce((n,t)=>n+t.level-1,0)<=5);
+  }
+  for(const r of route.meta.rows){
+    assert.equal(r.finalLevel,r.current+r.bonus+r.equipment+r.cardTotal);
+    assert.equal(r.shortage,Math.max(0,r.targetLevel-r.finalLevel));
+  }
+}
+s.selectedTargetSkills=['비각','폭주'];
+s.targetSkillLevels={'비각':20,'폭주':20};
+s.passiveTargets=[];
+s.ownedCards={성배:[{skill:'폭주',level:4}]};
+s.equipmentOptions={ring1:[{skill:'폭주',level:1}],ring2:[]};
+s.importedCharacter={equipped:{gear:{},rings:s.equipmentOptions},levels:{폭주:14,비각:14},
+  breakdown:{폭주:{equipment:2,board:4,learned:10},비각:{equipment:0,board:4,learned:10}}};
+const loaded=p.generate();
+assert.deepEqual(loaded.meta.rows.map(t=>t.skill),['폭주','비각']);
+assert.equal(loaded.meta.rows[0].finalLevel,20);
+assert.equal(loaded.meta.rows[0].equipment,2);
+// Independent brute-force oracle for two shared cards and three priority goals.
+const pool={성배:['A','B','C'],천칭:['A','B','C']};
+const vectors=[];
+for(let x=0;x<=4;x++)for(let y=0;y<=4;y++)for(let z=0;z<=4;z++){
+  if([x,y,z].reduce((n,v)=>n+Math.max(0,v-1),0)<=5)vectors.push([x,y,z]);
+}
+const sums=vectors.flatMap(v=>vectors.map(w=>w.map((n,i)=>n+v[i])));
+for(let i=1;i<=8;i++)for(let j=1;j<=8;j++)for(let k=1;k<=8;k++){
+  const goals=[i,j,k];
+  const targets=['A','B','C'].map((skill,index)=>({skill,goal:goals[index],base:0}));
+  const fit=p.fit({...empty,pools:pool,targets},[0,0],{left:900000});
+  const best=sums.reduce((n,v)=>Math.max(n,100*Math.min(i,v[0])+10*Math.min(j,v[1])+Math.min(k,v[2])),0);
+  assert.equal(fit.targets.reduce((n,t)=>n*10+t.goal,0),best);
+}
+console.log('Arcana priority, equipment, passive, trade and 512 oracle checks passed');
