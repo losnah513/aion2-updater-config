@@ -636,7 +636,8 @@ async function main(){
       assert.ok(await client.locator('.picker-badge img').evaluate(img=>img.src.endsWith('/arcana/assets/emblems/class_icon_fighter.png')));
       const ratioError=await client.locator('.picker-photo').evaluate(img=>{
         const rect=img.parentElement.getBoundingClientRect();
-        return Math.abs(rect.width/rect.height - img.naturalWidth/img.naturalHeight);
+        if(getComputedStyle(img).objectFit!=='cover')return Infinity;
+        return Math.abs(rect.width/rect.height - 5/8);
       });
       assert.ok(ratioError<0.01);
       await client.locator('.picker-next').click();
@@ -646,6 +647,14 @@ async function main(){
       for (const [width,height] of client===mobile?[[320,640],[844,390],[390,844]]:[[1440,900]]) {
         await client.setViewportSize({width,height});
         await client.waitForTimeout(230);
+        const shape=await client.evaluate(()=>{
+          const get=cls=>document.querySelector('.picker-'+cls);
+          const box=cls=>get(cls).getBoundingClientRect();
+          return [box('portrait').width===box('identity').width,box('trim').height===box('badge').height,
+            getComputedStyle(get('trim')).boxShadow.includes('rgb(219, 107, 107)'),
+            box('level').right<box('power').left,box('portrait').height<=396.1];
+        });
+        assert.ok(shape.every(Boolean),JSON.stringify({width,height,shape}));
         const bounds=await client.locator('.picker-prev,.picker-next,.picker-portrait,.picker-identity,.picker-counter,#arcanaImportClose').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
         assert.ok(bounds.every(b=>b.x>=-1 && b.y>=-1 && b.right<=width+1 && b.bottom<=height+1 && b.width>0),JSON.stringify(bounds));
       }
