@@ -1,0 +1,33 @@
+name: Arcana picker check
+on:
+  push:
+    branches: [codex/test-arcana-glass-1510]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          find assets -iname '*portrait*' -o -iname '*profile*' | head -25
+          node <<'NODE'
+          global.window=global;global.location=new URL('https://kinojo.info/arcana/');
+          require('./core/kinojo-supabase-client.js');require('./core/kinojo-supabase-rpc.js');
+          (async()=>{
+            const data=await KinojoSupabaseRpcCore.rpc('kinojo_web_get_legion_ranking',{p_page:1,p_page_size:5,p_include_subs:false,p_class_name:'전체',p_search:''});
+            console.log('ranking keys',Object.keys(data));
+            for(const arr of Object.values(data))if(Array.isArray(arr)&&arr[0])console.log('entry',Object.keys(arr[0]));
+            const urls=JSON.stringify(data).match(/https:\/\/profileimg.plaync.com[^"]+/g)||[];
+            console.log('profiles',urls.length);
+            for(const url of urls.slice(0,3)){
+              const res=await fetch(url);
+              console.log('photo',res.status,res.headers.get('content-type'));
+              require('fs').writeFileSync('/tmp/pic',Buffer.from(await res.arrayBuffer()));
+              console.log(require('child_process').execSync('file /tmp/pic').toString());
+            }
+          })();
+          NODE
