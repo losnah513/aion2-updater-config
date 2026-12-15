@@ -606,8 +606,19 @@ async function main(){
     await mobile.setViewportSize({width:390,height:844});
     await checkCharacterImport(mobile,root,true);
     for (const client of [page,mobile]) {
+      await client.route('**/rpc/kinojo_web_get_legion_ranking', route=>route.fulfill({json:{pveItems:[
+        {character_name:'공개',class_name:'검성',pve_item_level:4500,pve_power_total:1234000,
+          profileImageUrl:'/arcana/assets/emblems/class_icon_gladiator.png'}
+      ]}}));
       await client.goto(root+'/arcana/?picker=preview'+(client===mobile?'&view=mobile':''));
-      await client.locator('.picker-select').waitFor({timeout:5000});
+      await client.locator('.picker-photo').waitFor({timeout:5000});
+      assert.equal(await client.locator('.picker-name').innerText(),'공개');
+      const styles=await client.evaluate(()=>{
+        const css=cls=>getComputedStyle(document.querySelector('.picker-'+cls));
+        return ['portrait','identity','badge'].map(cls=>css(cls).borderRadius).concat(
+          css('power').backgroundColor,css('level').backgroundColor);
+      });
+      assert.deepEqual(styles,['26px','999px','50%','rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
       await client.locator('#arcanaImportClose').click();
       await client.waitForSelector('.picker-select',{state:'detached'});
       await client.evaluate(()=>{
@@ -622,6 +633,12 @@ async function main(){
       assert.equal(await client.locator('.picker-name').innerText(),'부캐');
       assert.match(await client.locator('.picker-power').innerText(),/1\.000M/);
       await client.locator('.picker-photo').waitFor({timeout:4000});
+      assert.ok(await client.locator('.picker-badge img').evaluate(img=>img.src.endsWith('/arcana/assets/emblems/class_icon_fighter.png')));
+      const ratioError=await client.locator('.picker-photo').evaluate(img=>{
+        const rect=img.parentElement.getBoundingClientRect();
+        return Math.abs(rect.width/rect.height - img.naturalWidth/img.naturalHeight);
+      });
+      assert.ok(ratioError<0.01);
       await client.locator('.picker-next').click();
       assert.equal(await client.locator('.picker-name').innerText(),'본캐');
       await client.keyboard.press('ArrowLeft');
