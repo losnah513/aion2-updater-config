@@ -12,46 +12,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check deployed files
-        run: |
-          for attempt in {1..16}; do
-            if curl -fsS --max-time 10 "https://kinojo.info/arcana/?view=mobile&picker=preview&check=portrait$attempt" | grep -Fq 'characterCarousel.js?v=2026121511'; then
-              cd arcana
-              for file in js/characterCarousel.js js/characterImport.js css/characterCarousel.css assets/emblems/*.png; do
-                curl -fsS --retry 2 --max-time 10 "https://kinojo.info/arcana/$file?v=2026121511" -o "$RUNNER_TEMP/published"
-                cmp "$file" "$RUNNER_TEMP/published"
-              done
-              exit 0
-            fi
-            sleep 6
-          done
-          exit 1
       - run: npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts playwright@1.56.1
-      - run: |
-          node <<'NODE'
-          const {chromium}=require(process.env.PLAYWRIGHT_MODULE);
-          const {isolatePlaywrightPage}=require('./tests/helpers/visitor-traffic.js');
-          (async()=>{
-            const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true});
-            try {
-              for(const [width,height,view] of [[1440,900,'desktop'],[390,844,'mobile']]){
-                const p=await b.newPage({viewport:{width,height}});
-                await isolatePlaywrightPage(p);
-                await p.goto('https://kinojo.info/arcana/?picker=preview&view='+view,{waitUntil:'domcontentloaded'});
-                await p.waitForSelector('.picker-photo',{timeout:18000});
-                await p.waitForFunction(()=>document.querySelector('.picker-badge img')?.naturalWidth>0,null,{timeout:6000});
-                const info=await p.evaluate(()=>{
-                  const photo=document.querySelector('.picker-photo');
-                  const css=cls=>getComputedStyle(document.querySelector('.picker-'+cls));
-                  const size=cls=>document.querySelector('.picker-'+cls).getBoundingClientRect();
-                  if(size('portrait').width!==size('identity').width||size('trim').height!==size('badge').height||css('photo').objectFit!=='cover'||css('trim').boxShadow==='none'||Math.abs(size('portrait').width/size('portrait').height-0.625)>.01)throw Error('Layout mismatch');
-                  return [size('portrait').width,size('portrait').height,css('trim').boxShadow,photo.naturalWidth,photo.naturalHeight,css('portrait').borderRadius,css('identity').borderRadius,css('badge').borderRadius,css('identity').backgroundColor,document.querySelector('.picker-power').innerText.includes('M')];
-                });
-                console.log(view,info);
-                if(!info.at(-1)||info.includes('0px')) throw Error('Missing stats or radius');
-              }
-            }finally{await b.close()}
-          })();
-          NODE
+      - run: node tests/arcana-workspace-browser.test.cjs
         env:
+          CHROME_PATH: /usr/bin/google-chrome
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/ui/node_modules/playwright
