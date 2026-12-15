@@ -4,7 +4,7 @@ ArcanaApp.skillSelector = {
   iconCache: {},
   iconLoading: {},
 
-  // Atool PVE 2026-12-14. Sort by 20+ count, then 16–19 count.
+  // Atool PVE 2026-12-14. Active order and fallback for tied passive skills.
   // These ranks are independent of the user's selection order and solver priority.
   preferences: {
     brawler: ['폭주 폭렬권 비각 연환권 승천타 회전각 질풍격 철산고 연격 충격해제 지면강타 태풍연타', '위세 폭주증폭 충격적중 거대한분노 회생의계약 정신전환 정면돌파 전선유지 충격타 경량화'],
@@ -21,6 +21,19 @@ ArcanaApp.skillSelector = {
   ranked(skills, passive = false) {
     const state = ArcanaApp.state;
     const order = this.preferences[state.currentClassKey]?.[passive ? 1 : 0]?.split(' ') || [];
+    const sample = passive && ArcanaApp.pveSample?.[state.currentClassKey];
+    if (sample?.levels) {
+      const normalize = name => name.normalize('NFKC').replace(/\s/g, '');
+      const levels = new Map(Object.entries(sample.levels).map(([name, value]) => [normalize(name), value]));
+      const usage = new Map(Object.entries(sample.passives).map(([name, value]) => [normalize(name), value]));
+      // Rank the full class first. Filtered lists retain their original positions.
+      // Only confirmed level counts can promote a skill. Unmeasured skills
+      // fall back to equipment adoption, then the previous preference order.
+      order.sort((a, b) =>
+        (levels.get(b)?.atLeast36 ?? 0) - (levels.get(a)?.atLeast36 ?? 0) ||
+        (levels.get(b)?.atLeast32 ?? 0) - (levels.get(a)?.atLeast32 ?? 0) ||
+        (usage.get(b) ?? 0) - (usage.get(a) ?? 0));
+    }
     return skills.map(skill => {
       const rank = order.indexOf(skill.replace(/\s/g,'')) + 1;
       return { skill, rank };
@@ -283,3 +296,4 @@ ArcanaApp.skillSelector = {
       : `${ArcanaApp.state.selectedTargetSkills.length}개 선택`;
   }
 };
+

@@ -140,3 +140,26 @@ const ringChoice=p.recommend({...empty,pools:{},rings:{ring1:['폭주','태풍 �
   targets:[{...active('비각'),goal:15}]});
 assert.deepEqual(ringChoice.rings[0].map(x=>x.skill).sort(),['비각','폭주'].sort());
 console.log('9-class PVE, protected block, fallback warnings and ring priorities passed');
+
+const passiveTop={
+  gladiator:['노련한 반격','살기 파열','충격 적중'],
+  templar:['격앙','모욕의 포효','충격 적중'],
+  assassin:['배후 강타','강습 자세','빈틈 노리기'],
+  ranger:['집중의 눈','사냥꾼의 결의','사냥꾼의 혼'],
+  sorcerer:['불꽃의 로브','냉기의 로브','불의 표식'],
+  elementalist:['원소 결집','정령 타격','정령 강림'],
+  chanter:['바람의 약속','충격 적중','공격 준비'],
+  cleric:['찬란한 가호','대지의 은총','주신의 은총'],
+  brawler:['위세','폭주 증폭','충격 적중']
+};
+for(const {key} of a.classService.list){
+  s.currentClassKey=key;
+  const {active,passive}=a.classSelector.resolveClassSkillData(key);
+  const ranks=a.skillSelector.ranked([...passive].reverse(),true);
+  assert.deepEqual(ranks.map(x=>x.rank),[1,2,3,4,5,6,7,8,9,10],key);
+  assert.deepEqual(ranks.slice(0,3).map(x=>x.skill),passiveTop[key],key);
+  assert.equal(a.skillSelector.ranked([passiveTop[key][2]],true)[0].rank,3);
+  assert.deepEqual(a.skillSelector.ranked(active).map(x=>x.skill.replace(/\s/g,'')),
+    a.skillSelector.preferences[key][0].split(' '));
+}
+console.log('9 passive rankings verified, active order unchanged');
