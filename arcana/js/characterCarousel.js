@@ -29,11 +29,24 @@ ArcanaApp.characterCarousel = {
       if (token!==importer.getToken()) return [];
       return (await importer.invoke('kinojo-member-profile',{action:'characters',sessionToken:token})).characters || [];
     }
-    return data.items.map(({character,profile,isMain,characterId})=>({
+    const rows = data.items.map(({character,profile,isMain,characterId})=>({
       ...character, characterId, isMain,
       effectiveProfileImageUrl:profile?.effectiveProfileImageUrl || character?.officialProfileImageUrl,
       officialProfileImageUrl:profile?.officialProfileImageUrl || character?.officialProfileImageUrl
     }));
+    // Older batch responses may omit the ranking fields used for the nameplate.
+    if (rows.length && rows.every(c=>c.displayCombatPower==null || c.displayItemLevel==null) && token===importer.getToken()) {
+      const details = await importer.invoke('kinojo-member-profile',{action:'characters',sessionToken:token}).catch(()=>null);
+      const stats = new Map((details?.characters || []).map(c=>[c.characterId,c]));
+      for (const row of rows) {
+        const detail = stats.get(row.characterId);
+        if (detail) {
+          row.displayCombatPower ??= detail.displayCombatPower;
+          row.displayItemLevel ??= detail.displayItemLevel;
+        }
+      }
+    }
+    return rows;
   },
 
   show(importer, request, rows) {
