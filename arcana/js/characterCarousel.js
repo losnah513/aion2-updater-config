@@ -3,6 +3,13 @@ window.ArcanaApp = window.ArcanaApp || {};
 ArcanaApp.characterCarousel = {
   preview: new URLSearchParams(location.search).get('picker') === 'preview',
 
+  // Representative colors sampled from the site's colored class icons.
+  colors: {
+    gladiator:'#84d9ef', templar:'#7c9ff7', assassin:'#9fdf96',
+    ranger:'#60ae8d', sorcerer:'#b389ed', elementalist:'#c767c7',
+    chanter:'#e2a45a', cleric:'#e4cc7b', brawler:'#db6b6b'
+  },
+
   async publicProfiles() {
     const data = await window.KinojoSupabaseRpcCore.rpc('kinojo_web_get_legion_ranking',{
       p_page:1, p_page_size:5, p_include_subs:false, p_class_name:'전체', p_search:''
@@ -26,7 +33,6 @@ ArcanaApp.characterCarousel = {
     const events = new AbortController();
     const cleanup = () => {
       events.abort();
-      dialog.style.removeProperty('--photo-ratio');
       dialog.classList.remove('is-carousel');
       list.replaceChildren();
     };
@@ -37,7 +43,7 @@ ArcanaApp.characterCarousel = {
       const el = document.createElement(tag);
       el.className = 'picker-' + cls;
       // The shared site resets radii in its priority layer, including dialog descendants.
-      const radius = {portrait:'26px', photo:'26px', identity:'999px', badge:'50%'}[cls];
+      const radius = {portrait:'26px', photo:'26px', identity:'999px', trim:'999px', badge:'50%'}[cls];
       if (radius) el.style.setProperty('border-radius',radius,'important');
       el.textContent = text;
       return el;
@@ -73,7 +79,8 @@ ArcanaApp.characterCarousel = {
     }
     function render(delta) {
       const c = characters[index];
-      const icon = ArcanaApp.classService.getItem(ArcanaApp.classService.normalizeKey(c.className,c.className))?.icon;
+      const key = ArcanaApp.classService.normalizeKey(c.className,c.className);
+      const icon = ArcanaApp.classService.getItem(key)?.icon;
       const item = number(c.displayItemLevel ?? c.latestPveItemLevel);
       const portrait = make('span','portrait');
       const identity = make('span','identity');
@@ -93,7 +100,10 @@ ArcanaApp.characterCarousel = {
       left.prepend(make('small','label','아이템 레벨'));
       right.prepend(make('small','label','전투력'));
       portrait.append(left, right);
-      identity.append(badge, make('strong','name',c.characterName));
+      identity.style.setProperty('--class-line', ArcanaApp.characterCarousel.colors[key] || '#acb7c5');
+      const trim = make('span','trim');
+      trim.append(badge, make('strong','name',c.characterName));
+      identity.append(trim);
       select.replaceChildren(portrait,identity);
       select.setAttribute('aria-label',[c.characterName,c.serverName,c.className,left.textContent,right.textContent,demo?'로그인':'불러오기'].filter(Boolean).join(' '));
       counter.textContent = (demo?'공개 랭킹 미리보기 · 로그인하기':'전투력순') + '   ' + (index+1) + ' / ' + characters.length;
@@ -114,7 +124,6 @@ ArcanaApp.characterCarousel = {
       });
       function display(img) {
         if (!current() || !img) return;
-        dialog.style.setProperty('--photo-ratio',String(img.naturalWidth / img.naturalHeight));
         portrait.querySelector('.picker-photo')?.remove();
         placeholder.remove();
         portrait.append(img);
