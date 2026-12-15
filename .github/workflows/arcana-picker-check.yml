@@ -13,4 +13,6 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          git grep -niE 'class_?colors?|class-color|검성.{0,15}#|gladiator.{0,15}#' -- '*.js' '*.css' '*.ts' '*.html' | cut -c1-170 | head -90
+          git ls-files | grep -Ei 'palette|color|class.*(js|css|json)$' | head -70
+          git grep -inE '검성.{0,100}(color|rgb|#)|class.{0,10}(tint|palette|accent|hue)|class[-_]?(color|palette)' -- '*.js' '*.css' '*.json' '*.html' '*.md' | cut -c1-175 | head -50
+          git grep -l '검성' -- '*.css' '*.js' | head -45
