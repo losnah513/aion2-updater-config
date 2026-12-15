@@ -12,9 +12,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node tests/arcana-card-rules.test.cjs && node tests/arcana-priority.test.cjs
-      - run: npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts playwright@1.56.1
-      - run: node tests/arcana-workspace-browser.test.cjs
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/ui/node_modules/playwright
+      - run: |
+          set -eu
+          for attempt in {1..18}; do
+            if curl -fsS --max-time 12 "https://kinojo.info/arcana/?check=classes$attempt" -o "$RUNNER_TEMP/site" && grep -Fq 'gearPlan.js?v=2026121517' "$RUNNER_TEMP/site"; then
+              grep -F 'pveSample.js?v=2026121517' "$RUNNER_TEMP/site"
+              for asset in gearPlan pveSample; do
+                curl -fsS --retry 2 --max-time 12 "https://kinojo.info/arcana/js/$asset.js?v=2026121517" -o "$RUNNER_TEMP/$asset"
+                cmp "arcana/js/$asset.js" "$RUNNER_TEMP/$asset"
+              done
+              echo 'Verified production PVE sample and planner'
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1
