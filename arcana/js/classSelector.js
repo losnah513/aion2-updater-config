@@ -219,103 +219,99 @@ ArcanaApp.classSelector = {
     ArcanaApp.state.passiveSkills = Array.from(new Set((classData.passive || []).map(skill => String(skill).trim()).filter(Boolean)));
     ArcanaApp.state.skillsByArcana = ArcanaApp.classSelector.normalizeArcanaSkillMap({
       ...classData,
+      classKey,
       active: ArcanaApp.state.activeSkills,
       passive: ArcanaApp.state.passiveSkills
     });
   },
 
 
-  getArcanaSkillRuleSpecs() {
-    return {
-      '양피지': { type: 'active', letters: ['f', 'h', 'j', 'l', 'o', 'p'], expectedCount: 6 },
-      '나침반': { type: 'active', letters: ['g', 'i', 'k', 'm', 'n', 'q'], expectedCount: 6 },
-      '종': { type: 'passive', letters: ['f', 'h', 'j', 'l', 'n'], expectedCount: 5 },
-      '거울': { type: 'passive', letters: ['g', 'i', 'k', 'm', 'o'], expectedCount: 5 }
-    };
+  // Class-specific option pools verified against equipped items and
+  // https://gamewith.ai/aion2/ko/arcana (2026-12-15). Display order is independent.
+  cardGroups: {
+    gladiator: {
+      양피지: ['예리한 일격', '도약 찍기', '내려찍기', '발목 베기', '공중 결박', '파멸의 맹타'],
+      나침반: ['절단의 맹타', '유린의 검', '돌진 일격', '분쇄 파동', '검기 난무', '충격 해제'],
+      종: ['생존 자세', '피의 흡수', '공격 준비', '파괴 충동', '생존 의지'],
+      거울: ['보호의 갑옷', '약점 파악', '충격 적중', '노련한 반격', '살기 파열'],
+    },
+    templar: {
+      양피지: ['맹렬한 일격', '포획', '섬멸', '심판', '쇠약의 맹타', '징벌'],
+      나침반: ['연속 난타', '방패 강타', '방패 돌격', '비호의 일격', '섬광 난무', '충격 해제'],
+      종: ['체력 강화', '단죄의 가호', '수호의 인장', '모욕의 포효', '격앙'],
+      거울: ['비호의 방패', '철벽 방어', '충격 적중', '생존 의지', '고통 차단'],
+    },
+    assassin: {
+      양피지: ['빠른 베기', '암습', '심장 찌르기', '회오리 베기', '그림자 낙하', '문양 폭발'],
+      나침반: ['기습', '맹수의 포효', '침투', '섬광 베기', '폭풍 난무', '충격 해제'],
+      종: ['육감 극대화', '독 바르기', '강습 자세', '기습 자세', '회생의 계약'],
+      거울: ['빈틈 노리기', '배후 강타', '충격 적중', '방어 균열', '각오'],
+    },
+    ranger: {
+      양피지: ['저격', '올가미 화살', '송곳 화살', '파열 화살', '폭발의 덫', '속사'],
+      나침반: ['조준 화살', '표적 화살', '제압 화살', '광풍 화살', '화살 난사', '충격 해제'],
+      종: ['경계의 눈', '바람의 활력', '사냥꾼의 결의', '속박의 눈', '회생의 계약'],
+      거울: ['집중 포화', '집중의 눈', '저항의 결의', '근접 사격', '사냥꾼의 혼'],
+    },
+    sorcerer: {
+      양피지: ['불꽃 화살', '불꽃 작살', '불꽃 폭발', '빙결 폭발', '집중의 기원', '지옥의 화염'],
+      나침반: ['얼음 사슬', '혹한의 바람', '빙결', '겨울의 속박', '화염 난사', '충격 해제'],
+      종: ['불의 표식', '냉기 소환', '냉기의 로브', '저항의 은혜', '회생의 계약'],
+      거울: ['대지의 로브', '불꽃의 로브', '정기 흡수', '강화의 은혜', '생기 증발'],
+    },
+    elementalist: {
+      양피지: ['냉기 충격', '소환: 불의 정령', '협공: 저주', '소환: 땅의 정령', '공간 지배', '원소 융합'],
+      나침반: ['화염 전소', '소환: 물의 정령', '영혼의 절규', '소환: 바람의 정령', '연속 난사', '충격 해제'],
+      종: ['정령 타격', '정령 강림', '정령 회생', '정령 교감', '원소 결집'],
+      거울: ['정령 보호', '침식', '정신 집중', '연속 역류', '회생의 계약'],
+    },
+    chanter: {
+      양피지: ['격파쇄', '돌진 격파', '파동격', '열파격', '암격쇄', '회전격'],
+      나침반: ['백열격', '타격쇄', '진동쇄', '쾌유의 주문', '질풍 난무', '충격 해제'],
+      종: ['생명의 축복', '보호진', '공격 준비', '격노의 주문', '생존 의지'],
+      거울: ['십자 방어', '고취의 주문', '충격 적중', '대지의 약속', '바람의 약속'],
+    },
+    cleric: {
+      양피지: ['대지의 응보', '약화의 낙인', '고통의 연쇄', '단죄', '쾌유의 광휘', '벽력'],
+      나침반: ['심판의 번개', '신성한 기운', '재생의 빛', '치유의 빛', '벼락 난사', '충격 해제'],
+      종: ['따뜻한 가호', '주신의 은총', '불사의 장막', '집중의 기도', '생존 의지'],
+      거울: ['주신의 가호', '치유력 강화', '회복 차단', '찬란한 가호', '대지의 은총'],
+    },
+    brawler: {
+      양피지: ['연격', '폭주', '연환권', '회전각', '폭렬권', '승천타'],
+      나침반: ['비각', '질풍격', '태풍 연타', '지면 강타', '철산고', '충격 해제'],
+      종: ['정신 전환', '정면 돌파', '폭주 증폭', '충격타', '회생의 계약'],
+      거울: ['전선 유지', '위세', '충격 적중', '거대한 분노', '경량화'],
+    },
   },
 
-  buildArcanaSkillRules(activeSkills, passiveSkills) {
-    const active = Array.from(new Set((activeSkills || []).map(skill => String(skill).trim()).filter(Boolean)));
-    const passive = Array.from(new Set((passiveSkills || []).map(skill => String(skill).trim()).filter(Boolean)));
-    const skillColumnIndex = letter => {
-      const text = String(letter || '').trim().toLowerCase();
-      const index = 'abcdefghijklmnopqrstuvwxyz'.indexOf(text);
-      const startIndex = 'abcdefghijklmnopqrstuvwxyz'.indexOf('f');
-      return index >= startIndex ? index - startIndex : -1;
-    };
-    const byLetters = (source, letters) => (letters || [])
-      .map(letter => source[skillColumnIndex(letter)])
-      .filter(Boolean);
-
-    const specs = ArcanaApp.classSelector.getArcanaSkillRuleSpecs();
-    const map = {
-      '성배': Array.from(new Set([...active, ...passive])),
-      '천칭': Array.from(new Set([...active, ...passive]))
-    };
-
-    Object.keys(specs).forEach(arcanaName => {
-      const spec = specs[arcanaName];
-      const source = spec.type === 'passive' ? passive : active;
-      map[arcanaName] = byLetters(source, spec.letters);
-    });
-
-    // Sorcerer official slot groups do not follow the local fallback order.
-    if (passive.includes('불꽃의 로브') && active.includes('빙결 폭발')) {
-      const compass = new Set(['겨울의 속박','빙결','얼음 사슬','충격 해제','혹한의 바람','화염 난사']);
-      const mirror = new Set(['강화의 은혜','대지의 로브','불꽃의 로브','생기 증발','정기 흡수']);
-      map['나침반'] = active.filter(name => compass.has(name));
-      map['양피지'] = active.filter(name => !compass.has(name));
-      map['거울'] = passive.filter(name => mirror.has(name));
-      map['종'] = passive.filter(name => !mirror.has(name));
+  buildArcanaSkillRules(activeSkills, passiveSkills, classKey) {
+    const unique = values => [...new Set((values || []).map(s=>String(s).trim()).filter(Boolean))];
+    const active = unique(activeSkills), passive = unique(passiveSkills);
+    const groups = ArcanaApp.classSelector.cardGroups;
+    const key = ArcanaApp.classSelector.normalizeClassKey(classKey);
+    const rules = groups[key] || Object.values(groups).find(group =>
+      group.양피지.every(skill=>active.includes(skill)) && group.나침반.every(skill=>active.includes(skill)));
+    const map = {성배:[...active,...passive], 천칭:[...active,...passive]};
+    if (rules) {
+      for (const [card,skills] of Object.entries(rules)) {
+        const source = card==='양피지' || card==='나침반' ? active : passive;
+        map[card] = source.filter(skill=>skills.includes(skill));
+      }
+    } else {
+      // Preserve the legacy split for custom, unclassified skill lists only.
+      const split = (source,indices,left,right) => {
+        map[left] = source.filter((_,i)=>indices.includes(i));
+        map[right] = source.filter((_,i)=>!indices.includes(i));
+      };
+      split(active,[0,2,4,6,9,10],'양피지','나침반');
+      split(passive,[0,2,4,6,8],'종','거울');
     }
     return map;
   },
 
-  validateArcanaSkillPool(arcanaName, pool, skillType) {
-    const specs = ArcanaApp.classSelector.getArcanaSkillRuleSpecs();
-    const spec = specs[arcanaName];
-    const normalizedPool = Array.from(new Set((pool || []).map(skill => String(skill).trim()).filter(Boolean)));
-
-    if (!spec) return normalizedPool;
-
-    const activeSet = new Set((ArcanaApp.state.activeSkills || []).map(skill => String(skill).trim()).filter(Boolean));
-    const passiveSet = new Set((ArcanaApp.state.passiveSkills || []).map(skill => String(skill).trim()).filter(Boolean));
-    const expectedSet = spec.type === 'passive' ? passiveSet : activeSet;
-    const wrongTypeSet = spec.type === 'passive' ? activeSet : passiveSet;
-    const typeSafePool = normalizedPool.filter(skill => expectedSet.has(skill) && !wrongTypeSet.has(skill));
-    const isValid = typeSafePool.length === spec.expectedCount;
-
-    if (!isValid) {
-      console.warn('[Arcana] 스킬 pool 검증 실패. 전체 pool을 비우지 않고 원본 후보를 유지합니다:', {
-        arcanaName,
-        expectedType: spec.type,
-        expectedCount: spec.expectedCount,
-        actualCount: typeSafePool.length,
-        pool: typeSafePool,
-        originalPool: normalizedPool
-      });
-      return normalizedPool;
-    }
-
-    return typeSafePool;
-  },
-
   normalizeArcanaSkillMap(classData) {
-    /*
-     * 아르카나 스킬 슬롯은 모든 클래스가 같은 공통 규칙을 사용한다.
-     * - 성배/천칭: 액티브 F~Q + 패시브 F~O
-     * - 양피지: 액티브 F/H/J/L/O/P
-     * - 나침반: 액티브 G/I/K/M/N/Q
-     * - 종: 패시브 F/H/J/L/N
-     * - 거울: 패시브 G/I/K/M/O
-     *
-     * Apps Script 응답의 arcanaSkills를 웹에서 재해석/검증하던 구 로직은
-     * 수호성처럼 특정 클래스에서 액티브가 탈락하는 원인이 되어 제거했다.
-     * 웹은 class_skill_db에서 읽은 active/passive 목록을 기준으로 공통 규칙만 적용한다.
-     */
-    const active = Array.from(new Set((classData.active || []).map(skill => String(skill).trim()).filter(Boolean)));
-    const passive = Array.from(new Set((classData.passive || []).map(skill => String(skill).trim()).filter(Boolean)));
-    return ArcanaApp.classSelector.buildArcanaSkillRules(active, passive);
+    return ArcanaApp.classSelector.buildArcanaSkillRules(classData.active,classData.passive,classData.classKey);
   },
 
   hasSavedData() {
