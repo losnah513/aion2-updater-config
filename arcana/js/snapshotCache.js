@@ -6,7 +6,7 @@ ArcanaApp.snapshotCache = {
   ttl: 86400000,
   async run(mode, operation) {
     // Storage may be blocked or unavailable in a private browser.
-    if (!window.indexedDB) return null;
+    try { if (!window.indexedDB) return null; } catch { return null; }
     let timer, cancelled = false;
     const task = new Promise(resolve => {
       const open = indexedDB.open('kinojo-arcana-v1', 1);

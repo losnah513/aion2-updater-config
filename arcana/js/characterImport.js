@@ -388,7 +388,9 @@ ArcanaApp.characterImport = {
       state.ownedCards = structuredClone(equipped.cards);
       importer.resetEditors();
     }
-    state.passiveTargets = equipped && rows.some(row => row.name === '불꽃의 로브' && row.valid) ? ['불꽃의 로브'] : [];
+    state.passiveTargets = sameCharacter
+      ? (state.passiveTargets || []).filter(name => rows.some(r => r.category === 'Passive' && r.name === name && r.valid))
+      : equipped && rows.some(row => row.name === '불꽃의 로브' && row.valid) ? ['불꽃의 로브'] : [];
     state.showPassive = false;
     importer.showBreakdown(rows);
     importer.importToken = token;
@@ -415,11 +417,11 @@ ArcanaApp.characterImport = {
         state.targetSkillPriority20 = [];
         importer.source.textContent += ' · 기준 변경으로 42점을 초과해 목표를 초기화했어요.';
       }
-      if (!state.selectedTargetSkills.length) {
-        state.characterSkillsSaved = false;
-        selector.clearSavedPanels();
-      }
+      if (!state.selectedTargetSkills.length) state.characterSkillsSaved = false;
       selector.clearSavedPanels();
+      if (state.characterSkillsSaved) {
+        ArcanaApp.panelLock.setSaved('characterLevels', document.getElementById('arcanaSaveCharacterLevels'), '저장한 목표를 유지했어요.');
+      }
       ArcanaApp.equipmentEditor.render();
       ArcanaApp.ownedEditor.render(true);
       ArcanaApp.skillSelector.render();

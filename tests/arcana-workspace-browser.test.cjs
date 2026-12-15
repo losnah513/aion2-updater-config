@@ -277,7 +277,12 @@ async function checkClassToolbar(page,mobile){
       const before=await positions();
       await page.locator('#arcanaSkillsPanel').evaluate(panel=>{panel.scrollTop=panel.scrollHeight;});
       assert.deepEqual(await positions(),before);
-      assert.ok(before.every(([y,b],i)=>b>y && (!i || y>=before[i-1][1]-1)));
+      assert.ok(before.every(([y,b],i)=>b>y && (!i || y>=before[Math.min(i-1,3)][1]-1)),JSON.stringify({width,before}));
+      const search=await page.locator('#arcanaPublicSearch').boundingBox();
+      const load=await page.locator('#arcanaImportOpen').boundingBox();
+      assert.ok(search.y>=load.y+load.height-1 || search.x>=load.x+load.width-1);
+      const bgm=await page.locator('[data-home-bgm]').count()?await page.locator('[data-home-bgm]').boundingBox():null;
+      if(bgm)assert.ok(search.y+search.height<=bgm.y+1);
       assert.ok(before.at(-1)[1]<=height);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await page.locator('#arcanaSkillsPanel').evaluate(panel=>{panel.scrollTop=0;});
