@@ -12,15 +12,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
-          git grep -ih 'gladiator' -- '*.css' |cut -c1-130|head -12
-          python -m pip install --quiet Pillow
-          python <<'PY'
-          import glob,colorsys,statistics
-          from PIL import Image
-          for f in glob.glob("assets/images/classes/class_icon_*.png"):
-            im=Image.open(f).convert('RGBA')
-            p=[(r,g,b) for r,g,b,a in im.getdata() if a>180 and max(r,g,b)>100]
-            p.sort(key=lambda x:max(x)-min(x),reverse=True)
-            print(f,im.size,'#%02x%02x%02x'%tuple(round(statistics.mean(c)) for c in zip(*p[:max(1,len(p)//4)])))
-          PY
+      - run: npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts playwright@1.56.1
+      - run: node tests/arcana-workspace-browser.test.cjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/ui/node_modules/playwright
