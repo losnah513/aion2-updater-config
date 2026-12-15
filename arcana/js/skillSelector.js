@@ -57,15 +57,40 @@ ArcanaApp.skillSelector = {
     actual.textContent = current ?? '?';
     levels.append(actual, ' → ', goal);
     button.append(position, icon, label, levels);
+    const passive = button.classList.contains('plan-passive');
+    const key = ArcanaApp.state.currentClassKey;
+    const sample = (passive ? ArcanaApp.pveSample : ArcanaApp.activeAdoption)?.[key];
+    const normalize = name => name.replace(/\s/g, '');
+    const name = normalize(skill);
+    let counts = sample?.counts?.[name];
+    if (passive) {
+      const entry = Object.entries(sample?.levels || {}).find(([k]) => normalize(k) === name)?.[1];
+      if (entry) counts = [entry.atLeast36, entry.atLeast32 - entry.atLeast36];
+    }
+    const labels = passive ? ['36레벨 이상', '32~35레벨'] : ['20레벨 이상', '16~19레벨'];
+    const descriptions = labels.map((range, i) => {
+      const cell = document.createElement('span');
+      const rate = sample?.n && Number.isInteger(counts?.[i]) ? 100 * counts[i] / sample.n : null;
+      cell.className = 'rank-rate' + (rate >= 80 ? ' high' : rate >= 50 ? ' medium' : '');
+      cell.textContent = rate == null ? '–' : Math.round(rate * 10) / 10 + '%';
+      cell.title = range + (rate == null ? ' 미집계' : ' ' + sample.n + '명 중 ' + counts[i] + '명');
+      button.append(cell);
+      return cell.title;
+    });
     button.setAttribute('aria-label', (rank ? rank + '위 ' : '') + skill + ', ' +
       (ArcanaApp.state.importedCharacter ? '현재 ' : '기본 ') + (current == null ? '미확인' : current + '레벨') +
-      (target ? ', 목표 ' + target + '레벨' : ', 목표 미선택') + (priority ? ', 선택 순서 ' + priority : ''));
+      (target ? ', 목표 ' + target + '레벨' : ', 목표 미선택') + (priority ? ', 선택 순서 ' + priority : '') + ', ' + descriptions.join(', '));
   },
 
   render() {
     ArcanaApp.gearPlan.render();
     const selector = ArcanaApp.skillSelector;
     const state = ArcanaApp.state;
+    for (const [id, data] of [['activeSample', ArcanaApp.activeAdoption], ['passiveSample', ArcanaApp.pveSample]]) {
+      const node = document.getElementById(id);
+      const n = data?.[state.currentClassKey]?.n;
+      if (node) node.textContent = n ? '(' + n + '명)' : '미집계';
+    }
     const wrapper = document.getElementById('arcanaTargetSkillList');
     const top = wrapper.dataset.job === state.currentClassKey ? wrapper.scrollTop : 0;
     wrapper.dataset.job = state.currentClassKey;

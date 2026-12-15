@@ -207,7 +207,14 @@ async function checkCharacterImport(page, root, mobile){
   assert.deepEqual(await page.locator('#arcanaPassives button').evaluateAll(nodes=>
     nodes.slice(0,3).map(node=>[node.dataset.skill,node.querySelector('.rank-number').textContent])),
     [['노련한 반격','1'],['살기 파열','2'],['충격 적중','3']]);
-  assert.match(await page.locator('#arcanaPassivePanel .rank-source').textContent(),/36레벨.*32레벨 이상.*장비 채용률/);
+  assert.deepEqual(await page.locator('#arcanaTargetSkillList button:first-child .rank-rate').allTextContents(),['99.5%','0.5%']);
+  assert.deepEqual(await page.locator('#arcanaPassives button:first-child .rank-rate').allTextContents(),['87.5%','12.5%']);
+  assert.equal(await page.locator('#passiveSample').textContent(),'(8명)');
+  const originalSize=page.viewportSize();
+  if(mobile) await page.setViewportSize({width:320,height:640});
+  assert.ok(await page.locator('#arcanaSkillsPanel .rank-rate').evaluateAll(cells=>
+    cells.length>0 && cells.every(c=>c.scrollWidth<=c.clientWidth+1 && c.getBoundingClientRect().right<=c.parentElement.getBoundingClientRect().right+1)));
+  if(mobile) await page.setViewportSize(originalSize);
   const basis=page.locator('#arcanaSkillBasis');
   assert.match(await basis.locator('summary').textContent(),/10레벨 미만 2개/);
   await basis.locator('summary').click();
