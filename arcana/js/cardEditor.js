@@ -102,6 +102,7 @@ ArcanaApp.cardEditor = {
     content.className = 'arcana-recommend-content';
 
     if (ArcanaApp.state.recommendationTab === 'analysis') {
+      content.classList.add('arcana-results-view');
       content.appendChild(ArcanaApp.cardEditor.createAnalysisTable());
       return content;
     }
@@ -121,54 +122,65 @@ ArcanaApp.cardEditor = {
   },
 
   createAnalysisTable() {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'arcana-analysis-list arcana-analysis-split-list';
-
-    const rows = (ArcanaApp.state.recommendationMeta && ArcanaApp.state.recommendationMeta.rows) || [];
-    if (rows.length === 0) {
-      wrapper.innerHTML = '<div class="arcana-empty-line">목표 스킬을 선택하면 키노조 AI가 계산 근거를 차근차근 보여드릴게요.</div>';
-      return wrapper;
+    const meta = ArcanaApp.state.recommendationMeta;
+    const rows = meta?.rows || [];
+    if (!rows.length) {
+      const empty = document.createElement('div');
+      empty.className = 'arcana-empty-line';
+      empty.textContent = '목표 스킬을 선택하면 키노조 AI가 계산 근거를 차근차근 보여드릴게요.';
+      return empty;
     }
 
-    const joint = ArcanaApp.state.recommendationMeta?.gearPlan;
-    (joint ? [36,32,20,16].filter(level=>rows.some(row=>row.targetLevel===level)) : [20,16]).forEach(targetLevel => {
-      const sectionRows = rows.filter(row => Number(row.targetLevel || 20) === targetLevel);
-      const section = document.createElement('section');
-      section.className = `arcana-analysis-section arcana-analysis-level-${targetLevel}`;
+    const table = document.createElement('table');
+    table.className = 'arcana-skill-results';
+    table.setAttribute('aria-label', '스킬별 목표와 예상 레벨');
+    const joint = meta.gearPlan;
+    const headings = joint
+      ? ['스킬명', '목표', '기준', '장비', '카드', '최종', '결과']
+      : ['스킬명', '목표', '장비', '보유', '추천', '최종', '결과'];
+    const header = table.createTHead().insertRow();
+    for (const label of headings) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label;
+      header.append(cell);
+    }
+    for (const level of [36, 32, 20, 16]) {
+      const group = rows.filter(r => Number(r.targetLevel || 20) === level);
+      if (!group.length) continue;
+      const body = table.createTBody();
+      const title = document.createElement('th');
+      title.scope = 'rowgroup';
+      title.colSpan = headings.length;
+      title.textContent = level + '레벨 목표';
+      const count = document.createElement('span');
+      count.textContent = group.filter(r => r.achieved).length + '/' + group.length + ' 달성';
+      title.append(count);
+      body.insertRow().append(title);
 
-      const title = document.createElement('h4');
-      const successCount = sectionRows.filter(row => row.achieved).length;
-      title.textContent = `${targetLevel}레벨 목표 스킬 (${successCount}/${sectionRows.length})`;
-      section.appendChild(title);
-
-      if (sectionRows.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'arcana-empty-line arcana-empty-line-mini';
-        empty.textContent = `${targetLevel}레벨 목표로 선택한 스킬이 없습니다.`;
-        section.appendChild(empty);
+      for (const row of group) {
+        const tr = body.insertRow();
+        tr.className = row.achieved ? 'is-achieved' : 'is-short';
+        const skill = document.createElement('th');
+        skill.scope = 'row';
+        skill.textContent = row.skill;
+        if (row.autoTarget) {
+          const marker = document.createElement('small');
+          marker.textContent = '자동';
+          skill.append(marker);
+        }
+        tr.append(skill);
+        const breakdown = joint
+          ? [row.current + row.bonus, row.equipment, row.cardTotal]
+          : [row.equipment, row.owned, row.recommended];
+        for (const value of [level, ...breakdown, row.finalLevel]) {
+          tr.insertCell().textContent = value;
+        }
+        tr.insertCell().textContent = row.achieved ? '달성'
+          : row.over > 0 ? row.over + ' 초과' : row.shortage + ' 부족';
       }
-
-      sectionRows.forEach(row => {
-        const item = document.createElement('div');
-        item.className = 'arcana-analysis-row arcana-analysis-row-v2';
-        item.classList.toggle('is-achieved', row.achieved);
-        item.classList.toggle('is-short', !row.achieved);
-        item.innerHTML = `
-          <strong>${row.skill}</strong>
-          <span>${row.autoTarget ? '자동 16' : `목표 ${row.targetLevel}`}</span>
-          <span>장비 ${row.equipment}</span>
-          <span>${joint?'카드':'보유'} ${joint?row.cardTotal:row.owned}</span>
-          <span>${joint?'기준 '+(row.current+row.bonus):'추천 '+row.recommended}</span>
-          <b>${row.finalLevel}레벨</b>
-          <em>${row.achieved ? '달성' : (row.over > 0 ? `${row.over} 초과` : `${row.shortage} 부족`)}</em>
-        `;
-        section.appendChild(item);
-      });
-
-      wrapper.appendChild(section);
-    });
-
-    return wrapper;
+    }
+    return table;
   },
 
   createAdviceList() {
