@@ -136,8 +136,7 @@ ArcanaApp.characterImport = {
       importer.status.textContent = error.message || '조회에 실패했어요.';
       const retry = document.createElement('button');
       retry.className = 'arcana-btn arcana-btn-ghost';
-      retry.textContent = '다시 시도';
-      retry.onclick = () => importer.search(name, server);
+      importer.configureRetry(retry, error, () => importer.search(name, server));
       importer.list.append(retry);
     }
   },
@@ -233,13 +232,23 @@ ArcanaApp.characterImport = {
         const retry = document.createElement('button');
         retry.type = 'button';
         retry.className = 'arcana-btn arcana-btn-ghost';
-        retry.textContent = '다시 시도';
-        retry.addEventListener('click', () => {
+        importer.configureRetry(retry, error, () => {
           if (importer.isCurrent(request)) importer.loadCharacter(request, character);
-        }, { once: true });
+        });
         importer.status.append('\n', retry);
       }
     }
+  },
+
+  configureRetry(button, error, retry) {
+    button.type = 'button';
+    const refresh = error.code === 'ARCANA_CLASS_DATA';
+    button.textContent = refresh ? '최신 화면 열기' : '다시 시도';
+    button.addEventListener('click', refresh ? () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('arcanaVer', String(Date.now()));
+      window.location.replace(url.href);
+    } : retry, { once: true });
   },
 
   canUseSkill(skill) {
@@ -300,15 +309,21 @@ ArcanaApp.characterImport = {
     const importer = ArcanaApp.characterImport;
     const selector = ArcanaApp.classSelector;
     const state = ArcanaApp.state;
-    const className = snapshot.profile?.className;
+    const className = String(snapshot.profile?.className || '').normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
+    if (!className) throw new Error('공식 정보에서 캐릭터 클래스를 확인하지 못했어요.');
     const classKey = ArcanaApp.classService.normalizeKey(className, className);
     const classItem = ArcanaApp.classService.getItem(classKey);
-    if (!classItem || classItem.disabled) throw new Error('이 캐릭터의 클래스는 아직 아르카나 시뮬레이터에서 지원하지 않아요.');
+    const active = classItem && !classItem.disabled && selector.resolveClassSkillData(classKey).active;
+    if (!active?.length) {
+      const error = new Error(className + ' 스킬 정보가 현재 화면에 없어요. 최신 화면을 열고 캐릭터를 다시 선택해 주세요. 저장하지 않은 설정은 초기화돼요.');
+      error.code = 'ARCANA_CLASS_DATA';
+      throw error;
+    }
     const normalize = value => String(value || '').normalize('NFKC').replace(/\s+/g, '');
     const rows = importer.skillBreakdown(snapshot);
     const official = new Map(rows.filter(row => row.valid && row.category === 'Active')
       .map(row => [normalize(row.name), row]));
-    const matched = (selector.resolveClassSkillData(classKey).active || [])
+    const matched = active
       .map(skill => [skill, official.get(normalize(skill))]).filter(([, row]) => row);
     const levels = Object.fromEntries(matched.map(([skill, row]) => [skill, row.basis]));
     const breakdown = Object.fromEntries(matched);

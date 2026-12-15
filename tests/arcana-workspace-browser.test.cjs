@@ -86,6 +86,7 @@ async function checkCharacterImport(page, root, mobile){
       if(name==='kinojo-member-profile'){
         return {ok:true,characters:[
           {characterId:67,characterName:'테스트 부캐',serverName:'루미엘',className:'정령성',isMain:false},
+          {characterId:81,characterName:'테스트 권성',serverName:'지켈',className:'권성',isMain:false},
           {characterId:23,characterName:'테스트 본캐',serverName:'루미엘',className:'검성',isMain:true}
         ]};
       }
@@ -112,6 +113,11 @@ async function checkCharacterImport(page, root, mobile){
           [{name:'예리한 일격',level:18,category:'Active'},{name:'절단의 맹타',level:13,category:'Active'},
            {name:'테스트 패시브',level:3,category:'Passive'}]
       };
+      if(body.characterMasterId===81){
+        snapshot.profile={className:'권성',characterName:'테스트 권성'};
+        snapshot.skillSources={effects:['폭주 +4'],options:[]};
+        snapshot.skills=[{name:'폭주',level:14,category:'Active'}];
+      }
       if(body.action==='guestSkills'){
         window.guestRequest=body;
         return {ok:true,state:'completed',snapshot};
@@ -169,6 +175,17 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.cost('소환: 불의 정령',20)),8);
   assert.match(await alt.textContent(),/12 → –/);
   assert.equal(await alt.getAttribute('data-level'),'0');
+  await open.click();
+  await page.evaluate(()=>{ArcanaApp.classService.getItem('brawler').disabled=true;});
+  const brawler=dialog.getByRole('button',{name:/테스트 권성/});
+  await brawler.click();
+  await dialog.getByRole('button',{name:'최신 화면 열기'}).waitFor();
+  assert.equal(await page.evaluate(()=>ArcanaApp.state.importedCharacter.id),67);
+  await page.evaluate(()=>{delete ArcanaApp.classService.getItem('brawler').disabled;});
+  await brawler.click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>ArcanaApp.state.currentClassKey),'brawler');
+  assert.match(await page.locator('.arcana-active-choice[data-skill="폭주"]').textContent(),/14 → –/);
   const requests=await page.evaluate(()=>window.arcanaFixtureRequests);
   assert.ok(requests.some(row=>row[0]==='kinojo-member-profile'&&row[2]==='fixture-session'));
   assert.equal(requests.some(row=>row[1]==='start'&&row[2]===23),false);
