@@ -167,3 +167,46 @@
   #arcanaImportDialog.is-carousel { width: calc(88px + (100dvh - 80px) * .625); }
   .picker-trim { grid-template-columns: 40px minmax(0,1fr) 12px; }
 }
+
+/* The portrait stays mounted while the nameplate becomes a live status display. */
+.is-reading :is(.picker-next,.picker-prev,.picker-counter) { visibility:hidden; }
+#arcanaImportDialog.is-reading .picker-select { opacity:1; pointer-events:none; filter:none; }
+.is-reading .picker-trim { grid-template-columns:40px minmax(0,1fr); }
+.picker-info { display:grid; gap:4px; padding:0 13px 0 6px; min-width:0; }
+.picker-track { display:grid; overflow:hidden; min-width:0; }
+.picker-line {
+  grid-area:1 / 1;
+  white-space:nowrap;
+  font-size:13px;
+  line-height:18px;
+  font-weight:650;
+  color:#122b49;
+  text-align:center;
+}
+.picker-bar:not([hidden]) { display:grid; grid-template-columns:repeat(12,1fr); gap:2px; }
+.picker-cell { height:5px; background:#cbd5df; transition:background .18s; }
+.picker-cell.filled { background:#1065bc; }
+.is-reading #arcanaImportStatus { display:none; }
+.is-reading.has-picker-error #arcanaImportStatus {
+  display:block;
+  grid-column:1 / -1;
+  margin:4px;
+  padding:10px;
+  background:white;
+  color:#823122;
+  text-align:center;
+  max-height:25dvh;
+  overflow:auto;
+}
+.is-reading.has-picker-error .picker-counter { display:none; }
+.is-reading.has-picker-error #arcanaImportStatus button { margin-top:6px; }
+#arcanaImportDialog.has-picker-error { overflow:auto; }
+@media (max-height:460px), (max-width:315px) {
+  .is-reading .picker-badge { display:none; }
+  .is-reading .picker-trim { grid-template-columns:minmax(0,1fr); }
+  .picker-info { padding:0 10px; }
+  .picker-line { font-size:clamp(10px,3dvh,12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picker-cell { transition:none; }
+}
