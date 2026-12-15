@@ -36,6 +36,9 @@ ArcanaApp.characterCarousel = {
     const make = (tag, cls, text = '') => {
       const el = document.createElement(tag);
       el.className = 'picker-' + cls;
+      // The shared site resets radii in its priority layer, including dialog descendants.
+      const radius = {portrait:'26px', photo:'26px', identity:'999px', badge:'50%'}[cls];
+      if (radius) el.style.setProperty('border-radius',radius,'important');
       el.textContent = text;
       return el;
     };
