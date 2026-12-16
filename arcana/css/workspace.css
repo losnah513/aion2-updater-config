@@ -698,9 +698,33 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
     position:sticky;top:0;z-index:3;background:white;align-items:center;min-height:38px;
     padding:4px 0;border-bottom:1px solid var(--arcana-border);
   }
-  .arcana-action-dock { position: relative; bottom: auto; width: 100%; flex: none; }
-  .arcana-kinojo-synced .arcana-workspace .arcana-action-dock .arcana-btn, #arcanaSkillBasis summary { padding-inline: 4px; }
-  #arcanaSkillBasis summary { font-size: 12px; }
+  .arcana-action-dock { position: relative; bottom: auto; width: 100%; flex: none; gap: 0; }
+  #arcanaMobileActions:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: min(296px, 100%);
+  }
+  .arcana-action-dock:has(#arcanaSkillBasis:not([hidden])) #arcanaMobileActions {
+    width: min(296px, 100% - 112px);
+  }
+  #arcanaMobileActions .arcana-btn {
+    width: 100%; min-width: 0; height: 44px; padding: 0 2px;
+    font-size: clamp(11px, 3.4vw, 14px);
+  }
+  #arcanaSkillBasis { width: 0; }
+  #arcanaSkillBasis summary {
+    position: absolute; right: 0; top: 1px; width: 54px;
+    height: 44px; justify-content: center; padding: 0; font-size: 11px;
+    line-height: 1.2; text-align: center; white-space: normal; word-break: keep-all;
+  }
+  #arcanaSkillBasis summary::after { margin-inline-start: 1px; }
+  @media (min-width: 500px) {
+    #arcanaSkillBasis summary { width: 106px; font-size: 12px; }
+    .arcana-action-dock:has(#arcanaSkillBasis:not([hidden])) #arcanaMobileActions {
+      width: min(296px, 100% - 220px);
+    }
+  }
   .arcana-character-entry:has(#arcanaClassPrompt[hidden]) {flex:none;padding:6px 0;gap:5px 6px;flex-wrap:nowrap;display:grid;grid-template-columns:minmax(0,1fr) auto auto}
   .arcana-character-entry:has(#arcanaClassPrompt[hidden]) .arcana-import-controls {width:100%;grid-column:1/-1;gap:5px}
   .arcana-character-entry:has(#arcanaImportSource:not([hidden])) {
