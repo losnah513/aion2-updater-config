@@ -15,8 +15,9 @@ const names=['폭주','폭렬권','연환권','승천타','회전각'];
 const active=skill=>({skill,base:14,learned:10,board:4,goal:20});
 const samePool={...empty,targets:names.map(active)};
 const plan=p.recommend(samePool);
-assert.ok(plan.meta.ok);
-assert.ok(plan.meta.replacement.length);
+assert.equal(plan.meta.ok,false);
+assert.deepEqual(plan.meta.replacement,[]);
+assert.ok(plan.routes.some(r=>r.meta.ok && r.meta.replacement.length));
 const keep=plan.routes.find(r=>!r.meta.replacement.length);
 assert.deepEqual(keep.meta.rows.map(r=>r.finalLevel),[20,20,20,20,17]);
 assert.equal(keep.meta.rows[4].shortage,3);
@@ -35,7 +36,7 @@ assert.equal(mixed.meta.ok,false);
 assert.ok(mixed.meta.rows.slice(0,7).every(r=>r.achieved));
 assert.ok(mixed.meta.rows.slice(7).some(r=>r.shortage && r.reason && r.tip));
 const under=p.recommend({...empty,targets:[{...active('폭주'),base:3,learned:3,board:0}]});
-assert.equal(under.meta.rows[0].finalLevel,17);
+assert.equal(under.meta.rows[0].finalLevel,15);
 assert.match(under.meta.rows[0].tip,/기본 투자/);
 assert.match(under.meta.rows[0].tip,/데바니온/);
 for(const result of [plan,mixed,under])for(const route of result.routes){
@@ -138,7 +139,7 @@ assert.equal(choose('assassin','배후 강타',['미확인'],['완벽']).edits.l
 s.currentClassKey='brawler';
 const ringChoice=p.recommend({...empty,pools:{},rings:{ring1:['폭주','태풍 연타'].map(option),ring2:[]},
   targets:[{...active('비각'),goal:15}]});
-assert.deepEqual(ringChoice.rings[0].map(x=>x.skill).sort(),['비각','폭주'].sort());
+assert.deepEqual(ringChoice.rings[0].map(x=>x.skill).sort(),["폭주","태풍 연타"].sort());
 console.log('9-class PVE, protected block, fallback warnings and ring priorities passed');
 
 const passiveTop={
@@ -163,3 +164,28 @@ for(const {key} of a.classService.list){
     a.skillSelector.preferences[key][0].split(' '));
 }
 console.log('9 passive rankings verified, active order unchanged');
+
+// A six-slot ring may still require replacement even when its size is unchanged.
+const fullRing=prefix=>Array.from({length:6},(_,i)=>option(prefix+i));
+const worn={ring1:fullRing('L'),ring2:fullRing('R')};
+const lockedInput={...empty,pools:{},rings:worn,targets:[{...active('비각'),goal:16}]};
+const scenarios=p.recommend(lockedInput);
+assert.deepEqual(scenarios.routes.map(x=>x.meta.replacement.length),[0,1,2]);
+assert.deepEqual(scenarios.routes.map(x=>x.meta.rows[0].finalLevel),[14,15,16]);
+assert.deepEqual(scenarios.rings,[fullRing('L'),fullRing('R')]);
+assert.equal(scenarios.meta.edits.length,0);
+assert.ok(scenarios.routes[1].meta.advice.some(x=>x.includes('교체 조건')));
+assert.ok(scenarios.routes[2].meta.advice.some(x=>x.includes('14 → 교체 16')));
+for(const index of [0,1]){
+  const rings={ring1:fullRing('L'),ring2:fullRing('R')};
+  const key='ring'+(index+1);
+  rings[key][0]=option('비각');
+  const result=p.recommend({...lockedInput,rings});
+  assert.equal(result.meta.rows[0].equipment,1);
+  assert.equal(result.routes[1].meta.rows[0].equipment,2);
+  assert.deepEqual(result.routes[1].meta.replacement,['반지 '+(2-index)]);
+  assert.deepEqual(result.routes[1].rings[index],rings[key]);
+  assert.equal(result.routes.length,2);
+}
+assert.equal(p.recommend({...lockedInput,rings:{ring1:[option('비각')],ring2:[option('비각')]}}).routes.length,1);
+console.log('Locked options and one/two ring upgrades passed');
