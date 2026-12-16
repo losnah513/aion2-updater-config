@@ -120,11 +120,11 @@
     },
     {
       "path": "supabase/functions/character-refresh-worker/index.ts",
-      "sha256": "957d15f6a75e9a863b90cbe922e1786cbab32786b5fea2ddea87098c86c4001e"
+      "sha256": "0e5d4216d2c85075f60fdd771e6d0a75eee8aac03001dfb97c9b5c8cc8416380"
     },
     {
       "path": "supabase/functions/character-detail-refresh/index.ts",
-      "sha256": "ab17558a6f5db57edf1b7ffa7cbcc983984058798ef8369406fed07a1233efd8"
+      "sha256": "a939f6d712918eff5800d20d939bbc88c931a39ce3741e6f1b1ac22972fd4c57"
     },
     {
       "path": "apps-script/list-master/BRIDGE.gs",
@@ -132,7 +132,7 @@
     },
     {
       "path": "core/kinojo-supabase-features.js",
-      "sha256": "5bbe395f17001e14998cdc7219f6d88283ea1d812bdcdfab70cb249dc730303c"
+      "sha256": "6778340a37824f95b66fe4f6075235d0d0e42fac99f6c63a6fc68d38cc8d7dad"
     },
     {
       "path": "admin/js/admin-characters.js",
@@ -140,7 +140,7 @@
     },
     {
       "path": "admin/js/admin.js",
-      "sha256": "b3f2b564d1d7562243535506153f84118ba0794bfa2f8d56759c57070713d68b"
+      "sha256": "1793d6f0fa4481270f89aebc8efec9041a0665933a0d28751fa1892658a26987"
     },
     {
       "path": "admin/js/admin-bootstrap.js",
@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "a09659363159e26648efa8802a86fa60affbc087005038ce9537ba7c1d749d58"
+      "sha256": "35a3c7926f31888ed7ebef0db23e5369a004bb02b17d93891a67fbb02f3b1725"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "351c75e4e1798838074066b420713315e315851af66c10fcee13fd409d69a184"
+      "sha256": "8a277c1ff16e7fc8f77d6b1d71f3571b6d4ed291e411f191c97fe8e05be961d3"
     },
     {
       "path": "supabase/config.toml",
@@ -176,7 +176,7 @@
     },
     {
       "path": "supabase/functions/scheduled-maintenance-control/index.ts",
-      "sha256": "7f0a1c5ec04fad09347ed8b6215c49775f1589c06718d56af2b36389d9379a94"
+      "sha256": "c8496cc97518cd674cce29dea6de105935021ee7a3f7c342db66ecfc19848204"
     },
     {
       "path": "supabase/tests/character_monthly_cleanup_preflight.sql",

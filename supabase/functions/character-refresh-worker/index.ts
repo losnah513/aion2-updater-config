@@ -400,6 +400,13 @@ function officialSnapshot({sessionId,targetId,lookupOrder,context,target,candida
     }
   };
 }
+function missingOfficialFields(stats){
+  const p=object(stats), missing=[];
+  if(!["PVE","PVP"].includes(String(p.gearType||p.detectedGearType||"").toUpperCase()))missing.push("장비 유형");
+  if(!positiveInt(p.itemLevel))missing.push("아이템레벨");
+  if(!positiveInt(p.combatPower))missing.push("전투력");
+  return missing.length?" [판독:"+missing.join("·")+"]":"";
+}
 async function precheckOfficialSnapshot(sessionId,sessionToken,targetId,snapshot,previousFingerprint=null,deadline=Infinity){
   const checked=await rpc("kinojo_official_snapshot_precheck_v285",{
     p_session_id:sessionId,
@@ -410,7 +417,7 @@ async function precheckOfficialSnapshot(sessionId,sessionToken,targetId,snapshot
   },deadline);
   if(checked.ok!==true||checked.accepted!==true){
     throw new WorkerError(
-      clean(checked.message||checked.code||"공식 수치·장비 응답의 일관성 검증에 실패했습니다.",1000),
+      clean(checked.message||checked.code||"공식 수치·장비 응답의 일관성 검증에 실패했습니다.",850)+(checked.code==="OFFICIAL_PRECHECK_PARSE_FAILED"?missingOfficialFields(checked.parser):""),
       clean(checked.code||"OFFICIAL_STATE_PRECHECK_FAILED",120),
       checked.retryable!==false
     );
@@ -522,7 +529,19 @@ async function processTarget(sessionId,sessionToken,target,providedContext=null)
   let adapted=parserSource(infoPayload,equipmentPayload);
   let official=officialSnapshot({sessionId,targetId,lookupOrder,context,target,candidate,resolved,characterId,serverId,adapted,infoPayload,equipmentPayload});
   await progress(sessionId,sessionToken,"SNAPSHOT_PARSE",official.officialName,"기존 Server Parser로 장비 유형·수치 판정 중",null,null,{targetId,lookupOrder,equipmentCount:adapted.equipmentCount},deadline);
-  let checked=await timedWorkerStage("snapshot_precheck",targetId,()=>precheckOfficialSnapshot(sessionId,sessionToken,targetId,official.snapshot,null,deadline));
+  let checked;
+  try {
+    checked=await timedWorkerStage("snapshot_precheck",targetId,()=>precheckOfficialSnapshot(sessionId,sessionToken,targetId,official.snapshot,null,deadline));
+  } catch(error) {
+    // Only retry incomplete provider pairs. Keep the DB's second-read check for changed gear.
+    if(error?.code!=="OFFICIAL_PRECHECK_PARSE_FAILED" || error.retryable===false || deadline-Date.now()<18000 || Number(target.attemptCount||1)>1)throw error;
+    await sleep(1500);
+    infoPayload=await officialJson(infoUrl.toString(),sessionId,sessionToken,"SERVER_WORKER_INFO_VERIFY",deadline);
+    equipmentPayload=await officialJson(equipmentUrl.toString(),sessionId,sessionToken,"SERVER_WORKER_EQUIPMENT_VERIFY",deadline);
+    adapted=parserSource(infoPayload,equipmentPayload);
+    official=officialSnapshot({sessionId,targetId,lookupOrder,context,target,candidate,resolved,characterId,serverId,adapted,infoPayload,equipmentPayload});
+    checked=await timedWorkerStage("snapshot_recheck",targetId,()=>precheckOfficialSnapshot(sessionId,sessionToken,targetId,official.snapshot,null,deadline));
+  }
   if(checked.requiresSecondRead===true){
     await progress(sessionId,sessionToken,"OFFICIAL_STATE_VERIFY",official.officialName,"장비 유형 변경·급상승 감지 · 공식 응답 재검증 중",null,null,{targetId,lookupOrder,reason:checked.reason||checked.code||null},deadline);
     await sleep(1250);
@@ -927,7 +946,7 @@ Deno.serve(async request=>{
   if(request.method!=="POST")return json({ok:false,message:"POST만 허용합니다."},405);
   try{
     const body=object(await request.json().catch(()=>({}))),action=clean(body.action,80);
-    if(action==="health")return json({ok:true,service:"character-refresh-worker",apiVersion:API_VERSION,databaseContract:CONTRACT,identityDatabaseContract:IDENTITY_DATABASE_CONTRACT,progressContract:"server-worker-seven-phase-v2",progressPhases:7,activityRecheck:{internalOnly:true,batchLimit:5,intervalDays:7,budgetMs:75000,relationshipOnly:true},modes:["activityRecheck","startAutonomous","autonomousTick","runQueue","runPostprocess"],queueBatchLimit:5,lookupOnlyPhase:false,postprocessPhase:true,sheetDeferred:false,sheetSyncPhase:true,sheetReadbackRequired:true,listSyncSingleWorkerLease:true,listSyncCompletionAtomic:true,legionTreeCharacterAddListless:true,legionTreeCharacterAddListWrite:false,legionTreeCharacterAddListReadback:false,legionTreeListlessDatabaseContract:"455",legionTreeListlessTargetSource:"server:legion_tree_character_add_v455",legionTreeListlessTerminalStage:"SERVER_QUEUE_CHARACTER_MASTER_DONE",etaContract:"remaining-plaync-targets-only",retryFailedRowsOnly:true,browserIndependentQueue:true,autonomousTickMode:"detached",autonomousCheckpointRecoveryMax:AUTONOMOUS_RECOVERY_MAX,autonomousCheckpointRecoverySqlStates:["57014","55P03","40001","40P01"],autonomousDiagnosticWriteBestEffort:true,autonomousTerminalDiagnosticsBestEffort:true,autonomousRecoveryWaitsForLease:true,autonomousHandoffRetryMax:AUTONOMOUS_HANDOFF_RETRY_DELAYS.length,autonomousHandoffRetryStatuses:[502,503,504],autonomousHandoffRetryClassifier:"http-status-first+message-fallback",autonomousHandoffHttpStatusPreserved:true,autonomousHandoffClassifierSelfTest:autonomousHandoffClassifierSelfTest(),targetAtomicFinalize:true,staleClaimRecoverySeconds:120,gearSpecificPayloadIds:true,officialStatePrecheck:true,perTargetReconcile:false,finalReconcileOnly:true,storesOfficialRaw:true,officialExactCombatPower:true,officialRateGate:"plaync_global_700ms",officialRawReuseSeconds:900,plaync429AttemptConsumed:false,identityRecovery:"terminal-miss-or-old-name-reused-then-same-race-direct-key",identityRecoveryEntry:"stored-detail-404-or-empty-identity-200+name-server-terminal-not-found",providerRetryEntersIdentityRecovery:false,serverTransferLegionAtomic:true,sameServerRenamePreservesLegion:true,listSyncEdge:"lookup-list-sync"});
+    if(action==="health")return json({ok:true,service:"character-refresh-worker",apiVersion:API_VERSION,databaseContract:CONTRACT,identityDatabaseContract:IDENTITY_DATABASE_CONTRACT,progressContract:"server-worker-seven-phase-v2",progressPhases:7,activityRecheck:{internalOnly:true,batchLimit:5,intervalDays:7,budgetMs:75000,relationshipOnly:true},modes:["activityRecheck","startAutonomous","autonomousTick","runQueue","runPostprocess"],queueBatchLimit:5,lookupOnlyPhase:false,postprocessPhase:true,sheetDeferred:false,sheetSyncPhase:true,sheetReadbackRequired:true,listSyncSingleWorkerLease:true,listSyncCompletionAtomic:true,legionTreeCharacterAddListless:true,legionTreeCharacterAddListWrite:false,legionTreeCharacterAddListReadback:false,legionTreeListlessDatabaseContract:"455",legionTreeListlessTargetSource:"server:legion_tree_character_add_v455",legionTreeListlessTerminalStage:"SERVER_QUEUE_CHARACTER_MASTER_DONE",etaContract:"remaining-plaync-targets-only",retryFailedRowsOnly:true,browserIndependentQueue:true,autonomousTickMode:"detached",autonomousCheckpointRecoveryMax:AUTONOMOUS_RECOVERY_MAX,autonomousCheckpointRecoverySqlStates:["57014","55P03","40001","40P01"],autonomousDiagnosticWriteBestEffort:true,autonomousTerminalDiagnosticsBestEffort:true,autonomousRecoveryWaitsForLease:true,autonomousHandoffRetryMax:AUTONOMOUS_HANDOFF_RETRY_DELAYS.length,autonomousHandoffRetryStatuses:[502,503,504],autonomousHandoffRetryClassifier:"http-status-first+message-fallback",autonomousHandoffHttpStatusPreserved:true,autonomousHandoffClassifierSelfTest:autonomousHandoffClassifierSelfTest(),targetAtomicFinalize:true,staleClaimRecoverySeconds:120,gearSpecificPayloadIds:true,officialStatePrecheck:true,perTargetReconcile:false,finalReconcileOnly:true,storesOfficialRaw:true,precheckFieldDiagnostics:true,pairedReadRecovery:true,officialExactCombatPower:true,officialRateGate:"plaync_global_700ms",officialRawReuseSeconds:900,plaync429AttemptConsumed:false,identityRecovery:"terminal-miss-or-old-name-reused-then-same-race-direct-key",identityRecoveryEntry:"stored-detail-404-or-empty-identity-200+name-server-terminal-not-found",providerRetryEntersIdentityRecovery:false,serverTransferLegionAtomic:true,sameServerRenamePreservesLegion:true,listSyncEdge:"lookup-list-sync"});
     if(action==="activityRecheck"){
       if(!internalRequest(request))return json({ok:false,code:'INTERNAL_ONLY'},403);
       return json(await runActivityRecheck(body));
