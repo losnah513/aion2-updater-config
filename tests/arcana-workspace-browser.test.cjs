@@ -548,7 +548,7 @@ async function main(){
     await ring.nth(5).click();
     assert.equal(await ring.nth(6).isDisabled(),false);
     await page.locator('#arcanaSaveAll').click();
-    await page.locator('#arcanaSaveEquipment:disabled').waitFor();
+    assert.match(await page.locator('#arcanaRingCount').textContent(),/저장됨/);
     await page.locator('[data-ring-key=ring2]').click();
     assert.match(await page.locator('#arcanaRingCount').textContent(),/^0 \/ 6/);
 
@@ -625,6 +625,14 @@ async function main(){
     await page.locator('#arcanaConfirmCancel').click();
     assert.equal(await page.locator('[data-class-key="gladiator"]').getAttribute('aria-pressed'),'true');
 
+    for(let index=0;index<4;index++) await ring.nth(index).click();
+    await page.locator('#arcanaSaveAll').click();
+    assert.deepEqual(await page.evaluate(()=>Object.values(ArcanaApp.state.equipmentOptions).map(slots=>slots.length)),[5,4]);
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#arcanaResetAll').click();
+    assert.deepEqual(await page.evaluate(()=>[ArcanaApp.state.selectedTargetSkills.length,
+      ...Object.values(ArcanaApp.equipmentEditor.draft).map(slots=>slots.length),ArcanaApp.state.recommendationGenerated]),[0,0,0,false]);
+    assert.ok((await slot.allTextContents()).every(t=>t.includes('빈 슬롯')));
     const mobile=await setup(await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36'}));
     await mobile.goto(root+'/m/arcana/',{waitUntil:'domcontentloaded'});
     await mobile.waitForURL('**/arcana/?view=mobile');
