@@ -163,7 +163,7 @@ async function checkCharacterImport(page, root, mobile){
         profile:{className:alt?'정령성':'검성',characterName:alt?'테스트 부캐':'테스트 본캐'},
         skillSources:alt?{effects:['소환 : 불의 정령 +2','냉기 충격 +4'],options:[{name:'냉기 충격',level:3,arcana:true}]}:
           {parts:[{slot:'Ring1',name:'반지',skills:[{name:'예리한 일격',level:1}]},
-            {slot:'Arcana1',name:'수호의 성배',skills:[{name:'예리한 일격',level:3}]}],
+            {slot:'Arcana1',name:'활력의 성배',skills:[{name:'예리한 일격',level:3}]}],
            effects:['예리한 일격 +2','예리한 일격 +2','절단의 맹타 +4','테스트 패시브 +1'],
            options:[{name:'예리한 일격',level:1,arcana:false},{name:'예리한 일격',level:3,arcana:true}]},
         skills:alt?[{name:'소환 : 불의 정령',level:12,category:'Active'},{name:'냉기 충격',level:17,category:'Active'}]:
@@ -296,7 +296,15 @@ async function checkCharacterImport(page, root, mobile){
   assert.ok(await page.locator('.arcana-route-details').isVisible());
   assert.equal(await page.locator('.arcana-route-details tr[data-status]').count(),24);
   assert.equal(await page.locator('.arcana-route-details td[rowspan="4"]').count(),6);
-  assert.match(await page.locator('.arcana-route-details').textContent(),/수호의 성배/);
+  assert.equal(await page.locator('[data-arcana-type="성배"]').textContent(),'활력의 성배');
+  const rankedGrail=page.locator('.arcana-route-details [data-item="수호의 성배"]');
+  assert.match(await rankedGrail.textContent(),/세트 변경/);
+  assert.ok((await rankedGrail.locator('img').getAttribute('src')).endsWith('Grail_u_CureSet1.png'));
+  const refBox=page.locator('.arcana-ranked-set');
+  await refBox.locator('summary').click();
+  assert.equal(await refBox.locator('[data-item]').count(),4);
+  await refBox.locator('summary').click();
+  assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/수호의 성배 .*세트 변경/);
   assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/카드별 4칸/);
   const main=await page.evaluate(()=>{
     const result=ArcanaApp.state.recommendationMeta.rows.find(row=>row.skill==='예리한 일격');
