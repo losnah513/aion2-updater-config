@@ -54,6 +54,7 @@ ArcanaApp.ownedEditor = {
       }
     }
 
+    editor.showSets();
     const name = editor.currentCard;
     const slots = editor.draft[name];
     const locked = Boolean(root.closest('.is-saved, .is-saving'));
@@ -61,7 +62,9 @@ ArcanaApp.ownedEditor = {
     const badCard = (validation.invalidCards || []).find(item => item.arcanaName === name);
     const invalidSlots = (validation.invalidSlots || []).filter(item => item.arcanaName === name);
     for (const tab of root.querySelectorAll('[data-arcana-type]')) {
-      tab.setAttribute('aria-pressed', tab.dataset.arcanaType === name);
+      const type=tab.dataset.arcanaType;
+      editor.showItem(tab.querySelector('.arcana-segment-label'),type);
+      tab.setAttribute('aria-pressed', type === name);
       tab.classList.toggle('has-error', [...(validation.invalidCards || []), ...(validation.invalidSlots || [])]
         .some(item => item.arcanaName === tab.dataset.arcanaType));
     }
@@ -100,6 +103,66 @@ ArcanaApp.ownedEditor = {
       button.classList.toggle('has-error', invalidSlots.some(item => item.slotIndex === index));
       button.disabled = locked;
     });
+  },
+
+  showItem(node,type,fullName=ArcanaApp.state.importedCharacter?.equipped?.cardNames?.[type] || type){
+    const sample=ArcanaApp.setSample;
+    if(node.dataset.item===fullName)return;
+    node.dataset.item=fullName;
+    node.replaceChildren();
+    // Only use a representative graphic for an unassigned type.
+    const file=sample?.icons[fullName] || (fullName===type && sample?.icons['징벌의 '+type]);
+    if(file){
+      const icon=document.createElement('img');
+      icon.alt='';
+      icon.width=icon.height=24;
+      icon.loading='lazy';
+      icon.referrerPolicy='no-referrer';
+      icon.src='https://assets.playnccdn.com/static-aion2-gamedata/resources/'+file;
+      icon.onerror=()=>icon.remove();
+      if(fullName===type)icon.title='종류별 대표 아이콘 · 세트 미지정';
+      node.append(icon);
+    }
+    const label=document.createElement('span');
+    label.textContent=fullName;
+    node.append(label);
+  },
+
+  showSets(){
+    const root=document.getElementById('arcanaSetReference');
+    const sample=ArcanaApp.setSample, key=ArcanaApp.state.currentClassKey;
+    if(!root || root.dataset.job===key)return;
+    root.replaceChildren();
+    root.dataset.job=key;
+    const groups=sample?.classes[key];
+    if(!groups?.length)return;
+    const total=groups.reduce((n,g)=>n+g.count,0);
+    const make=(parent,tag,text)=>{
+      const node=document.createElement(tag);
+      node.textContent=text;
+      parent.append(node);
+      return node;
+    };
+    const job=ArcanaApp.classService.list.find(c=>c.key===key)?.name||'';
+    make(root,'h3',job+' 상위 랭커 세트');
+    const source=make(root,'a','아인포 전투력 1~10위 · '+sample.date+' ↗');
+    source.href='https://www.aion2info.com/ranking?class='+encodeURIComponent(job);
+    source.target='_blank';
+    source.rel='noopener noreferrer';
+    make(root,'p','공식 장비 10부위 확인 '+total+'명 · 스킬 계산은 위 6종 기준');
+    for(const group of groups){
+      const details=make(root,'details','');
+      const summary=make(details,'summary',group.label);
+      make(summary,'strong',group.count+'명 · '+Math.round(group.count*100/total)+'%');
+      details.addEventListener('toggle',()=>{
+        if(!details.open || details.childElementCount>1)return;
+        for(const {sets,ranks} of group.variants){
+          make(details,'h4',ranks.map(n=>n+'위').join(' · '));
+          const grid=make(details,'div','');
+          sample.types.forEach((type,i)=>this.showItem(make(grid,'span',''),type,sets[i]+' '+type));
+        }
+      });
+    }
   },
 
   switchCard(name) {
