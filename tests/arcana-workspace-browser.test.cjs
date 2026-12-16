@@ -294,6 +294,10 @@ async function checkCharacterImport(page, root, mobile){
   assert.ok(await page.locator('.arcana-routes button').first().isVisible());
   await page.locator('.arcana-routes button').first().click();
   assert.ok(await page.locator('.arcana-route-details').isVisible());
+  assert.equal(await page.locator('.arcana-route-details tr[data-status]').count(),24);
+  assert.equal(await page.locator('.arcana-route-details td[rowspan="4"]').count(),6);
+  assert.match(await page.locator('.arcana-route-details').textContent(),/수호의 성배/);
+  assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/카드별 4칸/);
   const main=await page.evaluate(()=>{
     const result=ArcanaApp.state.recommendationMeta.rows.find(row=>row.skill==='예리한 일격');
     return {current:result.current,bonus:result.bonus,final:result.finalLevel,missing:ArcanaApp.state.recommendationMeta.rows.some(row=>row.skill==='도약 찍기')};
@@ -647,6 +651,11 @@ async function main(){
     await dialog.locator('.arcana-slot-levels button').nth(2).click();
     assert.match(await page.locator('#arcanaOwnedGrowth').textContent(),/5 \/ 5/);
     assert.deepEqual(await page.locator('[data-arcana-type]').allTextContents(),['성배','양피지','나침반','종','거울','천칭']);
+    const sets=page.locator('#arcanaSetReference details').first();
+    await sets.locator('summary').click();
+    await sets.locator('div').first().waitFor();
+    assert.equal(await sets.locator('div').first().locator('img').count(),10);
+    await sets.locator('summary').click();
     await page.locator('[data-arcana-type="양피지"]').click();
     assert.equal(await page.locator('.arcana-owned-page:not(.is-outgoing) h3').textContent(),'양피지');
     await page.locator('.arcana-owned-page.is-outgoing').waitFor({state:'detached'});

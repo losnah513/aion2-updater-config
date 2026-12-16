@@ -189,3 +189,27 @@ for(const index of [0,1]){
 }
 assert.equal(p.recommend({...lockedInput,rings:{ring1:[option('비각')],ring2:[option('비각')]}}).routes.length,1);
 console.log('Locked options and one/two ring upgrades passed');
+
+require('../arcana/js/setSample.js');
+const sample=a.setSample;
+for(const {key} of a.classService.list){
+  const ranks=[];
+  for(const group of sample.classes[key]){
+    assert.equal(group.count,group.variants.flatMap(x=>x.ranks).length);
+    for(const variant of group.variants){
+      ranks.push(...variant.ranks);
+      assert.equal(variant.sets.length,10);
+      variant.sets.forEach((set,i)=>assert.ok(sample.icons[set+' '+sample.types[i]]));
+    }
+  }
+  assert.deepEqual(ranks.sort((a,b)=>a-b),[1,2,3,4,5,6,7,8,9,10]);
+}
+const grail={'성배':['회전격','생명의 축복','생존 의지','충격 적중'].map(option)};
+const desired={'성배':[option('충격 적중'),{skill:'바람의 약속',level:4},{skill:'격파쇄',level:3},option('쾌유의 주문')]};
+const four=p.cardRows(['성배'],grail,desired);
+assert.deepEqual(four.map(r=>r.status),['변경','변경','변경','유지']);
+assert.equal(four[3].to,'충격 적중 +1');
+assert.equal(p.cardRows(['성배'],{},grail,['성배'])[0].status,'확인 필요');
+assert.equal(p.cardRows(['성배'],{},{성배:desired.성배.slice(1)}).at(-1).status,'자유 선택');
+assert.equal(loaded.meta.cardRows.length,24);
+console.log('All classes, rank samples and four-slot comparison passed');

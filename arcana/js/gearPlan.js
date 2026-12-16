@@ -14,7 +14,7 @@ ArcanaApp.gearPlan = {
     const names = new Map([...data.active,...data.passive].map(name => [norm(name),name]));
     const rings = { ring1:[], ring2:[] }, cards = {}, gear = {}, stats = {};
     const types = ArcanaApp.state.arcanaTypes;
-    const issues = [], heldCards = [];
+    const issues = [], heldCards = [], cardNames = {};
     const pool = ArcanaApp.classSelector.buildArcanaSkillRules(data.active,data.passive,classKey);
     const seen = new Set();
     for (const part of sources.parts) {
@@ -44,6 +44,7 @@ ArcanaApp.gearPlan = {
         continue;
       }
       seen.add(type);
+      if(!ring && label.endsWith(type))cardNames[type]=label;
       if (!Array.isArray(part.skills)) warn('', '옵션 목록이 없어요.');
       for (const slot of slots) {
         const {skill,level} = slot;
@@ -65,7 +66,7 @@ ArcanaApp.gearPlan = {
       if (ring) rings[type]=valid;
       else cards[type]=valid;
     }
-    return { rings, cards, gear, stats, issues, heldCards };
+    return { rings, cards, gear, stats, issues, heldCards, cardNames };
   },
 
   // Use a class's own denominator. Ring and earring pairs count twice.
@@ -724,6 +725,26 @@ Object.assign(ArcanaApp.gearPlan, {
     list.scrollTop=top;
   },
 
+  // Compare by skill, not by array order. Kept rows never count as edits.
+  cardRows(types,owned,proposed,held=[]){
+    return types.flatMap(part=>{
+      const before=(owned[part]||[]).filter(x=>x.skill);
+      const after=(proposed[part]||[]).filter(x=>x.skill && !x.isFreeSlot);
+      const slots=Array.from({length:4},(_,i)=>({part,old:before[i]}));
+      for(const row of slots){
+        const i=after.findIndex(x=>x.skill===row.old?.skill);
+        if(i>=0)row.next=after.splice(i,1)[0];
+      }
+      const format=x=>x?x.skill+' +'+x.level:'—';
+      return slots.map(({old,next})=>{
+        next ||= after.shift();
+        const status=held.includes(part)?'확인 필요':!next?'자유 선택':
+          old?.skill===next.skill && old.level===next.level?'유지':'변경';
+        return {part,from:format(old),to:format(next),status,skill:next?.skill,level:next?.level};
+      });
+    });
+  },
+
   generate() {
     const a=ArcanaApp, s=a.state, profile=s.importedCharacter;
     const order=a.skillSelector?.ranked ? a.skillSelector.ranked(s.selectedTargetSkills).map(item=>item.skill) : s.selectedTargetSkills;
@@ -764,6 +785,9 @@ Object.assign(ArcanaApp.gearPlan, {
 
     for(const route of plan.routes){
       for (const card of held) route.cards[card]=s.ownedCards[card] || [];
+      route.meta.cardRows=this.cardRows(s.arcanaTypes,s.ownedCards,route.cards,held);
+      if(route.meta.cardRows.some(r=>r.status==='자유 선택'))
+        route.meta.advice.push('자유 선택은 목표에 필요한 스킬이 없는 칸이에요. 해당 카드에서 중복되지 않는 스킬을 +1로 넣고, 추가 강화는 남은 성장 포인트 안에서 선택하세요.');
       if (held.length) route.meta.advice.unshift(held.join(', ')+' 변경 제외 · 확인된 옵션만 계산했어요.');
       if (profile?.equipped?.issues?.length) route.meta.advice.unshift(...profile.equipped.issues);
       if(profile && s.passiveTargets?.length) {
