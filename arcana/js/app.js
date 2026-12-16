@@ -310,6 +310,7 @@ ArcanaApp.app = {
         ArcanaApp.tabs.syncResultActions();
         ArcanaApp.tabs.setRecommendTab('advice');
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta.summary);
+        if (!ArcanaApp.tabs.media.matches) ArcanaApp.app.showDesktopResult();
       } catch (error) {
         state.recommendationGenerated = false;
         state.recommendationMeta = null;
@@ -321,6 +322,17 @@ ArcanaApp.app = {
       }
     });
     ArcanaApp.app.updateRecommendationButtonState();
+  },
+
+  showDesktopResult() {
+    const title = document.getElementById('arcanaAnalysisTitle');
+    const header = document.querySelector('.arcana-workspace-header');
+    const headerInset = Number.parseFloat(getComputedStyle(header).top) || 0;
+    const headerHeight = header.getBoundingClientRect().height;
+    const top = title.getBoundingClientRect().top + window.scrollY - headerInset - headerHeight - 8;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    title.focus({ preventScroll: true });
+    window.scrollTo({ top: Math.max(0, Math.floor(top)), behavior: reducedMotion ? 'instant' : 'smooth' });
   },
 
   updateCharacterSaveButtonState() {
