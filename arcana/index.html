@@ -20,7 +20,7 @@
 <meta name="twitter:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg">
 
   <link rel="stylesheet" href="../ui/kinojo-common-ui.css?cache=2026081205&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107" />
-  <link rel="stylesheet" href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107" />
+  <link rel="stylesheet" href="../ui/kinojo-public-shell.css?frame=2026121602&amp;cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107" />
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/cards.css?v=2026121518" />
@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121520">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121602">
   <link rel="stylesheet" href="css/characterCarousel.css?v=2026121513">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
@@ -57,18 +57,25 @@
         <button class="arcana-btn arcana-btn-ghost" type="submit">조회</button>
       </form>
       </div>
+      <div id="arcanaDesktopActions" role="group" aria-label="전체 설정">
+        <button id="arcanaSaveAll" class="arcana-btn" type="button">저장</button>
+        <button id="arcanaResetAll" class="arcana-btn" type="button">초기화</button>
+      </div>
+      <div id="arcanaDesktopInfo"></div>
       <p id="arcanaImportSource" role="status" hidden></p>
       <button id="arcanaRefresh" class="arcana-btn arcana-btn-ghost" type="button" hidden>최신화</button>
       <button id="arcanaImportClear" class="arcana-btn arcana-btn-ghost" type="button" hidden>직접 입력</button>
     </section>
     <details id="arcanaSkillBasis" hidden>
       <summary>기본 스킬 투자 확인</summary>
+      <div class="arcana-basis-body">
       <div data-option-issues role="status" hidden></div>
       <p>기본은 공식 레벨에서 장비·아르카나·데바니온을 뺀 추정치예요. 기준은 기본에 보드 효과를 더한 값이에요. 남은 수치는 기본 10까지의 차이예요.</p>
       <table>
         <thead><tr><th>구분</th><th>스킬</th><th>기본</th><th>남은</th><th>보드</th><th>기준</th></tr></thead>
         <tbody></tbody>
       </table>
+      </div>
     </details>
     <main id="arcanaMainLayout" class="arcana-workspace" hidden>
       <div id="arcanaMobileTabs" class="arcana-mobile-tabs" role="tablist" aria-label="아르카나 설정">
@@ -163,12 +170,12 @@
   <script src="js/simulator.js?v=2026121408"></script>
   <script src="js/recommendation.js?v=2026121408"></script>
   <script src="js/classSelector.js?v=2026121515"></script>
-  <script src="js/tabs.js?v=2026121508"></script>
+  <script src="js/tabs.js?v=2026121602"></script>
   <script src="js/confirmModal.js"></script>
   <script src="js/cardEditor.js?v=2026121518"></script>
   <script src="js/ownedEditor.js?v=2026121508"></script>
   <script src="js/equipmentEditor.js?v=2026121409"></script>
-  <script src="js/skillSelector.js?v=2026121520"></script>
+  <script src="js/skillSelector.js?v=2026121602"></script>
   <script src="js/ui.js?v=2026121401"></script>
   <script src="js/pveSample.js?v=2026121520"></script>
   <script src="js/gearPlan.js?v=2026121517"></script>
@@ -176,7 +183,7 @@
   <script src="js/cardProgress.js?v=2026121601"></script>
   <script src="js/characterCarousel.js?v=2026121514"></script>
   <script src="js/characterImport.js?v=2026121601"></script>
-  <script src="js/app.js?v=2026121508"></script>
+  <script src="js/app.js?v=2026121602"></script>
 
   <dialog id="arcanaImportDialog" class="arcana-class-dialog arcana-import-dialog" aria-labelledby="arcanaImportTitle">
     <section>

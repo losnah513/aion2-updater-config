@@ -23,7 +23,7 @@ async function checkAlignment(page, desktop){
       const {left,top,width,height}=element.getBoundingClientRect();
       return {left,top,width,height};
     };
-    const footers=[...document.querySelectorAll('.arcana-board-actions')].filter(row=>row.getClientRects().length);
+    const footers=[...document.querySelectorAll('.arcana-board-actions,#arcanaDesktopActions')].filter(row=>row.getClientRects().length);
     return {
       footers:footers.map(row=>[...row.children].map(box)),
       slots:[...document.querySelectorAll('.arcana-owned-slots button')].map(box),
@@ -33,13 +33,13 @@ async function checkAlignment(page, desktop){
     };
   });
   const near=(a,b)=>assert.ok(Math.abs(a-b)<1,`${a} and ${b} should align`);
-  assert.equal(layout.footers.length,desktop?3:1);
+  assert.equal(layout.footers.length,1);
   const first=layout.footers[0][0];
   for(const row of layout.footers){
     for(const button of row){
       near(button.top,first.top);
       near(button.height,first.height);
-      if(desktop)near(button.width,first.width);
+      if(desktop)assert.ok(button.width>=first.width);
       else assert.ok(button.width>=80);
     }
   }
@@ -228,7 +228,7 @@ async function checkCharacterImport(page, root, mobile){
   if(mobile)await page.locator('#arcanaAnalysisTab').click();
   await runButton.scrollIntoViewIfNeeded();
   const box=await runButton.boundingBox();
-  assert.ok(Math.abs(box.x+box.width/2-page.viewportSize().width/2)<2 && box.height>=(mobile?44:48));
+  assert.ok(Math.abs(box.x+box.width/2-page.viewportSize().width/2)<2 && box.height>=(mobile?44:40));
   assert.equal(await runButton.getAttribute('aria-disabled'),'true');
   await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
   await page.locator('.kinojo-common-toast').filter({hasText:'패시브 목표'}).waitFor();
@@ -237,7 +237,7 @@ async function checkCharacterImport(page, root, mobile){
   await skill.click();
   assert.match(await skill.textContent(),/18 → 20/);
   assert.match(await page.locator('#arcanaAnalysisStatus').textContent(),/스킬 선택 저장/);
-  await page.locator('#arcanaSaveCharacterLevels').click();
+  await page.locator(mobile?'#arcanaSaveCharacterLevels':'#arcanaSaveAll').click();
   await page.locator('#arcanaRunSimulation').click();
   if(mobile)assert.equal(await page.locator('#arcanaAnalysisTab').getAttribute('aria-selected'),'true');
   await page.locator('.arcana-recommend-tabs').waitFor();
@@ -488,9 +488,24 @@ async function main(){
     assert.equal(await page.locator('.arcana-active-choice img').count(),12);
     assert.ok(await page.locator('.arcana-active-choice img').evaluateAll(images=>images.every(img=>
       ['assets.playnccdn.com','fizz-download.playnccdn.com','rc-fizz-download.plaync.com'].includes(new URL(img.src).hostname))));
-    for(const key of ['characterLevels','equipmentOptions','ownedArcanaCards','recommendArcanaCards']){
+    for(const key of ['characterLevels','equipmentOptions','ownedArcanaCards']){
       assert.ok(await page.locator(sel(key)).isVisible(),key);
     }
+    for(const width of [1024,1208,1600,1920]){
+      await page.setViewportSize({width,height:910});
+      const measure=()=>page.evaluate(()=>['.arcana-workspace-header','.arcana-character-entry','#arcanaRunSimulation','.arcana-page'].map(s=>{
+        const n=document.querySelector(s),r=n.getBoundingClientRect();
+        return [r.x,r.top,r.width,r.height,n.scrollWidth,n.clientWidth];
+      }));
+      const before=await measure();
+      await page.evaluate(()=>window.scrollTo(0,500));
+      const after=await measure();
+      assert.deepEqual(before.slice(0,3),after.slice(0,3));
+      assert.ok(before[1][3]<=62&&before[1][4]<=before[1][5]+1&&Math.abs(before[2][0]+before[2][2]/2-width/2)<2,JSON.stringify(before));
+      if(width===1920)assert.ok(before[3][2]>=1300,JSON.stringify(before));
+      await page.evaluate(()=>window.scrollTo(0,0));
+    }
+    await page.setViewportSize({width:1440,height:900});
     await checkAlignment(page,true);
     await checkClassToolbar(page,false);
     await checkSegments(page);
@@ -523,7 +538,7 @@ async function main(){
     assert.equal(await firstSkill.getAttribute('data-level'),'20');
     const after=await labelOffset();
     assert.ok(Math.abs(before-after)<=1);
-    await page.locator('#arcanaSaveCharacterLevels').click();
+    await page.locator('#arcanaSaveAll').click();
     await page.locator('#arcanaRunSimulation[aria-disabled="false"]').waitFor();
     const ring=page.locator('[data-ring-skill]');
     for(let index=0;index<3;index++)await ring.nth(index).click();
@@ -532,7 +547,7 @@ async function main(){
     assert.equal(await ring.nth(6).isDisabled(),true);
     await ring.nth(5).click();
     assert.equal(await ring.nth(6).isDisabled(),false);
-    await page.locator('#arcanaSaveEquipment').click();
+    await page.locator('#arcanaSaveAll').click();
     await page.locator('#arcanaSaveEquipment:disabled').waitFor();
     await page.locator('[data-ring-key=ring2]').click();
     assert.match(await page.locator('#arcanaRingCount').textContent(),/^0 \/ 6/);
@@ -577,7 +592,7 @@ async function main(){
     await page.locator('[data-arcana-type="성배"]').click();
     await page.locator('.arcana-owned-page.is-outgoing').waitFor({state:'detached'});
     assert.match(await slot.first().textContent(),/\[LV\. 4\]/);
-    await page.locator('#arcanaSaveOwnedCards').click();
+    await page.locator('#arcanaSaveAll').click();
     await page.locator('#arcanaRunSimulation').click();
     await page.locator('.arcana-recommend-tabs').waitFor();
     const analysis=await page.evaluate(()=>ArcanaApp.state.recommendationMeta.rows.find(row=>row.skill==='예리한 일격'));

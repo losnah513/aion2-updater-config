@@ -255,6 +255,7 @@ ArcanaApp.skillSelector = {
       return;
     }
 
+    state.characterSkillsSaved = false;
     if (nextLevel <= 0) {
       state.selectedTargetSkills = state.selectedTargetSkills.filter(item => item !== skill);
       delete state.targetSkillLevels[skill];
