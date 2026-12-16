@@ -1,22 +1,21 @@
-/* Filled desktop rails participate in the same grid as the content. */
+/* Symmetric rails keep the content centered even when a slot is empty. */
 .kinojo-pc-banner-slot {
   display: none;
 }
 
 @media (min-width: 1600px) {
-  .kinojo-page-grid:has(> .is-left[data-kinojo-pc-banner-state="rendered"]) {
-    --kinojo-page-left-rail: 240px var(--kinojo-page-rail-gap);
-  }
-
-  .kinojo-page-grid:has(> .is-right[data-kinojo-pc-banner-state="rendered"]) {
-    --kinojo-page-right-rail: var(--kinojo-page-rail-gap) 240px;
+  .kinojo-page-grid.kinojo-pc-banner-host {
+    --kinojo-page-rail-bottom-gap: 12px;
+    --kinojo-page-sticky-top: var(--kinojo-topbar-actual-height, var(--kinojo-shell-top));
+    grid-template-columns: minmax(0, 1fr) [content] minmax(0, var(--kinojo-content-width)) minmax(0, 1fr);
+    column-gap: 16px;
   }
 
   .kinojo-page-grid > .kinojo-pc-banner-slot[data-kinojo-pc-banner-state="rendered"] {
     display: block;
     position: sticky;
-    top: var(--kinojo-shell-top);
-    width: 240px;
+    top: var(--kinojo-page-sticky-top);
+    width: 100%;
     align-self: start;
     grid-row: 1;
   }
@@ -27,6 +26,9 @@
 
 .kinojo-pc-banner-media {
   display: block;
+  box-sizing: border-box;
+  width: min(100%, max(0px, (100dvh - var(--kinojo-page-sticky-top) - var(--kinojo-notice-actual-height, var(--kinojo-shell-bottom)) - var(--kinojo-page-rail-bottom-gap)) * 300 / 715));
+  margin-inline: auto;
   border: 1px solid var(--kinojo-line);
   aspect-ratio: 300 / 715;
 }
@@ -35,6 +37,5 @@
   display: block;
   width: 100%;
   height: 100%;
-  aspect-ratio: 300 / 715;
   object-fit: contain;
 }

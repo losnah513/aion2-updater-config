@@ -8,9 +8,10 @@ const rails = read('ui/kinojo-pc-banners.css');
 const frame = read('ui/kinojo-public-shell.css');
 const player = read('ui/kinojo-pc-banners.js');
 
-assert.match(frame, /grid-template-columns: var\(--kinojo-page-left-rail, \) \[content\] minmax\(0, 1200px\) var\(--kinojo-page-right-rail, \)/);
+assert.match(frame, /grid-template-columns: \[content\] minmax\(0, var\(--kinojo-content-width\)\)/);
 assert.match(rails, /\.kinojo-pc-banner-slot\s*\{\s*display: none;/);
-assert.match(rails, /@media \(min-width: 1600px\)[\s\S]*\[data-kinojo-pc-banner-state="rendered"\][\s\S]*position: sticky;[\s\S]*width: 240px;/);
+assert.match(rails, /@media \(min-width: 1600px\)[\s\S]*\[data-kinojo-pc-banner-state="rendered"\][\s\S]*position: sticky;/);
+assert.match(rails, /minmax\(0, 1fr\) \[content\] minmax\(0, var\(--kinojo-content-width\)\) minmax\(0, 1fr\)/);
 assert.doesNotMatch(rails, /position: fixed|border-radius|box-shadow/);
 assert.match(player, /if \(!viewport.matches \|\| !pageCode/);
 assert.match(player, /viewport\.addEventListener\('change', refresh\)/);
