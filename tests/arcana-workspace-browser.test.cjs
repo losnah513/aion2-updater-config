@@ -268,8 +268,23 @@ async function checkCharacterImport(page, root, mobile){
   assert.match(await skill.textContent(),/18 → 20/);
   assert.match(await page.locator('#arcanaAnalysisStatus').textContent(),/하단의.*저장/);
   await page.locator(mobile ? '#arcanaSaveCharacterLevels' : '#arcanaSaveAll').click();
+  if(!mobile){
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  }
   await page.locator('#arcanaRunSimulation').click();
   if(mobile)assert.equal(await page.locator('#arcanaAnalysisTab').getAttribute('aria-selected'),'true');
+  else{
+    const reading=await page.evaluate(()=>{
+      const title=document.getElementById('arcanaAnalysisTitle');
+      const box=title.getBoundingClientRect();
+      return {scroll:scrollY,focused:document.activeElement===title,top:box.top,bottom:box.bottom,
+        header:document.querySelector('.arcana-workspace-header').getBoundingClientRect().bottom,
+        dock:document.querySelector('.arcana-action-dock').getBoundingClientRect().top};
+    });
+    assert.ok(reading.scroll>0 && reading.focused && reading.top>=reading.header && reading.bottom<=reading.dock,JSON.stringify(reading));
+    await page.emulateMedia({reducedMotion:'no-preference'});
+  }
   await page.locator('.arcana-recommend-tabs').waitFor();
   assert.ok(await page.locator('.arcana-routes button').first().isVisible());
   await page.locator('.arcana-routes button').first().click();
