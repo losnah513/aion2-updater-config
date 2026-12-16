@@ -9,7 +9,7 @@ const fs=require('node:fs');
       const html=fs.readFileSync(path,'utf8');
       for(const file of ['public-shell','pc-banners'])assert.ok(html.includes('kinojo-'+file+'.css?')&&html.includes('frame=2026121602'));
     }
-    await p.setContent('<body class="kinojo-shell-page" style="margin:0"><div class="kinojo-page-grid"><div class="kinojo-page-content" style="height:2400px"></div>'+['left','right'].map(s=>'<aside class="kinojo-pc-banner-slot is-'+s+'" data-kinojo-pc-banner-state="rendered"><a class="kinojo-pc-banner-media"></a></aside>').join('')+'</div></body>');
+    await p.setContent('<body class="kinojo-shell-page" style="margin:0"><div data-home-bgm></div><div class="kinojo-page-grid"><div class="kinojo-page-content" style="height:2400px"></div>'+['left','right'].map(s=>'<aside class="kinojo-pc-banner-slot is-'+s+'" data-kinojo-pc-banner-state="rendered"><a class="kinojo-pc-banner-media"></a></aside>').join('')+'</div></body>');
     for(const file of ['public-shell','pc-banners'])await p.addStyleTag({path:'ui/kinojo-'+file+'.css'});
     for(const [width,height] of [[1600,760],[1920,910],[2560,1000]]){
       await p.setViewportSize({width,height});
