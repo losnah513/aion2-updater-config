@@ -33,8 +33,24 @@ assert.deepEqual(p.recommend({...empty,gear,targets:passives}).meta.rows.map(r=>
 const seven=a.skillSelector.ranked(s.activeSkills).slice(0,7).map(x=>active(x.skill));
 const mixed=p.recommend({...empty,gear,targets:[...seven,...passives],manual:true});
 assert.equal(mixed.meta.ok,false);
-assert.ok(mixed.meta.rows.slice(0,7).every(r=>r.achieved));
-assert.ok(mixed.meta.rows.slice(7).some(r=>r.shortage && r.reason && r.tip));
+assert.deepEqual(mixed.meta.rows.slice(0,2).map(r=>r.finalLevel),[36,32]);
+assert.ok(mixed.meta.rows.slice(2).every(r=>r.finalLevel>=16));
+// A single four-slot card cannot serve five skills.
+// The selected 16 must remain first even if the higher-ranked 20 was requested first.
+const constrained={...empty,gear,pools:{...empty.pools,성배:[],천칭:[],양피지:['A','B','C','D','E']},
+  targets:[...['A','B','C','D'].map(active),{...active('E'),goal:16},...passives]};
+const fixed16=p.recommend(constrained);
+assert.deepEqual(fixed16.meta.rows.map(r=>r.skill),['위세','폭주 증폭','E','A','B','C','D']);
+assert.deepEqual(fixed16.meta.rows.slice(2).map(r=>r.finalLevel),[16,16,16,16,14]);
+assert.match(fixed16.meta.rows.at(-1).reason,/16레벨까지 2 부족/);
+const balanced=p.recommend({...empty,gear,targets:[...names.slice(0,3).map(active),{...active(names[3]),goal:16},...passives]});
+assert.deepEqual(balanced.meta.rows.slice(2).map(r=>r.finalLevel),[16,20,16,16]);
+assert.equal(balanced.meta.rows.at(-1).targetLevel,20);
+for(const route of balanced.routes){
+  assert.equal(route.meta.rows[2].finalLevel,16);
+  assert.ok(route.meta.rows.slice(3).every(r=>r.finalLevel>=16));
+  assert.ok(!route.meta.rows.some(r=>r.tip?.includes('목표 해제')));
+}
 const under=p.recommend({...empty,targets:[{...active('폭주'),base:3,learned:3,board:0}]});
 assert.equal(under.meta.rows[0].finalLevel,15);
 assert.match(under.meta.rows[0].tip,/기본 투자/);
@@ -213,3 +229,37 @@ assert.equal(p.cardRows(['성배'],{},grail,['성배'])[0].status,'확인 필요
 assert.equal(p.cardRows(['성배'],{},{성배:desired.성배.slice(1)}).at(-1).status,'자유 선택');
 assert.equal(loaded.meta.cardRows.length,24);
 console.log('All classes, rank samples and four-slot comparison passed');
+
+
+// Every ordered 36/32 pair, with a base of 14 and ten eligible gear pieces.
+let pairs=0;
+for(const {key} of a.classService.list){
+  s.currentClassKey=key;
+  a.classSelector.applyClassSkillData(key);
+  const pools=s.skillsByArcana;
+  for(const first of s.passiveSkills)for(const second of s.passiveSkills){
+    if(first===second)continue;
+    const goals=[first,second].map((skill,i)=>({...active(skill),goal:i?32:36,passive:true}));
+    const result=p.recommend({...empty,gear,pools,targets:goals});
+    assert.deepEqual(result.meta.rows.map(x=>x.finalLevel),[36,32]);
+    const shared=skill=>['성배','천칭'].map(k=>result.cards[k].find(x=>x.skill===skill)?.level);
+    assert.deepEqual(shared(first),[4,4]);
+    const same=pools.종.includes(first)===pools.종.includes(second);
+    assert.deepEqual(shared(second).sort(),same?[2,3]:[2,2]);
+    for(const slots of Object.values(result.cards)){
+      assert.ok(slots.length<=4 && slots.reduce((n,x)=>n+x.level-1,0)<=5);
+    }
+    pairs++;
+  }
+}
+assert.equal(pairs,810);
+console.log('810 passive pairs and active 16 floors passed');
+
+// A lower learned level and unavailable equipment must not be counted as free points.
+const limitedGear=p.recommend({...empty,gear,stats:{},targets:[{...passives[0],base:13,learned:9}]});
+assert.equal(limitedGear.meta.rows[0].finalLevel,25);
+assert.equal(limitedGear.meta.rows[0].equipment,0);
+assert.equal(limitedGear.meta.rows[0].shortage,11);
+const unavailable=p.recommend({...empty,gear,pools:{...empty.pools,천칭:[]},targets:passives});
+assert.equal(unavailable.meta.rows[0].finalLevel,32);
+assert.deepEqual(unavailable.cards.천칭,[]);
