@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-  <link rel="stylesheet" href="css/workspace.css?v=2026121601">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121603">
   <link rel="stylesheet" href="css/characterCarousel.css?v=2026121513">
 </head>
 <body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
@@ -50,16 +50,21 @@
 
     <section class="arcana-character-entry" aria-label="시뮬레이터 시작">
       <p id="arcanaClassPrompt">상단에서 클래스를 선택하면 스킬과 설정이 표시됩니다.</p>
-      <div class="arcana-import-controls">
-      <button id="arcanaImportOpen" class="arcana-btn arcana-btn-primary" type="button" aria-haspopup="dialog" aria-controls="arcanaImportDialog">내 캐릭터 정보 불러오기</button>
-      <form id="arcanaPublicSearch" role="search" aria-label="공식 캐릭터 조회">
-        <input id="arcanaPublicName" class="kinojo-input" type="search" placeholder="캐릭터명[서버]" aria-label="캐릭터명[서버]" enterkeyhint="search" autocomplete="off" maxlength="40" required>
-        <button class="arcana-btn arcana-btn-ghost" type="submit">조회</button>
-      </form>
+      <button id="arcanaCharacterSummary" class="arcana-btn arcana-btn-ghost" type="button" aria-expanded="false" aria-controls="arcanaCharacterDetails">
+        <span id="arcanaCharacterName"></span><span>캐릭터 정보</span>
+      </button>
+      <div id="arcanaCharacterDetails">
+        <div class="arcana-import-controls">
+          <button id="arcanaImportOpen" class="arcana-btn arcana-btn-primary" type="button" aria-haspopup="dialog" aria-controls="arcanaImportDialog">내 캐릭터 정보 불러오기</button>
+          <form id="arcanaPublicSearch" role="search" aria-label="공식 캐릭터 조회">
+            <input id="arcanaPublicName" class="kinojo-input" type="search" placeholder="캐릭터명[서버]" aria-label="캐릭터명[서버]" enterkeyhint="search" autocomplete="off" maxlength="40" required>
+            <button class="arcana-btn arcana-btn-ghost" type="submit">조회</button>
+          </form>
+        </div>
+        <p id="arcanaImportSource" role="status" hidden></p>
+        <button id="arcanaRefresh" class="arcana-btn arcana-btn-ghost" type="button" hidden>최신화</button>
+        <button id="arcanaImportClear" class="arcana-btn arcana-btn-ghost" type="button" hidden>직접 입력</button>
       </div>
-      <p id="arcanaImportSource" role="status" hidden></p>
-      <button id="arcanaRefresh" class="arcana-btn arcana-btn-ghost" type="button" hidden>최신화</button>
-      <button id="arcanaImportClear" class="arcana-btn arcana-btn-ghost" type="button" hidden>직접 입력</button>
     </section>
     <main id="arcanaMainLayout" class="arcana-workspace" hidden>
       <div id="arcanaMobileTabs" class="arcana-mobile-tabs" role="tablist" aria-label="아르카나 설정">
@@ -170,8 +175,8 @@
   <script src="js/loadingOverlay.js"></script>
   <script src="js/simulator.js?v=2026121408"></script>
   <script src="js/recommendation.js?v=2026121408"></script>
-  <script src="js/classSelector.js?v=2026121515"></script>
-  <script src="js/tabs.js?v=2026121601"></script>
+  <script src="js/classSelector.js?v=2026121603"></script>
+  <script src="js/tabs.js?v=2026121603"></script>
   <script src="js/confirmModal.js"></script>
   <script src="js/cardEditor.js?v=2026121518"></script>
   <script src="js/ownedEditor.js?v=2026121508"></script>
@@ -183,7 +188,7 @@
   <script src="js/snapshotCache.js?v=2026121508"></script>
   <script src="js/cardProgress.js?v=2026121601"></script>
   <script src="js/characterCarousel.js?v=2026121514"></script>
-  <script src="js/characterImport.js?v=2026121601"></script>
+  <script src="js/characterImport.js?v=2026121603"></script>
   <script src="js/app.js?v=2026121601"></script>
 
   <dialog id="arcanaImportDialog" class="arcana-class-dialog arcana-import-dialog" aria-labelledby="arcanaImportTitle">

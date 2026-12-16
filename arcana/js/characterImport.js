@@ -10,6 +10,17 @@ ArcanaApp.characterImport = {
     importer.source = document.getElementById('arcanaImportSource');
     importer.clearButton = document.getElementById('arcanaImportClear');
     importer.refresh = document.getElementById('arcanaRefresh');
+    importer.summary = document.getElementById('arcanaCharacterSummary');
+    importer.summary.addEventListener('click', () => {
+      const expanded = importer.summary.getAttribute('aria-expanded') === 'true';
+      importer.summary.setAttribute('aria-expanded', String(!expanded));
+    });
+    importer.summary.closest('.arcana-character-entry').addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || importer.summary.getAttribute('aria-expanded') !== 'true') return;
+      importer.summary.setAttribute('aria-expanded', 'false');
+      importer.summary.focus();
+      event.stopPropagation();
+    });
     ArcanaApp.snapshotCache.prune();
     window.addEventListener('pageshow', () => ArcanaApp.snapshotCache.prune());
     importer.refresh.onclick = () => {
@@ -144,7 +155,8 @@ ArcanaApp.characterImport = {
     if (!cached || cached === 'server') ArcanaApp.snapshotCache.write(lookup.key, snapshot);
     const close = () => {
       this.dialog.close();
-      if (lookup.character) this.openButton.focus({preventScroll:true});
+      if (this.summary.getClientRects().length) this.summary.focus({preventScroll:true});
+      else if (lookup.character) this.openButton.focus({preventScroll:true});
       else this.field.blur();
     };
     if (request.plate) request.plate.complete(cached,close);
@@ -474,7 +486,10 @@ ArcanaApp.characterImport = {
     const checked = Number.isFinite(updatedAt.getTime()) ? ' · ' + new Intl.DateTimeFormat('ko-KR', {
       timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short'
     }).format(updatedAt) + ' 확인' : '';
-    importer.source.textContent = (snapshot.profile?.characterName || character.characterName) + ' · 공식 스킬' + checked +
+    const characterName = snapshot.profile?.characterName || character.characterName;
+    document.getElementById('arcanaCharacterName').textContent = characterName;
+    importer.summary.setAttribute('aria-expanded', 'false');
+    importer.source.textContent = characterName + ' · 공식 스킬' + checked +
       (equipped ? ' · 반지·카드 불러옴 · 기준에 데바니온 반영' : ' · 장비·카드 제외, 데바니온 반영');
     if (equipped?.issues?.length) importer.source.textContent = '장착 옵션 '+equipped.issues.length+'건 제외 · '+importer.source.textContent;
     importer.source.hidden = false;
@@ -519,7 +534,9 @@ ArcanaApp.characterImport = {
     ArcanaApp.state.showPassive = false;
     importer.importToken = null;
     importer.last = null;
+    const restoreFocus = document.activeElement === importer.clearButton;
     importer.refresh.hidden = true;
+    importer.summary.setAttribute('aria-expanded', 'false');
     importer.source.textContent = '';
     const box = document.getElementById('arcanaSkillBasis');
     box.hidden = true;
@@ -530,6 +547,7 @@ ArcanaApp.characterImport = {
     ArcanaApp.app.hydrateSavedState({ ownedCards: ArcanaApp.app.defaultOwnedCards });
     importer.resetEditors();
     ArcanaApp.classSelector.activate(classKey);
+    if (restoreFocus) importer.openButton.focus({preventScroll:true});
   }
 };
 
