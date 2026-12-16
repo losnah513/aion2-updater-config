@@ -793,3 +793,12 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 #arcanaOwnedCardGrid .arcana-segment-label[data-item] {transform:none;max-width:100%}
 #arcanaOwnedCardGrid [data-item] span {min-width:0}
 .arcana-route-details tr[data-status="확인 필요"] small {color:#88480a;background:#fff3dc}
+
+.arcana-ranked-set {margin:8px 0 12px;border-block:1px solid var(--arcana-border);font-size:12px;line-height:1.55;text-align:left;word-break:keep-all}
+.arcana-ranked-set summary {padding:8px;color:var(--arcana-accent);background:#f2f6fc;font-size:13px;font-weight:700;cursor:pointer}
+.arcana-ranked-set summary span {display:block;font-size:11px;font-weight:400;color:var(--arcana-muted)}
+.arcana-ranked-set p {margin:6px 0}
+.arcana-ranked-set div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:6px;padding-bottom:8px}
+.arcana-ranked-set div [data-item] {justify-content:flex-start}
+#arcanaRecommendArea .arcana-set-change {display:block;font-size:10px;color:#8d500b;background:#fff3df;white-space:nowrap;padding:1px 3px;font-weight:600}
+.arcana-recommend-card h4[data-item] {flex-wrap:wrap}
