@@ -60,11 +60,17 @@ ArcanaApp.classSelector = {
     if (selectedClass) triggerIcon.src = selectedClass.icon;
     const workspace = document.getElementById('arcanaMainLayout');
     const prompt = document.getElementById('arcanaClassPrompt');
-    const entry = prompt.parentElement;
     workspace.hidden = !state.hasSelectedClass;
     prompt.hidden = state.hasSelectedClass;
-    if (state.hasSelectedClass && workspace.nextElementSibling !== entry) workspace.after(entry);
-    if (!state.hasSelectedClass && workspace.previousElementSibling !== entry) workspace.before(entry);
+    ArcanaApp.classSelector.positionEntry();
+  },
+
+  positionEntry() {
+    const workspace = document.getElementById('arcanaMainLayout');
+    const entry = document.querySelector('.arcana-character-entry');
+    if (workspace.hidden || ArcanaApp.tabs.media?.matches) {
+      if (workspace.previousElementSibling !== entry) workspace.before(entry);
+    } else if (workspace.nextElementSibling !== entry) workspace.after(entry);
   },
 
   bind() {

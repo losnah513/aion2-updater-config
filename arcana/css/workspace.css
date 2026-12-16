@@ -57,6 +57,8 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   text-align: center;
 }
 .arcana-character-entry p { margin: 0; }
+#arcanaCharacterDetails { display: contents; }
+#arcanaCharacterSummary { display: none; }
 #arcanaImportSource { color: var(--arcana-muted); font-size: 12px; flex: 1 1 210px; }
 .arcana-kinojo-synced #arcanaImportOpen { padding-inline: 12px; }
 
@@ -676,8 +678,7 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
     overflow:hidden;
   }
   .arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout:not([hidden])) {
-    position:fixed; inset:var(--kinojo-topbar-actual-height,var(--kinojo-shell-top,56px)) 0
-      calc(var(--kinojo-notice-actual-height,var(--kinojo-shell-bottom,56px)) + env(safe-area-inset-bottom,0px));
+    position:fixed; inset:var(--kinojo-topbar-actual-height,var(--kinojo-shell-top,56px)) 0 var(--arcana-dock-bottom);
     display:flex; flex-direction:column; padding-block:0!important; margin-block:0!important;
     min-height:0!important; height:auto!important; box-sizing:border-box; margin-inline:auto;
   }
@@ -702,6 +703,23 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   #arcanaSkillBasis summary { font-size: 12px; }
   .arcana-character-entry:has(#arcanaClassPrompt[hidden]) {flex:none;padding:6px 0;gap:5px 6px;flex-wrap:nowrap;display:grid;grid-template-columns:minmax(0,1fr) auto auto}
   .arcana-character-entry:has(#arcanaClassPrompt[hidden]) .arcana-import-controls {width:100%;grid-column:1/-1;gap:5px}
+  .arcana-character-entry:has(#arcanaImportSource:not([hidden])) {
+    position:relative; display:block; z-index:110; padding:0;
+  }
+  .arcana-character-entry:has(#arcanaImportSource:not([hidden])) #arcanaCharacterSummary {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+    height:36px; padding-inline:8px; font-size:13px; text-align:start;
+  }
+  #arcanaCharacterName {min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:700}
+  #arcanaCharacterSummary > :last-child {flex:none; color:var(--arcana-accent); white-space:nowrap}
+  #arcanaCharacterSummary > :last-child::after {content:' ▾'}
+  #arcanaCharacterSummary[aria-expanded='true'] > :last-child::after {content:' ▴'}
+  .arcana-character-entry:has(#arcanaImportSource:not([hidden])) #arcanaCharacterDetails {
+    position:absolute; inset:100% 0 auto; display:grid; grid-template-columns:minmax(0,1fr) auto auto;
+    gap:6px; padding:6px; background:#fff; border:1px solid var(--arcana-border);
+    box-shadow:0 6px 16px #141c261f;
+  }
+  .arcana-character-entry:has(#arcanaImportSource:not([hidden])) #arcanaCharacterSummary[aria-expanded='false'] + #arcanaCharacterDetails {display:none}
   #arcanaImportSource {min-width:0;max-height:42px;overflow:auto;line-height:1.4;word-break:keep-all}
   .arcana-character-entry :is(#arcanaImportClear,#arcanaRefresh) {padding:4px 6px;min-height:34px;font-size:12px}
   .arcana-slot-dialog:not([hidden]) {box-shadow:0 0 0 100vmax #14243840}
@@ -716,5 +734,7 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
     .arcana-kinojo-synced #arcanaMobileClassButton,#arcanaMobileTabs button {min-height:34px;height:34px}
     .arcana-character-entry:has(#arcanaClassPrompt[hidden]) {grid-template-columns:2fr 1fr auto auto}
     .arcana-character-entry:has(#arcanaClassPrompt[hidden]) .arcana-import-controls {grid-column:1}
+    .arcana-character-entry:has(#arcanaImportSource:not([hidden])) #arcanaCharacterDetails .arcana-import-controls {grid-column:1/-1}
+    .arcana-character-entry:has(#arcanaImportSource:not([hidden])) #arcanaCharacterSummary {height:32px}
   }
 }

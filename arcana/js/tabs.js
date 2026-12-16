@@ -30,7 +30,10 @@ ArcanaApp.tabs = {
       ArcanaApp.tabs.showPanel(buttons[next].id, true);
     });
     ArcanaApp.tabs.media = window.matchMedia('(max-width: 760px), (max-width: 1000px) and (pointer: coarse)');
-    ArcanaApp.tabs.media.addEventListener('change', () => ArcanaApp.tabs.showPanel(ArcanaApp.tabs.activeId, false));
+    ArcanaApp.tabs.media.addEventListener('change', () => {
+      ArcanaApp.classSelector.positionEntry();
+      ArcanaApp.tabs.showPanel(ArcanaApp.tabs.activeId, false);
+    });
     ArcanaApp.tabs.showPanel(ArcanaApp.tabs.activeId, false);
   },
 

@@ -101,6 +101,19 @@ async function checkResultColumns(page,mobile){
     });
     assert.ok(layout.width>0 && layout.count===70 && !layout.bad.length,JSON.stringify({width,layout}));
   }
+  if(mobile){
+    await page.setViewportSize({width:844,height:390});
+    const layout=await table.evaluate(node=>{
+      const panel=document.getElementById('arcanaAnalysisPanel');
+      panel.scrollTop=panel.scrollHeight;
+      const last=node.rows[node.rows.length-1].getBoundingClientRect();
+      const heading=panel.querySelector('header').getBoundingClientRect();
+      return {top:last.top,bottom:last.bottom,heading:heading.bottom,panel:panel.getBoundingClientRect().bottom,
+        dock:document.querySelector('.arcana-action-dock').getBoundingClientRect().bottom,
+        bgm:document.querySelector('[data-home-bgm]')?.getBoundingClientRect().top??innerHeight};
+    });
+    assert.ok(layout.top>=layout.heading-1 && layout.bottom<=layout.panel+1 && Math.abs(layout.dock-layout.bgm)<=1,JSON.stringify(layout));
+  }
   await page.setViewportSize(original);
   await page.evaluate(()=>ArcanaApp.tabs.setRecommendTab('advice'));
 }
@@ -172,9 +185,15 @@ async function checkCharacterImport(page, root, mobile){
   });
   const open=page.locator('#arcanaImportOpen');
   const dialog=page.locator('#arcanaImportDialog');
+  const summary=page.locator('#arcanaCharacterSummary');
+  const expandControls=async()=>{
+    if(mobile && await summary.isVisible() && await summary.getAttribute('aria-expanded')==='false')await summary.click();
+  };
+  await expandControls();
   await open.click();
   assert.equal(await page.evaluate(()=>window.arcanaFixtureAskedToLogin),true);
   await page.evaluate(()=>{window.arcanaFixtureToken='fixture-session';});
+  await expandControls();
   await open.click();
   await dialog.locator('.picker-photo').waitFor();
   assert.match(await dialog.locator('.picker-photo').getAttribute('src'),/class_icon_gladiator/);
@@ -183,15 +202,23 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
   if(mobile){
+    assert.equal(await summary.locator('#arcanaCharacterName').textContent(),'테스트 본캐');
+    assert.equal(await summary.getAttribute('aria-expanded'),'false');
+    assert.equal(await open.isVisible(),false);
+    await expandControls();
+    assert.equal(await open.isVisible(),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await open.isVisible(),false);
     for(const [width,height] of [[320,640],[840,880],[844,390],[390,844]]){
       await page.setViewportSize({width,height});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const layout=await page.evaluate(()=>{
         const box=s=>document.querySelector(s)?.getBoundingClientRect();
         return {space:box('#arcanaSkillsPanel').height, overflow:document.documentElement.scrollWidth-innerWidth,
-          bottom:box('.arcana-character-entry').bottom, bgm:box('[data-home-bgm]')?.top??innerHeight};
+          infoHeight:box('.arcana-character-entry').height, infoBottom:box('.arcana-character-entry').bottom,
+          tabsTop:box('#arcanaMobileTabs').top, dockBottom:box('.arcana-action-dock').bottom, bgm:box('[data-home-bgm]')?.top??innerHeight};
       });
-      assert.ok(layout.space>=80 && layout.overflow<=0 && layout.bottom<=layout.bgm+1,JSON.stringify({width,height,layout}));
+      assert.ok(layout.space>=80 && layout.overflow<=0 && layout.infoHeight<=36 && layout.infoBottom<=layout.tabsTop+1 && Math.abs(layout.dockBottom-layout.bgm)<=1,JSON.stringify({width,height,layout}));
     }
     assert.deepEqual(await page.locator('#arcanaMobileActions button').allTextContents(),['저장','분석 시작','초기화']);
   }
@@ -261,15 +288,18 @@ async function checkCharacterImport(page, root, mobile){
     assert.equal(await page.locator('.arcana-routes').count(),0);
     assert.equal(await page.evaluate(()=>ArcanaApp.state.characterSkillsSaved),true);
   }
+  await expandControls();
   await open.click();
   await dialog.getByRole('button',{name:/테스트 본캐/}).click();
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/저장본/);
   const calls=()=>page.evaluate(()=>window.arcanaFixtureRequests.filter(x=>x[2]===23).length);
   assert.equal(await calls(),1);
+  await expandControls();
   await page.locator('#arcanaRefresh').click();
   await dialog.waitFor({state:'hidden'});
   assert.equal(await calls(),3);
+  await expandControls();
   await open.click();
   await dialog.locator('.picker-trim').waitFor();
   assert.equal(await dialog.locator('.picker-name').innerText(),'테스트 본캐');
@@ -309,6 +339,7 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await page.evaluate(()=>ArcanaApp.skillTargetRules.cost('소환: 불의 정령',20)),8);
   assert.match(await alt.textContent(),/12 → –/);
   assert.equal(await alt.getAttribute('data-level'),'0');
+  await expandControls();
   await open.click();
   await page.evaluate(()=>{ArcanaApp.classService.getItem('brawler').disabled=true;});
   await dialog.locator('.picker-prev').click();
@@ -318,6 +349,7 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await page.evaluate(()=>ArcanaApp.state.importedCharacter.id),67);
   await page.evaluate(()=>{delete ArcanaApp.classService.getItem('brawler').disabled;});
   await dialog.locator('#arcanaImportClose').click();
+  await expandControls();
   await open.click();
   await dialog.locator('.picker-prev').click();
   await brawler.click();
@@ -338,20 +370,25 @@ async function checkCharacterImport(page, root, mobile){
   const button=await open.boundingBox(), input=await field.boundingBox();
   assert.ok(button.height>=48 && input.height>=44 && input.y>=button.y+button.height);
   await field.fill('고데기');
+  await expandControls();
   await field.press('Enter');
   assert.equal(await field.evaluate(el=>el.validity.valid),false);
   await field.fill('고데기[지켈]');
+  await expandControls();
   await field.press('Enter');
-  await page.locator('#arcanaImportSource').waitFor();
+  await dialog.waitFor({state:'hidden'});
+  await page.locator('#arcanaImportSource:not([hidden])').waitFor({state:'attached'});
   assert.deepEqual(await page.evaluate(()=>window.guestRequest),{action:'guestSkills',name:'고데기',server:'지켈',start:true,preferStored:true});
   assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.draft.ring1[0]),'예리한 일격');
   await page.evaluate(()=>{ArcanaApp.equipmentEditor.draft.ring1=[];});
+  await expandControls();
   await field.press('Enter');
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/저장본/);
   assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.draft.ring1[0]),'예리한 일격');
   const guestCalls=()=>page.evaluate(()=>window.arcanaFixtureRequests.filter(x=>x[1]==='guestSkills').length);
   assert.equal(await guestCalls(),1);
+  await expandControls();
   await page.locator('#arcanaRefresh').click();
   await dialog.waitFor({state:'hidden'});
   assert.equal(await guestCalls(),2);
@@ -362,6 +399,7 @@ async function checkCharacterImport(page, root, mobile){
     await cache.prune();
     if(await cache.run('readonly',store=>store.get(key)))throw Error('Expired snapshot retained');
   });
+  await expandControls();
   await field.press('Enter');
   await dialog.waitFor({state:'hidden'});
   assert.equal(await guestCalls(),3);
@@ -385,14 +423,16 @@ async function checkClassToolbar(page,mobile){
   if(mobile){
     for(const [width,height] of [[320,640],[840,880],[390,844]]){
       await page.setViewportSize({width,height});
-      const positions=()=>page.evaluate(()=>['.arcana-workspace-header','#arcanaMobileTabs','#arcanaSkillsPanel header','#arcanaMobileActions','#arcanaImportOpen','#arcanaPublicSearch'].map(s=>{
+      const positions=()=>page.evaluate(()=>['.arcana-workspace-header','#arcanaImportOpen','#arcanaPublicSearch','#arcanaMobileTabs','#arcanaSkillsPanel header','#arcanaMobileActions'].map(s=>{
         const b=document.querySelector(s).getBoundingClientRect();
         return [b.top,b.bottom];
       }));
       const before=await positions();
       await page.locator('#arcanaSkillsPanel').evaluate(panel=>{panel.scrollTop=panel.scrollHeight;});
       assert.deepEqual(await positions(),before);
-      assert.ok(before.every(([y,b],i)=>b>y && (!i || y>=before[Math.min(i-1,3)][1]-1)),JSON.stringify({width,before}));
+      assert.ok(before.every(([y,b])=>b>y) && before[1][0]>=before[0][1]-1 && before[2][0]>=before[0][1]-1 &&
+        before[3][0]>=Math.max(before[1][1],before[2][1])-1 && before[4][0]>=before[3][1]-1 && before[5][0]>=before[4][1]-1,
+      JSON.stringify({width,before}));
       const search=await page.locator('#arcanaPublicSearch').boundingBox();
       const load=await page.locator('#arcanaImportOpen').boundingBox();
       assert.ok(search.y>=load.y+load.height-1 || search.x>=load.x+load.width-1);
