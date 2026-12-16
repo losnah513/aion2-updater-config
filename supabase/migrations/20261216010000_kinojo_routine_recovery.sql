@@ -162,6 +162,17 @@ end $$;
 
 create function private.kj_watch() returns void language plpgsql security definer set search_path=pg_catalog,private as $$
 begin
+ -- One fallback dispatch only when a scheduled HTTP call never claimed its slot.
+ if exists(select 1 from public.kinojo_server_automation_settings s
+   cross join lateral jsonb_array_elements_text(s.schedule_kst) t
+   where s.automation_key='character_refresh' and s.enabled and not s.running
+     and (now() at time zone 'Asia/Seoul')::time-t::time >=interval '2 minutes'
+     and (now() at time zone 'Asia/Seoul')::time-t::time <interval '4 minutes'
+     and not exists(select 1 from private.kj_attempt a where a.slot=to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD')||' '||t))
+ then
+   execute (select command from cron.job where jobname='kinojo-character-refresh-6h-v377' and active);
+   return;
+ end if;
  if exists(select 1 from public.kinojo_server_automation_settings s join private.kj_attempt a on a.run_id=s.active_run_id
    join public.lookup_batches b on b.session_id=a.session_id
    where s.automation_key='character_refresh' and s.running and s.enabled and a.rescues<2 and b.finished_at is null
@@ -323,6 +334,8 @@ end $patch$;
 create function private.kj_repack(batch_size int default 40) returns int language plpgsql security definer set search_path=pg_catalog,private as $$
 declare r record; processed int:=0;
 begin
+ delete from private.kj_retry_queue where requested<now()-interval '30 days';
+ delete from private.kj_attempt where started<now()-interval '30 days';
  if not exists(select 1 from private.kj_block_control where enabled) or not pg_try_advisory_xact_lock(501,501)
  or exists(select 1 from public.updater_lock_state where is_locked) then return 0;end if;
  perform set_config('kinojo.pack_history','yes',true);

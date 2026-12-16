@@ -7,7 +7,7 @@ type JsonRecord = Record<string, unknown>;
 type AppsScriptResult = JsonRecord & { ok?: boolean; methodUsed?: string };
 
 const SERVICE_NAME = 'scheduled-maintenance-control';
-const API_VERSION = '1.2';
+const API_VERSION = '1.1';
 const MAX_REQUEST_BYTES = 65_536;
 const encoder = new TextEncoder();
 const CORS = {
@@ -273,7 +273,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     try { body = raw ? JSON.parse(raw) as JsonRecord : {}; }
     catch { return response({ ok: false, code: 'JSON_REQUIRED', message: 'JSON 요청만 허용됩니다.' }, 415); }
     const action = String(body.action || '').trim();
-    if (action === 'health') return response({ ok: true, service: SERVICE_NAME, apiVersion: API_VERSION, boundary: 'SERVER_AUTOMATION_V377' });
+    if (action === 'health') return response({ ok: true, service: SERVICE_NAME, apiVersion: API_VERSION, boundary: 'SERVER_AUTOMATION_V377', startRetryLimit:2, staleResume:true, failedOnly:true });
 
     if (action === 'adminStatus') {
       const credential = String(body.sessionToken || body.session_token || '').trim();
