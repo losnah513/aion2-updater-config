@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "35a3c7926f31888ed7ebef0db23e5369a004bb02b17d93891a67fbb02f3b1725"
+      "sha256": "ad557cb20a15092f1765ed5d8b8518ca186fe9e7a2740323369dc1d979d439c9"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "8a277c1ff16e7fc8f77d6b1d71f3571b6d4ed291e411f191c97fe8e05be961d3"
+      "sha256": "9130fb01816b70e3579992b8f4a7f825b68db48473761d5a16c63487321d1255"
     },
     {
       "path": "supabase/config.toml",
