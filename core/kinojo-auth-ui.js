@@ -235,6 +235,7 @@
   }
 
   function openLoginModal(reason, options){
+    window.KinojoCommonUI?.closeSideDrawer?.();
     const modal = ensureLoginModal();
     const status = modal.querySelector('#kinojoLoginStatus');
     const input = modal.querySelector('#kinojoLoginCodeInput');

@@ -120,7 +120,7 @@ body, body :where(*):not(:where(svg, svg *, pre, pre *, code, code *, kbd, samp)
 .kinojo-logout-btn:hover{transform:translateY(-1px);border-color:rgba(37,99,235,.42);background:#f8fbff;}.kinojo-auth-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569;}body.kinojo-logged-in .kinojo-auth-label{color:#1e40af;}body.kinojo-admin-user .kinojo-auth-label{color:#7c2d12;}.kinojo-login-modal{
   position:fixed;
   inset:0;
-  z-index:9000;
+  z-index:10031;
   display:none;
   align-items:center;
   justify-content:center;
