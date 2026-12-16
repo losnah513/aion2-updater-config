@@ -18,6 +18,8 @@ async function readFrame(page) {
     const rect = node => node.getBoundingClientRect().toJSON();
     return {
       width:innerWidth,
+      clientWidth:document.documentElement.clientWidth,
+      footerTop:document.querySelector('[data-home-bgm]')?.getBoundingClientRect().top ?? innerHeight,
       overflow:document.documentElement.scrollWidth-innerWidth,
       chrome:rect(document.querySelector('.kinojo-topbar')),
       heading:rect(document.querySelector('.kinojo-page-heading')),
@@ -27,6 +29,7 @@ async function readFrame(page) {
         return { state:slot.dataset.kinojoPcBannerState, target:slot.dataset.kinojoPcBannerTarget,
           side:slot.classList.contains('is-left')?'LEFT':'RIGHT',
           ...rect(slot), position:style.position, display:style.display,
+          media:slot.querySelector('.kinojo-pc-banner-media')?.getBoundingClientRect().toJSON(),
           ariaHidden:slot.getAttribute('aria-hidden') };
       })
     };
@@ -36,8 +39,11 @@ async function readFrame(page) {
 function verify(frame, code) {
   assert.equal(frame.chrome.height,56,code+' topbar height');
   assert.equal(frame.heading.height,48,code+' heading height');
-  assert.equal(frame.heading.top,frame.chrome.bottom,code+' aligned heading');
-  assert.ok(frame.content.width<=1200,code+' content cap');
+  const wide=frame.width>=1600;
+  const near=(a,b,label)=>assert.ok(Math.abs(a-b)<1,code+' '+label+': '+a+' / '+b);
+  near(frame.heading.top,frame.chrome.bottom+(wide?12:0),'aligned heading');
+  near(frame.content.width,Math.min(1280,frame.clientWidth-48),'content width');
+  near(frame.content.left,frame.clientWidth-frame.content.right,'centered content');
   assert.ok(frame.overflow<=1,code+' horizontal overflow');
   assert.deepEqual(frame.slots.map(slot=>slot.side),['LEFT','RIGHT']);
   for(const slot of frame.slots){
@@ -47,11 +53,14 @@ function verify(frame, code) {
       continue;
     }
     assert.equal(slot.target,code+':'+slot.side);
-    assert.equal(slot.width,240);
+    near(slot.width,frame.content.left-24-16,'available rail width');
+    assert.ok(slot.media.width>0 && slot.media.width<=slot.width+1,code+' media fits rail');
+    near(slot.media.left+slot.media.width/2,slot.left+slot.width/2,'centered banner');
+    assert.ok(slot.media.bottom<=frame.footerTop-11,code+' bottom clearance');
     assert.equal(slot.position,'sticky');
     assert.equal(slot.ariaHidden,null);
     const gap=slot.side==='LEFT'?frame.content.left-slot.right:slot.left-frame.content.right;
-    assert.equal(gap,24,code+':'+slot.side+' rail gap');
+    near(gap,16,slot.side+' rail gap');
     assert.equal(slot.top,frame.heading.top,code+':'+slot.side+' aligns with the heading');
     assert.ok(slot.left>=0&&slot.right<=frame.width);
   }
