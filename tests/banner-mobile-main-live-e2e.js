@@ -95,6 +95,8 @@ async function waitBanner(page){
     const image=document.querySelector('#kinojo-main-banner-image');
     const host=image?.closest('.mobile-og-banner');
     const rect=image?.getBoundingClientRect();
+    const weekly=document.querySelector('.home-weekly')?.getBoundingClientRect();
+    const sanctuary=document.querySelector('.kinojo-sanctuary-directory')?.getBoundingClientRect();
     const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
     return {
       src:String(image?.currentSrc||image?.src||''),
@@ -104,6 +106,7 @@ async function waitBanner(page){
       naturalWidth:Number(image?.naturalWidth||0),
       width:Number(rect?.width||0),
       height:Number(rect?.height||0),
+      weeklyOffset:weekly&&sanctuary?weekly.top-sanctuary.bottom:null,
       visibility:String(getComputedStyle(image).visibility||''),
       pending:host?.classList.contains('is-manifest-pending')===true,
       ariaBusy:host?.getAttribute('aria-busy'),
@@ -114,7 +117,7 @@ async function waitBanner(page){
 }
 
 function assertCollapsedBanner(state,label){
-  assert.equal(state.height,0,label+' leaves no gap before approval');
+  assert.equal(state.height,0,label+' leaves no gap after an inactive or failed response');
   assert.equal(state.width,0,label+' does not expose the placeholder');
   assert.equal(state.sideSlots,0,label+' SIDE DOM');
   assert.deepEqual(state.sideResources,[],label+' SIDE resources');
@@ -165,14 +168,17 @@ async function waitAlt(page,expected,timeout=6000){
 (async()=>{
   const browser=await puppeteer.launch({executablePath:CHROME,headless:true,args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage']});
   try{
-    // 1) Real live mobile HOME + delayed Manifest: fallback stays hidden until Server state settles.
+    // 1) A delayed Manifest keeps the first image hidden while reserving its layout space.
     {
       const scenario={mode:'slow-live'};
       const page=await configurePage(browser,scenario);
       const response=await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
       assert.ok(response&&response.status()>=200&&response.status()<400,'slow-live HTTP '+response?.status());
+      await page.waitForSelector('.kinojo-page-content');
       const first=await waitBanner(page);
-      assertCollapsedBanner(first,'slow pending');
+      assert.ok(first.width>0&&Math.abs(first.height-first.width*9/16)<=1,'slow pending reserves the banner footprint');
+      assert.equal(first.sideSlots,0,'slow pending SIDE DOM');
+      assert.deepEqual(first.sideResources,[],'slow pending SIDE resources');
       assert.ok(isFallback(first.src),'slow pending source must remain the SEO fallback: '+first.src);
       assert.equal(first.visibility,'hidden','slow pending fallback visibility');
       assert.equal(first.pending,true,'slow pending class');
@@ -192,9 +198,10 @@ async function waitAlt(page,expected,timeout=6000){
         },{timeout:10000},expected);
         const settled=await waitBanner(page);
         assertVisibleBanner(settled,'slow active settled');
+        assert.ok(Math.abs(settled.weeklyOffset-first.weeklyOffset)<=1,'weekly summary stays in place when the banner appears');
         assert.equal(settled.src,expected,'slow active DOM follows the approved delivery URL for the Server first playlist item');
         assert.ok(settled.complete&&settled.naturalWidth>0,'slow active settled image loaded');
-        console.log('PASS mobile slow Manifest hidden fallback -> active Server image '+settled.src);
+        console.log('PASS mobile slow Manifest keeps weekly summary stable -> active Server image '+settled.src);
       }else{
         await page.waitForFunction(()=>document.querySelector('#kinojo-main-banner-image')?.src.includes('/assets/images/common/kinojo-banner-placeholder.svg'),{timeout:5000});
         const settled=await waitBanner(page);
