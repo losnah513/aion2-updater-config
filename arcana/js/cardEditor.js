@@ -97,6 +97,69 @@ ArcanaApp.cardEditor = {
     return tabs;
   },
 
+  // Keep the six skill cards together as worn. Never mix independent slot winners.
+  rankedSet(key=ArcanaApp.state.currentClassKey){
+    const sample=ArcanaApp.setSample, groups=sample?.classes?.[key];
+    if(!groups?.length)return null;
+    const best=(a,b)=>b.ranks.length-a.ranks.length || Math.min(...a.ranks)-Math.min(...b.ranks);
+    const group=groups.map(g=>({...g,ranks:g.variants.flatMap(v=>v.ranks)})).sort(best)[0];
+    const layouts=new Map();
+    for(const variant of group.variants){
+      const id=variant.sets.slice(0,6).join('|');
+      if(!layouts.has(id))layouts.set(id,{ranks:[],variants:[]});
+      const layout=layouts.get(id);
+      layout.ranks.push(...variant.ranks);
+      layout.variants.push(variant);
+    }
+    const layout=[...layouts.values()].sort(best)[0];
+    const variant=layout.variants.sort(best)[0];
+    const names=Object.fromEntries(sample.types.map((type,i)=>[type,variant.sets[i]+' '+type]));
+    const job=ArcanaApp.classService.list.find(c=>c.key===key)?.name||'';
+    const total=groups.reduce((n,g)=>n+g.count,0);
+    const title=job+' 랭커 추천 · '+group.label;
+    const source='아인포 전투력 상위 '+total+'명 중 '+group.count+'명 · '+sample.date;
+    return {names,title,source,ranks:variant.ranks,extra:sample.types.slice(6)};
+  },
+
+  setNote(reference){
+    const box=document.createElement('details');
+    box.className='arcana-ranked-set';
+    const summary=document.createElement('summary');
+    summary.textContent=reference.title;
+    const source=document.createElement('span');
+    source.textContent=reference.source;
+    summary.append(source);
+    const info=document.createElement('p');
+    info.textContent=reference.ranks.map(rank=>rank+'위').join('·')+'의 10부위 배치예요. 아래 4종은 세트 구성에만 포함돼요. 스킬은 선택한 목표에 맞춰 계산해요.';
+    const grid=document.createElement('div');
+    for(const type of reference.extra){
+      const item=document.createElement('span');
+      ArcanaApp.ownedEditor.showItem(item,type,reference.names[type]);
+      grid.append(item);
+    }
+    box.append(summary,info,grid);
+    return box;
+  },
+
+  recommendedItem(part,reference){
+    const current=ArcanaApp.state.importedCharacter?.equipped?.cardNames?.[part];
+    const name=reference?.names[part]||current||part;
+    const changed=!!(current && current!==part && current!==name);
+    return {name,changed,status:value=>changed && value==='유지'?'동일 옵션':value};
+  },
+
+  showRecommendedItem(node,part,reference){
+    const item=this.recommendedItem(part,reference);
+    ArcanaApp.ownedEditor.showItem(node,part,item.name);
+    if(item.changed){
+      const tag=document.createElement('small');
+      tag.className='arcana-set-change';
+      tag.textContent='세트 변경';
+      node.append(tag);
+    }
+    return item;
+  },
+
   createRecommendationContent() {
     const content = document.createElement('div');
     content.className = 'arcana-recommend-content';
@@ -112,10 +175,12 @@ ArcanaApp.cardEditor = {
       return content;
     }
 
+    const reference=this.rankedSet();
+    if(reference)content.append(this.setNote(reference));
     const grid = document.createElement('div');
     grid.className = 'arcana-card-grid arcana-recommend-card-grid';
     ArcanaApp.state.arcanaTypes.forEach(arcanaName => {
-      grid.appendChild(ArcanaApp.cardEditor.createRecommendationCard(arcanaName));
+      grid.appendChild(ArcanaApp.cardEditor.createRecommendationCard(arcanaName,reference));
     });
     content.appendChild(grid);
     return content;
@@ -236,11 +301,13 @@ ArcanaApp.cardEditor = {
       body.append(summary);
     }
     if (meta?.edits?.length || meta?.cardRows?.length) {
+      const reference=meta.cardRows?.length ? this.rankedSet() : null;
+      if(reference)body.append(this.setNote(reference));
       const table=document.createElement('table');
       table.className='arcana-route-details';
       table.setAttribute('aria-label',meta.label+' 옵션 변경 내역');
       const head=table.createTHead().insertRow();
-      for (const name of ['부위','현재 옵션','추천 옵션']) {
+      for (const name of [reference?'추천 부위':'부위','현재 옵션','추천 옵션']) {
         const th=document.createElement('th');
         th.textContent=name;
         head.append(th);
@@ -254,6 +321,7 @@ ArcanaApp.cardEditor = {
       };
       others.filter(e=>!e.part.startsWith('반지 ')).forEach(insert);
       cards.forEach(({part,from,to,status},i)=>{
+        status=this.recommendedItem(part,reference).status(status);
         const row=rows.insertRow();
         row.dataset.status=status;
         if(i%4===0){
@@ -262,7 +330,7 @@ ArcanaApp.cardEditor = {
           cell.rowSpan=4;
           const item=document.createElement('span');
           cell.append(item);
-          ArcanaApp.ownedEditor.showItem(item,part);
+          this.showRecommendedItem(item,part,reference);
         }
         row.insertCell().textContent=from;
         const cell=row.insertCell();
@@ -311,10 +379,13 @@ ArcanaApp.cardEditor = {
     });
 
     if(current?.cardRows?.length){
+      const reference=this.rankedSet();
+      if(reference)lines.push('',reference.title,reference.source,
+        reference.ranks.map(n=>n+'위').join('·')+' 배치 · '+reference.extra.map(t=>reference.names[t]).join(' / '));
       lines.push('', '카드별 4칸 · 현재 → 추천');
       for(const r of current.cardRows){
-        const name=ArcanaApp.state.importedCharacter?.equipped?.cardNames?.[r.part]||r.part;
-        lines.push(name+' · '+r.from+' → '+(r.to==='—'?'':r.to+' ')+r.status);
+        const item=this.recommendedItem(r.part,reference);
+        lines.push(item.name+(item.changed?' (세트 변경)':'')+' · '+r.from+' → '+(r.to==='—'?'':r.to+' ')+item.status(r.status));
       }
     }
     if (advice.length > 0) {
@@ -379,12 +450,12 @@ ArcanaApp.cardEditor = {
   },
 
 
-  createRecommendationCard(arcanaName) {
+  createRecommendationCard(arcanaName,reference) {
     const card = document.createElement('article');
     card.className = 'arcana-card-box arcana-recommend-card';
 
     const title = document.createElement('h4');
-    ArcanaApp.ownedEditor.showItem(title,arcanaName);
+    const item=this.showRecommendedItem(title,arcanaName,reference);
     card.appendChild(title);
 
     const rows=ArcanaApp.state.recommendationMeta?.cardRows?.filter(r=>r.part===arcanaName);
@@ -406,7 +477,7 @@ ArcanaApp.cardEditor = {
       slotEl.append(label, level);
       if(slot.skill && ['유지','확인 필요'].includes(slot.status)){
         const tag=document.createElement('small');
-        tag.textContent=slot.status;
+        tag.textContent=item.status(slot.status);
         slotEl.append(tag);
       }
       card.appendChild(slotEl);
