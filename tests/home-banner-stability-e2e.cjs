@@ -20,10 +20,12 @@ async function trace(page){
     const r=host.getBoundingClientRect();
     const weekly=document.querySelector('.home-weekly');
     const sanctuary=document.querySelector('.kinojo-sanctuary-directory');
+    const weeklyBox=weekly?.getBoundingClientRect();
     const state={
      framed:host.closest('.kinojo-page-content')!==null,
-     weeklyOffset:weekly&&sanctuary?weekly.getBoundingClientRect().top-sanctuary.getBoundingClientRect().bottom:null,
-     src:img.getAttribute('src'),x:r.x,y:r.y,width:r.width,height:r.height,
+     weeklyOffset:weeklyBox&&sanctuary?weeklyBox.top-sanctuary.getBoundingClientRect().bottom:null,
+     weeklyLeft:weeklyBox?.left,weeklyWidth:weeklyBox?.width,
+     src:img.getAttribute('src'),x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,
      visible:getComputedStyle(img).visibility,complete:img.complete&&img.naturalWidth>0
     };
     const key=JSON.stringify(state);
@@ -44,7 +46,7 @@ async function trace(page){
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
  try{
   if(fixture){
-   for(const [route,width,mode] of [['/',1920,'active'],['/home.html',1440,'error'],['/m/',390,'active'],['/m/',320,'empty'],['/m/',430,'error'],['/m/',390,'preload-error'],['/',1920,'expired'],['/',1440,'expires-during-image']]){
+   for(const [route,width,mode] of [['/',1920,'active'],['/home.html',768,'active'],['/home.html',1440,'error'],['/',1280,'preload-error'],['/m/',390,'active'],['/m/',320,'empty'],['/m/',430,'error'],['/m/',390,'preload-error'],['/',1920,'expired'],['/',1440,'expires-during-image']]){
     const mobile=route==='/m/';
     const context=await browser.newContext({...mobile&&devices['Pixel 7'],viewport:{width,height:1080}}),page=await context.newPage();await isolatePlaywrightPage(page);await trace(page);
     page.on('pageerror',error=>console.log('PAGEERROR '+error.message));
@@ -55,7 +57,7 @@ async function trace(page){
      if(intercepted.request().method()==='OPTIONS')return intercepted.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization, apikey, content-type, if-none-match','access-control-allow-methods':'GET, POST, OPTIONS'}});
      if(u.pathname.includes('/kinojo-banner-media')){
       const slot=u.searchParams.get('slotCode');manifests.push(slot);
-      if(mode==='active'||mobile)await new Promise(resolve=>setTimeout(resolve,700));
+      if(slot==='MAIN')await new Promise(resolve=>setTimeout(resolve,700));
       if(mode==='error')return intercepted.fulfill({status:503,json:{ok:false}});
       const expired=mode==='expired';const empty=mode==='empty';
       if(expiry===null)expiry=Date.now()+(expired?-1000:mode==='expires-during-image'?300:60000);
@@ -64,7 +66,7 @@ async function trace(page){
      if(u.pathname.includes('test-wide.svg')||u.pathname.includes('test-tall.svg')){
       if(mode==='preload-error')return intercepted.abort('failed');
       if(mode==='expires-during-image')await new Promise(resolve=>setTimeout(resolve,1200));
-      else if(route==='/m/'&&mode==='active')await new Promise(resolve=>setTimeout(resolve,300));
+      else if(mode==='active')await new Promise(resolve=>setTimeout(resolve,300));
       const tall=u.pathname.includes('tall');
       return intercepted.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="'+(tall?300:1600)+'" height="'+(tall?900:900)+'"><path fill="'+(tall?'#bcd':'#cdb')+'" d="M0 0h1600v900H0z"/></svg>'});
      }
@@ -83,19 +85,20 @@ async function trace(page){
     assert.ok(data.length>0);
     assert.ok(!data.some(x=>x.src?.includes('summer')),'no seasonal placeholder');
     const rendered=data.filter(x=>x.src?.includes('test-'));
-    if(mobile){
-     const pending=data.find(state=>state.framed&&state.width>0&&state.visible==='hidden'&&state.src?.includes('placeholder'));
-     assert.ok(pending&&pending.width>0&&pending.height>0, 'mobile loading reserves the banner: '+JSON.stringify({first:data[0],settled:data.at(-1)}));
-     assert.ok(Math.abs(pending.height-pending.width*9/16)<=1,'mobile loading reserves the image aspect ratio');
-     if(mode==='active')assert.ok(rendered.every(state=>Math.abs(state.weeklyOffset-pending.weeklyOffset)<=1), 'mobile weekly section stays in place: '+JSON.stringify({pending,settled:rendered.at(-1)}));
-     else assert.equal(data.at(-1).height,0,'inactive or unavailable mobile banner releases the space');
-    }
+    const pending=data.slice(0,rendered.length?data.indexOf(rendered[0]):data.length).findLast(state=>state.framed&&state.width>0&&state.visible==='hidden'&&state.src?.includes('placeholder'));
+    assert.ok(pending&&pending.height>0&&pending.weeklyOffset!==null, 'loading reserves the banner: '+JSON.stringify({first:data[0],settled:data.at(-1)}));
+    const expectedHeight=width<=899?pending.width*9/16:260;
+    assert.ok(Math.abs(pending.height-expectedHeight)<=1,'loading reserves the final image height');
+    if(mode==='active'){
+     for(const key of ['width','height','weeklyOffset','weeklyLeft','weeklyWidth']){
+      assert.ok(rendered.every(state=>Math.abs(state[key]-pending[key])<=1),route+' '+key+' shifts on reveal: '+JSON.stringify({pending,rendered}));
+     }
+    }else assert.equal(data.at(-1).height,0,'inactive or unavailable banner releases the space');
     if(mode==='active'){
      assert.ok(rendered.some(x=>x.src.includes('wide'))&&rendered.some(x=>x.src.includes('tall')),'both ratios render');
      for(const key of ['x','y','width','height'])assert.ok(Math.max(...rendered.map(x=>x[key]))-Math.min(...rendered.map(x=>x[key]))<=1,route+' '+key+' drift');
     }else{
      assert.equal(rendered.length,0,'invalid/empty/expired responses cannot reveal campaigns');
-     if(!mobile)assert.ok(data.every(state=>state.width===0&&state.height===0),'unpublished desktop MAIN must reserve no space');
     }
     if(width<1600)assert.ok(!manifests.some(s=>s==='LEFT'||s==='RIGHT'),'hidden SIDE requests');
     console.log(JSON.stringify({route,width,mode,result:'PASS',states:data.length}));

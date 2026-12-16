@@ -20,6 +20,8 @@ async function snapshot(page){
     const image=document.querySelector('#kinojo-main-banner-image');
     const host=image?.closest('.kinojo-main-banner');
     const rect=host?.getBoundingClientRect();
+    const weekly=document.querySelector('.home-weekly')?.getBoundingClientRect();
+    const sanctuary=document.querySelector('.kinojo-sanctuary-directory')?.getBoundingClientRect();
     return{
       src:String(image?.currentSrc||image?.src||''),
       visibility:String(image?getComputedStyle(image).visibility:''),
@@ -27,6 +29,9 @@ async function snapshot(page){
       ariaBusy:host?.getAttribute('aria-busy'),
       width:Number(rect?.width||0),
       height:Number(rect?.height||0),
+      weeklyOffset:weekly&&sanctuary?weekly.top-sanctuary.bottom:null,
+      weeklyLeft:weekly?.left,
+      weeklyWidth:weekly?.width,
     };
   });
 }
@@ -57,10 +62,10 @@ async function snapshot(page){
     });
     const response=await page.goto(BASE+'/',{waitUntil:'domcontentloaded',timeout:45000});
     assert.ok(response&&response.status()>=200&&response.status()<400,'HOME HTTP '+response?.status());
-    await page.waitForSelector('#kinojo-main-banner-image',{timeout:15000});
+    await page.waitForSelector('.kinojo-page-content #kinojo-main-banner-image',{timeout:15000});
     const pending=await snapshot(page);
     assert.ok(pending.src.includes(FALLBACK),'pending source must remain SEO fallback '+pending.src);
-    assert.equal(pending.height,0,'unapproved banner must not leave an empty region');
+    assert.equal(pending.height,260,'pending image reserves its final height');
     assert.equal(pending.visibility,'hidden','campaign images must wait for Server approval');
     assert.equal(pending.pending,true,'pending state class');
     assert.equal(pending.ariaBusy,'true','pending accessibility state');
@@ -73,6 +78,9 @@ async function snapshot(page){
     const settled=await snapshot(page);
     if(manifest.active){
       assert.ok(settled.width>0&&settled.height>0,'approved banner must be visible');
+      for(const key of ['width','height','weeklyOffset','weeklyLeft','weeklyWidth']){
+        assert.ok(Math.abs(settled[key]-pending[key])<=1,key+' stays in place when the banner appears');
+      }
       assert.equal(settled.visibility,'visible','settled banner visibility');
       assert.equal(settled.pending,false,'settled pending state');
       assert.equal(settled.ariaBusy,null,'settled accessibility state');
