@@ -549,6 +549,20 @@ async function main(){
     assert.equal(await passive.first().getAttribute('data-skill'),'위세');
     await active.first().click();
     assert.equal(await active.first().getAttribute('data-level'),'20');
+    for(let i=1;i<6;i++)await active.nth(i).click();
+    await active.nth(6).click();
+    await active.nth(6).click();
+    await page.locator('#arcanaPassives [data-skill="위세"]').click();
+    await page.locator('#arcanaPassives [data-skill="폭주 증폭"]').click();
+    await page.locator('#arcanaSaveAll').click();
+    await page.locator('#arcanaRunSimulation').click();
+    await page.locator('.arcana-priority').waitFor();
+    const priorityRows=await page.evaluate(()=>ArcanaApp.state.recommendationMeta.rows);
+    assert.deepEqual(priorityRows.slice(0,3).map(r=>[r.skill,r.finalLevel]),
+      [['위세',36],['폭주 증폭',32],[await active.nth(6).getAttribute('data-skill'),16]]);
+    assert.ok(priorityRows.slice(3).every(r=>r.finalLevel>=16));
+    assert.ok(priorityRows.slice(3).some(r=>r.finalLevel===16 && r.targetLevel===20));
+    assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/패시브 우선/);
     await page.goto(root+'/arcana/',{waitUntil:'domcontentloaded'});
     await page.locator('[data-class-key="gladiator"]').click();
     await page.waitForFunction(()=>Boolean(document.querySelector('.arcana-active-choice img')?.naturalWidth));
