@@ -39,9 +39,8 @@ async function readFrame(page) {
 function verify(frame, code) {
   assert.equal(frame.chrome.height,56,code+' topbar height');
   assert.equal(frame.heading.height,48,code+' heading height');
-  const wide=frame.width>=1600;
   const near=(a,b,label)=>assert.ok(Math.abs(a-b)<1,code+' '+label+': '+a+' / '+b);
-  near(frame.heading.top,frame.chrome.bottom+(wide?12:0),'aligned heading');
+  near(frame.heading.top,frame.chrome.bottom,'aligned heading');
   near(frame.content.width,Math.min(1280,frame.clientWidth-48),'content width');
   near(frame.content.left,frame.clientWidth-frame.content.right,'centered content');
   assert.ok(frame.overflow<=1,code+' horizontal overflow');

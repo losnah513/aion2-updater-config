@@ -5,11 +5,10 @@
 
 @media (min-width: 1600px) {
   .kinojo-page-grid.kinojo-pc-banner-host {
-    --kinojo-page-rail-inset: 12px;
-    --kinojo-page-sticky-top: calc(var(--kinojo-topbar-actual-height, var(--kinojo-shell-top)) + var(--kinojo-page-rail-inset));
+    --kinojo-page-rail-bottom-gap: 12px;
+    --kinojo-page-sticky-top: var(--kinojo-topbar-actual-height, var(--kinojo-shell-top));
     grid-template-columns: minmax(0, 1fr) [content] minmax(0, var(--kinojo-content-width)) minmax(0, 1fr);
     column-gap: 16px;
-    padding-block-start: var(--kinojo-page-rail-inset);
   }
 
   .kinojo-page-grid > .kinojo-pc-banner-slot[data-kinojo-pc-banner-state="rendered"] {
@@ -28,7 +27,7 @@
 .kinojo-pc-banner-media {
   display: block;
   box-sizing: border-box;
-  width: min(100%, max(0px, (100dvh - var(--kinojo-page-sticky-top) - var(--kinojo-notice-actual-height, var(--kinojo-shell-bottom)) - var(--kinojo-page-rail-inset)) * 300 / 715));
+  width: min(100%, max(0px, (100dvh - var(--kinojo-page-sticky-top) - var(--kinojo-notice-actual-height, var(--kinojo-shell-bottom)) - var(--kinojo-page-rail-bottom-gap)) * 300 / 715));
   margin-inline: auto;
   border: 1px solid var(--kinojo-line);
   aspect-ratio: 300 / 715;
