@@ -762,3 +762,34 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
     .arcana-character-entry:has(#arcanaImportSource:not([hidden])) #arcanaCharacterSummary {height:32px}
   }
 }
+
+/* Official card identities and the class sample */
+.arcana-workspace [data-item] {display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:normal;word-break:keep-all;line-height:1.35}
+.arcana-workspace [data-item] img {flex:none;object-fit:contain}
+.arcana-workspace .arcana-owned-tabs [data-item] {font-size:12px}
+.arcana-workspace .arcana-owned-tabs button[data-arcana-type] {padding-inline:2px}
+#arcanaSetReference {font-size:12px;line-height:1.55;word-break:keep-all}
+#arcanaSetReference h3 {font-size:15px;margin:10px 0 4px}
+#arcanaSetReference a {color:var(--arcana-accent);text-decoration:underline}
+#arcanaSetReference p {margin:3px 0 8px;color:var(--arcana-muted)}
+#arcanaSetReference details {border-top:1px solid var(--arcana-border)}
+#arcanaSetReference summary {display:flex;align-items:center;gap:5px;min-height:42px;font-weight:600;cursor:pointer}
+#arcanaSetReference summary strong {margin-left:auto;color:var(--arcana-accent);white-space:nowrap}
+#arcanaSetReference summary::after {content:'▾';color:var(--arcana-accent)}
+#arcanaSetReference details[open] summary::after {content:'▴'}
+#arcanaSetReference h4 {font-size:12px;margin:0;padding:4px 6px;background:#f2f6fc}
+#arcanaSetReference details div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0 12px}
+#arcanaSetReference [data-item] {justify-content:flex-start}
+.arcana-workspace .arcana-route-details td[rowspan] {vertical-align:middle}
+.arcana-route-details td[rowspan] [data-item] {flex-direction:column;text-align:center}
+.arcana-route-details tr[data-status] td:not([rowspan]) {width:auto}
+.arcana-route-details .arcana-part-start {border-top:2px solid #d7e1ed}
+.arcana-route-details tr[data-status="유지"] td:last-child {color:#42566a;font-weight:500}
+.arcana-route-details small,.arcana-recommend-card small {display:inline-block;font-size:11px;color:#186248;background:#e9f7ef;padding:1px 4px;white-space:nowrap}
+.arcana-route-details tr:not([data-status="유지"]) small {background:#f1f4f9;color:#435571}
+.arcana-workspace .arcana-recommend-card .arcana-slot {display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:36px;height:auto}
+.arcana-workspace .arcana-recommend-card .arcana-skill-label {white-space:normal;overflow:visible;word-break:keep-all}
+.arcana-recommend-card .arcana-recommend-level {margin-left:auto}
+#arcanaOwnedCardGrid .arcana-segment-label[data-item] {transform:none;max-width:100%}
+#arcanaOwnedCardGrid [data-item] span {min-width:0}
+.arcana-route-details tr[data-status="확인 필요"] small {color:#88480a;background:#fff3dc}
