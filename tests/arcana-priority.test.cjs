@@ -263,3 +263,29 @@ assert.equal(limitedGear.meta.rows[0].shortage,11);
 const unavailable=p.recommend({...empty,gear,pools:{...empty.pools,천칭:[]},targets:passives});
 assert.equal(unavailable.meta.rows[0].finalLevel,32);
 assert.deepEqual(unavailable.cards.천칭,[]);
+
+// Recommend an actual ten-piece layout, never independent per-slot modes.
+for(const {key} of a.classService.list){
+  const ref=a.cardEditor.rankedSet(key);
+  const groups=sample.classes[key];
+  const all=groups.flatMap(g=>g.variants);
+  const exact=all.find(v=>sample.types.every((type,i)=>ref.names[type]===v.sets[i]+' '+type));
+  assert.ok(exact && groups[0].variants.includes(exact));
+  assert.deepEqual(ref.ranks,exact.ranks);
+  const counts=new Map();
+  for(const v of groups[0].variants){
+    const id=v.sets.slice(0,6).join('|');
+    counts.set(id,(counts.get(id)||0)+v.ranks.length);
+  }
+  assert.equal(counts.get(exact.sets.slice(0,6).join('|')),Math.max(...counts.values()));
+}
+const ref=a.cardEditor.rankedSet('chanter');
+assert.deepEqual(sample.types.slice(0,6).map(t=>ref.names[t]),
+  ['수호의 성배','수호의 양피지','징벌의 나침반','징벌의 종','징벌의 거울','징벌의 천칭']);
+assert.deepEqual(ref.ranks,[1,4]);
+s.importedCharacter={equipped:{cardNames:{성배:'활력의 성배',양피지:'수호의 양피지'}}};
+assert.equal(a.cardEditor.recommendedItem('성배',ref).status('유지'),'동일 옵션');
+assert.equal(a.cardEditor.recommendedItem('양피지',ref).status('유지'),'유지');
+assert.equal(a.cardEditor.recommendedItem('성배',null).name,'활력의 성배');
+assert.equal(a.cardEditor.rankedSet('unknown'),null);
+console.log('Nine class set recommendations and equipped item fallback passed');
