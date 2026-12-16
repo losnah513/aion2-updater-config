@@ -15,9 +15,11 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 .arcana-kinojo-synced :is(.arcana-page, .arcana-slot-dialog) [hidden],
 .arcana-kinojo-synced .arcana-slot-dialog[hidden] { display: none !important; }
 
-.arcana-kinojo-synced .arcana-page {
-  width: min(100%, 1200px);
-  padding: 20px clamp(12px, 2.4vw, 28px) calc(24px + var(--arcana-slot-scroll-room, 0px));
+.arcana-kinojo-synced[data-kinojo-layout] .arcana-page {
+  box-sizing: border-box;
+  width: var(--kinojo-page-width);
+  max-width: none;
+  padding: 0 0 calc(24px + var(--arcana-slot-scroll-room, 0px));
   font-size: 14px;
 }
 
@@ -223,7 +225,7 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   box-shadow: none;
 }
 .arcana-workspace .arcana-board-panel > :not(.arcana-loading-overlay) { margin: 0; }
-.arcana-workspace .arcana-board-panel > .arcana-board-actions { margin-top: auto; }
+.arcana-workspace .arcana-board-panel > .arcana-board-actions { display: none; }
 .arcana-board-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
 .arcana-board-heading span, .arcana-option-count { font-size: 12px; color: var(--arcana-muted); }
 .arcana-board-panel:not(#arcanaAnalysisPanel) > .arcana-board-heading {
@@ -426,10 +428,6 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 .arcana-analysis-summary dd { margin: 0; }
 .arcana-workspace #arcanaRunSimulation {
   align-self: center;
-  width: min(100%, 340px);
-  min-height: 48px;
-  margin-top: 6px;
-  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -467,7 +465,6 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   .arcana-ring-choices:has(.has-prefix) { --columns: 2; }
 }
 @media (max-width: 760px), (max-width: 1000px) and (pointer: coarse) {
-  .arcana-kinojo-synced .arcana-page { padding-top: 12px; }
   .arcana-workspace-header { min-height: 48px; }
   .arcana-class-rail { display: none; }
   .arcana-kinojo-synced #arcanaMobileClassButton {
@@ -504,8 +501,63 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   .arcana-kinojo-synced :is(.arcana-ring-tabs, .arcana-owned-tabs) .arcana-choice::after { transition: none; }
 }
 
-#arcanaSkillBasis { margin: 8px 0; font-size: 13px; color: var(--arcana-ink); }
-#arcanaSkillBasis summary { cursor: pointer; font-weight: 700; color: var(--arcana-accent); padding: 8px 0; }
+.arcana-kinojo-synced {
+  --arcana-dock-height: 46px;
+  --arcana-dock-bottom: calc(var(--kinojo-notice-actual-height, var(--kinojo-shell-bottom, 0px)) + env(safe-area-inset-bottom, 0px));
+}
+.arcana-page:has(#arcanaMainLayout:not([hidden])) { margin-bottom: var(--arcana-dock-height); }
+.arcana-action-dock {
+  position: fixed;
+  z-index: 105;
+  inset-inline: 0;
+  bottom: var(--arcana-dock-bottom);
+  width: var(--kinojo-page-width);
+  min-height: var(--arcana-dock-height);
+  box-sizing: border-box;
+  margin-inline: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--arcana-border);
+  background: #fff;
+}
+.arcana-action-dock > [role="group"] { display: flex; align-items: center; gap: 4px; }
+.arcana-kinojo-synced .arcana-workspace .arcana-action-dock .arcana-btn,
+#arcanaSkillBasis summary {
+  box-sizing: border-box;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 10px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.arcana-action-dock #arcanaRunSimulation { width: auto; }
+#arcanaSkillBasis summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--arcana-accent);
+}
+#arcanaSkillBasis summary::after { content: "▴"; margin-inline-start: 4px; }
+#arcanaSkillBasis[open] summary::after { content: "▾"; }
+.arcana-skill-basis-panel {
+  position: absolute;
+  inset: auto 0 100%;
+  width: min(100%, 760px);
+  box-sizing: border-box;
+  margin-inline: auto;
+  max-height: min(45dvh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  border: 1px solid var(--arcana-border);
+  box-shadow: 0 -6px 18px #141c261f;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+#arcanaResultActions { display: flex; justify-content: flex-end; gap: 4px; margin-block: 8px; }
 #arcanaSkillBasis p { color: var(--arcana-muted); line-height: 1.5; margin: 4px 0 10px; }
 #arcanaSkillBasis table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: clamp(11px, 3vw, 13px); }
 #arcanaSkillBasis :is(td, th) { padding: 6px 2px; text-align: center; border-bottom: 1px solid var(--arcana-border); }
@@ -627,12 +679,10 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
     position:fixed; inset:var(--kinojo-topbar-actual-height,var(--kinojo-shell-top,56px)) 0
       calc(var(--kinojo-notice-actual-height,var(--kinojo-shell-bottom,56px)) + env(safe-area-inset-bottom,0px));
     display:flex; flex-direction:column; padding-block:0!important; margin-block:0!important;
-    min-height:0!important; height:auto!important; box-sizing:border-box;
+    min-height:0!important; height:auto!important; box-sizing:border-box; margin-inline:auto;
   }
   .arcana-page:has(#arcanaMainLayout:not([hidden])) :is(.kinojo-page-grid,.kinojo-page-content) {display:contents!important}
   .arcana-page:has(#arcanaMainLayout:not([hidden])) .arcana-workspace-header {position:static;flex:none}
-  #arcanaSkillBasis {margin:0;flex:none;max-height:28dvh;overflow:auto}
-  #arcanaSkillBasis summary {padding:6px 0;min-height:30px}
   #arcanaMainLayout:not([hidden]) {
     display:flex; flex-direction:column; flex:1 1 0; min-height:0; margin:0; padding:0!important;
   }
@@ -647,16 +697,9 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
     position:sticky;top:0;z-index:3;background:white;align-items:center;min-height:38px;
     padding:4px 0;border-bottom:1px solid var(--arcana-border);
   }
-  #arcanaMainLayout .arcana-board-panel > .arcana-board-actions {display:none}
-  #arcanaMobileActions {
-    flex:none;grid-template-columns:1fr 1.45fr 1fr;gap:6px;
-    border-top:1px solid var(--arcana-border);padding:6px 0 0;
-  }
-  #arcanaMobileActions .arcana-btn {min-width:0;min-height:44px;height:44px;font-size:14px;padding:0 3px}
-  #arcanaMobileActions #arcanaRunSimulation {
-    margin:0; width:100%; min-height:44px; background:var(--arcana-accent)!important;color:white!important;font-size:15px;
-  }
-  #arcanaMobileActions #arcanaRunSimulation[aria-disabled="true"] {background:#e8eff9!important;color:#48628a!important;border-color:#c4d3ed}
+  .arcana-action-dock { position: relative; bottom: auto; width: 100%; flex: none; }
+  .arcana-kinojo-synced .arcana-workspace .arcana-action-dock .arcana-btn, #arcanaSkillBasis summary { padding-inline: 4px; }
+  #arcanaSkillBasis summary { font-size: 12px; }
   .arcana-character-entry:has(#arcanaClassPrompt[hidden]) {flex:none;padding:6px 0;gap:5px 6px;flex-wrap:nowrap;display:grid;grid-template-columns:minmax(0,1fr) auto auto}
   .arcana-character-entry:has(#arcanaClassPrompt[hidden]) .arcana-import-controls {width:100%;grid-column:1/-1;gap:5px}
   #arcanaImportSource {min-width:0;max-height:42px;overflow:auto;line-height:1.4;word-break:keep-all}
@@ -671,8 +714,6 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   @media (max-height:480px) {
     .arcana-page:has(#arcanaMainLayout:not([hidden])) .arcana-workspace-header {min-height:36px}
     .arcana-kinojo-synced #arcanaMobileClassButton,#arcanaMobileTabs button {min-height:34px;height:34px}
-    #arcanaSkillBasis:not([open]) {position:absolute;top:4px;left:45%;max-width:30%;white-space:nowrap;overflow:hidden}
-    #arcanaSkillBasis[open] {position:absolute;inset:0 0 auto;z-index:12;background:white;max-height:80%}
     .arcana-character-entry:has(#arcanaClassPrompt[hidden]) {grid-template-columns:2fr 1fr auto auto}
     .arcana-character-entry:has(#arcanaClassPrompt[hidden]) .arcana-import-controls {grid-column:1}
   }

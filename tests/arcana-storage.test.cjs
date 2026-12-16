@@ -10,13 +10,21 @@ const info={profile:{serverId:2002,charKey:'123',className:'검성',characterNam
 info.skillBoards=info.daevanion.boardList.map(b=>({...b,effects:[]}));
 let job,failures=[],writes=[],regular=[];
 const fakeFetch=async (url,opts)=>{
-  if(String(url).includes('/rpc/')){
+  const request=new URL(url);
+  if(request.pathname.includes('/rpc/')){
     writes.push(JSON.parse(opts.body).p_payload);
     const code=failures.shift();
     return new Response(JSON.stringify(code?{code}:{ok:true,job:{}}),{status:code?500:200});
   }
-  assert.match(String(url),/\/rest\/v1\/(character_detail_refresh_jobs|lookup_snapshots)\?/);
-  return new Response(JSON.stringify(String(url).includes('lookup_snapshots')?regular:[job]));
+  if(request.pathname==='/rest/v1/kj_snapshot_read'){
+    assert.deepEqual(Object.fromEntries(request.searchParams),{
+      select:'official:raw_payload->officialRaw',snapshot_uid:'eq.u',server_id:'eq.2002',
+      created_at:'gt.'+job.completed_at,limit:'1'
+    });
+    return Response.json(regular);
+  }
+  assert.equal(request.pathname,'/rest/v1/character_detail_refresh_jobs');
+  return Response.json([job]);
 };
 const api=new Function('Deno','fetch','setTimeout',src+';return {equipmentItems,storedSkills,seedSlots,failJob,completeJob,ahead}')(
   {serve(){},env:{get:()=> 'https://test.invalid'}},fakeFetch,(cb,ms)=>ms<4000?queueMicrotask(cb):undefined);
@@ -27,10 +35,13 @@ const api=new Function('Deno','fetch','setTimeout',src+';return {equipmentItems,
     base_info_payload:info,base_equipment_payload:equipment};
   assert.equal((await api.storedSkills(master)).skillSources.parts.length,2);
   assert.equal(await api.storedSkills({...master,char_key:'124'}),null);
+  const withLatest={...master,latest_snapshot_uid:'u'};
+  regular=[{official:{info,equipment}}];
+  assert.equal((await api.storedSkills(withLatest)).skillSources.parts.length,2);
   const next=structuredClone(equipment);
   next.equipment.equipmentList[1].id=12;
   regular=[{official:{info,equipment:next}}];
-  assert.equal(await api.storedSkills({...master,latest_snapshot_uid:'u'}),null);
+  assert.equal(await api.storedSkills(withLatest),null);
   const selected=api.equipmentItems(next);
   assert.equal(api.seedSlots(job,info,next,selected).reused,1);
   assert.ok(selected[0].skillData&&!selected[1].skillData);

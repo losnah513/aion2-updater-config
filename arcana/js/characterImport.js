@@ -408,9 +408,10 @@ ArcanaApp.characterImport = {
         notice.append(held);
       }
     }
-    box.open = issues.length > 0;
+    box.open = false;
     box.hidden = false;
-    box.querySelector('summary').textContent = (issues.length ? '장착 옵션 확인 '+issues.length+'건 · ' : '') + '기본 스킬 투자 확인 · ' +
+    box.querySelector('summary').textContent = issues.length ? '기본 투자 · 확인 ' + issues.length + '건' : '기본 투자 스킬';
+    box.querySelector('summary').title = '기본 투자 스킬 · ' +
       (missing.length ? '10레벨 미만 ' + missing.length + '개' : '10레벨 미만 없음') +
       (unknown.length ? ' · 확인 불가 ' + unknown.length + '개' : '');
     const body = box.querySelector('tbody');
@@ -495,7 +496,7 @@ ArcanaApp.characterImport = {
       }
       if (!state.selectedTargetSkills.length) state.characterSkillsSaved = false;
       selector.clearSavedPanels();
-      if (state.characterSkillsSaved) {
+      if (state.characterSkillsSaved && ArcanaApp.tabs.media.matches) {
         ArcanaApp.panelLock.setSaved('characterLevels', document.getElementById('arcanaSaveCharacterLevels'), '저장한 목표를 유지했어요.');
       }
       ArcanaApp.equipmentEditor.render();

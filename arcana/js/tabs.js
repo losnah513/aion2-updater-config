@@ -47,7 +47,14 @@ ArcanaApp.tabs = {
       ArcanaApp.tabs.origin = null;
     }
     dock.hidden = !mobile;
-    if (!mobile) document.getElementById('arcanaAnalysisStatus').before(run);
+    const desktop = document.getElementById('arcanaDesktopActions');
+    desktop.hidden = mobile;
+    if (!mobile) {
+      document.getElementById('arcanaClearAll').before(run);
+      for (const button of document.querySelectorAll('.arcana-board-actions [data-edit-mode="saved"]')) {
+        ArcanaApp.panelLock.unlock(button.closest('[data-panel-key]').dataset.panelKey, button);
+      }
+    }
     else {
       const current = document.getElementById(document.getElementById(id).getAttribute('aria-controls'));
       const actions = current.querySelector('.arcana-board-actions') || document.getElementById('arcanaResultActions');
@@ -59,8 +66,8 @@ ArcanaApp.tabs = {
         save.textContent = '저장';
       }
       dock.append(save, run, clear);
-      ArcanaApp.tabs.syncResultActions();
     }
+    ArcanaApp.tabs.syncResultActions();
     for (const tab of document.querySelectorAll('#arcanaMobileTabs [role="tab"]')) {
       const selected = tab.id === id;
       tab.setAttribute('aria-selected', selected);
@@ -79,6 +86,7 @@ ArcanaApp.tabs = {
   },
 
   syncResultActions() {
+    document.getElementById('arcanaResultActions').hidden = !ArcanaApp.state.recommendationGenerated || ArcanaApp.tabs.media?.matches;
     for (const id of ['arcanaSaveResult','arcanaClearResult']) {
       document.getElementById(id).disabled = !ArcanaApp.state.recommendationGenerated;
     }

@@ -114,6 +114,7 @@ ArcanaApp.app = {
     ArcanaApp.app.bindCharacterSave();
     ArcanaApp.app.bindEquipmentSave();
     ArcanaApp.app.bindArcanaCardSave();
+    ArcanaApp.app.bindDesktopActions();
     ArcanaApp.app.bindSimulation();
   },
 
@@ -139,17 +140,7 @@ ArcanaApp.app = {
 
       try {
         ArcanaApp.panelLock.setSaving('characterLevels', saveButton);
-        ArcanaApp.state.targetSkillPriority20 = ArcanaApp.skillTargetRules
-          ? ArcanaApp.skillTargetRules.normalizePriorityOrder(ArcanaApp.state.targetSkillPriority20 || [], ArcanaApp.state.targetSkillLevels || {})
-          : (ArcanaApp.state.targetSkillPriority20 || []);
-        ArcanaApp.state.activeSkillTargets = ArcanaApp.app.normalizeActiveSkillTargets(ArcanaApp.state.selectedTargetSkills, ArcanaApp.state.targetSkillLevels || {});
-        await ArcanaApp.api.saveCharacterLevels({
-          selectedTargetSkills: ArcanaApp.state.selectedTargetSkills,
-          targetSkillLevels: ArcanaApp.state.targetSkillLevels || {},
-          targetSkillPriority20: ArcanaApp.state.targetSkillPriority20 || [],
-          activeSkillTargets: ArcanaApp.state.activeSkillTargets
-        });
-        ArcanaApp.state.characterSkillsSaved = true;
+        await ArcanaApp.app.saveSkillTargets();
         ArcanaApp.panelLock.setSaved('characterLevels', saveButton, '선택한 액티브 스킬이 저장되었어요. 다시 고르려면 초기화를 눌러주세요.');
         ArcanaApp.app.updateCharacterSaveButtonState();
         ArcanaApp.app.updateRecommendationButtonState();
@@ -239,6 +230,61 @@ ArcanaApp.app = {
     });
   },
 
+  async saveSkillTargets() {
+    ArcanaApp.state.targetSkillPriority20 = ArcanaApp.skillTargetRules
+      ? ArcanaApp.skillTargetRules.normalizePriorityOrder(ArcanaApp.state.targetSkillPriority20 || [], ArcanaApp.state.targetSkillLevels || {})
+      : (ArcanaApp.state.targetSkillPriority20 || []);
+    ArcanaApp.state.activeSkillTargets = ArcanaApp.app.normalizeActiveSkillTargets(ArcanaApp.state.selectedTargetSkills, ArcanaApp.state.targetSkillLevels || {});
+    await ArcanaApp.api.saveCharacterLevels({
+      selectedTargetSkills: ArcanaApp.state.selectedTargetSkills,
+      targetSkillLevels: ArcanaApp.state.targetSkillLevels || {},
+      targetSkillPriority20: ArcanaApp.state.targetSkillPriority20 || [],
+      activeSkillTargets: ArcanaApp.state.activeSkillTargets
+    });
+    ArcanaApp.state.characterSkillsSaved = true;
+  },
+
+  bindDesktopActions() {
+    const save = document.getElementById('arcanaSaveAll');
+    const clear = document.getElementById('arcanaClearAll');
+    save.onclick = async () => {
+      const { api, app, state, equipmentEditor, cardEditor } = ArcanaApp;
+      save.disabled = clear.disabled = true;
+      try {
+        const equipment = equipmentEditor.collect();
+        const cards = cardEditor.collect();
+        await api.saveEquipmentOptions(equipment);
+        state.equipmentOptions = state.ringOptions = equipment;
+        equipmentEditor.saved = new Set(Object.keys(equipment).filter(key => equipment[key].length));
+        equipmentEditor.updateChoices();
+        await api.saveOwnedCards(cards);
+        state.ownedCards = cards;
+        if (state.selectedTargetSkills.length) await app.saveSkillTargets();
+        app.resetRecommendation();
+        window.KinojoToast?.show('스킬 목표, 반지 옵션, 보유 아르카나를 저장했어요.');
+      } catch (error) {
+        window.KinojoToast?.show(error.message);
+      } finally {
+        save.disabled = clear.disabled = false;
+      }
+    };
+    clear.onclick = async () => {
+      const { classSelector, characterImport, confirmModal, ownedEditor, ui } = ArcanaApp;
+      if (confirmModal.pendingResolve) return;
+      if (!await confirmModal.open('스킬 목표, 두 반지 옵션, 보유 아르카나를 모두 초기화할까요?')) return;
+      try {
+        ownedEditor.close();
+        classSelector.resetClassDependentState();
+        classSelector.clearSavedPanels();
+        characterImport.resetEditors();
+        ui.renderAll();
+        window.KinojoToast?.show('전체 설정을 초기화했어요.');
+      } catch (error) {
+        window.KinojoToast?.show(error.message);
+      }
+    };
+  },
+
   bindSimulation() {
     const button = document.getElementById('arcanaRunSimulation');
     button.addEventListener('click', () => {
@@ -261,6 +307,7 @@ ArcanaApp.app = {
           ArcanaApp.tabs.showPanel('arcanaAnalysisTab', false);
           document.getElementById('arcanaAnalysisPanel').scrollTop = 0;
         }
+        ArcanaApp.tabs.syncResultActions();
         ArcanaApp.tabs.setRecommendTab('advice');
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta.summary);
       } catch (error) {
@@ -299,9 +346,9 @@ ArcanaApp.app = {
     const state = ArcanaApp.state;
     if (!state.hasSelectedClass) return '먼저 클래스를 선택하거나 캐릭터를 불러오세요.';
     if (state.selectedTargetSkills.length) {
-      return state.characterSkillsSaved ? '' : '스킬 탭에서 ‘스킬 선택 저장’을 눌러 주세요.';
+      return state.characterSkillsSaved ? '' : '하단의 ‘저장’을 눌러 주세요.';
     }
-    return state.passiveTargets?.length ? '' : '스킬 탭에서 액티브를 선택해 저장하거나 패시브 목표를 선택해 주세요.';
+    return state.passiveTargets?.length ? '' : '액티브를 선택해 저장하거나 패시브 목표를 선택해 주세요.';
   },
 
   canRunRecommendation() {

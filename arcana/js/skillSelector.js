@@ -278,6 +278,7 @@ ArcanaApp.skillSelector = {
       );
     }
 
+    state.characterSkillsSaved = false;
     state.activeSkillTargets = ArcanaApp.app && ArcanaApp.app.normalizeActiveSkillTargets
       ? ArcanaApp.app.normalizeActiveSkillTargets(state.selectedTargetSkills, state.targetSkillLevels)
       : state.targetSkillLevels;
