@@ -369,3 +369,18 @@ body[data-kinojo-layout]:not(.kinojo-shell-page, .kinojo-page-admin) {
   .kinojo-page-mobile-time { display: block !important; }
   .kinojo-page-filter-panel .kinojo-page-mobile-time { margin-bottom: 8px; }
 }
+
+/* Use the same centre column even if only one side has a campaign. */
+@media (min-width: 761px) {
+  body.kinojo-shell-page:not(.kinojo-page-mobile):not(.kinojo-page-admin) {
+    --kinojo-content-width: clamp(1240px, 68vw, 1600px);
+    --kinojo-frame: min(calc(100% - 2 * var(--kinojo-gutter)), var(--kinojo-content-width));
+    --data-width: var(--kinojo-content-width);
+  }
+  body.kinojo-shell-page:not(.kinojo-page-mobile):not(.kinojo-page-admin) .kinojo-page-grid {
+    grid-template-columns: [content] minmax(0, var(--kinojo-content-width));
+  }
+  body.kinojo-shell-page:not(.kinojo-page-mobile):not(.kinojo-page-admin) .kinojo-bgm-compact .kinojo-bgm-inner {
+    width: var(--kinojo-frame);
+  }
+}

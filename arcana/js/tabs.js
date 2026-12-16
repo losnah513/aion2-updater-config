@@ -4,6 +4,26 @@ ArcanaApp.tabs = {
   activeId: 'arcanaSkillsTab',
 
   bind() {
+    const basis = document.getElementById('arcanaSkillBasis');
+    const source = document.getElementById('arcanaImportSource');
+    const annotate = () => {
+      source.title = source.textContent;
+      const detail = basis.querySelector('summary');
+      detail.dataset.compact = '기본 투자 ' + (detail.textContent.match(/10레벨 미만 (\d+개)/)?.[1] || '확인');
+      if (detail.textContent.includes('장착 옵션')) detail.dataset.compact += ' !';
+    };
+    const watcher = new MutationObserver(annotate);
+    for (const el of [source,basis.querySelector('summary')]) watcher.observe(el,{childList:true,subtree:true,characterData:true});
+    annotate();
+    this.infoNodes = [source,document.getElementById('arcanaRefresh'),document.getElementById('arcanaImportClear')];
+    this.basisAnchor = document.createComment('skill basis');
+    basis.before(this.basisAnchor);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && basis.open) basis.open = false;
+    });
+    document.addEventListener('click', event => {
+      if (basis.open && !this.media.matches && !basis.contains(event.target)) basis.open = false;
+    });
     const save = document.getElementById('arcanaSaveResult');
     save.onclick = () => {
       if (!ArcanaApp.state.recommendationGenerated) return;
@@ -47,8 +67,18 @@ ArcanaApp.tabs = {
       ArcanaApp.tabs.origin = null;
     }
     dock.hidden = !mobile;
-    if (!mobile) document.getElementById('arcanaAnalysisStatus').before(run);
+    const basis = document.getElementById('arcanaSkillBasis');
+    if (!mobile) {
+      document.getElementById('arcanaResetAll').before(run);
+      document.getElementById('arcanaDesktopInfo').append(ArcanaApp.tabs.infoNodes[0],basis,...ArcanaApp.tabs.infoNodes.slice(1));
+      for (const [key,id] of [['characterLevels','arcanaSaveCharacterLevels'],['ownedArcanaCards','arcanaSaveOwnedCards']]) {
+        const button = document.getElementById(id);
+        if (button.dataset.editMode === 'saved') ArcanaApp.panelLock.unlock(key,button);
+      }
+    }
     else {
+      ArcanaApp.tabs.basisAnchor.after(basis);
+      document.querySelector('.arcana-character-entry').append(...ArcanaApp.tabs.infoNodes);
       const current = document.getElementById(document.getElementById(id).getAttribute('aria-controls'));
       const actions = current.querySelector('.arcana-board-actions') || document.getElementById('arcanaResultActions');
       const [save, clear] = actions.children;
@@ -89,3 +119,4 @@ ArcanaApp.tabs = {
     ArcanaApp.cardEditor.renderRecommendationArea();
   }
 };
+

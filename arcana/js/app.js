@@ -115,6 +115,7 @@ ArcanaApp.app = {
     ArcanaApp.app.bindEquipmentSave();
     ArcanaApp.app.bindArcanaCardSave();
     ArcanaApp.app.bindSimulation();
+    ArcanaApp.app.bindDesktopActions();
   },
 
   bindCharacterSave() {
@@ -239,6 +240,44 @@ ArcanaApp.app = {
     });
   },
 
+  bindDesktopActions() {
+    const a = ArcanaApp;
+    const save = document.getElementById('arcanaSaveAll');
+    const reset = document.getElementById('arcanaResetAll');
+    const notify = message => window.KinojoToast?.show ? window.KinojoToast.show(message) : window.alert(message);
+    save.onclick = async () => {
+      const state = a.state;
+      save.disabled = reset.disabled = true;
+      try {
+        // Validate both rings and all cards before any persistence.
+        const rings = a.equipmentEditor.collect();
+        const cards = a.cardEditor.collect();
+        const {selectedTargetSkills, targetSkillLevels, targetSkillPriority20, activeSkillTargets} = state;
+        await a.api.saveCharacterLevels({selectedTargetSkills,targetSkillLevels,targetSkillPriority20,activeSkillTargets});
+        await a.api.saveEquipmentOptions(rings);
+        await a.api.saveOwnedCards(cards);
+        Object.assign(state, {characterSkillsSaved:!!selectedTargetSkills.length,
+          equipmentOptions:rings, ringOptions:rings, ownedCards:cards});
+        a.equipmentEditor.saved = new Set(['ring1','ring2'].filter(key=>rings[key].length));
+        a.equipmentEditor.renderChoices();
+        a.app.resetRecommendation();
+        notify('스킬과 양쪽 반지, 아르카나 설정을 저장했어요.');
+      } catch (error) { notify(error.message); }
+      finally { save.disabled = reset.disabled = false; }
+    };
+    reset.onclick = () => {
+      if (!window.confirm('스킬 목표, 반지 두 개와 아르카나 설정, 분석 결과를 모두 초기화할까요?')) return;
+      a.api.clearEquipmentOptions();
+      a.state.equipmentOptions = a.state.ringOptions = {ring1:[],ring2:[]};
+      a.equipmentEditor.classKey = null;
+      a.equipmentEditor.render();
+      document.getElementById('arcanaClearCharacterLevels').click();
+      document.getElementById('arcanaClearOwnedCards').click();
+      a.skillSelector.render();
+      notify('전체 설정을 초기화했어요.');
+    };
+  },
+
   bindSimulation() {
     const button = document.getElementById('arcanaRunSimulation');
     button.addEventListener('click', () => {
@@ -262,13 +301,14 @@ ArcanaApp.app = {
           document.getElementById('arcanaAnalysisPanel').scrollTop = 0;
         }
         ArcanaApp.tabs.setRecommendTab('advice');
+        if (!ArcanaApp.tabs.media.matches) document.getElementById('arcanaAnalysisPanel').scrollIntoView({block:'start'});
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', state.recommendationMeta.summary);
       } catch (error) {
         state.recommendationGenerated = false;
         state.recommendationMeta = null;
         state.recommendationCards = {};
         ArcanaApp.cardEditor.renderRecommendationArea();
-        if (ArcanaApp.tabs.media.matches) window.KinojoToast?.show(error.message || '분석 중 오류가 발생했어요.');
+        window.KinojoToast?.show(error.message || '분석 중 오류가 발생했어요.');
         ArcanaApp.tabs.syncResultActions();
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', error.message || '분석 중 오류가 발생했어요.');
       }
@@ -299,7 +339,7 @@ ArcanaApp.app = {
     const state = ArcanaApp.state;
     if (!state.hasSelectedClass) return '먼저 클래스를 선택하거나 캐릭터를 불러오세요.';
     if (state.selectedTargetSkills.length) {
-      return state.characterSkillsSaved ? '' : '스킬 탭에서 ‘스킬 선택 저장’을 눌러 주세요.';
+      return state.characterSkillsSaved ? '' : '스킬 선택 저장이 필요해요. 하단의 저장을 눌러 주세요.';
     }
     return state.passiveTargets?.length ? '' : '스킬 탭에서 액티브를 선택해 저장하거나 패시브 목표를 선택해 주세요.';
   },
@@ -312,6 +352,13 @@ ArcanaApp.app = {
     const button = document.getElementById('arcanaRunSimulation');
     if (!button) return;
 
+    if (ArcanaApp.tabs.media && !ArcanaApp.tabs.media.matches) {
+      const skillSave = document.getElementById('arcanaSaveCharacterLevels');
+      if (skillSave.dataset.editMode === 'saved') {
+        ArcanaApp.panelLock.unlock('characterLevels',skillSave);
+        ArcanaApp.skillSelector.render();
+      }
+    }
     const reason = ArcanaApp.app.analysisBlockReason();
     button.hidden = false;
     button.setAttribute('aria-disabled', String(Boolean(reason)));
@@ -343,3 +390,4 @@ ArcanaApp.app = {
 };
 
 document.addEventListener('DOMContentLoaded', ArcanaApp.app.init);
+
