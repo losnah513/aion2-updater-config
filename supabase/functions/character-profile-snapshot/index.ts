@@ -79,16 +79,16 @@ async function findSnapshots(master:Record<string,any>){
   const common={select:"id,snapshot_uid,schema_version,raw_payload,created_at,status,tool_name",limit:"1"};
   const snapshotUid=clean(master.latest_snapshot_uid,240);
   let latestRows:Record<string,any>[]=[];
-  if(snapshotUid)latestRows=await dbRows("lookup_snapshots",{...common,snapshot_uid:`eq.${snapshotUid}`});
+  if(snapshotUid)latestRows=await dbRows("kj_snapshot_read",{...common,snapshot_uid:`eq.${snapshotUid}`});
   if(!latestRows.length){
-    latestRows=await dbRows("lookup_snapshots",{
+    latestRows=await dbRows("kj_snapshot_read",{
       ...common,server_id:`eq.${positiveInt(master.server_id)}`,
       character_name:`eq.${clean(master.character_name,160)}`,order:"created_at.desc"
     });
   }
   const latest=latestRows[0]||null;
   if(hasOfficialRaw(latest))return{latest,detail:latest};
-  const detailRows=await dbRows("lookup_snapshots",{
+  const detailRows=await dbRows("kj_snapshot_read",{
     ...common,server_id:`eq.${positiveInt(master.server_id)}`,
     character_name:`eq.${clean(master.character_name,160)}`,status:"eq.OK",
     "raw_payload->officialRaw":"not.is.null",order:"created_at.desc",limit:"10"

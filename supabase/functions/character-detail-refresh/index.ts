@@ -382,7 +382,7 @@ async function storedSkills(master:any,allowOld=false){
   const job=await previousArcana(master,allowOld?7:1);
   if(!job)return null;
   if(!allowOld&&master.latest_snapshot_uid){
-    const [latest]=await dbRows("lookup_snapshots",{select:"official:raw_payload->officialRaw",
+    const [latest]=await dbRows("kj_snapshot_read",{select:"official:raw_payload->officialRaw",
       snapshot_uid:"eq."+master.latest_snapshot_uid,server_id:"eq."+master.server_id,
       created_at:"gt."+job.completed_at,limit:"1"});
     if(latest){

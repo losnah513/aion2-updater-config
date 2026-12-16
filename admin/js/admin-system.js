@@ -58,10 +58,35 @@
       +'<h3>DB 용량 <strong>'+esc((used/1000000).toFixed(1))+' / '+esc((target/1000000).toFixed(0))+'MB</strong></h3>'
       +'<progress aria-label="DB 사용량" max="'+target+'" value="'+Math.min(used,target)+'"></progress>'
       +'<p>'+esc(labels[budget.status]||'상태 확인 필요')+' · '+esc((Number(budget.stableBytes||300000000)/1000000).toFixed(0))+'MB 이하 안정권 · 400MB 초과 로그인 알림 · 최근 용량 확인 '+esc(time(budget.lastCleanupAt))+'</p>'+reclaim+'</section>':'';
-    root.innerHTML=storage+(rows.length?
+    const health=data.automationHealth, match=health?.matching||{};
+    const reports=Array.isArray(health?.runs)?health.runs:[];
+    const monitoring=!health?'':'<section class="admin-routine-section" style="overflow-wrap:anywhere"><h3>지켈 매칭 · 매주 수요일 09:05</h3>'
+      +'<p>'+esc(match.state||'대기')+' · 확인 '+esc(time(match.checked))+' · 마지막 기준 '+esc(match.confirmed_time||'미확인')+'</p>'
+      +'<details><summary>최근 7일 자동 조회 · '+reports.length+'건'+(health.lastStatus==='failed'?' · 최근 실행 실패':'')+'</summary>'
+      +reports.map((run,i)=>{
+        const total=Number(run.total||0),done=Number(run.done||0),failed=Number(run.failed||0),left=Math.max(0,total-done-failed);
+        const terminal=['completed','expired','failed'].includes(run.status);
+        const label=!run.status?(i===0&&health.running?'시작 중':'세션 미생성'):run.status==='completed'?(failed||left?'부분 완료':'완료'):run.status==='expired'?'만료':run.status==='failed'?'실패':run.status==='cancelled'?'중단':'진행 중';
+        return '<div style="border-top:1px solid #d9e3f0;padding:10px 0"><strong>'+esc(time(run.dt))+' · '+(run.manual?'재조회 · ':'')+label+'</strong>'
+         +'<p>대상 '+total+' · 성공 '+done+' · 실패 '+failed+' · 미완료 '+left+' · 시작 재시도 '+Number(run.retries||0)+' · 재개 '+Number(run.rescues||0)+'</p>'
+         +(run.errors?'<p>'+esc(String(run.errors).replaceAll('OFFICIAL_PRECHECK_PARSE_FAILED','공식 수치 판독 실패').replaceAll('IDENTITY_RECOVERY_EVIDENCE_INCOMPLETE','캐릭터 식별 보류'))+'</p>':'')
+         +(run.id&&terminal&&failed+left>0&&data.characterSchedule?.canEdit&&!health.running?'<button type="button" class="admin-btn" data-kj-retry="'+i+'">미완료만 재조회</button>':'')+'</div>';
+      }).join('')+'</details></section>';
+    root.innerHTML=storage+monitoring+(rows.length?
       (scheduled.length?'<section class="admin-routine-section"><h3>예약 시간표</h3><p>00:00부터 시각 순서입니다. 매주 작업은 해당 요일에 실행합니다.</p>'+table(scheduled,true)+'</section>':'')
       +(repeated.length?'<section class="admin-routine-section"><h3>반복 작업</h3><p>하루 동안 일정한 간격으로 실행하는 작업입니다.</p>'+table(repeated,false)+'</section>':'')
       :'<div class="admin-empty">등록된 서버 루틴이 없습니다.</div>');
+    root.querySelectorAll?.('[data-kj-retry]').forEach(button=>button.addEventListener('click',async()=>{
+      const run=reports[Number(button.dataset.kjRetry)];
+      if(!run?.id||button.disabled)return;
+      button.disabled=true;
+      try{
+        const result=await A.adminAutomation('retryAutomation',{prior:run.id});
+        if(!result?.ok)throw new Error(result?.message||'재조회 요청 실패');
+        toast(result.message||'재조회 요청 완료');
+        await refreshServerRoutines();
+      }catch(e){button.disabled=false;setStatus('#serverRoutineStatus',e.message,'error');}
+    }));
     const note=$('#serverRoutineHistoryNote');
     if(note)note.textContent=data.historyNote||'최근 서버 예약 실행 기록 기준입니다.';
     setStatus('#serverRoutineStatus','한국 시간 기준 · 확인 '+time(data.generatedAt),'ok');

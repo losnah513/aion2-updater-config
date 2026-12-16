@@ -7,7 +7,7 @@ type JsonRecord = Record<string, unknown>;
 type AppsScriptResult = JsonRecord & { ok?: boolean; methodUsed?: string };
 
 const SERVICE_NAME = 'scheduled-maintenance-control';
-const API_VERSION = '1.1';
+const API_VERSION = '1.2';
 const MAX_REQUEST_BYTES = 65_536;
 const encoder = new TextEncoder();
 const CORS = {
@@ -58,7 +58,7 @@ async function rpc(name: string, body: JsonRecord, timeoutMs = 180000): Promise<
     const raw = await res.text();
     const parsed = parseJson(raw);
     if (!res.ok) {
-      return { ok: false, code: 'SUPABASE_RPC_FAILED', httpStatus: res.status, message: messageOf(parsed, `RPC ${name} HTTP ${res.status}`) };
+      return { ok: false, code: 'SUPABASE_RPC_FAILED', sqlState: String((parsed as JsonRecord)?.code || ''), httpStatus: res.status, message: messageOf(parsed, `RPC ${name} HTTP ${res.status}`) };
     }
     return parsed && typeof parsed === 'object' ? parsed as JsonRecord : { ok: false, code: 'SUPABASE_RPC_NON_JSON', message: `RPC ${name} JSON 응답이 아닙니다.` };
   } finally {
@@ -153,13 +153,37 @@ async function finishCharacter(runId: string, sessionId: string | null, status: 
   }, 30000);
 }
 
-async function runCharacter(cronToken: string): Promise<JsonRecord> {
-  const claim = await rpc('kinojo_automation_cron_claim_v377', { p_cron_token: cronToken, p_job_type: 'character_refresh' }, 30000);
+async function resumeStalled(cronToken: string): Promise<JsonRecord> {
+  const rescue = await rpc('kj_rescue', {p_token: cronToken}, 15000);
+  if (rescue.ok !== true || !rescue.sessionId || !rescue.sessionToken) return {ok:rescue.ok===true, skipped:true};
+  const accepted = await callEdge('character-refresh-worker', {
+    action:'startAutonomous', sessionId:rescue.sessionId, sessionToken:rescue.sessionToken
+  }, 20000);
+  return {ok: accepted.ok===true, accepted:accepted.accepted===true};
+}
+
+async function startOnce(runId:string):Promise<JsonRecord> {
+  const waits=[0,3000,9000];
+  for (const [attempt,ms] of waits.entries()) {
+    if(ms) await new Promise(resolve=>setTimeout(resolve,ms));
+    try {
+      const result=await rpc('kj_start',{p_id:runId,p_attempt:attempt},20000);
+      if (attempt===2 || (!['57014','55P03','40001','40P01'].includes(String(result.sqlState)) &&
+          ![502,503,504].includes(Number(result.httpStatus)))) return result;
+    } catch(e) {
+      if(attempt===2) throw e;
+    }
+  }
+  return {ok:false,code:'START_TIMEOUT'};
+}
+
+async function runCharacter(cronToken: string, requestId:string|null=null): Promise<JsonRecord> {
+  const claim = await rpc('kj_claim', {p_token:cronToken,p_retry:requestId}, 30000);
   if (claim.ok !== true || claim.skipped === true) return claim;
   const runId = String(claim.runId || '');
   let sessionId: string | null = null;
   try {
-    const started = await rpc('kinojo_automation_system_character_start_v377', { p_run_id: runId }, 30000);
+    const started = await startOnce(runId);
     if (started.ok !== true) throw new Error(messageOf(started, '캐릭터 자동 세션 생성 실패'));
     sessionId = String(started.sessionId || '');
     const sessionToken = String(started.sessionToken || '');
@@ -167,7 +191,7 @@ async function runCharacter(cronToken: string): Promise<JsonRecord> {
     // unknown; they must not prevent the ordinary refresh from starting.
     let activityRecheck: JsonRecord;
     try {
-      activityRecheck = await callEdge('character-refresh-worker', {
+      activityRecheck = requestId ? {ok:true,skipped:true} : await callEdge('character-refresh-worker', {
         action: 'activityRecheck', sessionId, sessionToken,
       }, 85000);
     } catch {
@@ -268,6 +292,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const status = result.ok === true ? 200 : (String(result.code || '') === 'AUTOMATION_RUNNING' ? 409 : 403);
       return response(result, status);
     }
+    if (action === 'cronRescue') return response(await resumeStalled(String(body.cronToken||'')));
+    if (action === 'cronRetry' && body.requestId) return response(await runCharacter(String(body.cronToken||''), String(body.requestId)),202);
     if (action === 'cronCharacter') return response(await runCharacter(String(body.cronToken || '')), 202);
     if (action === 'cronSanctuary') return response(await runSanctuary(String(body.cronToken || '')), 200);
     return response({ ok: false, code: 'UNKNOWN_ACTION', message: `알 수 없는 action입니다: ${action}` }, 400);
