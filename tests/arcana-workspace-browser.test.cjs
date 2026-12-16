@@ -218,6 +218,11 @@ async function checkCharacterImport(page, root, mobile){
           infoHeight:box('.arcana-character-entry').height, infoBottom:box('.arcana-character-entry').bottom,
           tabsTop:box('#arcanaMobileTabs').top, dockBottom:box('.arcana-action-dock').bottom, bgm:box('[data-home-bgm]')?.top??innerHeight};
       });
+      const controls=await page.locator('#arcanaMobileActions button').evaluateAll(nodes=>
+        nodes.map(node=>{const {x,width,height}=node.getBoundingClientRect();return {x,width,height};}));
+      assert.equal(controls.length,3);
+      assert.ok(controls.every(b=>b.height===44 && Math.abs(b.width-controls[0].width)<1));
+      assert.ok(Math.abs(controls[1].x+controls[1].width/2-width/2)<1);
       assert.ok(layout.space>=80 && layout.overflow<=0 && layout.infoHeight<=36 && layout.infoBottom<=layout.tabsTop+1 && Math.abs(layout.dockBottom-layout.bgm)<=1,JSON.stringify({width,height,layout}));
     }
     assert.deepEqual(await page.locator('#arcanaMobileActions button').allTextContents(),['저장','분석 시작','초기화']);
@@ -884,4 +889,3 @@ async function main(){
   }finally{await browser.close();server.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;server.close()});
-
