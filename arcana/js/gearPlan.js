@@ -165,15 +165,36 @@ ArcanaApp.gearPlan = {
     return {skills,plans,frontier};
   },
 
+  // Use the same priorities for feasibility, gear alternatives and ring comparisons.
+  stages(targets){
+    const steps=targets.map((t,i)=>({i,level:t.goal}));
+    if(!targets.some(t=>t.passive))return steps;
+    return [
+      ...steps.filter(x=>targets[x.i].passive).sort((a,b)=>b.level-a.level),
+      ...steps.filter(x=>!targets[x.i].passive && x.level!==20),
+      ...steps.filter(x=>!targets[x.i].passive && x.level===20).map(x=>({...x,level:16})),
+      ...steps.filter(x=>!targets[x.i].passive && x.level===20).map(x=>({...x,upgrade:true}))
+    ];
+  },
+
+  compareLevels(steps,left,right){
+    for(const {i,level,upgrade} of steps){
+      const value=n=>upgrade?Number(n>=level):Math.min(level,n);
+      const diff=value(left[i])-value(right[i]);
+      if(diff)return diff;
+    }
+    return 0;
+  },
+
   // Prove each prefix independently. A new skill may move every earlier
   // assignment, but cannot reduce a higher priority skill's attained level.
   fit(input, caps, budget) {
+    const steps=this.stages(input.targets);
     if(input.allocation && !input.gearLimits){
       let best;
       for(const gearLimits of input.allocation.frontier){
         const trial=this.fit({...input,gearLimits},caps,budget);
-        const diff=best && trial.targets.findIndex((t,i)=>t.goal!==best.targets[i].goal);
-        if(!best || (diff>=0 && trial.targets[diff].goal>best.targets[diff].goal))best=trial;
+        if(!best || this.compareLevels(steps,trial.targets.map(t=>t.goal),best.targets.map(t=>t.goal))>0)best=trial;
         if(budget.left<0 || best.targets.every(t=>t.goal===t.requested))break;
       }
       return {...best,limited:budget.left<0};
@@ -199,7 +220,15 @@ ArcanaApp.gearPlan = {
         }
       }
       list(0,0);
-      for(const variants of byLevel)variants.sort((a,b)=>a.length-b.length);
+      // Prefer +4/+2 on each shared card. For two passives in the same
+      // exclusive pool, one +2 can become +3 to respect the five-point cap.
+      const shared=t.passive && [36,32].includes(t.goal)
+        ? allowed.filter(i=>types[i]==='성배'||types[i]==='천칭') : [];
+      const deviation=put=>shared.reduce((n,i)=>{
+        const v=put.find(([k])=>k===i)?.[1]||0;
+        return n+(v-(t.goal===36?4:2))**2;
+      },0);
+      for(const variants of byLevel)variants.sort((a,b)=>deviation(a)-deviation(b)||a.length-b.length);
       return {t,base,allowed,byLevel,need,level:0};
     });
     const find=()=>{
@@ -250,13 +279,23 @@ ArcanaApp.gearPlan = {
       return visit(0)?chosen:null;
     };
     let witness=new Map();
-    for(const job of jobs){
-      for(let n=job.need;n>0;n--){
+    let reserved=false;
+    for(const {i,level,upgrade} of steps){
+      const job=jobs[i];
+      if(!reserved && !job.t.passive){
+        // Freeze shared slots only after all selected passives have been fitted.
+        for(const j of jobs)if(j.t.passive && j.level)j.byLevel[j.level]=[witness.get(j.t.skill)];
+        reserved=true;
+      }
+      const previous=job.level;
+      const wanted=Math.max(0,level-job.base);
+      // A failed 20 upgrade leaves the previously proven 16 allocation intact.
+      for(let n=wanted;n>previous;n--){
         job.level=n;
         const candidate=find();
         if(candidate){witness=candidate;break;}
-        job.level=0;
-        if(budget.left<0)break;
+        job.level=previous;
+        if(upgrade || budget.left<0)break;
       }
       if(budget.left<0)break;
     }
@@ -284,8 +323,12 @@ ArcanaApp.gearPlan = {
   },
 
   recommend(input) {
-    const {rings,manual,targets}=input;
-    input={...input,policy:this.pvePolicy()};
+    const {rings,manual}=input;
+    const passiveFirst=input.targets.some(t=>t.passive);
+    const tier=t=>t.passive?-t.goal:t.goal;
+    const targets=passiveFirst?[...input.targets].sort((a,b)=>tier(a)-tier(b)):input.targets;
+    const steps=this.stages(targets);
+    input={...input,targets,policy:this.pvePolicy()};
     if(!manual && input.stats && targets.some(t=>t.passive)){
       input={...input,allocation:this.gearAllocation(input)};
     }
@@ -317,7 +360,7 @@ ArcanaApp.gearPlan = {
         m.done=m.rows.filter(r=>r.achieved).length;
         m.ok=m.done===targets.length;
         m.summary=m.done+' / '+targets.length+'개 달성';
-        m.ranking=['액티브 선호 순위 → 패시브 선택 순서', ...m.rows.map(r=>
+        m.ranking=[passiveFirst?'패시브 우선 → 액티브 16 확보 → 선호 순위별 20':'액티브 선호 순위', ...m.rows.map(r=>
           r.priority+'순위 '+r.skill+' · 예상 '+r.finalLevel+' / 목표 '+r.targetLevel+' · '+(r.achieved?'달성':r.shortage+' 부족'))];
         m.replacement=[];
         if(!blank){
@@ -342,11 +385,8 @@ ArcanaApp.gearPlan = {
     };
     const compare=(a,b)=>{
       const x=a.route.meta,y=b.route.meta;
-      for(let i=0;i<x.rows.length;i++){
-        const diff=x.rows[i].shortage-y.rows[i].shortage;
-        if(diff)return diff;
-      }
-      return x.changes.gear-y.changes.gear || x.changes.cards-y.changes.cards ||
+      const priority=this.compareLevels(steps,y.rows.map(r=>r.finalLevel),x.rows.map(r=>r.finalLevel));
+      return priority || x.changes.gear-y.changes.gear || x.changes.cards-y.changes.cards ||
         x.changes.total-y.changes.total;
     };
     const base=search(0);
@@ -396,10 +436,13 @@ ArcanaApp.gearPlan = {
           const gap=Math.min(r.shortage,Math.max(0,10-t.learned));
           if(gap)tips.push('기본 투자 '+t.learned+' → '+(t.learned+gap)+' 확인');
           if(t.board<4)tips.push('데바니온 현재 +'+t.board+' · 추가 노드 확인');
-          const trade=this.trade(scenario,ringCaps,match,i,budget);
+          const trade=!passiveFirst && this.trade(scenario,ringCaps,match,i,budget);
           if(trade)tips.push(trade);
-          if(!t.passive && t.goal===20 && r.finalLevel>=16)tips.push('16레벨 목표는 달성 가능');
-          if(!tips.length)tips.push('이 조합에서 '+r.finalLevel+'레벨을 유지하거나 목표 해제');
+          if(!t.passive && passiveFirst){
+            if(r.finalLevel>=16)tips.push('목표 20 → 예상 '+r.finalLevel+' · 패시브와 액티브 16레벨을 우선했어요');
+            else why.unshift('16레벨까지 '+(16-r.finalLevel)+' 부족');
+          }else if(!t.passive && t.goal===20 && r.finalLevel>=16)tips.push('16레벨 목표는 달성 가능');
+          if(!tips.length)tips.push(passiveFirst?'장비 옵션과 카드별 성장 한도를 확인해 주세요.':'이 조합에서 '+r.finalLevel+'레벨을 유지하거나 목표 해제');
           if(match.limited)why.unshift('탐색 한도 내 예상치');
           r.reason=why.join(' · ');
           r.tip=tips.join(' / ');
@@ -446,10 +489,15 @@ ArcanaApp.gearPlan = {
       if (passive) shared += Math.max(0,required-4);
       const options = [];
       const values = parts.map(()=>0);
+      // The edit minimizer must not move a reserved passive to save a reroll.
+      const reserved=passive && witness && [36,32].includes(t.requested)
+        ? new Map(witness.get(skill)||[]) : null;
       function enumerate(j,total) {
         if (j<eligible.length) {
           const i=eligible[j];
-          for(let v=0;v<=(i<6?4:1);v++){
+          const pinned=reserved && (parts[i]==='성배'||parts[i]==='천칭');
+          const fixed=reserved?.get(i)??0;
+          for(let v=pinned?fixed:0;v<=(pinned?fixed:i<6?4:1);v++){
             values[i]=v;
             enumerate(j+1,total+v);
           }
@@ -699,7 +747,7 @@ Object.assign(ArcanaApp.gearPlan, {
     list.replaceChildren();
 
     const hint=document.getElementById('arcanaPassiveHint');
-    hint.textContent='패시브 선택 순서대로 36, 32레벨 · 다시 누르면 해제';
+    hint.textContent='패시브 36·32 우선 → 액티브 16 확보 후 순위별 20 · 다시 누르면 해제';
     for(const {skill,rank} of a.skillSelector.ranked(s.passiveSkills || [],true)){
       const row=s.importedCharacter?.rows.find(r=>r.name===skill && r.category==='Passive');
       const index=picked.indexOf(skill);
@@ -790,7 +838,7 @@ Object.assign(ArcanaApp.gearPlan, {
         route.meta.advice.push('자유 선택은 목표에 필요한 스킬이 없는 칸이에요. 해당 카드에서 중복되지 않는 스킬을 +1로 넣고, 추가 강화는 남은 성장 포인트 안에서 선택하세요.');
       if (held.length) route.meta.advice.unshift(held.join(', ')+' 변경 제외 · 확인된 옵션만 계산했어요.');
       if (profile?.equipped?.issues?.length) route.meta.advice.unshift(...profile.equipped.issues);
-      if(profile && s.passiveTargets?.length) {
+      if(s.passiveTargets?.length) {
         route.meta.advice.unshift(...route.meta.rows.filter(row => row.targetLevel>20).map(row =>
           row.skill+' · 기준 '+(row.current+row.bonus)+' + 장비 '+row.equipment+' + 카드 '+row.cardTotal+' = '+row.finalLevel));
       }
