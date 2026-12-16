@@ -235,7 +235,7 @@ ArcanaApp.cardEditor = {
       }
       body.append(summary);
     }
-    if (meta?.edits?.length) {
+    if (meta?.edits?.length || meta?.cardRows?.length) {
       const table=document.createElement('table');
       table.className='arcana-route-details';
       table.setAttribute('aria-label',meta.label+' 옵션 변경 내역');
@@ -246,10 +246,34 @@ ArcanaApp.cardEditor = {
         head.append(th);
       }
       const rows=table.createTBody();
-      for (const edit of meta.edits) {
+      const cards=meta.cardRows||[];
+      const others=meta.edits.filter(e=>!cards.some(r=>r.part===e.part));
+      const insert=edit=>{
         const row=rows.insertRow();
         for(const value of [edit.part,edit.from,edit.to])row.insertCell().textContent=value;
-      }
+      };
+      others.filter(e=>!e.part.startsWith('반지 ')).forEach(insert);
+      cards.forEach(({part,from,to,status},i)=>{
+        const row=rows.insertRow();
+        row.dataset.status=status;
+        if(i%4===0){
+          row.className='arcana-part-start';
+          const cell=row.insertCell();
+          cell.rowSpan=4;
+          const item=document.createElement('span');
+          cell.append(item);
+          ArcanaApp.ownedEditor.showItem(item,part);
+        }
+        row.insertCell().textContent=from;
+        const cell=row.insertCell();
+        if(to!=='—')cell.append(to+' ');
+        if(status!=='변경'){
+          const tag=document.createElement('small');
+          tag.textContent=status;
+          cell.append(tag);
+        }
+      });
+      others.filter(e=>e.part.startsWith('반지 ')).forEach(insert);
       body.append(table);
     }
     if (advice.length === 0) {
@@ -286,9 +310,17 @@ ArcanaApp.cardEditor = {
       });
     });
 
+    if(current?.cardRows?.length){
+      lines.push('', '카드별 4칸 · 현재 → 추천');
+      for(const r of current.cardRows){
+        const name=ArcanaApp.state.importedCharacter?.equipped?.cardNames?.[r.part]||r.part;
+        lines.push(name+' · '+r.from+' → '+(r.to==='—'?'':r.to+' ')+r.status);
+      }
+    }
     if (advice.length > 0) {
       lines.push('', '추천 가이드');
-      advice.forEach(text => lines.push(`- ${text}`));
+      advice.filter(text=>!current?.cardRows?.some(r=>text.startsWith(r.part+' · ') && text.includes(' → ')))
+        .forEach(text => lines.push(`- ${text}`));
     }
 
     lines.push('', '아르카나 스킬 시뮬레이터 · 키노조 AI');
@@ -352,10 +384,11 @@ ArcanaApp.cardEditor = {
     card.className = 'arcana-card-box arcana-recommend-card';
 
     const title = document.createElement('h4');
-    title.textContent = arcanaName;
+    ArcanaApp.ownedEditor.showItem(title,arcanaName);
     card.appendChild(title);
 
-    const slots = ArcanaApp.state.recommendationCards[arcanaName] || [];
+    const rows=ArcanaApp.state.recommendationMeta?.cardRows?.filter(r=>r.part===arcanaName);
+    const slots = rows?.length ? rows : ArcanaApp.state.recommendationCards[arcanaName] || [];
 
     for (let index = 0; index < 4; index++) {
       const slot = slots[index] || { skill: '', level: 0 };
@@ -363,14 +396,19 @@ ArcanaApp.cardEditor = {
       slotEl.className = 'arcana-slot';
       slotEl.classList.toggle('is-important-slot', Number(slot.level || 0) >= 4);
 
-      const isFreeSlot = Boolean(slot.isFreeSlot) || String(slot.skill || '').trim() === '스킬 여유';
+      const isFreeSlot = slot.status==='자유 선택' || Boolean(slot.isFreeSlot) || String(slot.skill || '').trim() === '스킬 여유';
       slotEl.classList.toggle('is-free-slot', isFreeSlot);
 
-      const label = ArcanaApp.skillSelector.createLabel(isFreeSlot ? '스킬 여유' : (slot.skill || '추천 없음'));
+      const label = ArcanaApp.skillSelector.createLabel(isFreeSlot ? '자유 선택' : (slot.skill || slot.status || '추천 없음'));
       const level = document.createElement('span');
       level.className = 'arcana-recommend-level';
       level.textContent = slot.level ? '+' + slot.level : '';
       slotEl.append(label, level);
+      if(slot.skill && ['유지','확인 필요'].includes(slot.status)){
+        const tag=document.createElement('small');
+        tag.textContent=slot.status;
+        slotEl.append(tag);
+      }
       card.appendChild(slotEl);
     }
 
