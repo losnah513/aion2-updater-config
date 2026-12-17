@@ -45,8 +45,7 @@ dialog.wide{width:min(97vw,max(364px,var(--deck)));transition:width .24s ease-ou
 #scroll{display:flex;align-items:stretch;overflow:auto hidden;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;width:100%;border-radius:14px}
 #scroll::-webkit-scrollbar{display:none}
 .memberCard{flex:0 0 var(--unit);border-radius:14px;background:white;min-width:0;height:max-content;overflow:clip}
-.memberCard+.memberCard{margin-left:10px}
-.memberCard.lead{margin-left:var(--space)}
+#scroll{gap:var(--space)}
 .memberCard h4{position:sticky;top:0;z-index:2;font-size:13px;margin:0;background:#f0f5fc;text-align:center;color:#435c7d;border-bottom:1px solid #dde5ef;line-height:36px}
 #card0 h4{color:#154dae;background:#e6efff}
 .field{display:flex;padding:3px 6px 3px 2px;align-items:center;border-bottom:1px solid #edf1f6}
@@ -55,8 +54,10 @@ dialog.wide{width:min(97vw,max(364px,var(--deck)));transition:width .24s ease-ou
 .field .error{border-color:#df6370}
 .field:last-child{padding-bottom:7px}
 .field .slot{animation:none;scroll-margin-top:40px}
-#pager:not([hidden]){position:absolute;top:50%;left:var(--unit);width:var(--space);display:grid;gap:7px;justify-items:center;transform:translateY(-50%);z-index:4;color:white;font-size:11px;font-weight:700}
-#pager button{width:30px;height:46px;padding:0;line-height:1;font-size:27px;color:#185cd1;border:0;border-radius:10px}
+#pager:not([hidden]){display:flex;align-items:center;gap:4px;color:#435c7d;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#pager button{width:34px;height:32px;padding:0;line-height:1;color:#185cd1;border-radius:6px}
+#pager .chevron{width:16px;height:16px}
+#position{min-width:28px;text-align:center}
 #pager button:disabled{opacity:.36}
 .appear{animation:rise .28s both}
 @media(max-width:500px){.field b{width:17px;font-size:10px}.field{padding:3px 4px 3px 0}.field input{padding:0 3px;font-size:12px}.field input,.field .slot{height:40px}.field .slot{padding:0;gap:2px}.field .slot img{width:18px;height:18px}.field .slot i{font-size:10px}.field .slot span{font-size:11px}.optionsTop,.bottom{padding:9px}.field input::placeholder{font-size:11px}.field .slot em{font-size:9px}}
@@ -79,7 +80,7 @@ dialog.wizard[open]{display:block;overflow:visible;width:min(432px,97vw);margin:
 .wizard #type .choices button:after{display:block}
 .wizard .close:focus:not(:focus-visible){outline:none}
 .wizard .memberCard{border-radius:13px}
-@media(max-width:900px),(pointer:coarse) and (max-width:1150px){dialog.wizard[open]{width:min(458px,calc(2 * round(down, (97vw - 36px)/2, 1px) + 36px))}}
+@media(max-width:900px),(pointer:coarse) and (max-width:1150px){dialog.wizard[open]{width:min(458px,calc(2 * round(down, (97vw - 8px)/2, 1px) + 8px))}}
 @media(max-width:500px){.wizard .summary{padding:6px 10px}.wizard #forces{gap:4px}.wizard #forces button{font-size:13px}.wizard #type .choices button{padding:20px 4px}}
 @media(max-height:460px){.wizard .summary{padding:2px 9px;min-height:34px}.wizard #deck{max-height:calc(100dvh - 196px)}.wizard .bottom{padding:5px 10px}.wizard footer button{height:34px}.wizard #above{gap:4px}.wizard .notice{margin-bottom:3px}.wizard .panel{margin-bottom:0}}
 #above{z-index:3}

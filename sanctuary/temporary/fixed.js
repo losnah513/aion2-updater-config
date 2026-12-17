@@ -179,7 +179,7 @@ function mount(card,t,snap){
    await bridge().lease(id,'RELEASE',token).catch(()=>{})
   }
  }
- root.innerHTML=`<link rel="stylesheet" href="/sanctuary/temporary/weekly.css?v=26121722">
+ root.innerHTML=`<link rel="stylesheet" href="/sanctuary/temporary/weekly.css?v=26121726">
  <style>.keep{width:17px;height:17px;accent-color:#175cd4;justify-self:center;margin:0;flex:none}
  .open-seat{display:grid;grid-template-columns:minmax(0,1fr) 30px;align-items:center;gap:4px;height:58px;border-top:1px solid #e6edf5}.open-seat .vacant{height:40px;padding:0 4px;font-size:13px;border-radius:4px}@media(max-width:500px){.open-seat{grid-template-columns:minmax(0,1fr) 23px;gap:2px}}
  .person.spread .power{margin-left:auto}.person.spread{gap:10px}

@@ -54,12 +54,12 @@ function expand(){
 }
 function enterGrid(){
  slide('grid',`<section class="panel summary spread"><strong>${adding?(api.native&&count()===n*10?'편성 수정':'편성 추가하기'):'임시팀 생성'}　·　${n}포스</strong><div class="row">${adding?'':'<button id="sizeChange" class="text" data-action="expand">포스 변경</button>'}${closeX}</div></section>
- <div class="panel spread summary"><h3>${adding?'': '<span class="step">3</span>'}참여 <span id="counter"></span></h3></div>`,
- `<div id="deck"><div id="scroll"></div><div id="pager">
- <button aria-label="다음 부캐" id="nextAlt" data-move="1">${chevron}</button>
+ <div class="panel spread summary"><h3>${adding?'': '<span class="step">3</span>'}참여 <span id="counter"></span></h3>
+ <div id="pager" hidden>
+ <button aria-label="이전 부캐" id="prevAlt" data-move="-1">${chevron}</button>
  <span id="position" aria-live="polite"></span>
- <button aria-label="이전 부캐" id="prevAlt" data-move="-1">${chevron}</button></div></div>
-`,`<section class="panel bottom"><div id="note" class="notice" aria-live="polite"></div>
+ <button aria-label="다음 부캐" id="nextAlt" data-move="1">${chevron}</button></div></div>`,
+ `<div id="deck"><div id="scroll"></div></div>`,`<section class="panel bottom"><div id="note" class="notice" aria-live="polite"></div>
  <footer><button id="lookup" data-action="lookup">조회</button><button class="primary" id="save" disabled data-action="save">팀 생성</button></footer></section>
 `)
 }
@@ -70,8 +70,8 @@ function layout(dir=0){
  if(!modal.open||!$('deck'))return
  const cap=capacity(),visible=Math.min(Math.max(1,n-1),cap),paged=n>1+cap
  firstAlt=Math.min(Math.max(1,firstAlt),Math.max(1,n-visible))
- const gap=cap===1?36:10,width=Math.min(211,Math.floor((innerWidth*.97-36)/2))
- const actual=(visible+1)*width+Math.max(0,visible-1)*10+(visible?gap:0)
+ const gap=8,width=Math.min(cap===1?225:211,Math.floor((innerWidth*.97-gap)/2))
+ const actual=(visible+1)*width+visible*gap
  modal.style.setProperty('--unit',width+'px')
  modal.style.setProperty('--space',gap+'px')
  modal.style.setProperty('--deck',actual+'px')
