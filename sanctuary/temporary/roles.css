@@ -1,0 +1,124 @@
+.partygrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 77px 81px 70px;align-items:center;gap:8px}
+.line>:last-child{text-align:right}.label{font-size:12px;color:#61748a;text-align:center;background:#f4f7fb;padding:9px 0;font-weight:650}.label>:first-child{text-align:left;padding-left:8px}.label>:last-child{padding-right:6px}
+.person{animation:none;padding:11px 0;min-height:68px}.name em{font-weight:500;font-style:normal;color:#50627e;font-size:12px}.name small{overflow:hidden;text-overflow:ellipsis}.name span{font-size:14px}.name{gap:7px}
+.role{padding:0;min-height:40px;line-height:1.25;font-weight:700;font-size:14px;border:1px solid transparent;border-radius:8px}
+.role.free{color:#8b9bb1;border:1px dashed #c9d5e2;font-size:18px;background:#fafbfd}
+.role.chosen,.options [aria-pressed=true]{outline:2px solid #1761d5;outline-offset:1px}
+.palette{margin-top:12px;padding:12px;background:#f2f7ff;border-radius:12px;animation:slide .25s}.options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0}.options.times{grid-template-columns:repeat(6,minmax(0,1fr))}.options button{padding:5px 2px;font-size:13px}.options small{display:block;font-size:11px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dock{position:sticky;bottom:6px;margin:12px auto 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:white;border:1px solid #c2d5f0;border-radius:14px;padding:12px;z-index:4}.dock button{padding:8px 12px}
+.pulse{animation:flash .45s} @keyframes flash{45%{transform:scale(1.06);box-shadow:0 0 0 3px #aac9ff}}
+@media(max-width:1000px){.line{grid-template-columns:minmax(0,1fr) 63px 66px 58px;gap:4px}.partygrid>.panel{padding:12px}.line .name{gap:4px}.line .name img{width:25px;height:25px}.line .name span,.role,.line .power{font-size:13px}.line .name small,.label{font-size:11px}.options.times{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:800px){.partygrid{grid-template-columns:1fr}.dock{padding:8px}.dock small{font-size:12px}.dock .actions{width:100%;gap:4px}.dock button{flex:auto;padding:9px 3px;font-size:12px}}
+@media(max-width:400px){.line{grid-template-columns:minmax(0,1fr) 54px 56px 50px}.label{font-size:10px}.line .name em{display:none}.line .power,.role{font-size:12px}.line .name span{font-size:12px}.line .name img{width:22px;height:22px}.partygrid>.panel{padding:10px}.partygrid .power{white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.pulse,.palette{animation:none}}
+.meter div,.change{animation:none}
+.role,.options button{scroll-margin-bottom:115px}
+@media(max-width:400px){.name small{font-size:10px}.line .name small{font-size:10px}}
+.palette{scroll-margin-bottom:105px}
+dialog.wide{width:min(97vw,max(364px,var(--deck)));transition:width .24s ease-out}
+#entry{padding:0;gap:8px}
+.optionsTop,.bottom{padding:10px 14px;flex:none}
+.optionsTop>.spread+.spread{margin-top:6px}
+.optionsTop nav button{padding:8px 12px}
+.narrow .choose{display:grid;gap:8px;grid-template-columns:1fr}
+.narrow nav:empty{display:none}
+.narrow nav button{padding:8px 0;flex:1;font-size:13px}
+.narrow .compact{padding:10px 12px}
+.narrow .compact button{padding:7px 9px;font-size:13px}
+.narrow .compact h3{font-size:14px}
+.narrow .legend small{display:none}
+.bottom .notice{margin:0 0 8px;font-size:12px;text-align:center}
+#deck{width:var(--deck);align-self:center;position:relative;display:flex;min-height:0}
+#scroll{display:flex;align-items:stretch;overflow:auto hidden;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;width:100%;border-radius:14px}
+#scroll::-webkit-scrollbar{display:none}
+.memberCard{flex:0 0 var(--unit);border-radius:14px;background:white;min-width:0;height:max-content;overflow:clip}
+.memberCard+.memberCard{margin-left:10px}
+.memberCard.lead{margin-left:var(--space)}
+.memberCard h4{position:sticky;top:0;z-index:2;font-size:13px;margin:0;background:#f0f5fc;text-align:center;color:#435c7d;border-bottom:1px solid #dde5ef;line-height:36px}
+#card0 h4{color:#154dae;background:#e6efff}
+.field{display:flex;padding:3px 6px 3px 2px;align-items:center;border-bottom:1px solid #edf1f6}
+.field b{font-size:11px;color:#71859f;width:23px;flex:none;text-align:center}
+.field input{border:1px solid #dbe4f0;border-radius:6px;min-width:0;width:100%;padding:0 6px;font-size:13px;height:35px;scroll-margin-top:40px}
+.field .error{border-color:#df6370}
+.field:last-child{padding-bottom:7px}
+.field .slot{animation:none;scroll-margin-top:40px}
+#pager:not([hidden]){position:absolute;top:50%;left:var(--unit);width:var(--space);display:grid;gap:7px;justify-items:center;transform:translateY(-50%);z-index:4;color:white;font-size:11px;font-weight:700}
+#pager button{width:30px;height:46px;padding:0;line-height:1;font-size:27px;color:#185cd1;border:0;border-radius:10px}
+#pager button:disabled{opacity:.36}
+.appear{animation:rise .28s both}
+@media(max-width:500px){.field b{width:17px;font-size:10px}.field{padding:3px 4px 3px 0}.field input{padding:0 3px;font-size:12px}.field input,.field .slot{height:40px}.field .slot{padding:0;gap:2px}.field .slot img{width:18px;height:18px}.field .slot i{font-size:10px}.field .slot span{font-size:11px}.optionsTop,.bottom{padding:9px}.field input::placeholder{font-size:11px}.field .slot em{font-size:9px}}
+@media(max-height:550px){#deck{max-height:235px}#entry{display:flex}}
+@media(prefers-reduced-motion:reduce){.appear{animation:none}}
+dialog.wizard[open]{display:block;overflow:visible;width:min(432px,97vw);margin:auto;max-height:none;transition:none;animation:none}
+#focusStep{position:relative;width:100%}
+#above,#below{position:absolute;left:0;right:0;display:grid;gap:8px}
+#above{bottom:calc(100% + 8px)}
+#below{top:calc(100% + 8px)}
+.wizard .summary{padding:8px 14px;min-height:50px}
+.wizard .summary h3{font-size:15px}
+.wizard #forces{margin-top:15px;gap:6px}
+.wizard #forces button{padding:13px 0;flex:1;min-width:0}
+.wizard #deck{max-height:calc(100dvh - 264px);margin:auto}
+.wizard #scroll{max-height:inherit}
+.wizard .inactive{opacity:.46;pointer-events:none;user-select:none}
+.wizard .bottom{width:100%;padding:10px 12px}
+.wizard #type button:after{display:none}
+.wizard #type .choices button:after{display:block}
+.wizard .close:focus:not(:focus-visible){outline:none}
+.wizard .memberCard{border-radius:13px}
+@media(max-width:900px),(pointer:coarse) and (max-width:1150px){dialog.wizard[open]{width:min(458px,calc(2 * round(down, (97vw - 36px)/2, 1px) + 36px))}}
+@media(max-width:500px){.wizard .summary{padding:6px 10px}.wizard #forces{gap:4px}.wizard #forces button{font-size:13px}.wizard #type .choices button{padding:20px 4px}}
+@media(max-height:460px){.wizard .summary{padding:2px 9px;min-height:34px}.wizard #deck{max-height:calc(100dvh - 196px)}.wizard .bottom{padding:5px 10px}.wizard footer button{height:34px}.wizard #above{gap:4px}.wizard .notice{margin-bottom:3px}.wizard .panel{margin-bottom:0}}
+#above{z-index:3}
+.roster{display:flow-root}
+.rolebar{position:sticky;bottom:0;z-index:4;margin-top:12px;background:#fff;border:1px solid #c9d9ee;border-radius:14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.rolebar .palette{animation:none;margin:0;padding:0;background:white}
+.rolebar .spread{height:36px;justify-content:flex-start;padding-right:435px}
+.rolebar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rolebar strong{white-space:nowrap;font-size:12px;border-radius:6px;padding:4px 8px}
+.rolebar .actions{position:absolute;right:16px;top:12px;width:auto;flex-wrap:nowrap}
+.rolebar .actions button{height:36px;padding:0 13px}
+.rolebar .options{height:52px;align-items:center;grid-auto-rows:1fr;margin:10px 0 0;gap:7px}
+.rolebar .times{grid-template-columns:repeat(12,minmax(0,1fr))}
+.rolebar .options button{height:52px;min-width:0;line-height:1.35}
+.rolebar .options small{margin-top:2px}
+.role{height:40px;scroll-margin-bottom:150px}
+.rolebar .options button[aria-pressed=true] small{color:inherit}
+@media(max-width:1000px){
+.rolebar .options{height:103px;gap:7px}
+.rolebar .times{grid-template-columns:repeat(6,minmax(0,1fr))}
+.rolebar .options button{height:48px}
+.role{scroll-margin-bottom:225px}
+}
+@media(max-width:800px){
+.rolebar{padding:8px 9px calc(8px + env(safe-area-inset-bottom))}
+.rolebar .spread{height:26px;padding:0;justify-content:space-between;font-size:13px}
+.rolebar .actions{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:9px}
+.rolebar .actions button{font-size:12px;padding:0}
+.rolebar .options{margin-top:8px;column-gap:5px}
+.rolebar .options small{font-size:10px}
+}
+@media(max-height:480px){.rolebar{position:static}}
+.chevron,.routeIcon{stroke:currentColor;stroke-width:2.1;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.chevron{width:20px;height:20px}
+#prevAlt .chevron{transform:rotate(180deg)}
+#pager button{display:grid;place-items:center}
+.route{display:inline-flex;align-items:center;justify-content:center;gap:3px;vertical-align:middle;font-variant-numeric:tabular-nums}
+.routeIcon{width:17px;height:14px}
+.role.assigned,.mechanic{background:#edf4ff;border-color:#d2e3fc;color:var(--blue)}
+.role.chosen,.options button.assigned[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;outline:none}
+.rolebar .options button.assigned[aria-pressed=true] small{color:white}
+@media(max-width:400px){.role .route{gap:2px}.role .routeIcon{width:14px}}
+.wizard #type .choices button,.wizard #type .choices button:hover{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;color:#102f65;font-weight:800;letter-spacing:-.04em;aspect-ratio:1/1.05;background:white url(teams.webp) left top/200% auto no-repeat;padding:0 0 6%;line-height:1.3;font-size:clamp(15px,4.5vw,19px)}
+.wizard #type .choices #temp{background-position:right top}
+.wizard #type .choices button:after{display:none}
+.wizard #type .choices button:hover{border-color:var(--blue)}
+.wizard #type .choices button small{color:#41587a;font-size:clamp(10px,2.8vw,12px);margin-top:3px}
+.memberCard:not(#card0) .field b{width:31px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rolebar{bottom:auto;top:0}
+.role{scroll-margin-bottom:12px;scroll-margin-top:155px}
+.chevron,.routeIcon{fill:currentColor;stroke:none}
+.routeIcon,.role .routeIcon{width:10px;height:10px}
+@media(max-width:1000px){.role{scroll-margin-top:218px}}
+@media(max-width:480px){.memberCard:not(#card0) .field b{width:26px}}
