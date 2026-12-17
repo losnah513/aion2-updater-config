@@ -1,18 +1,16 @@
 (()=>{
 'use strict'
-if(window.KinojoWeekly)return
+if(window.KinojoWeekly||!window.KinojoMountWeekly)return
 const get=id=>document.getElementById(id),add=get('sanctuaryManagementAddTeam'),list=get('sanctuaryManagementTeamList')
-if(!add||!list)return
-const root=document.createElement('div'),dialog=document.createElement('dialog')
-list.before(root);document.body.append(dialog)
-dialog.style.cssText='width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden'
-dialog.setAttribute('aria-label','성역 임시팀')
-const style=document.createElement('style')
-dialog.id='kinojoWeeklyModal'
-style.textContent='#kinojoWeeklyModal::backdrop{background:#11254299;backdrop-filter:blur(4px)}body:has(#kinojoWeeklyModal[open]){overflow:hidden}#kinojoWeeklyModal:not([open]){display:none!important}'
+const tabs=get('sanTeamSwitch'),bar=get('sanTeamBar')
+if(!add||!list||!tabs||!bar)return
+const panel=document.createElement('div'),style=document.createElement('style')
+panel.id='sanWeeklyRoster'
+list.before(panel)
+style.textContent='#sanWeeklyRoster:empty,#sanWeeklyRoster.active+#sanctuaryManagementTeamList,#sanTeamBar.weekly #sanEditCurrent,#sanTeamBar.weekly #sanLeaveActions{display:none!important}body.weekly-input{overflow:hidden}'
 document.head.append(style)
 const bridge=()=>window.KinojoSanctuaryManagementDraftBridge,scope=()=>String(window.KinojoSanctuaryManagementCopyBridge?.selectedSanctuary()?.code||bridge()?.snapshot()?.selectedSanctuaryCode||'')
-let seq=0,current='',batch=null,frame=null
+let seq=0,current='',batch=null,selected=null,view=null,composer=null,reference=null
 async function call(code,save=null){
  if(!code||code!==scope())throw Error('성역을 다시 선택해 주세요.')
  const session=window.KinojoAuthSessionCore?.getSession?.()||window.KinojoAuth?.getSession?.()||JSON.parse(localStorage.getItem('kinojo_login_session_v1')||'{}')
@@ -20,51 +18,109 @@ async function call(code,save=null){
  if(code!==scope())throw Error('성역이 변경되었어요.')
  return response
 }
-function render(){
- root.replaceChildren()
- for(const [i,t] of batch.teams.entries()){
- const button=document.createElement('button')
- button.type='button';button.className='kinojo-btn secondary'
- button.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0;padding:12px 14px;height:auto'
- button.textContent='임시팀 '+(batch.teams.length-i)+'  ·  '+t.body.size+'포스  ·  '+Object.keys(t.body.members).length+'/'+10*t.body.size+'명'
- const label=document.createElement('span');label.textContent='참여 명단';button.append(label)
- button.onclick=()=>open(t);root.append(button)
- }
+function lock(flag){document.body.classList.toggle('weekly-input',flag)}
+function dispose(item){
+ if(!item)return
+ item.controller.abort();item.node.remove()
+ if(item===composer)composer=null
+ if(item===view)view=null
 }
-async function refresh(){
- const ticket=++seq,code=scope(),snap=bridge()?.snapshot()
- if(current!==code||!snap||snap.publicRead){batch=null;root.replaceChildren();if(dialog.open)dialog.close()}
- current=code
- if(!code||!snap?.readEnabled||snap.publicRead)return
- try{const res=await call(code);if(seq===ticket){batch=res;render()}}
- catch(e){if(seq===ticket){batch=null;root.replaceChildren();const retry=document.createElement('button');retry.className='kinojo-btn secondary';retry.textContent='임시팀 다시 불러오기';retry.onclick=refresh;root.append(retry)}}
+function fixed(){
+ selected=null;dispose(view);panel.classList.remove('active');bar.classList.remove('weekly')
+ for(const b of tabs.querySelectorAll('[data-weekly-tab]'))b.setAttribute('aria-pressed','false')
 }
-function open(row){
- if(dialog.open)return
+function highlight(){
+ bar.classList.add('weekly');panel.classList.add('active')
+ for(const b of tabs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.weeklyTab===selected.id))
+}
+function mount(row){
  const code=scope(),week=current===code?batch?.week:null
- frame=document.createElement('iframe')
- frame.title='성역 팀 편성';frame.style.cssText='display:block;width:100%;height:100%;border:0;background:transparent'
- frame.src='/sanctuary/temporary/editor.html?v=26121708'
- frame.onload=()=>{
- const w=frame?.contentWindow
- if(!w?.mountWeekly){dialog.close();window.KinojoToast?.error?.('팀 편집기를 다시 열어 주세요.');return}
- w.mountWeekly({row,code,servers:window.KinojoSupabaseRpcCore.rpc('kinojo_web_legion_tree_server_reference_v372',{},{timeoutMs:3500}).catch(()=>null),close:()=>dialog.close(),fixed:()=>{dialog.close();window.KinojoSanctuaryManagementDraftUI.openMode(add)},
+ const node=document.createElement('div'),root=node.attachShadow({mode:'open'}),controller=new AbortController()
+ const item={node,controller}
+ root.innerHTML='<link rel="stylesheet" href="/sanctuary/temporary/weekly.css?v=26121713"><div id="result"></div><dialog id="modal" aria-label="새 일정"></dialog><div id="toast" role="status"></div>'
+ const css=root.querySelector('link')
+ css.onerror=()=>{if(controller.signal.aborted)return;dispose(item);if(row){fixed();render()}window.KinojoToast?.error?.('편성 화면을 다시 열어 주세요.')}
+ css.onload=()=>{
+ if(controller.signal.aborted)return
+ reference??=window.KinojoSupabaseRpcCore.rpc('kinojo_web_legion_tree_server_reference_v372',{},{timeoutMs:3500}).catch(()=>{reference=null;return null})
+ item.editor=window.KinojoMountWeekly(root,{row,code,servers:reference,
+ lock:flag=>{if(!controller.signal.aborted)lock(flag)},
+ close:()=>dispose(item),
+ fixed:()=>{dispose(item);lock(false);window.KinojoSanctuaryManagementDraftUI.openMode(add)},
  search:name=>bridge().searchCharacter(0,name),
  save:async(id,rev,body)=>{
  const baseWeek=week||(await call(code)).week
  const res=await call(code,{week:baseWeek,id,rev,body})
- ++seq;batch=res;render();return res.teams.find(t=>t.id===id)
- }})
+ if(controller.signal.aborted)throw Error('성역이 변경되었어요.')
+ ++seq;batch=res;return res.teams.find(t=>t.id===id)
+ },
+ selected:saved=>{
+ if(item===composer){dispose(view);composer=null;view=item;panel.replaceChildren(node);lock(false)}
+ selected=saved;render()
  }
- dialog.replaceChildren(frame);dialog.showModal()
+ },controller.signal)
+ }
+ if(row){view=item;panel.replaceChildren(node)}
+ else{composer=item;document.body.append(node)}
 }
-dialog.onclose=()=>{dialog.replaceChildren();frame=null}
-add.addEventListener('click',e=>{if(!add.disabled&&scope()&&window.KinojoSanctuaryManagementDraftUI){e.stopImmediatePropagation();open(null)}},true)
+function choose(t){
+ if(selected?.id!==t.id){dispose(view);selected=t;mount(t)}
+ highlight()
+}
+function render(retry=false){
+ const hasFixed=!!list.querySelector('[data-sanctuary-team]')
+ const items=batch?.teams||[]
+ for(const old of tabs.querySelectorAll('[data-weekly-tab]'))old.remove()
+ if(!hasFixed){
+  tabs.replaceChildren();get('sanEditCurrent').hidden=true
+ }
+ bar.hidden=!hasFixed&&!items.length&&!retry
+ if(retry){
+  const b=document.createElement('button');b.type='button';b.dataset.weeklyTab='retry';b.textContent='임시팀 새로고침'
+  b.onclick=e=>{e.stopPropagation();refresh()};tabs.append(b)
+ }
+ items.forEach((t,i)=>{
+  const b=document.createElement('button')
+  b.type='button';b.dataset.weeklyTab=t.id;b.textContent='임시팀 '+(items.length-i)
+  b.title=b.textContent+' · '+t.body.size+'포스 · '+Object.keys(t.body.members).length+'/'+10*t.body.size+'명'
+  b.setAttribute('aria-controls',panel.id);b.setAttribute('aria-pressed','false')
+  b.onclick=e=>{e.stopPropagation();choose(t)};tabs.append(b)
+ })
+ const match=items.find(t=>t.id===selected?.id)
+ if(match){
+  if(match.rev!==selected.rev&&!view?.editor?.dirty()&&!view?.editor?.busy()&&!document.body.classList.contains('weekly-input')){fixed();choose(match)}
+  else highlight()
+ }else if(!hasFixed&&items.length)choose(items[0])
+ else if(selected){fixed();const b=tabs.querySelector('button:not([data-weekly-tab])');if(b)b.click()}
+}
+new MutationObserver(records=>{
+ if(batch?.teams.length&&current===scope()&&!tabs.querySelector('[data-weekly-tab]')&&
+    records.some(r=>Array.from(r.removedNodes).some(n=>n.dataset?.weeklyTab!==undefined)))render()
+}).observe(tabs,{childList:true})
+function reset(){
+ dispose(composer);fixed();lock(false);batch=null;reference=null;render()
+}
+async function refresh(){
+ const ticket=++seq,code=scope(),snap=bridge()?.snapshot()
+ if(current!==code||!snap?.readEnabled||snap.publicRead)reset()
+ current=code
+ if(!code||!snap?.readEnabled||snap.publicRead)return
+ try{const res=await call(code);if(seq===ticket){batch=res;render()}}
+ catch(e){if(seq===ticket){reset();render(true)}}
+}
+function leave(e){
+ if(!selected)return
+ if(view?.editor?.busy()||(view?.editor?.dirty()&&!confirm('저장하지 않은 기믹 변경을 취소할까요?'))){e.stopImmediatePropagation();e.preventDefault();return}
+ fixed()
+}
+tabs.addEventListener('click',e=>{if(e.target.closest('button:not([data-weekly-tab])'))leave(e)},true)
+document.addEventListener('click',e=>{if(e.target.closest('[data-week-team],.san-day,#sanScope button'))leave(e)},true)
+add.addEventListener('click',e=>{if(!add.disabled&&scope()&&window.KinojoSanctuaryManagementDraftUI){e.stopImmediatePropagation();if(!composer)mount(null)}},true)
 new MutationObserver(refresh).observe(list,{childList:true})
 window.KinojoWeekly={refresh}
 refresh()
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dialog.open)refresh()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('weekly-input'))refresh()})
 function rollover(){const now=new Date(Date.now()+32400000),days=(3-now.getUTCDay()+7)%7||7
- setTimeout(()=>{if(dialog.open)dialog.close();root.replaceChildren();batch=null;refresh();rollover()},days*86400000-now.getTime()%86400000+1000)}
+ setTimeout(()=>{reset();refresh();rollover()},days*86400000-now.getTime()%86400000+1000)}
 rollover()
 })()
