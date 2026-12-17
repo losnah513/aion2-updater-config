@@ -656,6 +656,46 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
   content:""; position:absolute; left:0; top:12px; bottom:12px; width:1px; background:var(--arcana-border);
 }
 #arcanaPublicSearch button:is(:hover,:focus-visible,:active) { background:#edf4ff; }
+@media (width > 1000px), (width > 760px) and (pointer: fine) {
+  .arcana-kinojo-synced { --arcana-dock-height: 48px; }
+  .arcana-action-dock {
+    background: #f2f6ff;
+    border-color: #aec4e6;
+    box-shadow: 0 -4px 12px #163e7614;
+    gap: 16px;
+  }
+  #arcanaDesktopActions { gap: 8px; }
+  #arcanaDesktopActions :is(#arcanaSaveAll, #arcanaRunSimulation) {
+    width: clamp(144px, 16vw, 220px);
+    font-size: 16px;
+    font-weight: 700;
+    border-color: var(--arcana-accent);
+  }
+  #arcanaDesktopActions #arcanaSaveAll:not(:disabled) {
+    color: var(--arcana-accent) !important;
+    background: white !important;
+  }
+  #arcanaDesktopActions #arcanaRunSimulation:not(:disabled) {
+    color: white !important;
+    background: var(--arcana-accent) !important;
+  }
+  #arcanaDesktopActions #arcanaClearAll { margin-left: 12px; padding-inline: 16px; }
+  .arcana-character-entry:has(#arcanaClassPrompt[hidden]) .arcana-import-controls {
+    width: min(100%, 488px);
+    grid-template-columns: 208px 1fr;
+  }
+  .arcana-character-entry:has(#arcanaClassPrompt[hidden]) #arcanaImportOpen:not(:disabled) {
+    background: white !important;
+    color: var(--arcana-muted) !important;
+    border: 1px solid #b8c4d2;
+    font-size: 14px;
+  }
+  #arcanaDesktopActions #arcanaSaveAll:enabled:hover,
+  .arcana-character-entry:has(#arcanaClassPrompt[hidden]) #arcanaImportOpen:enabled:hover {
+    background: #e5efff !important;
+  }
+  #arcanaDesktopActions #arcanaRunSimulation:enabled:hover { background: #103b81 !important; }
+}
 @media (max-width: 760px), (max-width: 1000px) and (pointer: coarse) {
   .arcana-import-controls { margin-inline:auto; }
   .arcana-character-entry:has(#arcanaClassPrompt:not([hidden])) { flex-wrap:nowrap; }
