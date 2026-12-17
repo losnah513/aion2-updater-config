@@ -1620,6 +1620,7 @@
       balanceProposalToken:value(source.balanceProposalToken),
       teamEditorContract:554,placementMode:value(source.placementMode),balanceSeed:value(source.balanceSeed),rebalanceOnce:source.rebalanceOnce===true,unlockedSlotIds:Array.isArray(source.unlockedSlotIds)?source.unlockedSlotIds.filter(Number.isSafeInteger):[]
     };
+    if(Array.isArray(source.todayOnly)&&source.todayOnly.length)payload.todayOnly=source.todayOnly.map(({id,rev})=>({id,rev}));
     const result=await ServerAdapter.command('SAVE_COMPOSITION',payload,teamId?Number(source.revision):null,value(source.requestKey));
     await load();return result;
   }

@@ -11,7 +11,9 @@ let n=1,raw={},data={},locked={},team=null,active=api.active||0,busy=false,addin
 const key=(r,c)=>r+'-'+c, cols=()=>range(n), keys=()=>range(api.rows||10).flatMap(r=>cols().map(c=>key(r,c)))
 const count=()=>keys().filter(k=>+k.split('-')[1]<n&&data[k]).length
 function toast(t){let el=$('toast');(modal.open?modal:root).append(el);el.textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.textContent='',2600)}
+const today=new Set()
 function start(add=false){
+ today.clear()
  adding=add;raw=add?{...team.raw}:{};data=add?{...team.data}:{};locked={...data};busy=false;ticket++
  if(!add)n=1
  root.append($('toast'));$('toast').textContent=''
@@ -109,12 +111,24 @@ function edit(k){
   const ask=document.createElement('dialog')
   ask.setAttribute('aria-labelledby','removeQuestion')
   ask.style.width='min(310px,90vw)'
-  ask.innerHTML='<section class="panel" style="margin:0;padding:18px;text-align:center;overflow-wrap:anywhere"><h3 id="removeQuestion">'+esc(data[k].name)+'['+esc(shortServer(data[k].server))+'] 캐릭터를<br>편성에서 제외할까요?</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px"><button autofocus>아니요</button><button class="primary">예</button></div></section>'
+  const existing=locked[k]?.full===data[k].full
+  const pinned=existing&&api.pinned(k)
+  if(existing&&pinned==null){$('note').textContent='고정 상태를 확인한 뒤 다시 눌러 주세요.';return}
+  const who=esc(data[k].name)+'['+esc(shortServer(data[k].server))+']'
+  ask.innerHTML='<section class="panel" style="margin:0;padding:18px;text-align:center;overflow-wrap:anywhere"><h3 id="removeQuestion">'+who+' 캐릭터를<br>편성에서 제외할까요?</h3><div style="display:grid;gap:8px;margin-top:16px">'+
+   (pinned?'<button class="primary" data-choice="today">오늘만 제외<br><span style="font-size:12px;font-weight:400">다음 오전 5시에 원래 자리로 복귀</span></button>':'')+
+   '<button data-choice="remove">'+(pinned?'완전 제외':'제외')+'</button><button class="text" autofocus>취소</button></div></section>'
   root.append(ask)
   ask.onclose=()=>ask.remove()
-  ask.querySelector('button').onclick=()=>ask.close()
-  ask.querySelector('.primary').onclick=()=>{
+  ask.onclick=e=>{
+   const button=e.target.closest('button')
+   if(!button)return
    ask.close()
+   if(!button.dataset.choice)return
+   if(existing){
+    if(button.dataset.choice==='today')today.add(k)
+    else today.delete(k)
+   }
    delete data[k];delete raw[k];invalid.delete(k)
    draw();$('i'+k).focus()
   }
@@ -130,7 +144,7 @@ function sync(){
  $('lookup').innerHTML=busy?'<i class="spin"></i> 조회 중':todo?'조회 ('+todo+')':'조회'
  $('save').disabled=busy||!!todo||(!ready&&!api.native)||!changed
  $('save').textContent=!adding?'팀 생성':api.native?'편성 저장':ready===n*10?'추가 및 자동 편성':'추가 저장'
- $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':api.native&&!todo?replacing()?'편성 저장을 누르면 제외·교체가 반영돼요.':changed&&ready===n*10&&api.balance?'저장하면 포스와 기믹을 자동 배정해요.':'본캐와 부캐는 같은 줄에 입력해 주세요.':todo?'서버를 생략하면 지켈로 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):'기본은 지켈 · 다른 서버는 캐릭터명[서버]'
+ $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':api.native&&!todo?today.size?'오늘만 제외한 캐릭터는 다음 오전 5시에 복귀해요.':replacing()?'편성 저장을 누르면 제외·교체가 반영돼요.':changed&&ready===n*10&&api.balance&&!api.hasReturns()?'저장하면 포스와 기믹을 자동 배정해요.':'본캐와 부캐는 같은 줄에 입력해 주세요.':todo?'서버를 생략하면 지켈로 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):'기본은 지켈 · 다른 서버는 캐릭터명[서버]'
 }
 // Offline fallback from server_master. Refresh through the existing server reference on open.
 let serverNames={"시엘":"시엘","네자":"네자칸","바이":"바이젤","카이":"카이시넬","유스":"유스티엘","아리":"아리엘","프레":"프레기온","메스":"메스람타에다","히타":"히타니에","나니":"나니아","타하":"타하바타","루터":"루터스","페르":"페르노스","다미":"다미누","카사":"카사카","바카":"바카르마","챈가":"챈가룽","코치":"코치룽","이슈":"이슈타르","티아":"티아마트","포에":"포에타","이스":"이스라펠","지켈":"지켈","트리":"트리니엘","루미":"루미엘","마르":"마르쿠탄","아스":"아스펠","에레":"에레슈키갈","브리":"브리트라","네몬":"네몬","하달":"하달","루드":"루드라","울고":"울고른","무닌":"무닌","오다":"오다르","젠카":"젠카카","크로":"크로메데","콰이":"콰이링","바바":"바바룽","파프":"파프니르","인드":"인드나흐","할겐":"이스할겐"}
@@ -174,7 +188,7 @@ async function lookup(){
    if(t!==ticket)return
    const x=res.character||res.candidate,full=x.characterName+'['+x.serverName+']',job=jobs.indexOf(x.className)
    if(job<0||seen.has(full.toLowerCase())||x.characterName.toLowerCase()!==m[1].toLowerCase()||x.serverName!==server)throw Error('캐릭터 이름, 서버 또는 중복을 확인해 주세요.')
-   seen.add(full.toLowerCase());data[k]={r,col:c,name:x.characterName,server,full,c:job,p:Math.round(Number(x.power)||0)}
+   if(locked[k]?.full===full)today.delete(k);seen.add(full.toLowerCase());data[k]={r,col:c,name:x.characterName,server,full,c:job,p:Math.round(Number(x.power)||0)}
    draw()
   }catch(e){if(t!==ticket)return;bad.push(k);message||=e.message}
  }
@@ -187,7 +201,7 @@ async function save(){
  const keep=o=>Object.fromEntries(keys().filter(k=>o[k]).map(k=>[k,o[k]]))
  team={raw:keep(raw),data:keep(data),size:n}
  const next=team
- if(api.native&&(replacing()||!api.balance||count()!==10*n||range(10).some(r=>cols().some(c=>!data[key(r,c)])))){
+ if(api.native&&(api.hasReturns()||replacing()||!api.balance||count()!==10*n||range(10).some(r=>cols().some(c=>!data[key(r,c)])))){
   try{next.forces=api.place(next.data);next.roles=prev.roles}
   catch(e){team=prev;$('note').textContent=e.message;return}
  }else if(count()===10*n){next.forces=solve();if(host.code==='kaldrix')next.roles=next.forces.map(auto)}
@@ -201,6 +215,7 @@ async function commit(next){
  try{
  const members=Object.fromEntries(Object.entries(next.data).map(([k,{name,server,c,p}])=>[k,{name,server,c,p}]))
  const body={size:next.size,members,forces:next.forces.map(f=>f.map(x=>x?key(x.r,x.col):null)),roles:next.roles}
+ if(api.native&&modal.open)body.todayOnly=[...today].filter(k=>locked[k]?.full!==next.data[k]?.full)
  record=await host.save(saveId,record?.rev||0,body)
  if(api.native){modal.close();api.lock(false);return}
  team=next;endEdit()

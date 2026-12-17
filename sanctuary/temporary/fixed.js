@@ -46,13 +46,25 @@ function mount(card,t,snap){
  const balance=row<=10&&slots.flat().every(s=>!s.placementLocked&&!s.character?.isRandomAlt&&(!s.requiredClassCode||s.requiredClassCode==='ALL'))&&fs.every(f=>f.difficulty===fs[0].difficulty&&!f.requirements?.rules?.length&&f.parties.every(p=>!p.requirements?.rules?.length))
  const rows=Math.max(10,row+Math.min(...forces.map(f=>f.filter(k=>!k).length)))
  const api=(params={})=>window.KinojoSupabaseRpcCore.rpc('kinojo_fixed_pins_v2',{p_credential:window.KinojoAuthSessionCore.getSession()?.token,p_team:id,...params})
+ const originalSlots=new Map([...keys].map(([s,k])=>[k,s]))
+ const pinned=k=>{
+  const s=originalSlots.get(k),pin=pins?.slots?.[s?.slotId]
+  return pin&&pin.rev===s.revision?pin.keep:null
+ }
+ const hasReturns=()=>!!Object.keys(pins?.returning||{}).length
  let pins=null
  function pinState(){
+  root.querySelectorAll('[data-seat-id]').forEach(el=>{
+   if(!pins?.returning?.[el.dataset.seatId])return
+   const label=el.querySelector('.name small')
+   if(label)label.textContent='오전 5시까지 대타'
+   else el.textContent='＋ 대타 추가 · 오전 5시까지'
+  })
   root.querySelectorAll('[data-pin]').forEach(box=>{
    const pin=pins?.slots?.[box.dataset.pin]
    box.indeterminate=!pin
    box.checked=!!pin?.keep
-   box.disabled=!pin||!pins?.edit||!editable||pin.rev!==+box.dataset.rev||box.dataset.busy==='1'
+   box.disabled=!!pins?.returning?.[box.dataset.pin]||!pin||!pins?.edit||!editable||pin.rev!==+box.dataset.rev||box.dataset.busy==='1'
   })
  }
  async function refresh(){
@@ -79,6 +91,7 @@ function mount(card,t,snap){
    else p.querySelector('.spread .power')?.append('　 고정')
    p.querySelectorAll('.person,.vacant').forEach((el,i)=>{
     const slot=slots[index][j*5+i],box=document.createElement('input')
+    el.dataset.seatId=slot.slotId
     box.type='checkbox';box.disabled=true;box.className='keep'
     box.setAttribute('aria-label',(slot.character?.name||'빈자리')+' 고정')
     if(slot.character){
@@ -114,6 +127,11 @@ function mount(card,t,snap){
  }
  async function save(_,rev,body){
   if(!editable||controller.signal.aborted||!card.isConnected||bridge().findTeam(id)?.revision!==rev)throw Error('명단을 새로고침해 주세요.')
+  const todayOnly=(body.todayOnly||[]).map(k=>{
+   const s=originalSlots.get(k)
+   if(!s||!pinned(k))throw Error('고정 상태가 변경됐어요. 새로고침해 주세요.')
+   return {id:s.slotId,rev:s.revision}
+  })
   const token=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')
   const chars={},guests=[],linked=new Set(),unlockedSlotIds=[]
   const unchanged=k=>original[k]&&body.members[k]&&byName(members[k])===byName(body.members[k])
@@ -138,7 +156,9 @@ function mount(card,t,snap){
     slots:slots[i].map((s,j)=>{
      const k=body.forces[i][j],c=chars[k],r=body.roles?.[i][j]
      const [line,col]=k?.split('-')||[],main=chars[line+'-0']
-     const link=!!main&&linked.has(line)&&Object.keys(chars).some(a=>a.startsWith(line+'-')&&!a.endsWith('-0'))
+     const mainKey=line+'-0'
+     const temporaryMain=body.todayOnly?.includes(mainKey)||pins?.returning?.[originalSlots.get(mainKey)?.slotId]
+     const link=!!main&&!temporaryMain&&linked.has(line)&&Object.keys(chars).some(a=>a.startsWith(line+'-')&&!a.endsWith('-0'))
      const familyRoot=link?identity(main):c?.familyRoot
      const changed=s.occupied&&(!c||identity(s.character)!==identity(c))
      if(changed&&s.placementLocked)unlockedSlotIds.push(s.slotId)
@@ -150,7 +170,7 @@ function mount(card,t,snap){
     })
    }))
    if(controller.signal.aborted||!card.isConnected)throw Error('팀 화면이 변경됐어요.')
-   await bridge().saveComposition({...t,teamId:id,sanctuaryCode:code,activity:t.activity||t.title,placementMode:t.placementMode||'MANUAL',leaseToken:token,requestKey:'sm-compose-'+crypto.randomUUID(),unlockedSlotIds,composition})
+   await bridge().saveComposition({...t,teamId:id,sanctuaryCode:code,activity:t.activity||t.title,placementMode:t.placementMode||'MANUAL',leaseToken:token,requestKey:'sm-compose-'+crypto.randomUUID(),todayOnly,unlockedSlotIds,composition})
    guests.length=0
    window.KinojoToast?.success?.('편성을 저장했어요.')
    return {rev}
@@ -176,7 +196,7 @@ function mount(card,t,snap){
   if(controller.signal.aborted)return
   reference??=window.KinojoSupabaseRpcCore.rpc('kinojo_web_legion_tree_server_reference_v372',{},{timeoutMs:3500}).catch(()=>{reference=null;return null})
   const active=Math.min(current.get(id)||0,size-1)
-  window.KinojoMountWeekly(root,{native:true,title:t.title,labels,code,rows,active,balance,place,draw,servers:reference,
+  window.KinojoMountWeekly(root,{native:true,pinned,hasReturns,title:t.title,labels,code,rows,active,balance,place,draw,servers:reference,
    row:{id,rev:t.revision,edit:editable,body:{size,members,forces,roles}},
    lock:flag=>document.body.classList.toggle('weekly-input',flag),
    search:async q=>{const res=await bridge().searchCharacter(id,q);const c=res.character||res.candidate;if(c)found.set(byName(c),res);return res},save
