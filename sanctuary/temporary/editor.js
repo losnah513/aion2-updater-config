@@ -95,9 +95,9 @@ function chooseSize(next){
 function draw(){
  if($('sizeChange'))$('sizeChange').disabled=busy
  const box=$('scroll'),y=box.scrollTop
- box.innerHTML=range(Math.max(2,n)).map(c=>`<section class="memberCard ${c>=n?'inactive':''}" id="card${c}"><h4>${c?'참여 부캐 '+c:'본캐 · 서버'}</h4>${range(10).map(r=>{
+ box.innerHTML=range(Math.max(2,n)).map(c=>`<section class="memberCard ${c>=n?'inactive':''}" id="card${c}"><h4>${c?'부캐 '+c+' · 서버':'본캐 · 서버'}</h4>${range(10).map(r=>{
  let k=key(r,c),p=c<n&&data[k],label=(r+1)+'번 '+(c?'부캐 '+c:'본캐')
- return '<div class="field"><b>'+(r+1)+(c?'-'+c:'')+'</b>'+(p?`<button title="${esc(p.full)} · ${jobs[p.c]} · ${p.p}" class="slot row" ${locked[k]||busy?'disabled':''} onclick="edit('${k}')">${image(p.c)}<span>${esc(p.name)}<em>${esc(p.server)}</em></span><i>${fmt(p.p)}</i></button>`:`<input id="i${k}" class="${invalid.has(k)?'error':''}" aria-label="${label}" maxlength="32" autocomplete="off" placeholder="${c?'캐릭터명':'캐릭터명[서버]'}" value="${esc(c<n?raw[k]||'':'')}" ${busy||c>=n?'disabled':''} oninput="change('${k}',this)">`)+'</div>'
+ return '<div class="field"><b>'+(r+1)+(c?'-'+c:'')+'</b>'+(p?`<button title="${esc(p.full)} · ${jobs[p.c]} · ${p.p}" class="slot row" ${locked[k]||busy?'disabled':''} onclick="edit('${k}')">${image(p.c)}<span>${esc(p.name)}<em>${esc(p.server)}</em></span><i>${fmt(p.p)}</i></button>`:`<input id="i${k}" class="${invalid.has(k)?'error':''}" aria-label="${label} 캐릭터명[서버]" maxlength="38" autocomplete="off" placeholder="캐릭터명[서버]" value="${esc(c<n?raw[k]||'':'')}" ${busy||c>=n?'disabled':''} oninput="change('${k}',this)">`)+'</div>'
  }).join('')}</section>`).join('')
  layout();box.scrollTop=y;sync()
 }
@@ -110,7 +110,7 @@ function sync(){
  $('lookup').innerHTML=busy?'<i class="spin"></i> 조회 중':todo?'조회 ('+todo+')':'조회'
  $('save').disabled=busy||!!todo||!ready||!changed
  $('save').textContent=!adding?'팀 생성':ready===n*10?'추가 및 자동 편성':'추가 저장'
- $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':todo?'입력한 캐릭터만 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):(n===1?'캐릭터명[서버] 형식으로 입력하세요.':'부캐는 본캐와 같은 서버면 이름만 입력하세요.')
+ $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':todo?'입력한 캐릭터만 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):(n===1?'캐릭터명[서버] 형식으로 입력하세요.':'본캐와 부캐 모두 캐릭터명[서버]로 입력하세요.')
 }
 let host,record,editable=true,saveId
 function mountWeekly(api){
@@ -131,8 +131,12 @@ async function lookup(){
  let message=''
  for(let r=0;r<10;r++)for(let c of cols()){
   const k=key(r,c);if(!raw[k]||data[k])continue
-  const m=raw[k].match(/^([가-힣a-zA-Z0-9]{1,20})(?:\[([가-힣a-zA-Z0-9]{1,16})\])?$/),main=data[key(r,0)],server=m?.[2]||main?.server
-  if(!m||!server||(c&&!main)){bad.push(k);continue}
+  const m=raw[k].match(/^([가-힣a-zA-Z0-9]{1,20})\[([가-힣a-zA-Z0-9]{1,16})\]$/),main=data[key(r,0)],server=m?.[2]
+  if(!m||!server||(c&&!main)){
+   bad.push(k)
+   message||=(r+1)+(c?'-'+c:'')+'번 · '+(!m?'캐릭터명[서버]로 입력해 주세요.':'같은 줄 본캐를 먼저 확인해 주세요.')
+   continue
+  }
   try{
    $('note').textContent=(r+1)+(c?'-'+c:'')+'번 · '+m[1]+' 조회 중'
    const res=await host.search(m[1]+'['+server+']')
@@ -144,7 +148,7 @@ async function lookup(){
   }catch(e){if(t!==ticket)return;bad.push(k);message||=e.message}
  }
  busy=false;invalid=new Set(bad);if(bad.length)firstAlt=Number(bad[0].split('-')[1])||1;draw()
- if(bad.length){$('note').textContent=message||'본캐 이름과 서버를 확인해 주세요.';$('i'+bad[0]).focus()}
+ if(bad.length){$('note').textContent=message||'캐릭터명과 서버를 확인해 주세요.';$('i'+bad[0]).focus()}
 }
 async function save(){
  if(busy||!count()||keys().some(k=>raw[k]&&!data[k]))return
