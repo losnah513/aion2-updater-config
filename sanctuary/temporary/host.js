@@ -44,7 +44,7 @@ function open(row){
  const code=scope(),week=current===code?batch?.week:null
  frame=document.createElement('iframe')
  frame.title='성역 팀 편성';frame.style.cssText='display:block;width:100%;height:100%;border:0;background:transparent'
- frame.src='/sanctuary/temporary/editor.html?v=26121709'
+ frame.src='/sanctuary/temporary/editor.html?v=26121710'
  frame.onload=()=>{
  const w=frame?.contentWindow
  if(!w?.mountWeekly){dialog.close();window.KinojoToast?.error?.('팀 편집기를 다시 열어 주세요.');return}
