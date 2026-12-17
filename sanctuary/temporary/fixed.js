@@ -160,7 +160,10 @@ function mount(card,t,snap){
  .person.spread .power{margin-left:auto}.person.spread{gap:10px}
  .line:has(.keep),.label:has(span:nth-child(5)){grid-template-columns:minmax(0,1fr) 15% 16% 16% 30px;gap:4px}
  #result .actions{flex-wrap:wrap}#result .actions button{padding:7px 9px;font-size:12px}
- @media(max-width:500px){.line:has(.keep),.label:has(span:nth-child(5)){grid-template-columns:minmax(0,1fr) 48px 49px 49px 23px;gap:2px}
+ @media(max-width:500px){.line:has(.keep),.label:has(span:nth-child(5)){grid-template-columns:minmax(0,1fr) 48px 49px 56px 23px;column-gap:clamp(4px,calc(3vw - 5px),8px)}
+ .line:has(.keep) .power,.label:has(span:nth-child(5))>:last-child{text-align:center;padding:0}
+ .line .name img{flex:none}
+ .open-seat{column-gap:clamp(4px,calc(3vw - 5px),8px)}
  #result .partygrid .panel{padding:8px 5px}#result .line .name span{font-size:12px}#result .role{padding:3px 0}.label{font-size:10px}.name em{display:none}}
  </style><div id="result"></div><dialog id="modal" aria-label="편성 추가하기"></dialog><div id="toast" role="status"></div>`
  const css=root.querySelector('link')
