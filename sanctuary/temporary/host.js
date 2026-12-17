@@ -44,11 +44,11 @@ function open(row){
  const code=scope(),week=current===code?batch?.week:null
  frame=document.createElement('iframe')
  frame.title='성역 팀 편성';frame.style.cssText='display:block;width:100%;height:100%;border:0;background:transparent'
- frame.src='/sanctuary/temporary/editor.html?v=26121710'
+ frame.src='/sanctuary/temporary/editor.html?v=26121708'
  frame.onload=()=>{
  const w=frame?.contentWindow
  if(!w?.mountWeekly){dialog.close();window.KinojoToast?.error?.('팀 편집기를 다시 열어 주세요.');return}
- w.mountWeekly({row,code,close:()=>dialog.close(),fixed:()=>{dialog.close();window.KinojoSanctuaryManagementDraftUI.openMode(add)},
+ w.mountWeekly({row,code,servers:window.KinojoSupabaseRpcCore.rpc('kinojo_web_legion_tree_server_reference_v372',{},{timeoutMs:3500}).catch(()=>null),close:()=>dialog.close(),fixed:()=>{dialog.close();window.KinojoSanctuaryManagementDraftUI.openMode(add)},
  search:name=>bridge().searchCharacter(0,name),
  save:async(id,rev,body)=>{
  const baseWeek=week||(await call(code)).week

@@ -97,7 +97,7 @@ function draw(){
  const box=$('scroll'),y=box.scrollTop
  box.innerHTML=range(Math.max(2,n)).map(c=>`<section class="memberCard ${c>=n?'inactive':''}" id="card${c}"><h4>${c?'부캐 '+c+' · 서버':'본캐 · 서버'}</h4>${range(10).map(r=>{
  let k=key(r,c),p=c<n&&data[k],label=(r+1)+'번 '+(c?'부캐 '+c:'본캐')
- return '<div class="field"><b>'+(r+1)+(c?'-'+c:'')+'</b>'+(p?`<button title="${esc(p.full)} · ${jobs[p.c]} · ${p.p}" class="slot row" ${locked[k]||busy?'disabled':''} onclick="edit('${k}')">${image(p.c)}<span>${esc(p.name)}<em>${esc(p.server)}</em></span><i>${fmt(p.p)}</i></button>`:`<input id="i${k}" class="${invalid.has(k)?'error':''}" aria-label="${label} 캐릭터명, 기본 서버 지켈" maxlength="38" autocomplete="off" placeholder="캐릭터명[서버]" value="${esc(c<n?raw[k]||'':'')}" ${busy||c>=n?'disabled':''} oninput="change('${k}',this)">`)+'</div>'
+ return '<div class="field"><b>'+(r+1)+(c?'-'+c:'')+'</b>'+(p?`<button title="${esc(p.full)} · ${jobs[p.c]} · ${p.p}" class="slot row" ${locked[k]||busy?'disabled':''} onclick="edit('${k}')">${image(p.c)}<span>${esc(p.name)}<em>${esc(shortServer(p.server))}</em></span><i>${fmt(p.p)}</i></button>`:`<input id="i${k}" class="${invalid.has(k)?'error':''}" aria-label="${label} 캐릭터명, 기본 서버 지켈" maxlength="38" autocomplete="off" placeholder="캐릭터명[숏네임]" value="${esc(c<n?raw[k]||'':'')}" ${busy||c>=n?'disabled':''} oninput="change('${k}',this)">`)+'</div>'
  }).join('')}</section>`).join('')
  layout();box.scrollTop=y;sync()
 }
@@ -110,31 +110,42 @@ function sync(){
  $('lookup').innerHTML=busy?'<i class="spin"></i> 조회 중':todo?'조회 ('+todo+')':'조회'
  $('save').disabled=busy||!!todo||!ready||!changed
  $('save').textContent=!adding?'팀 생성':ready===n*10?'추가 및 자동 편성':'추가 저장'
- $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':todo?'서버를 생략하면 지켈로 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):'이름만 입력하면 지켈, 다른 서버는 캐릭터명[서버]'
+ $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':todo?'서버를 생략하면 지켈로 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):'기본은 지켈 · 다른 서버는 캐릭터명[숏네임]'
 }
+// Offline fallback from server_master. Refresh through the existing server reference on open.
+let serverNames={"시엘":"시엘","네자":"네자칸","바이":"바이젤","카이":"카이시넬","유스":"유스티엘","아리":"아리엘","프레":"프레기온","메스":"메스람타에다","히타":"히타니에","나니":"나니아","타하":"타하바타","루터":"루터스","페르":"페르노스","다미":"다미누","카사":"카사카","바카":"바카르마","챈가":"챈가룽","코치":"코치룽","이슈":"이슈타르","티아":"티아마트","포에":"포에타","이스":"이스라펠","지켈":"지켈","트리":"트리니엘","루미":"루미엘","마르":"마르쿠탄","아스":"아스펠","에레":"에레슈키갈","브리":"브리트라","네몬":"네몬","하달":"하달","루드":"루드라","울고":"울고른","무닌":"무닌","오다":"오다르","젠카":"젠카카","크로":"크로메데","콰이":"콰이링","바바":"바바룽","파프":"파프니르","인드":"인드나흐","할겐":"이스할겐"}
+const shortServer=name=>Object.keys(serverNames).find(key=>serverNames[key]===name)||name
+const longServer=key=>Object.hasOwn(serverNames,key)?serverNames[key]:Object.values(serverNames).includes(key)?key:null
 let host,record,editable=true,saveId
 function mountWeekly(api){
+ api.servers?.then(ref=>{
+  if(!ref?.ok||!ref.servers?.length)return
+  const next=Object.fromEntries(ref.servers.map(s=>[s.shortName,s.serverName]))
+  if(next['지켈']!=='지켈'||Object.keys(next).length!==ref.servers.length)return
+  serverNames=next
+  if(team&&!modal.open&&!busy)page()
+ })
  host=api;record=api.row;saveId=record?.id||crypto.randomUUID()
  if(!record){start();return}
  editable=record.edit
  const b=record.body,raw={},data={}
  for(const [k,x] of Object.entries(b.members)){
   const [r,col]=k.split('-').map(Number),full=x.name+'['+x.server+']'
-  data[k]={r,col,full,name:x.name,server:x.server,p:Number(x.p),c:Number(x.c)};raw[k]=full
+  data[k]={r,col,full,name:x.name,server:x.server,p:Number(x.p),c:Number(x.c)};raw[k]=x.name+'['+shortServer(x.server)+']'
  }
  team={raw,data,size:Number(b.size),forces:b.forces.map(f=>f.map(k=>data[k]||null)),roles:b.roles?.map(f=>f.map(([d,h])=>[d.map(String),h.map(Number)]))}
  document.body.classList.add('view');page()
 }
 async function lookup(){
  if(busy)return
- busy=true;draw();const t=++ticket,bad=[],seen=new Set(Object.values(data).map(x=>x.full.toLowerCase()))
+ busy=true;draw();const t=++ticket;await host.servers;if(t!==ticket)return;const bad=[],seen=new Set(Object.values(data).map(x=>x.full.toLowerCase()))
  let message=''
  for(let r=0;r<10;r++)for(let c of cols()){
   const k=key(r,c);if(!raw[k]||data[k])continue
-  const m=raw[k].match(/^([가-힣a-zA-Z0-9]{1,20})(?:\[([가-힣a-zA-Z0-9]{1,16})\])?$/),main=data[key(r,0)],server=m?.[2]??'지켈'
-  if(!m||(c&&!main)){
+  const m=raw[k].match(/^([가-힣a-zA-Z0-9]{1,20})(?:\[([가-힣a-zA-Z0-9]{1,16})\])?$/),main=data[key(r,0)],server=longServer(m?.[2]??'지켈')
+  if(!m||!server||(c&&!main)){
    bad.push(k)
-   message||=(r+1)+(c?'-'+c:'')+'번 · '+(!m?'캐릭터명 또는 캐릭터명[서버]로 입력해 주세요.':'같은 줄 본캐를 먼저 확인해 주세요.')
+   message||=(r+1)+(c?'-'+c:'')+'번 · '+(!m?'캐릭터명[숏네임] 형식을 확인해 주세요.':!server?'등록되지 않은 서버명입니다.':'같은 줄 본캐를 먼저 확인해 주세요.')
    continue
   }
   try{
@@ -312,7 +323,7 @@ function party(list,i){
  const values=roles[a][b].map(x=>titleOf(x,b)),chosen=pick?.a===a&&pick.b===b
  return `<button id="role${a}-${b}" aria-pressed="${chosen}" aria-label="${i+1}파티 ${esc(p.name)} ${v} ${values.join(' ')||'미배정'}" class="role ${values.length?'assigned':'free'} ${chosen?'chosen':''}" onclick="tap(${a},${b})">${(b?values:values.map(routeLabel)).join('<br>')||'＋'}</button>`
  }).join(''):''
- return `<div class="person ${full?'line':'spread'}"><div class="name">${image(p.c)}<span title="${esc(p.full)}">${esc(p.name)}<em>[${esc(p.server)}]</em><small>${p.col?esc(team.data[key(p.r,0)].name)+' 부캐':'본캐'}</small></span></div>${buttons}<b class="power">${fmt(p.p)}</b></div>`
+ return `<div class="person ${full?'line':'spread'}"><div class="name">${image(p.c)}<span title="${esc(p.full)}">${esc(p.name)}<em>[${esc(shortServer(p.server))}]</em><small>${p.col?esc(team.data[key(p.r,0)].name)+' 부캐':'본캐'}</small></span></div>${buttons}<b class="power">${fmt(p.p)}</b></div>`
  }).join('')
 }
 function page(){
