@@ -27,7 +27,9 @@ function mount(card,t,snap){
  let row=0
  for(const group of groups.values()){
   group.sort((a,b)=>Number(b.character.isMain)-Number(a.character.isMain))
-  group.forEach((s,i)=>{
+  const offset=group.length<size&&group.every(s=>s.character.isMain===false)?1:0
+  group.forEach((s,index)=>{
+   const i=index+offset
    if(i&&!(i%size))row++
    const c=s.character,k=row+'-'+i%size
    keys.set(s,k);original[k]=c
@@ -113,11 +115,12 @@ function mount(card,t,snap){
  async function save(_,rev,body){
   if(!editable||controller.signal.aborted||!card.isConnected||bridge().findTeam(id)?.revision!==rev)throw Error('명단을 새로고침해 주세요.')
   const token=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')
-  const chars={...original},guests=[],linked=new Set()
+  const chars={},guests=[],linked=new Set(),unlockedSlotIds=[]
+  const unchanged=k=>original[k]&&body.members[k]&&byName(members[k])===byName(body.members[k])
   await bridge().lease(id,'ACQUIRE',token)
   try{
    for(const [k,x] of Object.entries(body.members)){
-    if(original[k])continue
+    if(unchanged(k)){chars[k]=original[k];continue}
     const res=found.get(byName(x)),c=res?.character||res?.candidate
     if(!c||byName(c)!==byName(x))throw Error(x.name+' · 다시 조회해 주세요.')
     if(res.candidate||(!c.isOperationalLegion&&c.membershipRelation==='GUEST')){
@@ -135,17 +138,19 @@ function mount(card,t,snap){
     slots:slots[i].map((s,j)=>{
      const k=body.forces[i][j],c=chars[k],r=body.roles?.[i][j]
      const [line,col]=k?.split('-')||[],main=chars[line+'-0']
-     const link=linked.has(line)&&Object.keys(chars).some(a=>a.startsWith(line+'-')&&!a.endsWith('-0'))
+     const link=!!main&&linked.has(line)&&Object.keys(chars).some(a=>a.startsWith(line+'-')&&!a.endsWith('-0'))
      const familyRoot=link?identity(main):c?.familyRoot
-     const bossRoles=r?{boss1:r[0][0]?.replace('→','>')||null,boss2:r[1]}:c?.bossRoles||{boss1:null,boss2:[]}
-     return {partyNo:Math.floor(j/5)+1,slotNo:s.slotNo,requiredClassCode:s.requiredClassCode,placementLocked:s.placementLocked,
+     const changed=s.occupied&&(!c||identity(s.character)!==identity(c))
+     if(changed&&s.placementLocked)unlockedSlotIds.push(s.slotId)
+     const bossRoles=!c||forces[i][j]===k&&!unchanged(k)?{boss1:null,boss2:[]}:r?{boss1:r[0][0]?.replace('→','>')||null,boss2:r[1]}:c?.bossRoles||{boss1:null,boss2:[]}
+     return {partyNo:Math.floor(j/5)+1,slotNo:s.slotNo,requiredClassCode:s.requiredClassCode,placementLocked:!changed&&s.placementLocked,
       characterId:c?.characterId||null,guestId:c?.guestId||null,mainCharacterId:c?.isRandomAlt?c.mainCharacterId:null,
       assignmentKind:c?.guestId?'TEAM_GUEST':c?.isRandomAlt?'RANDOM_ALT':'ACTUAL_CHARACTER',
       familyRoot,familyRole:familyRoot?(link?col==='0':c.isMain)?'MAIN':'ALT':null,bossRoles}
     })
    }))
    if(controller.signal.aborted||!card.isConnected)throw Error('팀 화면이 변경됐어요.')
-   await bridge().saveComposition({...t,teamId:id,sanctuaryCode:code,activity:t.activity||t.title,placementMode:t.placementMode||'MANUAL',leaseToken:token,requestKey:'sm-compose-'+crypto.randomUUID(),composition})
+   await bridge().saveComposition({...t,teamId:id,sanctuaryCode:code,activity:t.activity||t.title,placementMode:t.placementMode||'MANUAL',leaseToken:token,requestKey:'sm-compose-'+crypto.randomUUID(),unlockedSlotIds,composition})
    guests.length=0
    window.KinojoToast?.success?.('편성을 저장했어요.')
    return {rev}
