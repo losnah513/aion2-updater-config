@@ -37,7 +37,7 @@ function mount(row){
  const code=scope(),week=current===code?batch?.week:null
  const node=document.createElement('div'),root=node.attachShadow({mode:'open'}),controller=new AbortController()
  const item={node,controller}
- root.innerHTML='<link rel="stylesheet" href="/sanctuary/temporary/weekly.css?v=26121713"><div id="result"></div><dialog id="modal" aria-label="새 일정"></dialog><div id="toast" role="status"></div>'
+ root.innerHTML='<link rel="stylesheet" href="/sanctuary/temporary/weekly.css?v=26121722"><div id="result"></div><dialog id="modal" aria-label="새 일정"></dialog><div id="toast" role="status"></div>'
  const css=root.querySelector('link')
  css.onerror=()=>{if(controller.signal.aborted)return;dispose(item);if(row){fixed();render()}window.KinojoToast?.error?.('편성 화면을 다시 열어 주세요.')}
  css.onload=()=>{

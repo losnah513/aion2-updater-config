@@ -150,3 +150,27 @@ dialog.wizard[open]{display:block;overflow:visible;width:min(432px,97vw);margin:
 #result .name span{font-size:13px}
 #result .panel h3{font-size:14px}
 @media(max-width:800px){#result .partygrid .panel+.panel{border-left:0}}
+
+/* Keep the party list stationary when switching mechanics. */
+#result .vacant{height:40px;margin:9px 0;padding:0 4px;font-size:13px;border-radius:4px}
+#result .open-seat .vacant{margin:0}
+@media(max-width:1000px){
+ #result .rolebar{padding:6px 8px}
+ #result .rolebar .options{height:44px;margin:5px 0 0;gap:3px}
+ #result .rolebar .times{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #result .rolebar .options button{height:100%;padding:1px;line-height:1.2}
+ #result .rolebar .options small{margin-top:1px;font-size:10px}
+ #result .rolebar .actions{top:6px;right:8px}
+}
+@media(max-width:800px){
+ #result .rolebar .spread{height:22px}
+ #result .rolebar strong{padding:1px 6px}
+ #result .rolebar .actions{margin-top:5px;gap:4px}
+ #result .rolebar .actions button{height:34px;padding:0;white-space:nowrap}
+}
+@media(max-width:639px){
+ #result .rolebar .options{height:73px;grid-auto-rows:minmax(0,1fr)}
+ #result .rolebar .times{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #result .rolebar .options:not(.times) small{font-size:12px;margin-top:4px}
+ #result .rolebar .options:not(.times) button{font-size:15px}
+}
