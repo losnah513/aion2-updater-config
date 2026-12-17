@@ -152,7 +152,7 @@ ArcanaApp.characterImport = {
     this.refresh.hidden = false;
     if (cached) this.source.textContent = (cached === 'previous' ? '갱신 실패 · 이전 정상본' :
       cached === 'server' ? '키노조 저장본' : '저장본') + ' · ' + this.source.textContent;
-    if (!cached || cached === 'server') ArcanaApp.snapshotCache.write(lookup.key, snapshot);
+    if (!lookup.character && !cached) ArcanaApp.snapshotCache.write(lookup.key, snapshot);
     const close = () => {
       this.dialog.close();
       if (this.summary.getClientRects().length) this.summary.focus({preventScroll:true});
@@ -163,38 +163,33 @@ ArcanaApp.characterImport = {
     else close();
   },
 
-  async restore(request, lookup, force) {
-    if (force) return false;
-    const snapshot = await ArcanaApp.snapshotCache.read(lookup.key);
-    if (!this.isCurrent(request)) return true;
-    if (!snapshot) return false;
-    try { this.finish(request, lookup, snapshot, true); return true; }
-    catch { return false; }
-  },
-
   async search(name, server, force = false) {
     const importer = ArcanaApp.characterImport;
     ArcanaApp.ownedEditor.close();
     const request = { token: importer.getToken() };
     importer.request = request;
-    importer.title.textContent = name + '[' + server + '] 공식 조회';
+    importer.title.textContent = name + '[' + server + '] 캐릭터 조회';
     importer.list.replaceChildren();
-    importer.status.textContent = '공식 홈페이지에서 캐릭터를 찾고 있어요.';
+    importer.status.textContent = force ? '공식 정보를 확인하고 있어요.' : '키노조 저장 정보와 공식 전투력을 확인하고 있어요.';
     if (!importer.dialog.open) importer.dialog.showModal();
     const started = Date.now();
     try {
       const lookup = {name, server, key:['public',server,name]};
-      if (await importer.restore(request, lookup, force)) return;
+      const local = !force && await ArcanaApp.snapshotCache.read(lookup.key);
       let start = true;
       while (importer.isCurrent(request)) {
         const elapsed = Math.floor((Date.now() - started) / 1000);
         if (elapsed >= 155) throw new Error('조회 시간이 초과됐어요. 다시 시도해 주세요.');
         let timer;
         const result = await Promise.race([
-          importer.invoke('character-detail-refresh', { action:'guestSkills', name, server, start, preferStored: !force }),
+          importer.invoke('character-detail-refresh', { action:'guestSkills', name, server, start, preferStored: !force, ...(start && local ? {hasLocal:true} : {}) }),
           new Promise((_,reject) => { timer = setTimeout(() => reject(new Error('응답이 늦어지고 있어요. 다시 시도해 주세요.')), 20000); })
         ]).finally(() => clearTimeout(timer));
         if (!importer.isCurrent(request)) return;
+        if (result.state === 'local' && local) {
+          importer.finish(request, lookup, local, true);
+          return;
+        }
         if (result.state === 'completed') {
           importer.finish(request, lookup, result.snapshot, result.stored ? "server" : false);
           if (force) window.KinojoToast?.show('서버에서 제공하는 최근 공식 정보를 불러왔어요.');
@@ -242,13 +237,12 @@ ArcanaApp.characterImport = {
     request.partial = false;
     const buttons = Array.from(importer.list.querySelectorAll('button'));
     buttons.forEach(button => { button.disabled = true; });
-    importer.status.textContent = character.characterName + '의 공식 스킬 정보를 확인하는 중이에요.';
+    importer.status.textContent = character.characterName + (force ? '의 공식 정보를 확인하고 있어요.' : '의 저장 정보와 공식 전투력을 확인하고 있어요.');
     let lookup, detail;
     try {
       const id = character.characterId;
       const account = window.KinojoAuth?.getAccount?.()?.id;
       lookup = {character, key:['member',String(account || ''),id,character.serverName || '',character.characterName]};
-      if (await importer.restore(request, lookup, force)) return;
       if (!importer.isCurrent(request)) return;
       const started = Date.now();
       const deadline = started + 4 * 60 * 1000;
@@ -269,7 +263,7 @@ ArcanaApp.characterImport = {
         } finally { clearTimeout(timer); }
       };
       const active = job => ['queued', 'running', 'waiting'].includes(job?.status);
-      const status = await detail('status', {preferStored:!force});
+      const status = await detail('status', {preferStored:!force, startIfChanged:!force});
       if (!importer.isCurrent(request)) return;
       if (!force && status.stored) {
         importer.finish(request, lookup, status.stored, 'server');
@@ -277,7 +271,7 @@ ArcanaApp.characterImport = {
       }
       let job = status.job;
       if (!active(job) && !(Date.parse(job?.cooldownUntil) > Date.now())) {
-        job = (await detail('start', {preferStored:!force})).job;
+        job = (await detail('start', {preferStored:false})).job;
         if (!importer.isCurrent(request)) return;
       }
       let previous;

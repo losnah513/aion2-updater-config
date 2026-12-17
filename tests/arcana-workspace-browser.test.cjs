@@ -178,7 +178,7 @@ async function checkCharacterImport(page, root, mobile){
       }
       if(body.action==='guestSkills'){
         window.guestRequest=body;
-        return {ok:true,state:'completed',snapshot};
+        return {ok:true,state:'completed',snapshot,stored:!!body.hasLocal};
       }
       return snapshot;
     }};
@@ -326,11 +326,11 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/저장본/);
   const calls=()=>page.evaluate(()=>window.arcanaFixtureRequests.filter(x=>x[2]===23).length);
-  assert.equal(await calls(),1);
+  assert.equal(await calls(),2);
   await expandControls();
   await page.locator('#arcanaRefresh').click();
   await dialog.waitFor({state:'hidden'});
-  assert.equal(await calls(),3);
+  assert.equal(await calls(),4);
   await expandControls();
   await open.click();
   await dialog.locator('.picker-trim').waitFor();
@@ -419,11 +419,11 @@ async function checkCharacterImport(page, root, mobile){
   assert.match(await page.locator('#arcanaImportSource').textContent(),/저장본/);
   assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.draft.ring1[0]),'예리한 일격');
   const guestCalls=()=>page.evaluate(()=>window.arcanaFixtureRequests.filter(x=>x[1]==='guestSkills').length);
-  assert.equal(await guestCalls(),1);
+  assert.equal(await guestCalls(),2);
   await expandControls();
   await page.locator('#arcanaRefresh').click();
   await dialog.waitFor({state:'hidden'});
-  assert.equal(await guestCalls(),2);
+  assert.equal(await guestCalls(),3);
   await page.evaluate(async()=>{
     const cache=ArcanaApp.snapshotCache;
     const key=['public','지켈','고데기'];
@@ -434,7 +434,7 @@ async function checkCharacterImport(page, root, mobile){
   await expandControls();
   await field.press('Enter');
   await dialog.waitFor({state:'hidden'});
-  assert.equal(await guestCalls(),3);
+  assert.equal(await guestCalls(),4);
 }
 
 async function checkClassToolbar(page,mobile){
