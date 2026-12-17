@@ -5,10 +5,10 @@ const routeLabel=v=>'<span class="route">'+v.replace('→',routeIcon)+'</span>'
 const $=id=>root.getElementById(id),modal=$('modal'),result=$('result'),range=n=>Array.from({length:n},(_,i)=>i)
 const jobs='수호성 검성 치유성 호법성 마도성 궁성 살성 정령성 권성'.split(' '),icons='templar gladiator cleric chanter sorcerer ranger assassin elementalist fighter'.split(' ')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
-const image=c=>'<img src="/assets/images/classes/class_icon_'+icons[c]+'.png" alt="'+jobs[c]+'" title="'+jobs[c]+'">'
+const image=c=>!icons[c]?"":'<img src="/assets/images/classes/class_icon_'+icons[c]+'.png" alt="'+jobs[c]+'" title="'+jobs[c]+'">'
 const fmt=p=>p>=1e6?(p/1e6).toFixed(3)+'M':(p/1000).toFixed(1)+'K'
-let n=1,raw={},data={},locked={},team=null,active=0,busy=false,adding=false,ticket=0,toastTimer
-const key=(r,c)=>r+'-'+c, cols=()=>range(n), keys=()=>range(10).flatMap(r=>cols().map(c=>key(r,c)))
+let n=1,raw={},data={},locked={},team=null,active=api.active||0,busy=false,adding=false,ticket=0,toastTimer
+const key=(r,c)=>r+'-'+c, cols=()=>range(n), keys=()=>range(api.rows||10).flatMap(r=>cols().map(c=>key(r,c)))
 const count=()=>keys().filter(k=>+k.split('-')[1]<n&&data[k]).length
 function toast(t){let el=$('toast');(modal.open?modal:root).append(el);el.textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.textContent='',2600)}
 function start(add=false){
@@ -96,7 +96,7 @@ function chooseSize(next){
 function draw(){
  if($('sizeChange'))$('sizeChange').disabled=busy
  const box=$('scroll'),y=box.scrollTop
- box.innerHTML=range(Math.max(2,n)).map(c=>`<section class="memberCard ${c>=n?'inactive':''}" id="card${c}"><h4>${c?'부캐 '+c+' · 서버':'본캐 · 서버'}</h4>${range(10).map(r=>{
+ box.innerHTML=range(Math.max(2,n)).map(c=>`<section class="memberCard ${c>=n?'inactive':''}" id="card${c}"><h4>${c?'부캐 '+c+' · 서버':'본캐 · 서버'}</h4>${range(api.rows||10).map(r=>{
  let k=key(r,c),p=c<n&&data[k],label=(r+1)+'번 '+(c?'부캐 '+c:'본캐')
  return '<div class="field"><b>'+(r+1)+(c?'-'+c:'')+'</b>'+(p?`<button title="${esc(p.full)} · ${jobs[p.c]} · ${p.p}" class="slot row" ${locked[k]||busy?'disabled':''} data-edit="${k}">${image(p.c)}<span>${esc(p.name)}<em>${esc(shortServer(p.server))}</em></span><i>${fmt(p.p)}</i></button>`:`<input id="i${k}" class="${invalid.has(k)?'error':''}" aria-label="${label} 캐릭터명, 기본 서버 지켈" maxlength="38" autocomplete="off" placeholder="캐릭터명[서버]" value="${esc(c<n?raw[k]||'':'')}" ${busy||c>=n?'disabled':''} data-member="${k}">`)+'</div>'
  }).join('')}</section>`).join('')
@@ -110,8 +110,8 @@ function sync(){
  $('lookup').disabled=busy||!todo
  $('lookup').innerHTML=busy?'<i class="spin"></i> 조회 중':todo?'조회 ('+todo+')':'조회'
  $('save').disabled=busy||!!todo||!ready||!changed
- $('save').textContent=!adding?'팀 생성':ready===n*10?'추가 및 자동 편성':'추가 저장'
- $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':todo?'서버를 생략하면 지켈로 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):'기본은 지켈 · 다른 서버는 캐릭터명[서버]'
+ $('save').textContent=!adding?'팀 생성':api.native?'편성 저장':ready===n*10?'추가 및 자동 편성':'추가 저장'
+ $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':api.native&&!todo?changed&&ready===n*10&&api.balance?'저장하면 포스와 기믹을 자동 배정해요.':'본캐와 부캐는 같은 줄에 입력해 주세요.':todo?'서버를 생략하면 지켈로 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):'기본은 지켈 · 다른 서버는 캐릭터명[서버]'
 }
 // Offline fallback from server_master. Refresh through the existing server reference on open.
 let serverNames={"시엘":"시엘","네자":"네자칸","바이":"바이젤","카이":"카이시넬","유스":"유스티엘","아리":"아리엘","프레":"프레기온","메스":"메스람타에다","히타":"히타니에","나니":"나니아","타하":"타하바타","루터":"루터스","페르":"페르노스","다미":"다미누","카사":"카사카","바카":"바카르마","챈가":"챈가룽","코치":"코치룽","이슈":"이슈타르","티아":"티아마트","포에":"포에타","이스":"이스라펠","지켈":"지켈","트리":"트리니엘","루미":"루미엘","마르":"마르쿠탄","아스":"아스펠","에레":"에레슈키갈","브리":"브리트라","네몬":"네몬","하달":"하달","루드":"루드라","울고":"울고른","무닌":"무닌","오다":"오다르","젠카":"젠카카","크로":"크로메데","콰이":"콰이링","바바":"바바룽","파프":"파프니르","인드":"인드나흐","할겐":"이스할겐"}
@@ -124,7 +124,7 @@ function mountWeekly(api){
   const next=Object.fromEntries(ref.servers.map(s=>[s.shortName,s.serverName]))
   if(next['지켈']!=='지켈'||Object.keys(next).length!==ref.servers.length)return
   serverNames=next
-  if(team&&!modal.open&&!busy)page()
+  if(team&&!api.native&&!modal.open&&!busy)page()
  })
  host=api;record=api.row;saveId=record?.id||crypto.randomUUID()
  if(!record){start();return}
@@ -141,7 +141,7 @@ async function lookup(){
  if(busy)return
  busy=true;draw();const t=++ticket;await host.servers;if(t!==ticket)return;const bad=[],seen=new Set(Object.values(data).map(x=>x.full.toLowerCase()))
  let message=''
- for(let r=0;r<10;r++)for(let c of cols()){
+ for(let r=0;r<(api.rows||10);r++)for(let c of cols()){
   const k=key(r,c);if(!raw[k]||data[k])continue
   const m=raw[k].match(/^([가-힣a-zA-Z0-9]{1,20})(?:\[([가-힣a-zA-Z0-9]{1,16})\])?$/),main=data[key(r,0)],server=longServer(m?.[2]??'지켈')
   if(!m||!server||(c&&!main)){
@@ -168,18 +168,22 @@ async function save(){
  const keep=o=>Object.fromEntries(keys().filter(k=>o[k]).map(k=>[k,o[k]]))
  team={raw:keep(raw),data:keep(data),size:n}
  const next=team
- if(count()===10*n){next.forces=solve();if(host.code==='kaldrix')next.roles=next.forces.map(auto)}
+ if(api.native&&(!api.balance||count()!==10*n||range(10).some(r=>cols().some(c=>!data[key(r,c)])))){
+  try{next.forces=api.place(next.data);next.roles=prev.roles}
+  catch(e){team=prev;$('note').textContent=e.message;return}
+ }else if(count()===10*n){next.forces=solve();if(host.code==='kaldrix')next.roles=next.forces.map(auto)}
  else next.forces=provisional()
  team=prev
  await commit(next)
 }
 async function commit(next){
  busy=true;result.inert=true;modal.inert=true
- if(modal.open)$('note').textContent='임시팀 저장 중'
+ if(modal.open)$('note').textContent='편성 저장 중'
  try{
  const members=Object.fromEntries(Object.entries(next.data).map(([k,{name,server,c,p}])=>[k,{name,server,c,p}]))
  const body={size:next.size,members,forces:next.forces.map(f=>f.map(x=>x?key(x.r,x.col):null)),roles:next.roles}
  record=await host.save(saveId,record?.rev||0,body)
+ if(api.native){modal.close();api.lock(false);return}
  team=next;endEdit()
  if(modal.open){active=0;modal.close()}host.selected(record)
  page();toast('저장 완료')
@@ -267,7 +271,7 @@ function check(roles){
 }
 function endEdit(){editing=false;draft=null;pick=null;historyRoles=[]}
 async function applyRoles(){
- if(busy||!check(draft))return
+ if(busy||(!api.native&&!check(draft)))return
  const next=structuredClone(team);next.roles[active]=draft
  await commit(next)
 }
@@ -318,31 +322,32 @@ function party(list,i){
  return '<span class="'+(cnt===[2,4][b]?'':'warn')+'">'+v+' '+cnt+'/'+[2,4][b]+'</span>'
  }).join('')}<span>전투력</span></div>`:''
  return `<div class="spread"><h3>${i+1}파티 <small>${members(list).length}/5명</small></h3><b class="power">평균 ${avg(list)}</b></div><div class="meter"><div style="width:${members(list).length*20}%"></div></div>${warnings?'<p class="warn">'+warnings+'</p>':''}${head}`+list.map((p,j)=>{
- if(!p&&!editable)return '<div class="person">빈자리</div>';if(!p)return '<button class="vacant" data-action="add">＋ 빈자리 · 편성 추가</button>'
+ if(!p&&!editable)return '<div class="person">빈자리</div>';if(!p)return '<button class="vacant" data-action="add" '+(editing?'disabled':'')+'>＋ 빈자리 · 편성 추가</button>'
  const a=5*i+j
  const buttons=full?roleName.map((v,b)=>{
  const values=roles[a][b].map(x=>titleOf(x,b)),chosen=pick?.a===a&&pick.b===b
  return `<button id="role${a}-${b}" aria-pressed="${chosen}" aria-label="${i+1}파티 ${esc(p.name)} ${v} ${values.join(' ')||'미배정'}" class="role ${values.length?'assigned':'free'} ${chosen?'chosen':''}" data-tap="${a},${b}">${(b?values:values.map(routeLabel)).join('<br>')||'＋'}</button>`
  }).join(''):''
- return `<div class="person ${full?'line':'spread'}"><div class="name">${image(p.c)}<span title="${esc(p.full)}">${esc(p.name)}<em>[${esc(shortServer(p.server))}]</em><small>${p.col?esc(team.data[key(p.r,0)].name)+' 부캐':'본캐'}</small></span></div>${buttons}<b class="power">${fmt(p.p)}</b></div>`
+ return `<div class="person ${full?'line':'spread'}"><div class="name">${image(p.c)}<span title="${esc(p.full)}">${esc(p.name)}<em>[${esc(shortServer(p.server))}]</em><small>${p.col?esc(team.data[key(p.r,0)]?.name||'')+' 부캐':esc(api.labels?.[key(p.r,p.col)]||'본캐')}</small></span></div>${buttons}<b class="power">${fmt(p.p)}</b></div>`
  }).join('')
 }
 function page(){
  n=team.size;data=team.data
  const full=count()===n*10,list=team.forces[active]
  const actions=!full?(editable?'<button data-action="add">＋ 편성 추가하기</button>':''):(team.roles?'<span class="tag">기믹 배정</span>':'')
- result.innerHTML=`<div class="panel"><div class="spread wrap"><div><h3>참여 명단　<span class="tag">${full?'편성 완료':'모집 중'}</span></h3><small>임시팀 · ${n}포스 · ${count()}/${10*n}명</small></div><div class="actions">${actions}</div></div>
+ result.innerHTML=`<div class="panel"><div class="spread wrap"><div><h3>참여 명단　<span class="tag">${full?'편성 완료':'모집 중'}</span></h3><small>${esc(api.title||'임시팀')} · ${n}포스 · ${count()}/${10*n}명</small></div><div class="actions">${actions}</div></div>
  <div class="rail under">${team.forces.map((a,i)=>`<button ${editing?'disabled':''} class="${active===i?'on':''}" data-force="${i}">${i+1}포스 · ${members(a).length}/10<small>평균 ${avg(a)}</small></button>`).join('')}</div>
- ${full?'':'<p class="dim under">모집 중에는 임시 배치예요. 모두 모이면 파티를 자동으로 배정해요.</p>'}
+ ${full||api.native?'':'<p class="dim under">모집 중에는 임시 배치예요. 모두 모이면 파티를 자동으로 배정해요.</p>'}
 </div><div class="roster">
- ${team.roles?`<section class="rolebar">${palette()}<div class="actions" style="${editable?'':'display:none'}"><button data-action="cancel" ${editing?'':'disabled'}>취소</button><button data-action="undoRole" ${historyRoles.length?'':'disabled'}>되돌리기</button><button data-action="restoreRoles" ${editing?'':'disabled'}>자동 복원</button><button class="primary" data-action="applyRoles" ${editing&&check(draft)?'':'disabled'}>배정 저장</button></div></section>`:''}
+ ${team.roles?`<section class="rolebar">${palette()}<div class="actions" style="${editable?'':'display:none'}"><button data-action="cancel" ${editing?'':'disabled'}>취소</button><button data-action="undoRole" ${historyRoles.length?'':'disabled'}>되돌리기</button><button data-action="restoreRoles" ${editing?'':'disabled'}>자동 복원</button><button class="primary" data-action="applyRoles" ${editing&&(api.native||check(draft))?'':'disabled'}>배정 저장</button></div></section>`:''}
  <div class="partygrid under">${parties(list).map((arr,i)=>'<section class="panel" id="group'+i+'">'+party(arr,i)+'</section>').join('')}</div>
 </div>`
+ api.draw?.(result,active,editing)
  const rail=result.querySelector('.rail'),sel=rail.querySelector('.on')
  rail.scrollLeft=sel.offsetLeft-rail.offsetLeft-(rail.clientWidth-sel.clientWidth)/2
 }
 
-const actions={close:()=>modal.close(),fixed:()=>{modal.close();api.fixed()},expand,showType,lookup,save,undoRole,restoreRoles,applyRoles,add:()=>start(true),cancel:()=>{endEdit();page()}}
+const actions={close:()=>modal.close(),fixed:()=>{modal.close();api.fixed()},expand,showType,lookup,save,undoRole,restoreRoles,applyRoles,add:()=>{if(!editing)start(true)},cancel:()=>{endEdit();page()}}
 root.addEventListener('input',e=>{if(e.target.dataset.member)change(e.target.dataset.member,e.target)},{signal})
 root.addEventListener('click',e=>{
  const btn=e.target.closest('button')
