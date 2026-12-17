@@ -52,8 +52,20 @@ function expand(){
  `<section class="panel"><div class="spread"><h3><span class="step">2</span>몇 포스를 구성할까요?</h3>${closeX}</div>
  <nav id="forces">${range(5).map(i=>'<button data-size="'+(i+1)+'">'+(i+1)+'포스</button>').join('')}</nav></section>`)
 }
+function resizeForces(delta){
+ if(busy||!adding||!editable||n+delta<team.size||n+delta>5)return
+ if(delta<0&&keys().some(k=>k.endsWith('-'+(n-1))&&(raw[k]||data[k]))){
+  $('note').textContent='마지막 부캐 칸의 입력을 먼저 지워 주세요.'
+  return
+ }
+ const top=$('scroll').scrollTop
+ n+=delta
+ firstAlt=Math.max(1,n-capacity())
+ enterGrid()
+ $('scroll').scrollTop=top
+}
 function enterGrid(){
- slide('grid',`<section class="panel summary spread"><strong>${adding?(api.native&&count()===n*10?'편성 수정':'편성 추가하기'):'임시팀 생성'}　·　${n}포스</strong><div class="row">${adding?'':'<button id="sizeChange" class="text" data-action="expand">포스 변경</button>'}${closeX}</div></section>
+ slide('grid',`<section class="panel summary spread"><strong>${adding?(api.native&&count()===n*10?'편성 수정':'편성 추가하기'):'임시팀 생성'}　·　${n}포스</strong><div class="row">${adding?(team.size<5?`<span style="display:flex;gap:4px"><button class="text" style="padding:4px" aria-label="추가한 포스 취소" data-action="shrink" ${n===team.size?'hidden':''}>−</button><button class="text" style="padding:4px;white-space:nowrap;font-size:13px" data-action="grow" ${n===5?'disabled':''}>${n===5?'최대 5포스':'＋ 포스'}</button></span>`:''):'<button id="sizeChange"  class="text" data-action="expand">포스 변경</button>'}${closeX}</div></section>
  <div class="panel spread summary"><h3>${adding?'': '<span class="step">3</span>'}참여 <span id="counter"></span></h3>
  <div id="pager" hidden>
  <button aria-label="이전 부캐" id="prevAlt" data-move="-1">${chevron}</button>
@@ -96,6 +108,7 @@ function chooseSize(next){
  n=next;firstAlt=1;enterGrid()
 }
 function draw(){
+ for(const b of modal.querySelectorAll('[data-action=grow],[data-action=shrink]'))b.disabled=busy||b.dataset.action==='grow'&&n>=5
  if($('sizeChange'))$('sizeChange').disabled=busy
  const box=$('scroll'),y=box.scrollTop
  box.innerHTML=range(Math.max(2,n)).map(c=>`<section class="memberCard ${c>=n?'inactive':''}" id="card${c}"><h4>${c?'부캐 '+c+' · 서버':'본캐 · 서버'}</h4>${range(api.rows||10).map(r=>{
@@ -138,13 +151,13 @@ function edit(k){
  delete data[k];if(k.endsWith('-0'))for(let c=1;c<5;c++)delete data[key(k.split('-')[0],c)];draw();$('i'+k).focus()}
 function change(k,input){invalid.delete(k);raw[k]=input.value.trim();input.classList.remove('error');sync()}
 function sync(){
- let todo=keys().filter(k=>raw[k]&&!data[k]).length,ready=count(),changed=replacing()||keys().some(k=>data[k]&&!locked[k])
+ let todo=keys().filter(k=>raw[k]&&!data[k]).length,ready=count(),changed=adding&&n>team.size||replacing()||keys().some(k=>data[k]&&!locked[k])
  $('counter').textContent=(ready+todo)+' / '+10*n+'명'
  $('lookup').disabled=busy||!todo
  $('lookup').innerHTML=busy?'<i class="spin"></i> 조회 중':todo?'조회 ('+todo+')':'조회'
  $('save').disabled=busy||!!todo||(!ready&&!api.native)||!changed
- $('save').textContent=!adding?'팀 생성':api.native?'편성 저장':ready===n*10?'추가 및 자동 편성':'추가 저장'
- $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':api.native&&!todo?today.size?'오늘만 제외한 캐릭터는 다음 오전 5시에 복귀해요.':replacing()?'편성 저장을 누르면 제외·교체가 반영돼요.':changed&&ready===n*10&&api.balance&&!api.hasReturns()?'저장하면 포스와 기믹을 자동 배정해요.':'본캐와 부캐는 같은 줄에 입력해 주세요.':todo?'서버를 생략하면 지켈로 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):'기본은 지켈 · 다른 서버는 캐릭터명[서버]'
+ $('save').textContent=!adding?'팀 생성':api.native||n>team.size?'편성 저장':ready===n*10?'추가 및 자동 편성':'추가 저장'
+ $('note').textContent=busy?'클래스와 전투력을 확인하고 있어요.':api.native&&!todo?today.size?'오늘만 제외한 캐릭터는 다음 오전 5시에 복귀해요.':replacing()?'편성 저장을 누르면 제외·교체가 반영돼요.':changed&&n===team.size&&ready===n*10&&api.balance&&!api.hasReturns()?'저장하면 포스와 기믹을 자동 배정해요.':'본캐와 부캐는 같은 줄에 입력해 주세요.':todo?'서버를 생략하면 지켈로 조회해요.':ready?'조회 완료 · '+(ready===n*10?'저장하면 자동 편성돼요.':'빈자리는 나중에 채울 수 있어요.'):'기본은 지켈 · 다른 서버는 캐릭터명[서버]'
 }
 // Offline fallback from server_master. Refresh through the existing server reference on open.
 let serverNames={"시엘":"시엘","네자":"네자칸","바이":"바이젤","카이":"카이시넬","유스":"유스티엘","아리":"아리엘","프레":"프레기온","메스":"메스람타에다","히타":"히타니에","나니":"나니아","타하":"타하바타","루터":"루터스","페르":"페르노스","다미":"다미누","카사":"카사카","바카":"바카르마","챈가":"챈가룽","코치":"코치룽","이슈":"이슈타르","티아":"티아마트","포에":"포에타","이스":"이스라펠","지켈":"지켈","트리":"트리니엘","루미":"루미엘","마르":"마르쿠탄","아스":"아스펠","에레":"에레슈키갈","브리":"브리트라","네몬":"네몬","하달":"하달","루드":"루드라","울고":"울고른","무닌":"무닌","오다":"오다르","젠카":"젠카카","크로":"크로메데","콰이":"콰이링","바바":"바바룽","파프":"파프니르","인드":"인드나흐","할겐":"이스할겐"}
@@ -201,9 +214,25 @@ async function save(){
  const keep=o=>Object.fromEntries(keys().filter(k=>o[k]).map(k=>[k,o[k]]))
  team={raw:keep(raw),data:keep(data),size:n}
  const next=team
- if(api.native&&(api.hasReturns()||replacing()||!api.balance||count()!==10*n||range(10).some(r=>cols().some(c=>!data[key(r,c)])))){
-  try{next.forces=api.place(next.data);next.roles=prev.roles}
+ const extending=adding&&n>prev.size
+ if(api.native&&(extending||api.hasReturns()||replacing()||!api.balance||count()!==10*n||range(10).some(r=>cols().some(c=>!data[key(r,c)])))){
+  try{
+   next.forces=api.place(next.data,n)
+   next.roles=prev.roles&&next.forces.map((list,i)=>prev.roles[i]||(list.every(Boolean)?auto(list):list.map(()=>[[],[]])))
+  }
   catch(e){team=prev;$('note').textContent=e.message;return}
+ }else if(extending||(!api.native&&prev?.roles)){
+  next.forces=range(n).map(i=>prev.forces[i]?.slice()||range(10).map(()=>null))
+  for(const [k,p] of Object.entries(next.data)){
+   if(prev.data[k])continue
+   const options=next.forces.filter(f=>f.includes(null)&&!f.some(x=>x?.r===p.r))
+   const dest=options.includes(next.forces[p.col])?next.forces[p.col]:options.sort((a,b)=>members(a).length-members(b).length)[0]
+   if(!dest){team=prev;$('note').textContent='같은 사람의 다른 캐릭터와 포스가 겹쳐요.';return}
+   dest[dest.indexOf(null)]=p
+  }
+  if(host.code==='kaldrix'&&(prev.roles||next.forces.some(f=>f.every(Boolean)))){
+   next.roles=next.forces.map((f,i)=>f.every(Boolean)?(prev.forces[i]?.every(Boolean)?prev.roles?.[i]||auto(f):auto(f)):f.map(()=>[[],[]]))
+  }
  }else if(count()===10*n){next.forces=solve();if(host.code==='kaldrix')next.roles=next.forces.map(auto)}
  else next.forces=provisional()
  team=prev
@@ -349,7 +378,7 @@ function palette(){
  }).join('')}</div></div>`
 }
 function party(list,i){
- const full=!!team.roles,roles=full&&(editing?draft:team.roles[active])
+ const full=!!team.roles&&(api.native||team.forces[active].every(Boolean)),roles=full&&(editing?draft:team.roles[active])
  const warnings=[!i&&!list.some(p=>p&&p.c<2)?'탱커 없음':'',!list.some(p=>p&&(p.c===2||p.c===3))?'회복 클래스 없음':''].filter(Boolean).join(' · ')
  const head=full?`<div class="line label"><span>캐릭터</span>${roleName.map((v,b)=>{
  const cnt=roles.slice(5*i,5*i+5).filter(x=>x[b].length).length
@@ -368,12 +397,12 @@ function party(list,i){
 function page(){
  n=team.size;data=team.data
  const full=count()===n*10,list=team.forces[active]
- const actions=api.native&&editable&&full?'<button data-action="add">편성 수정</button>':!full?(editable?'<button data-action="add">＋ 편성 추가하기</button>':''):(team.roles?'<span class="tag">기믹 배정</span>':'')
+ const actions=(api.native||n<5)&&editable&&full?'<button data-action="add">편성 수정</button>':!full?(editable?'<button data-action="add">＋ 편성 추가하기</button>':''):(team.roles?'<span class="tag">기믹 배정</span>':'')
  result.innerHTML=`<div class="panel"><div class="spread wrap"><div><h3>참여 명단　<span class="tag">${full?'편성 완료':'모집 중'}</span></h3><small>${esc(api.title||'임시팀')} · ${n}포스 · ${count()}/${10*n}명</small></div><div class="actions">${actions}</div></div>
  <div class="rail under">${team.forces.map((a,i)=>`<button ${editing?'disabled':''} class="${active===i?'on':''}" data-force="${i}">${i+1}포스 · ${members(a).length}/10<small>평균 ${avg(a)}</small></button>`).join('')}</div>
  ${full||api.native?'':'<p class="dim under">모집 중에는 임시 배치예요. 모두 모이면 파티를 자동으로 배정해요.</p>'}
 </div><div class="roster">
- ${team.roles?`<section class="rolebar">${palette()}<div class="actions" style="${editable?'':'display:none'}"><button data-action="cancel" ${editing?'':'disabled'}>취소</button><button data-action="undoRole" ${historyRoles.length?'':'disabled'}>되돌리기</button><button data-action="restoreRoles" ${editing?'':'disabled'}>자동 복원</button><button class="primary" data-action="applyRoles" ${editing&&(api.native||check(draft))?'':'disabled'}>배정 저장</button></div></section>`:''}
+ ${team.roles&&(api.native||list.every(Boolean))?`<section class="rolebar">${palette()}<div class="actions" style="${editable?'':'display:none'}"><button data-action="cancel" ${editing?'':'disabled'}>취소</button><button data-action="undoRole" ${historyRoles.length?'':'disabled'}>되돌리기</button><button data-action="restoreRoles" ${editing?'':'disabled'}>자동 복원</button><button class="primary" data-action="applyRoles" ${editing&&(api.native||check(draft))?'':'disabled'}>배정 저장</button></div></section>`:''}
  <div class="partygrid under">${parties(list).map((arr,i)=>'<section class="panel" id="group'+i+'">'+party(arr,i)+'</section>').join('')}</div>
 </div>`
  api.draw?.(result,active,editing)
@@ -381,7 +410,7 @@ function page(){
  rail.scrollLeft=sel.offsetLeft-rail.offsetLeft-(rail.clientWidth-sel.clientWidth)/2
 }
 
-const actions={close:()=>modal.close(),fixed:()=>{modal.close();api.fixed()},expand,showType,lookup,save,undoRole,restoreRoles,applyRoles,add:()=>{if(!editing)start(true)},cancel:()=>{endEdit();page()}}
+const actions={grow:()=>resizeForces(1),shrink:()=>resizeForces(-1),close:()=>modal.close(),fixed:()=>{modal.close();api.fixed()},expand,showType,lookup,save,undoRole,restoreRoles,applyRoles,add:()=>{if(!editing)start(true)},cancel:()=>{endEdit();page()}}
 root.addEventListener('input',e=>{if(e.target.dataset.member)change(e.target.dataset.member,e.target)},{signal})
 root.addEventListener('click',e=>{
  const btn=e.target.closest('button')

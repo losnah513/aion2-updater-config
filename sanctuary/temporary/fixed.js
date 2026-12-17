@@ -114,14 +114,15 @@ function mount(card,t,snap){
   })
   pinState()
  }
- function place(data){
+ function place(data,total){
   const out=forces.map(f=>f.map(k=>data[k]||null))
+  while(out.length<total)out.push(Array(10).fill(null))
   const additions=Object.entries(data).filter(([k])=>!original[k]).map(([,p])=>p)
   for(const p of additions){
-   const options=out.map((f,i)=>({f,i,seat:f.findIndex((x,j)=>!x&&(!slots[i][j].requiredClassName||slots[i][j].requiredClassCode==='ALL'||slots[i][j].requiredClassName===jobs[p.c]))}))
+   const options=out.map((f,i)=>({f,i,seat:f.findIndex((x,j)=>!x&&(!slots[i]?.[j]?.requiredClassName||slots[i][j].requiredClassCode==='ALL'||slots[i][j].requiredClassName===jobs[p.c]))}))
     .filter(o=>o.seat>=0&&!o.f.some(x=>x?.r===p.r)).sort((a,b)=>a.f.filter(Boolean).length-b.f.filter(Boolean).length)
    if(!options.length)throw Error(p.name+' · 다른 포스에 배치할 빈자리가 없어요. 편집하기에서 자리를 조정해 주세요.')
-   const {f,seat}=options[0];f[seat]=p
+   const {f,seat}=options.find(o=>p.col>=size&&o.i===p.col)||options[0];f[seat]=p
   }
   return out
  }
@@ -150,10 +151,15 @@ function mount(card,t,snap){
     linked.add(k.split('-')[0])
    }
    const rules=(scope,partyNo=null)=>(scope.requirements?.rules||[]).map(r=>({...r,partyNo,powerThreshold:r.powerThreshold||null,itemLevelThreshold:r.itemLevelThreshold||null}))
-   const composition=fs.map((f,i)=>({
+   const expanded=fs.slice(),seats=slots.slice()
+   while(expanded.length<body.size){
+    expanded.push({forceId:null,difficulty:fs.at(-1).difficulty||t.difficulty||'NORMAL',parties:[]})
+    seats.push(Array.from({length:10},(_,j)=>({slotNo:j%5+1,requiredClassCode:'ALL',placementLocked:false})))
+   }
+   const composition=expanded.map((f,i)=>({
     sourceForceId:f.forceId,difficulty:f.difficulty,
     requirements:[...rules(f),...f.parties.flatMap(p=>rules(p,p.partyNo))],
-    slots:slots[i].map((s,j)=>{
+    slots:seats[i].map((s,j)=>{
      const k=body.forces[i][j],c=chars[k],r=body.roles?.[i][j]
      const [line,col]=k?.split('-')||[],main=chars[line+'-0']
      const mainKey=line+'-0'
@@ -162,7 +168,7 @@ function mount(card,t,snap){
      const familyRoot=link?identity(main):c?.familyRoot
      const changed=s.occupied&&(!c||identity(s.character)!==identity(c))
      if(changed&&s.placementLocked)unlockedSlotIds.push(s.slotId)
-     const bossRoles=!c||forces[i][j]===k&&!unchanged(k)?{boss1:null,boss2:[]}:r?{boss1:r[0][0]?.replace('→','>')||null,boss2:r[1]}:c?.bossRoles||{boss1:null,boss2:[]}
+     const bossRoles=!c||forces[i]?.[j]===k&&!unchanged(k)?{boss1:null,boss2:[]}:r?{boss1:r[0][0]?.replace('→','>')||null,boss2:r[1]}:c?.bossRoles||{boss1:null,boss2:[]}
      return {partyNo:Math.floor(j/5)+1,slotNo:s.slotNo,requiredClassCode:s.requiredClassCode,placementLocked:!changed&&s.placementLocked,
       characterId:c?.characterId||null,guestId:c?.guestId||null,mainCharacterId:c?.isRandomAlt?c.mainCharacterId:null,
       assignmentKind:c?.guestId?'TEAM_GUEST':c?.isRandomAlt?'RANDOM_ALT':'ACTUAL_CHARACTER',
