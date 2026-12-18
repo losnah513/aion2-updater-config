@@ -44,5 +44,7 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ github.workspace }}/.codex-test-runtime/node_modules/playwright
         run: node scripts/verify-character-refresh-stage2.cjs --browser
+      - name: Verify precheck failure evidence and expiry
+        run: node tests/official-precheck-failure-diagnostics.test.cjs
       - name: Verify canonical release manifest
         run: node tests/character-refresh-release-manifest.test.cjs
