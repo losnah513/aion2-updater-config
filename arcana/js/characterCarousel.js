@@ -56,6 +56,40 @@ ArcanaApp.characterCarousel = {
     return rows;
   },
 
+  make(tag, cls, text = '') {
+    const el = document.createElement(tag);
+    el.className = 'picker-' + cls;
+    // The shared site resets radii in its priority layer, including dialog descendants.
+    const radius = {portrait:'26px', photo:'26px', identity:'999px', trim:'999px', badge:'50%', spinner:'50%'}[cls];
+    if (radius) el.style.setProperty('border-radius',radius,'important');
+    el.textContent = text;
+    return el;
+  },
+
+  beginList(importer, request) {
+    const {dialog, status, list} = importer;
+    const plate = this.make('span','identity');
+    plate.classList.add('picker-pending');
+    const trim = this.make('span','trim');
+    trim.append(this.make('span','spinner'), this.make('span','message','목록을 불러오는 중입니다'));
+    plate.setAttribute('role','status');
+    plate.append(trim);
+    status.textContent = '';
+    list.replaceChildren(plate);
+    dialog.classList.add('is-carousel');
+    request.pending = plate;
+    dialog.addEventListener('close', () => {
+      if (!plate.isConnected || dialog.open) return;
+      plate.remove();
+      dialog.classList.remove('is-carousel');
+    }, {once:true});
+  },
+
+  endList(importer, request) {
+    request.pending?.remove();
+    importer.dialog.classList.remove('is-carousel');
+  },
+
   show(importer, request, rows) {
     const {dialog, list, status} = importer;
     const demo = !request.token;
@@ -66,6 +100,7 @@ ArcanaApp.characterCarousel = {
     const profiles = new Map();
     const events = new AbortController();
     const cleanup = () => {
+      if (dialog.open) return;
       events.abort();
       request.plate?.remove();
       dialog.classList.remove('is-carousel');
@@ -74,15 +109,7 @@ ArcanaApp.characterCarousel = {
     dialog.addEventListener('close', cleanup, {signal:events.signal});
     status.textContent = '';
     dialog.classList.add('is-carousel');
-    const make = (tag, cls, text = '') => {
-      const el = document.createElement(tag);
-      el.className = 'picker-' + cls;
-      // The shared site resets radii in its priority layer, including dialog descendants.
-      const radius = {portrait:'26px', photo:'26px', identity:'999px', trim:'999px', badge:'50%'}[cls];
-      if (radius) el.style.setProperty('border-radius',radius,'important');
-      el.textContent = text;
-      return el;
-    };
+    const make = this.make;
     function control(cls, label, click) {
       const button = make('button',cls);
       button.type = 'button';
@@ -107,6 +134,8 @@ ArcanaApp.characterCarousel = {
       request.plate = ArcanaApp.cardProgress.mount(importer,request,make);
       importer.loadCharacter(request,characters[index]);
     });
+    const pending = request.pending;
+    const origin = pending?.getBoundingClientRect().top;
     list.replaceChildren(prev, select, next, counter);
     function move(delta) {
       if (request.plate || !importer.isCurrent(request) || characters.length < 2) return;
@@ -119,7 +148,9 @@ ArcanaApp.characterCarousel = {
       const icon = ArcanaApp.classService.getItem(key)?.icon;
       const item = number(c.displayItemLevel ?? c.latestPveItemLevel);
       const portrait = make('span','portrait');
-      const identity = make('span','identity');
+      const identity = !delta && pending ? pending : make('span','identity');
+      identity.classList.remove('picker-pending');
+      identity.removeAttribute('role');
       const badge = make('span','badge');
       if (icon) {
         const emblem = make('img','emblem');
@@ -139,7 +170,7 @@ ArcanaApp.characterCarousel = {
       identity.style.setProperty('--class-line', ArcanaApp.characterCarousel.colors[key] || '#acb7c5');
       const trim = make('span','trim');
       trim.append(badge, make('strong','name',c.characterName));
-      identity.append(trim);
+      identity.replaceChildren(trim);
       select.replaceChildren(portrait,identity);
       select.setAttribute('aria-label',[c.characterName,c.serverName,c.className,left.textContent,right.textContent,demo?'로그인':'불러오기'].filter(Boolean).join(' '));
       counter.textContent = (demo?'공개 랭킹 미리보기 · 로그인하기':'전투력순') + '   ' + (index+1) + ' / ' + characters.length;
@@ -163,6 +194,9 @@ ArcanaApp.characterCarousel = {
         portrait.querySelector('.picker-photo')?.remove();
         placeholder.remove();
         portrait.append(img);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          img.animate([{opacity:0},{opacity:1}], {duration:180,easing:'ease-out'});
+        }
       }
       async function resolvePhoto() {
         let preferred = c.effectiveProfileImageUrl;
@@ -205,6 +239,19 @@ ArcanaApp.characterCarousel = {
       }
     },{signal:events.signal});
     render(0);
+    if (pending && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const shift = origin - pending.getBoundingClientRect().top;
+      const timing = {duration:460, easing:'cubic-bezier(.22,.72,.24,1)'};
+      pending.animate([{transform:'translateY('+shift+'px)'},{transform:'none'}], timing);
+      pending.firstElementChild.animate([{opacity:0},{opacity:1}], {duration:230,easing:'ease-out'});
+      select.querySelector('.picker-portrait').animate([
+        {opacity:0, clipPath:'inset(94% 0 0 round 26px)', transform:'translateY('+shift+'px)'},
+        {opacity:1, clipPath:'inset(0% 0 0 round 26px)', transform:'none'}
+      ], timing);
+      for (const el of [prev, next, counter, document.getElementById('arcanaImportClose')]) {
+        el.animate([{opacity:0},{opacity:1}], {duration:180, delay:200, fill:'backwards'});
+      }
+    }
     // Preload neighbours first, then the remaining resolved photos, two at a time.
     const queue = characters.slice(1);
     if (queue.length>2) queue.splice(1,0,queue.pop());

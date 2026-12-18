@@ -96,15 +96,14 @@ ArcanaApp.characterImport = {
     importer.title.textContent = '내 캐릭터 선택';
     const request = { token };
     importer.request = request;
-    importer.list.replaceChildren();
-    importer.status.textContent = '내 캐릭터 목록을 불러오는 중이에요.';
+    ArcanaApp.characterCarousel.beginList(importer, request);
     importer.dialog.showModal();
     try {
       if (!token) {
-        importer.status.textContent = '공개 랭킹에서 프로필을 불러오는 중이에요.';
         const rows = await ArcanaApp.characterCarousel.publicProfiles().catch(() => []);
         if (!importer.isCurrent(request)) return;
         if (rows.length) return ArcanaApp.characterCarousel.show(importer, request, rows);
+        ArcanaApp.characterCarousel.endList(importer, request);
         importer.status.textContent = '공개 프로필을 불러오지 못했어요. 다시 시도하거나 로그인해 주세요.';
         const retry = document.createElement('button');
         retry.type = 'button';
@@ -120,6 +119,7 @@ ArcanaApp.characterImport = {
       if (characters.length && ArcanaApp.characterCarousel?.show) {
         return ArcanaApp.characterCarousel.show(importer, request, characters);
       }
+      ArcanaApp.characterCarousel.endList(importer, request);
       characters.sort((a, b) => Number(b.isMain === true) - Number(a.isMain === true));
       importer.status.textContent = characters.length
         ? '캐릭터를 선택하면 공식 홈페이지 기준으로 현재 스킬을 확인해요.'
@@ -137,7 +137,9 @@ ArcanaApp.characterImport = {
         importer.list.append(button);
       }
     } catch {
-      if (importer.isCurrent(request)) importer.status.textContent = '캐릭터 목록을 불러오지 못했어요. 로그인 상태를 확인하고 다시 열어 주세요.';
+      if (!importer.isCurrent(request)) return;
+      ArcanaApp.characterCarousel.endList(importer, request);
+      importer.status.textContent = '캐릭터 목록을 불러오지 못했어요. 로그인 상태를 확인하고 다시 열어 주세요.';
     }
   },
 
