@@ -21,7 +21,7 @@
  @container(max-width:730px){#alert-console .ahead{display:none}#alert-console .arow:not(.ahead){grid-template-columns:1fr 1fr;border:1px solid #dbe5f5;border-radius:12px;margin:10px 0;padding:12px}#alert-console .arow div:before{display:block;content:attr(data-label);color:#687991;font-size:11px}#alert-console .arow div:first-child{grid-column:1/-1}}
  </style>
  <div class="ah"><h2>키노조 알리미</h2><a href="/alert/" target="_blank" rel="noopener">설치 안내</a><a href="/app/" target="_blank" rel="noopener">아이폰 앱</a><button class="primary">새로고침</button></div>
- <p>배포 버전　Android 1.1.9　·　iPhone 1.0.6</p><h3>익명 누적 통계</h3><div class="anon nums"></div><details><summary>버전별 APK 다운로드</summary><div id="kj-versions"></div></details>
+ <p>배포 버전　Android 1.2.0　·　iPhone 1.0.6</p><h3>익명 누적 통계</h3><div class="anon nums"></div><details><summary>버전별 APK 다운로드</summary><div id="kj-versions"></div></details>
  <p>다운로드는 설치 페이지에서 APK 전송을 마친 횟수예요. 앱 내 업데이트는 제외해요. 플랫폼 비율은 집계 기능을 적용한 뒤 설치별 첫 실행을 기준으로 계산해요. 재설치하면 다시 집계될 수 있어요.</p>
  <h3>기록 공유 기기</h3><div class="shared nums"></div>
  <div class="filters"><input placeholder="대표 캐릭터 · 기기 · 버전 검색" aria-label="기기 검색"><select aria-label="플랫폼"><option value="">전체 플랫폼</option><option value="android">Android</option><option value="ios">iPhone</option></select><select aria-label="이용 상태"><option value="">전체 상태</option><option value="login">로그인 이력 있음</option><option value="guest">로그인 이력 없음</option><option value="7">7일 이상 미실행</option><option value="30">30일 이상 미실행</option></select></div>
