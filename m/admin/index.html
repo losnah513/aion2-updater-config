@@ -30,6 +30,7 @@
       <button data-admin-tab="images" data-admin-master-only type="button">🖼 이미지 관리</button>
 
       <button data-admin-tab="system" type="button">⚙ 시스템 설정</button>
+      <button data-admin-tab="alert" data-admin-master-only hidden type="button">🔔 키노조 알리미</button>
       <button data-admin-tab="logs" type="button">📋 로그 관리</button>
   </nav>
   <div class="admin-top-subnav" id="adminTopSubnav" aria-live="polite"></div>
@@ -260,6 +261,7 @@
       <div class="admin-subpane active" data-admin-subpane="server-status"><section class="admin-card"><div class="admin-card-head"><div><h2>서버 상태·진단</h2><p>Server Engine Runtime, Queue와 Bridge 연결 상태를 확인합니다.</p></div><button class="admin-btn" id="serverRefreshBtn" type="button">상태 확인</button></div><div id="serverStatusDetail" data-server-status-box></div><div class="admin-bridge-box monitor"><div class="admin-bridge-title"><strong>Bridge 모니터링</strong><span>시트 원본 전달에 사용하는 Apps Script Bridge 상태입니다.</span></div><div class="admin-form-row"><button class="admin-btn primary" id="webAppTestBtn" type="button">연결 테스트</button><button class="admin-btn" id="goSystemSettingsBtn" type="button">환경 설정</button></div><div id="serverStatus" class="admin-statusline"></div></div></section></div>
       <div class="admin-subpane" data-admin-subpane="environment"><section class="admin-card"><div class="admin-card-head"><div><h2>권한·환경 설정</h2><p>MASTER 전용 인프라 연결 상태를 확인합니다.</p></div></div><div class="admin-callout"><strong>Server-managed Bridge</strong><span>Apps Script WebApp URL은 Supabase Edge Function Secret에서만 관리하며 브라우저에 저장하거나 노출하지 않습니다.</span></div><div class="admin-bridge-box"><div class="admin-bridge-title"><strong>AppsScript_MASTER 연결 진단</strong><span>WEB → Edge Function → Apps Script 순서로 실제 연결을 확인합니다.</span></div><div class="admin-form-row"><button class="admin-btn primary" id="webAppTestBtnSystem" type="button">서버 경유 연결 테스트</button></div><div id="systemStatus" class="admin-statusline"></div></div></section></div>
     </section>
+    <section class="admin-pane" data-admin-pane="alert"><section class="admin-card" id="alert-console"></section></section>
     <section class="admin-pane" data-admin-pane="logs">
       <nav class="admin-subnav" data-admin-subnav="logs" aria-label="로그 관리 하위 기능"><button class="active" data-admin-subtab="activity" type="button">작업 로그</button><button data-admin-subtab="visitors" type="button">방문자</button></nav>
       <div class="admin-subpane active" data-admin-subpane="activity"><section class="admin-card"><div class="admin-card-head"><div><h2>최근 로그</h2><p>관리자 페이지에서 수행한 작업 기록입니다.</p></div></div><pre class="admin-log" id="adminLogBox">아직 로그가 없습니다.</pre></section></div>
@@ -339,7 +341,7 @@
 <script src="../../core/kinojo-auth-session.js?cache=2026081801"></script>
 <script src="../../core/kinojo-auth-service.js?cache=2026081801"></script>
 <script src="../../core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601"></script>
-<script src="../../admin/js/admin.js?cache=2026090804&amp;stage7=2026082904&amp;character=2026090802&amp;automation=2026090801&amp;completion=2026090801&amp;context=2026090901&amp;family=2026090901&amp;statusTabs=2026090903&amp;activity=2026090901&amp;exclusions=2026090901&amp;inactive=2026090901&amp;delivery=2026090902&amp;permissions=2026090901&amp;runtimeRetention=2026092401&amp;schedule=2026100701&amp;retirement=2026100701&amp;routines=2026100801&amp;timetable=2026100801&amp;reliability=2026103101&amp;storageBudget=2026110601&amp;listCompletion=2026111501&amp;homeBgm=2026120603&amp;tracking=2026121601"></script>
+<script src="../../admin/js/admin.js?cache=2026122008&amp;stage7=2026082904&amp;character=2026090802&amp;automation=2026090801&amp;completion=2026090801&amp;context=2026090901&amp;family=2026090901&amp;statusTabs=2026090903&amp;activity=2026090901&amp;exclusions=2026090901&amp;inactive=2026090901&amp;delivery=2026090902&amp;permissions=2026090901&amp;runtimeRetention=2026092401&amp;schedule=2026100701&amp;retirement=2026100701&amp;routines=2026100801&amp;timetable=2026100801&amp;reliability=2026103101&amp;storageBudget=2026110601&amp;listCompletion=2026111501&amp;homeBgm=2026120603&amp;tracking=2026121601"></script>
 
 <script defer src="../../ui/kinojo-aion-feed.js?v=2026121601"></script>
 </body>

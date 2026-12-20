@@ -11,6 +11,7 @@
     'admin-shared.js'
   ];
   const featureModules={
+    alert:['admin-alert.js'],
     requests:['admin-members.js'],
     members:['admin-members.js','admin-member-image-download.js'],
     characters:['admin-characters.js'],

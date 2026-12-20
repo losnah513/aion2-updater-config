@@ -80,7 +80,7 @@
   const testWebAppConnection=(...args)=>A.testWebAppConnection(...args);
   const todayDateInputValue=(...args)=>A.todayDateInputValue(...args);
   const updateSanctuaryScheduleSaveState=(...args)=>A.updateSanctuaryScheduleSaveState(...args);
-  const TAB_LABELS={dashboard:'대시보드',requests:'코드 요청',members:'회원 관리',characters:'캐릭터 관리',sanctuary:'성역 관리',notices:'BGM 관리',images:'이미지 관리',system:'시스템 설정',logs:'로그 관리'};
+  const TAB_LABELS={alert:'키노조 알리미',dashboard:'대시보드',requests:'코드 요청',members:'회원 관리',characters:'캐릭터 관리',sanctuary:'성역 관리',notices:'BGM 관리',images:'이미지 관리',system:'시스템 설정',logs:'로그 관리'};
   const IMAGE_LOCATION_LABELS={main:'메인 배너',side:'사이드 배너'};
   const IMAGE_VIEW_LABELS={create:'새 이벤트',events:'이벤트 관리',library:'이미지 라이브러리'};
 
@@ -104,11 +104,12 @@
     const key=tab+(subtab?'/'+subtab:'');
     const isImageContext=tab==='images'&&(subtab==='main'||subtab==='side');
     const isCharacterWorkspace=tab==='characters'&&['records','exclusions','inactive'].includes(subtab);
-    if(state.loaded[key]&&!force&&!isImageContext&&!isCharacterWorkspace)return;
+    if(tab!=='alert'&&state.loaded[key]&&!force&&!isImageContext&&!isCharacterWorkspace)return;
     const activate=()=>{
       if(state.tab!==tab||(subtab&&state.subtab!==subtab))return;
       state.loaded[key]=true;
       if(isImageContext)return A.loadBannerContext?.(subtab,force===true);
+      if(tab==='alert'&&isMaster())return A.loadAlert();
       if(tab==='dashboard') refreshDashboard();
       if(tab==='requests') loadCodeRequests();
       if(tab==='members'&&subtab==='accounts') loadAccounts();
@@ -161,6 +162,7 @@
   }
 
   function switchTab(tab,options={}){
+    if(tab==='alert'&&!isMaster())tab='dashboard';
     if(tab==='server'){tab='system';options=Object.assign({},options,{subtab:'server-status'});}
     if(isStaffConsole() && tab!=='sanctuary') tab='sanctuary';
     if(!document.querySelector('[data-admin-pane="'+tab+'"]'))tab=isStaffConsole()?'sanctuary':'dashboard';
