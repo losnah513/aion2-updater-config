@@ -151,6 +151,7 @@ ArcanaApp.characterImport = {
   preview(request, lookup, local) {
     const member = lookup.character;
     const show = (snapshot, label, matched = false) => {
+      if (snapshot?.skillSources?.parts?.some(p=>/^Ring[12]$/.test(p.slot)&&!Array.isArray(p.ringStats))) return;
       if (!snapshot || request.done || request.preview || !this.isCurrent(request)) return;
       const age = Date.now() - Date.parse(snapshot.detailRefresh?.refreshedAt);
       if (!(age >= 0 && (matched || age < 86400000)) || snapshot.skillSources?.parts?.length !== 20 ||
@@ -628,4 +629,3 @@ ArcanaApp.characterImport = {
     if (restoreFocus) importer.openButton.focus({preventScroll:true});
   }
 };
-

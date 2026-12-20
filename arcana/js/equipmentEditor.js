@@ -39,6 +39,10 @@ ArcanaApp.equipmentEditor = {
     tab.append(text);
   },
 
+  capacity(key) {
+    return ArcanaApp.kinoCaps?.[key] ?? (ArcanaApp.state.importedCharacter?.equipped?.ringItems?.[key]?.capacity || this.maxSkills);
+  },
+
   render() {
     const editor = ArcanaApp.equipmentEditor;
     const state = ArcanaApp.state;
@@ -49,7 +53,7 @@ ArcanaApp.equipmentEditor = {
       const skills = ArcanaApp.skillSelector.getActiveSkills();
       for (const key of ['ring1', 'ring2']) {
         editor.draft[key] = Array.from(new Set((state.equipmentOptions[key] || [])
-          .map(slot => slot.skill).filter(skill => skills.includes(skill)))).slice(0, editor.maxSkills);
+          .map(slot => slot.skill).filter(skill => skills.includes(skill)))).slice(0, editor.capacity(key));
       }
     }
     editor.renderChoices();
@@ -89,7 +93,7 @@ ArcanaApp.equipmentEditor = {
         const selection = editor.draft[editor.activeKey];
         const index = selection.indexOf(skill);
         if (index >= 0) selection.splice(index, 1);
-        else if (selection.length < editor.maxSkills) selection.push(skill);
+        else if (selection.length < editor.capacity(editor.activeKey)) selection.push(skill);
         editor.saved.delete(editor.activeKey);
         editor.updateChoices();
         ArcanaApp.app.resetRecommendation();
@@ -110,10 +114,10 @@ ArcanaApp.equipmentEditor = {
     for (const button of document.querySelectorAll('[data-ring-skill]')) {
       const selected = selection.includes(button.dataset.ringSkill);
       button.setAttribute('aria-pressed', selected);
-      button.disabled = !selected && selection.length >= editor.maxSkills;
+      button.disabled = !selected && selection.length >= editor.capacity(editor.activeKey);
     }
     document.getElementById('arcanaRingCount').textContent =
-      `${selection.length} / ${editor.maxSkills} 선택 · ${saved ? '저장됨' : editor.minSkills + '개부터 저장'}`;
+      `${selection.length} / ${editor.capacity(editor.activeKey)} 선택 · ${saved ? '저장됨' : editor.minSkills + '개부터 저장'}`;
     document.getElementById('arcanaSaveEquipment').disabled = selection.length < editor.minSkills || saved;
     document.getElementById('arcanaClearEquipment').disabled = selection.length === 0;
   },

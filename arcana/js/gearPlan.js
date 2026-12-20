@@ -55,7 +55,7 @@ ArcanaApp.gearPlan = {
         } else if (!Number.isInteger(level) || level<1 || level>max) {
           warn(skill,'옵션 레벨 '+level+'이 허용 범위를 벗어났어요.');
         } else if (used.has(skill)) warn(skill,'중복 옵션이에요.');
-        else if (valid.length >= (ring ? 6 : 4)) warn(skill,'슬롯 수를 초과했어요.');
+        else if (valid.length >= (ring ? 7 : 4)) warn(skill,'슬롯 수를 초과했어요.');
         else if (growth+level-1>5) warn(skill,'성장 포인트가 5점을 넘어요.');
         else {
           valid.push(slot);
@@ -65,7 +65,9 @@ ArcanaApp.gearPlan = {
       }
       if (ring) {
         rings[type]=valid;
-        ringItems[type]={name:String(part.name || '').trim(),itemId:part.itemId,grade:part.grade,icon:part.icon};
+        const extras=part.ringStats || part.stats || [];
+        const options=[...slots.map(x=>x.skill+' +'+x.level),...extras.map(x=>[x.name,x.value].join(' ').trim())];
+        ringItems[type]={options,capacity:options.length,statCount:extras.length,name:String(part.name || '').trim(),itemId:part.itemId,grade:part.grade,icon:part.icon};
       }
       else cards[type]=valid;
     }
@@ -341,7 +343,11 @@ ArcanaApp.gearPlan = {
     // Neither feasibility, optimization nor trade advice may spend a locked slot.
     const search=mask=>{
       const locked=original.map((_,i)=>!blank && !(mask & (1<<i)));
-      const ringCaps=locked.map(lock=>lock?0:6);
+      const ringCaps=locked.map((lock,i)=>{
+        if(lock)return 0;
+        const key='ring'+(i+1);
+        return ArcanaApp.kinoCaps?.[key] ?? (input.ringItems?.[key]?.capacity || Math.max(ArcanaApp.rules?.defaultSlots??6,original[i].length));
+      });
       const scenario={...input,
         rings:{ring1:locked[0]?[]:rings.ring1,ring2:locked[1]?[]:rings.ring2},
         targets:targets.map(t=>{
@@ -367,18 +373,29 @@ ArcanaApp.gearPlan = {
           r.priority+'순위 '+r.skill+' · 예상 '+r.finalLevel+' / 목표 '+r.targetLevel+' · '+(r.achieved?'달성':r.shortage+' 부족'))];
         m.replacement=[];
         if(!blank){
-          m.label=(mask?'반지 '+m.affected.rings+'개 교체':'현재 반지 유지')+' · '+
-            (m.label.split(' / ').filter(x=>!x.startsWith('반지 ')).join(' / ')||'나머지 유지');
+          m.label=[mask?'반지 옵션 '+m.changes.rings+'곳 변경':'현재 반지 유지',
+            ...m.label.split(' / ').filter(x=>!x.startsWith('반지 ')&&x!=='현재 세팅 유지')].join(' · ');
           if(!mask && !m.changes.total)m.label='현재 반지 유지 · 변경 없음';
           route.rings.forEach((slots,i)=>{
             if(locked[i])return;
             const name='반지 '+(i+1);
             m.replacement.push(name);
-            m.advice.unshift(name+' 교체 조건 · 스킬 옵션 '+slots.length+'개 이상 · '+slots.map(x=>x.skill+' +'+x.level).join(', '));
-            for(const edit of m.edits)if(edit.part===name && edit.from==='빈 슬롯'){
-              const idx=m.advice.indexOf(name+' · 빈 슬롯 → '+edit.to);
-              edit.from='교체 후 추가';
-              if(idx>=0)m.advice[idx]=name+' · '+edit.from+' → '+edit.to;
+            const key='ring'+(i+1);
+            const existing=input.ringItems?.[key]?.options || original[i].map(x=>x.skill+' +'+x.level);
+            const edits=m.edits.filter(e=>e.part===name);
+            const used=new Set();
+            for(const edit of edits){
+              const line=m.advice.indexOf(name+' · '+edit.from+' → '+edit.to);
+              let pos=existing.findIndex((x,n)=>x===edit.from&&!used.has(n));
+              if(edit.from==='빈 슬롯'){
+                pos=existing.findIndex((x,n)=>!used.has(n)&&!slots.some(y=>x===y.skill+' +'+y.level)&&!edits.some(e=>e.from===x));
+                if(pos>=0)edit.from=existing[pos];
+              }
+              if(pos>=0){
+                used.add(pos);
+                edit.from=(pos+1)+'번 · '+edit.from;
+              }
+              if(line>=0)m.advice[line]=name+' · '+edit.from+' → '+edit.to;
             }
           });
         }
@@ -409,10 +426,10 @@ ArcanaApp.gearPlan = {
         if(!blank)for(const [i,r] of m.rows.entries()){
           const before=routes[0].meta.rows[i].finalLevel;
           if(route!==routes[0] && r.finalLevel!==before)
-            m.advice.push(r.skill+' · 반지 유지 '+before+' → 교체 '+r.finalLevel+'레벨');
+            m.advice.push(r.skill+' · 변경 전 '+before+' → 변경 후 '+r.finalLevel+'레벨');
           if(route===routes[0] && r.shortage){
             const gains=routes.slice(1).filter(x=>x.meta.rows[i].finalLevel>before);
-            if(gains.length)r.upgrade=gains.map(x=>'반지 '+x.meta.replacement.length+'개 교체 시 '+x.meta.rows[i].finalLevel+'레벨').join(' / ');
+            if(gains.length)r.upgrade=gains.map(x=>'반지 옵션 변경 시 '+x.meta.rows[i].finalLevel+'레벨').join(' / ');
           }
         }
         if(match.limited||route.limited)m.advice.unshift('탐색 한도 내에서 찾은 제안이에요. 더 좋은 조합이 있을 수 있어요.');
@@ -832,7 +849,7 @@ Object.assign(ArcanaApp.gearPlan, {
       cards[card]=[];
       pools[card]=[];
     }
-    const plan=this.recommend({cards,rings:s.equipmentOptions,gear,stats:profile?.equipped?.stats,targets,pools,types:s.arcanaTypes,manual:!profile});
+    const plan=this.recommend({cards,rings:s.equipmentOptions,ringItems:profile?.equipped?.ringItems,gear,stats:profile?.equipped?.stats,targets,pools,types:s.arcanaTypes,manual:!profile});
 
     for(const route of plan.routes){
       for (const card of held) route.cards[card]=s.ownedCards[card] || [];

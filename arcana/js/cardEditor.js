@@ -248,6 +248,21 @@ ArcanaApp.cardEditor = {
     return table;
   },
 
+  guideChanges(meta,reference) {
+    const rows=meta?.cardRows||[];
+    return [...new Set(rows.map(r=>r.part))].flatMap(part=>{
+      const group=rows.filter(r=>r.part===part);
+      const changed=group.flatMap((r,i)=>r.status==='변경'&&r.from!==r.to
+        ? [{...r,from:(i+1)+'번 · '+r.from}] : []);
+      if(changed.length)return changed;
+      const item=this.recommendedItem(part,reference);
+      if(item.changed && !group.some(r=>r.status==='확인 필요')){
+        return [{part,from:ArcanaApp.state.importedCharacter.equipped.cardNames[part],to:'세트만 변경',status:'변경'}];
+      }
+      return [];
+    });
+  },
+
   createAdviceList() {
     const wrapper = document.createElement('div');
     wrapper.className = 'arcana-advice-list arcana-guide-list';
@@ -313,8 +328,8 @@ ArcanaApp.cardEditor = {
         head.append(th);
       }
       const rows=table.createTBody();
-      const cards=meta.cardRows||[];
-      const others=meta.edits.filter(e=>!cards.some(r=>r.part===e.part));
+      const cards=this.guideChanges(meta,reference);
+      const others=meta.edits.filter(e=>!meta.cardRows?.some(r=>r.part===e.part));
       const insert=edit=>{
         const row=rows.insertRow();
         for(const value of [edit.part,edit.from,edit.to])row.insertCell().textContent=value;
@@ -324,10 +339,10 @@ ArcanaApp.cardEditor = {
         status=this.recommendedItem(part,reference).status(status);
         const row=rows.insertRow();
         row.dataset.status=status;
-        if(i%4===0){
+        if(cards[i-1]?.part!==part){
           row.className='arcana-part-start';
           const cell=row.insertCell();
-          cell.rowSpan=4;
+          cell.rowSpan=cards.filter(r=>r.part===part).length;
           const item=document.createElement('span');
           cell.append(item);
           this.showRecommendedItem(item,part,reference);
@@ -342,7 +357,7 @@ ArcanaApp.cardEditor = {
         }
       });
       others.filter(e=>e.part.startsWith('반지 ')).forEach(insert);
-      body.append(table);
+      if(rows.rows.length)body.append(table);
     }
     if (advice.length === 0) {
       body.innerHTML = '<div class="arcana-empty-line">추천 결과가 나오면 제작 부담을 줄이는 가이드를 함께 남겨드릴게요.</div>';
@@ -382,8 +397,9 @@ ArcanaApp.cardEditor = {
       const reference=this.rankedSet();
       if(reference)lines.push('',reference.title,reference.source,
         reference.ranks.map(n=>n+'위').join('·')+' 배치 · '+reference.extra.map(t=>reference.names[t]).join(' / '));
-      lines.push('', '카드별 4칸 · 현재 → 추천');
-      for(const r of current.cardRows){
+      const changed=this.guideChanges(current,reference);
+      if(changed.length)lines.push('', '변경할 카드 · 현재 → 추천');
+      for(const r of changed){
         const item=this.recommendedItem(r.part,reference);
         lines.push(item.name+(item.changed?' (세트 변경)':'')+' · '+r.from+' → '+(r.to==='—'?'':r.to+' ')+item.status(r.status));
       }

@@ -391,11 +391,15 @@ function sameSkillLevels(levels:any[],skills:any[]){
     .map(s=>JSON.stringify([s.category.toLowerCase(),s.name,Number(s.level)])).sort();
   return JSON.stringify(signature(levels))===JSON.stringify(signature(skills));
 }
+function ringDataReady(s:any){
+  return s?.skillSources?.parts?.filter((p:any)=>/^Ring[12]$/.test(p.slot)&&Array.isArray(p.ringStats)).length===2;
+}
 async function projectedSnapshot(master:any,data:any){
   const j=data.job;
   const guest=data.guest;
   let snapshot:any;
   if(guest?.snapshot&&(!j||Date.parse(guest.at)>Date.parse(j.completed_at))){
+    if(!ringDataReady(guest.snapshot))return null;
     snapshot=guest.snapshot;
   }else{
     if(!j||j.character_id!==characterIdFromDetailUrl(master.detail_url))return null;
@@ -453,7 +457,7 @@ async function snapshotFromJob(job:any,master:any){
     skills,skillSources,detailRefresh:{...detailRefresh,refreshedAt:job.summary?.origin||job.completed_at}};
 }
 function webSnapshot(snapshot:any){
-  if(!snapshot||snapshot.skillSources?.parts?.length!==SKILL_SLOTS.size||snapshot.skillSources.boardCount!==4)return null;
+  if(!ringDataReady(snapshot)||snapshot.skillSources?.parts?.length!==SKILL_SLOTS.size||snapshot.skillSources.boardCount!==4)return null;
   const {profile,skills,skillSources}=snapshot;
   return {profile:{characterName:profile.characterName,serverId:profile.serverId,className:profile.className},
     skills,skillSources,detailRefresh:{refreshedAt:snapshot.detailRefresh.refreshedAt,status:"completed"}};
@@ -494,6 +498,7 @@ async function storedSkills(master:any,allowOld=false){
   const [job,guest]=await Promise.all([previousArcana(master,allowOld?7:0),
     allowOld?null:rpc("arcana_power_read",{p_master:master.id})]);
   const recent=guest?.snapshot&&(!job||Date.parse(guest.at)>Date.parse(job.completed_at))?guest:null;
+  if(recent&&!ringDataReady(recent.snapshot))return null;
   if(!job&&!recent)return null;
   if(!allowOld){
     // Never use the combined PvE + PvP total or the rounded search result.
@@ -800,7 +805,9 @@ async function arcanaSkillSources(job:Record<string,any>){
     parts:items.map((i:any)=>({slot:i.slot_pos_name,name:i.item_name,
       ...(/^Ring[12]$/.test(i.slot_pos_name) ? (() => {
         const t=job.equipment_targets.find((x:any)=>x.slotPosName===i.slot_pos_name);
-        return {itemId:t?.id||i.item_id,grade:t?.grade||i.grade,icon:t?.icon||i.icon};
+        const ringStats=(Array.isArray(i.stats)?i.stats:[]).filter((v:any)=>v?.name)
+          .map((v:any)=>({name:v.name,value:v.value,added:v.added===true}));
+        return {itemId:t?.id||i.item_id,grade:t?.grade||i.grade,icon:t?.icon||i.icon,ringStats};
       })() : {}),
       stats:(Array.isArray(i.stats)?i.stats:[]).filter((s:any)=>s?.name&&!s.added)
         .map((s:any)=>({name:s.name,value:s.value})),
