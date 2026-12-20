@@ -13,7 +13,7 @@ const CORS: Record<string,string> = {
   "cache-control":"no-store",
   "x-content-type-options":"nosniff"
 };
-const API_VERSION="305.16";
+const API_VERSION="305.17";
 const CONTRACT="302";
 const SUPABASE_URL=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 const SERVICE_ROLE_KEY=String(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
@@ -428,6 +428,68 @@ async function arcanaPreview(body:Record<string,any>){
   return {ok:true,levels:data.levels,at:data.at,snapshot:await projectedSnapshot(master,data).catch(()=>null)};
 }
 
+// Web rollout only. Equipment templates alone do not identify rerolled options.
+function composition(info:any,equipment:any){
+  const items=equipmentItems(equipment).filter((x:any)=>SKILL_SLOTS.has(x.slotPosName));
+  const boards=daevanionBoards(info).filter((b:any)=>SKILL_BOARDS.has(b.name));
+  const list=equipment?.skill?.skillList;
+  if(!Array.isArray(list)||items.length!==SKILL_SLOTS.size||boards.length!==SKILL_BOARDS.size||
+    new Set(items.map((x:any)=>x.slotPosName)).size!==SKILL_SLOTS.size||
+    new Set(boards.map((b:any)=>b.name)).size!==SKILL_BOARDS.size)return null;
+  const skills=list.filter((s:any)=>s.category==="Active"||s.category==="Passive");
+  if(!skills.some((s:any)=>s.category==="Active")||!skills.some((s:any)=>s.category==="Passive")||
+    skills.some((s:any)=>!s.id||!s.name||!Number.isInteger(s.skillLevel??s.level)))return null;
+  return JSON.stringify([layout(info,equipment),skillSignature(equipment),
+    skills.map((s:any)=>JSON.stringify([s.id,s.equip])).sort()]);
+}
+function matchesComposition(saved:string|null,info:any,equipment:any){
+  return !!saved&&composition(info,equipment)===saved;
+}
+async function snapshotFromJob(job:any,master:any){
+  const skillSources=await arcanaSkillSources(job);
+  if(!skillSources)return null;
+  const {profile,skills,detailRefresh}=profilePayload(job.base_info_payload,job.base_equipment_payload,master,job);
+  return {profile:{characterName:profile.characterName,serverId:profile.serverId,className:profile.className},
+    skills,skillSources,detailRefresh:{...detailRefresh,refreshedAt:job.summary?.origin||job.completed_at}};
+}
+function webSnapshot(snapshot:any){
+  if(!snapshot||snapshot.skillSources?.parts?.length!==SKILL_SLOTS.size||snapshot.skillSources.boardCount!==4)return null;
+  const {profile,skills,skillSources}=snapshot;
+  return {profile:{characterName:profile.characterName,serverId:profile.serverId,className:profile.className},
+    skills,skillSources,detailRefresh:{refreshedAt:snapshot.detailRefresh.refreshedAt,status:"completed"}};
+}
+async function webSkills(master:any){
+  const [job,guest]=await Promise.all([previousArcana(master,0),rpc("arcana_power_read",{p_master:master.id})]);
+  const recent=guest?.snapshot&&(!job||Date.parse(guest.at)>Date.parse(job.completed_at))?guest:null;
+  if(!job&&!recent)return {};
+  const saved=recent?recent.snapshot.composition:composition(job.base_info_payload,job.base_equipment_payload);
+  if(!saved)return {};
+  const snapshot=webSnapshot(recent?recent.snapshot:await snapshotFromJob(job,master));
+  if(!snapshot)return {};
+  const expected=exactPower(recent?.snapshot??job.base_info_payload);
+  if(master.latest_snapshot_uid){
+    const [scan]=await dbRows("kj_snapshot_read",{select:"info:raw_payload->officialRaw->info,equipment:raw_payload->officialRaw->equipment",
+      snapshot_uid:"eq."+master.latest_snapshot_uid,server_id:"eq."+master.server_id,
+      created_at:"gt."+(recent?.at??job.completed_at),limit:"1"});
+    if(scan&&exactPower(scan.info)!==expected){
+      // Let the normal refresh do the two live requests once. The latest scan
+      // can unlock editing only, never authorize a final recommendation.
+      try{assertDetailIdentity(master,scan.info);}catch{return {};}
+      return matchesComposition(saved,scan.info,scan.equipment)?{matching:snapshot}:{};
+    }
+  }
+  const id=recent?.id??job.id;
+  const params={serverId:master.server_id,characterId:characterIdFromDetailUrl(master.detail_url)};
+  const check=(path:string)=>officialJson(officialUrl(path,params),id,"ARCANA_POWER_CHECK",{calls:0});
+  const info=assertDetailIdentity(master,await check("/api/character/info"));
+  const equipment=await check("/api/character/equipment");
+  if(!matchesComposition(saved,info,equipment))return {};
+  // Same power was already accepted by the original verifier. If power moved,
+  // open the matching setup now but verify hidden options in the existing job.
+  if(!expected||exactPower(info)!==expected)return {matching:snapshot};
+  return {stored:snapshot};
+}
+
 async function storedSkills(master:any,allowOld=false){
   const [job,guest]=await Promise.all([previousArcana(master,allowOld?7:0),
     allowOld?null:rpc("arcana_power_read",{p_master:master.id})]);
@@ -456,13 +518,9 @@ async function storedSkills(master:any,allowOld=false){
     }),recent?.id??job.id,"ARCANA_POWER_CHECK",{calls:0});
     assertDetailIdentity(master,info);
     if(exactPower(info)!==expected)return null;
-    if(recent)return recent.snapshot;
+    if(recent){const {composition:internal,...snapshot}=recent.snapshot;return snapshot;}
   }
-  const skillSources=await arcanaSkillSources(job);
-  if(!skillSources)return null;
-  const {profile,skills,detailRefresh}=profilePayload(job.base_info_payload,job.base_equipment_payload,master,job);
-  return {profile:{characterName:profile.characterName,serverId:profile.serverId,className:profile.className},
-    skills,skillSources,detailRefresh:{...detailRefresh,refreshedAt:job.summary?.origin||job.completed_at}};
+  return snapshotFromJob(job,master);
 }
 
 // A changed skill total cannot be attributed safely to an item from its ID alone.
@@ -696,7 +754,8 @@ async function statusAction(body:Record<string,any>){
   if(isArcana(body)){
     if(body.fallback===true)status.stored=await storedSkills(master,true).catch(()=>null);
     else if(body.preferStored===true&&!["queued","running","waiting"].includes(status.job?.status)){
-      status.stored=await storedSkills(master);
+      if(body.webComposition===1)Object.assign(status,await webSkills(master));
+      else status.stored=await storedSkills(master);
       if(!status.stored&&body.startIfChanged===true&&status.job?.completedJobId&&
           ["completed","partial_failed"].includes(status.job.status)&&Date.parse(status.job.cooldownUntil)>Date.now()){
         const next=await rpc("arcana_refresh_changed",{p_character_master_id:master.id,p_previous:status.job.completedJobId});
@@ -791,7 +850,7 @@ function rows(value:any,depth=0):any[]{
   return[];
 }
 
-async function collectGuest(id:string,name:string,serverId:number,master?:any){
+async function collectGuest(id:string,name:string,serverId:number,master?:any,web=false){
   const count={calls:0};
   const progress=async(label:string,state="running",snapshot:any=null)=>{
     const saved=await rpc("arcana_guest_progress",{p_id:id,p_label:label,p_state:state,p_snapshot:snapshot});
@@ -833,7 +892,7 @@ async function collectGuest(id:string,name:string,serverId:number,master?:any){
     const snapshot={profile:{characterName:profile.characterName,serverId,className:profile.className,combatPower:exactPower(info)},skills,skillSources,detailRefresh};
     if(master&&exactPower(info)&&characterId===characterIdFromDetailUrl(master.detail_url)){
       assertDetailIdentity(master,info);
-      await rpc("arcana_power_save",{p_master:master.id,p_key:master.char_key,p_job:id,p_snapshot:snapshot});
+      await rpc("arcana_power_save",{p_master:master.id,p_key:master.char_key,p_job:id,p_snapshot:web?{...snapshot,composition:composition(info,equipment)}:snapshot});
     }
     await progress("조회 완료","completed",snapshot);
   }catch(error:any){
@@ -864,17 +923,20 @@ async function guestSkills(body:Record<string,any>){
   if(!/^[가-힣a-zA-Z0-9]{1,20}$/.test(name)||!/^[가-힣]{1,12}$/.test(server))
     return {ok:false,message:"캐릭터명[서버] 형식으로 입력해 주세요."};
   const master=body.start===true?await publicMaster(name,server):null;
+  let matching;
   if(body.start===true&&body.preferStored===true){
     if(!master&&body.hasLocal===true)return {ok:true,state:"local"};
-    const saved=master&&await publicStoredSkills(master);
+    const result=master&&body.webComposition===1?await webSkills(master):null;
+    matching=result?.matching;
+    const saved=result?result.stored:master&&await publicStoredSkills(master);
     if(saved)return {ok:true,state:"completed",snapshot:saved,stored:true};
   }
   let job=await rpc("arcana_guest_begin",{p_server:server,p_name:name,p_start:body.start===true});
   if(master&&job.state==="completed")
     job=await rpc("arcana_guest_retry",{p_server:server,p_name:name,p_previous:job.id});
   if(!job.ok)return {ok:false,message:job.message};
-  if(job.claimed)background(collectGuest(job.id,name,job.serverId,master));
-  return {ok:true,state:job.state,label:job.label,snapshot:job.snapshot};
+  if(job.claimed)background(collectGuest(job.id,name,job.serverId,master,body.webComposition===1));
+  return {ok:true,state:job.state,label:job.label,snapshot:job.snapshot,...(matching&&job.state==="running"?{matching}:{})};
 }
 
 Deno.serve(async(request:Request)=>{

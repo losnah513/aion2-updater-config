@@ -150,19 +150,22 @@ ArcanaApp.characterImport = {
 
   preview(request, lookup, local) {
     const member = lookup.character;
-    const show = (snapshot, label) => {
+    const show = (snapshot, label, matched = false) => {
       if (!snapshot || request.done || request.preview || !this.isCurrent(request)) return;
       const age = Date.now() - Date.parse(snapshot.detailRefresh?.refreshedAt);
-      if (!(age >= 0 && age < 86400000) || snapshot.skillSources?.parts?.length !== 20 ||
+      if (!(age >= 0 && (matched || age < 86400000)) || snapshot.skillSources?.parts?.length !== 20 ||
           snapshot.skillSources.boardCount !== 4 || !snapshot.skills?.length ||
           snapshot.profile.characterName.toLowerCase() !== (member?.characterName || lookup.name).toLowerCase() ||
           (member?.serverId && Number(member.serverId) !== Number(snapshot.profile.serverId))) return;
       const signature = this.signature(snapshot);
       this.finish(request, lookup, snapshot, 'preview');
       request.preview = {signature, state:ArcanaApp.state.importedCharacter, source:this.source.textContent};
+      request.preview.state.verification = '장비 옵션을 확인 중이에요. 확인이 끝나면 분석할 수 있어요.';
+      ArcanaApp.app.updateRecommendationButtonState();
       this.summary.lastElementChild.textContent = '저장본 · 확인 중';
       this.source.textContent = label + ' · 공식 확인 중 · ' + request.preview.source;
     };
+    request.showMatch = snapshot => show(snapshot, '구성 일치 저장본', true);
     Promise.resolve(local).then(row => show(row,'기기 저장본')).catch(() => {});
     this.invoke('character-detail-refresh', {action:'arcanaPreview', ...(member ?
       {characterMasterId:member.characterId} : {name:lookup.name, server:lookup.server})}).then(data => {
@@ -175,6 +178,9 @@ ArcanaApp.characterImport = {
     request.done = true;
     if (!request.preview) return false;
     if (this.isCurrent(request)) {
+      request.preview.state.verification = message === '저장 정보 일치' || message.includes('공식 미확인') ? '' :
+        message.startsWith('새 정보') ? '캐릭터 정보에서 최신 정보를 적용한 뒤 분석해 주세요.' : '확인에 실패했어요. 캐릭터를 다시 조회해 주세요.';
+      ArcanaApp.app.updateRecommendationButtonState();
       this.summary.lastElementChild.textContent = message.startsWith('새 정보') ? '새 정보 적용 ▾' :
         message === '저장 정보 일치' ? '캐릭터 정보' : '이전 저장본 ▾';
       this.source.textContent = message + ' · ' + request.preview.source;
@@ -187,6 +193,10 @@ ArcanaApp.characterImport = {
       request.done = true;
       if (request.preview) {
         if (!this.isCurrent(request)) return;
+        if (request.partial || snapshot.detailRefresh?.status === 'partial_failed' || !snapshot.skillSources) {
+          this.endPreview(request,'일부 확인 실패 · 이전 저장본');
+          return;
+        }
         const changed = this.signature(snapshot) !== request.preview.signature;
         if (!cached || cached === 'server') ArcanaApp.snapshotCache.write(lookup.key, snapshot);
         this.endPreview(request, changed ? '새 정보 있음 · 현재 편집 유지' :
@@ -235,7 +245,7 @@ ArcanaApp.characterImport = {
     importer.request = request;
     importer.title.textContent = name + '[' + server + '] 캐릭터 조회';
     importer.list.replaceChildren();
-    importer.status.textContent = force ? '공식 정보를 확인하고 있어요.' : '키노조 저장 정보와 공식 전투력을 확인하고 있어요.';
+    importer.status.textContent = force ? '공식 정보를 확인하고 있어요.' : '키노조 저장된 스킬과 장비 구성을 확인하고 있어요.';
     if (!importer.dialog.open) importer.dialog.showModal();
     const started = Date.now();
     try {
@@ -249,10 +259,11 @@ ArcanaApp.characterImport = {
         if (elapsed >= 155) throw new Error('조회 시간이 초과됐어요. 다시 시도해 주세요.');
         let timer;
         const result = await Promise.race([
-          importer.invoke('character-detail-refresh', { action:'guestSkills', name, server, start, preferStored: !force, ...(start && local ? {hasLocal:true} : {}) }),
+          importer.invoke('character-detail-refresh', { action:'guestSkills', name, server, start, webComposition:1, preferStored: !force, ...(start && local ? {hasLocal:true} : {}) }),
           new Promise((_,reject) => { timer = setTimeout(() => reject(new Error('응답이 늦어지고 있어요. 다시 시도해 주세요.')), 20000); })
         ]).finally(() => clearTimeout(timer));
         if (!importer.isCurrent(request)) return;
+        if (result.matching) request.showMatch?.(result.matching);
         if (result.state === 'local' && local) {
           importer.finish(request, lookup, local, true);
           return;
@@ -306,7 +317,7 @@ ArcanaApp.characterImport = {
     request.partial = false;
     const buttons = Array.from(importer.list.querySelectorAll('button'));
     buttons.forEach(button => { button.disabled = true; });
-    importer.status.textContent = character.characterName + (force ? '의 공식 정보를 확인하고 있어요.' : '의 저장 정보와 공식 전투력을 확인하고 있어요.');
+    importer.status.textContent = character.characterName + (force ? '의 공식 정보를 확인하고 있어요.' : '의 저장된 스킬과 장비 구성을 확인하고 있어요.');
     let lookup, detail;
     try {
       const id = character.characterId;
@@ -333,8 +344,9 @@ ArcanaApp.characterImport = {
       };
       const active = job => ['queued', 'running', 'waiting'].includes(job?.status);
       if (!force) importer.preview(request,lookup,account && ArcanaApp.snapshotCache.read(lookup.key));
-      const status = await detail('status', {preferStored:!force, startIfChanged:!force});
+      const status = await detail('status', {preferStored:!force, startIfChanged:!force, webComposition:1});
       if (!importer.isCurrent(request)) return;
+      if (!force && status.matching) request.showMatch?.(status.matching);
       if (!force && status.stored) {
         importer.finish(request, lookup, status.stored, 'server');
         return;

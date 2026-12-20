@@ -355,6 +355,7 @@ ArcanaApp.app = {
   },
 
   analysisBlockReason() {
+    if (ArcanaApp.state.importedCharacter?.verification) return ArcanaApp.state.importedCharacter.verification;
     const state = ArcanaApp.state;
     if (!state.hasSelectedClass) return '먼저 클래스를 선택하거나 캐릭터를 불러오세요.';
     if (state.selectedTargetSkills.length) {
