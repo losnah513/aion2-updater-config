@@ -2145,6 +2145,7 @@
           <div class="kinojo-drawer-divider"></div>
           <div class="kinojo-drawer-category">도구</div>
           <a href="${arcanaHref}" ${isArcana?'class="active" aria-disabled="true"':''}>ARCANA 스킬 시뮬레이터</a>
+          <a href="/alert/">키노조 알리미 앱</a>
           <div class="kinojo-drawer-divider"></div>
           <div class="kinojo-drawer-category">안내</div>
           <button class="kinojo-drawer-link drawer-page-link" type="button" data-page-panel="about" data-drawer="about">사이트 소개</button>
