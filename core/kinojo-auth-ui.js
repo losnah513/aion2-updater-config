@@ -176,7 +176,7 @@
       + '<button class="kinojo-login-close" id="kinojoLoginCloseBtn" type="button" aria-label="닫기">×</button>'
       + '<div class="kinojo-login-kicker">KINOJO LOGIN</div>'
       + '<h2 id="kinojoLoginTitle">PASS KEY</h2>'
-      + '<p id="kinojoLoginHelpText">관리자가 발급한 PASS KEY로 로그인하면 좋아요·싫어요와 제안 기능을 사용할 수 있습니다.</p>'
+      + '<p id="kinojoLoginHelpText" hidden></p>'
       + '<input id="kinojoLoginCodeInput" class="kinojo-login-input kinojo-login-text-input" type="text" autocomplete="one-time-code" inputmode="text" spellcheck="false" placeholder="PASS KEY를 입력하세요" aria-label="PASS KEY 입력" />'
       + '<div class="kinojo-code-otp kinojo-login-otp kinojo-login-otp-display" id="kinojoLoginOtp" aria-label="입력된 PASS KEY 미리보기">'
       + '<span class="kinojo-code-otp-cell"></span>'
@@ -223,17 +223,6 @@
     return modal;
   }
 
-  function loginHelpText_(context){
-    const key = String(context || '').trim();
-    if(key === 'sanctuary'){
-      return '관리자가 발급한 PASS KEY로 로그인하면<br>클립보드 복사 기능을 사용할 수 있고<br>상위 권한이 있는 경우 수정 기능도 사용할 수 있습니다.';
-    }
-    if(key === 'hall' || key === 'reaction'){
-      return '관리자가 발급한 PASS KEY로 로그인하면<br>좋아요/싫어요와 다양한 기능을 사용할 수 있습니다';
-    }
-    return '관리자가 발급한 PASS KEY로 로그인하면 좋아요·싫어요와 제안 기능을 사용할 수 있습니다.';
-  }
-
   function openLoginModal(reason, options){
     window.KinojoCommonUI?.closeSideDrawer?.();
     const modal = ensureLoginModal();
@@ -241,7 +230,10 @@
     const input = modal.querySelector('#kinojoLoginCodeInput');
     const help = modal.querySelector('#kinojoLoginHelpText');
     const opts = (options && typeof options === 'object') ? options : {};
-    if(help) help.innerHTML = opts.helperHtml || loginHelpText_(opts.context || '');
+    if(help){
+      help.hidden = !opts.helperHtml;
+      help.innerHTML = opts.helperHtml || '';
+    }
     if(status) status.textContent = reason || '';
     if(input) input.value = '';
     setLoginOtpValue(modal.querySelector('#kinojoLoginOtp'), '');
