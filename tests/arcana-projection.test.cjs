@@ -24,11 +24,13 @@ test('reject partial, duplicate, expired, mismatched or superseded data',async()
     assert.equal(await lib.projectedSnapshot(master,{job:{...job,...patch}}),null);
   assert.equal(await lib.projectedSnapshot(master,{job,at:'2099-01-01',levels:[{category:'active',name:'불꽃 화살',level:17}]}),null);
 });
-test('the web rollout keeps the installed app importer pinned and the cache interoperable',()=>{
+test('installed web app uses the web importer and guards the local solver',()=>{
   const pack=JSON.parse(fs.readFileSync('app/pack0.json'));
   const importer=Buffer.from(pack['/arcana/js/characterImport.js'][1],'base64');
-  assert.equal(require('node:crypto').createHash('sha256').update(importer).digest('hex'),
-    'd9ae5726d7403740b173c9363df18631d2947469641b608ce882dc0332a0271b');
+  assert.deepEqual(importer,fs.readFileSync('arcana/js/characterImport.js'));
+  const app=Buffer.from(pack['/arcana/js/app.js'][1],'base64').toString();
+  assert.match(app,/importedCharacter\?\.verification/);
+  assert.match(app,/gearPlan\.generate\(ArcanaApp\.runLocal\)/);
   assert.deepEqual(Buffer.from(pack['/arcana/js/snapshotCache.js'][1],'base64'),fs.readFileSync('arcana/js/snapshotCache.js'));
 });
 test('same setup tolerates time, power and ordering but not equipment, board or skill changes',()=>{
