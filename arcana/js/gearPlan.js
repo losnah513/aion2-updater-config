@@ -12,7 +12,7 @@ ArcanaApp.gearPlan = {
     const data = ArcanaApp.classSelector.resolveClassSkillData(classKey);
     const norm = value => value.normalize('NFKC').replace(/\s+/g,'');
     const names = new Map([...data.active,...data.passive].map(name => [norm(name),name]));
-    const rings = { ring1:[], ring2:[] }, cards = {}, gear = {}, stats = {};
+    const ringItems = {}, rings = { ring1:[], ring2:[] }, cards = {}, gear = {}, stats = {};
     const types = ArcanaApp.state.arcanaTypes;
     const issues = [], heldCards = [], cardNames = {};
     const pool = ArcanaApp.classSelector.buildArcanaSkillRules(data.active,data.passive,classKey);
@@ -63,10 +63,13 @@ ArcanaApp.gearPlan = {
           growth+=level-1;
         }
       }
-      if (ring) rings[type]=valid;
+      if (ring) {
+        rings[type]=valid;
+        ringItems[type]={name:String(part.name || '').trim(),itemId:part.itemId,grade:part.grade,icon:part.icon};
+      }
       else cards[type]=valid;
     }
-    return { rings, cards, gear, stats, issues, heldCards, cardNames };
+    return { rings, cards, gear, stats, issues, heldCards, cardNames, ringItems };
   },
 
   // Use a class's own denominator. Ring and earring pairs count twice.

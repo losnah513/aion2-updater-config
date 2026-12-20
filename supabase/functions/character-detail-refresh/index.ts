@@ -359,7 +359,7 @@ async function previousArcana(master:any,days=1){
     // Materialize only the simulator scope from a full refresh, fenced by its job ID.
     const filter={character_master_id:"eq."+master.id,refresh_job_id:"eq."+job.id};
     const [gear,boards]=await Promise.all([
-      dbRows("character_equipment_detail_latest",{...filter,select:"category,slot_pos_name,item_name,options:raw_payload->subSkills,stats:raw_payload->subStats"}),
+      dbRows("character_equipment_detail_latest",{...filter,select:"category,slot_pos_name,item_name,item_id,grade,icon,options:raw_payload->subSkills,stats:raw_payload->subStats"}),
       dbRows("character_daevanion_detail_latest",{...filter,select:"name:board_name,effects:raw_payload->openSkillEffectList"})
     ]);
     job.equipment_targets=job.equipment_targets.filter((t:any)=>SKILL_SLOTS.has(t.slotPosName))
@@ -789,7 +789,7 @@ async function arcanaSkillSources(job:Record<string,any>){
   const [items,boards]=job.arcana_only?
     [job.equipment_targets.map((t:any)=>t.skillData).filter(Boolean),job.base_info_payload.skillBoards]:
     await Promise.all([
-    dbRows("character_equipment_detail_latest",{...filter,select:"category,slot_pos_name,item_name,options:raw_payload->subSkills,stats:raw_payload->subStats"}),
+    dbRows("character_equipment_detail_latest",{...filter,select:"category,slot_pos_name,item_name,item_id,grade,icon,options:raw_payload->subSkills,stats:raw_payload->subStats"}),
     dbRows("character_daevanion_detail_latest",{...filter,select:"effects:raw_payload->openSkillEffectList"})
   ]);
   if(items.length!==job.equipment_targets?.length || boards.length!==(job.arcana_only?SKILL_BOARDS.size:job.daevanion_targets?.length) ||
@@ -798,6 +798,10 @@ async function arcanaSkillSources(job:Record<string,any>){
   return {
     boardCount:boards.length,
     parts:items.map((i:any)=>({slot:i.slot_pos_name,name:i.item_name,
+      ...(/^Ring[12]$/.test(i.slot_pos_name) ? (() => {
+        const t=job.equipment_targets.find((x:any)=>x.slotPosName===i.slot_pos_name);
+        return {itemId:t?.id||i.item_id,grade:t?.grade||i.grade,icon:t?.icon||i.icon};
+      })() : {}),
       stats:(Array.isArray(i.stats)?i.stats:[]).filter((s:any)=>s?.name&&!s.added)
         .map((s:any)=>({name:s.name,value:s.value})),
       skills:(i.options||[]).map((s:any)=>({name:s.name,level:s.level}))})),
