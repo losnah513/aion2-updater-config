@@ -168,12 +168,6 @@ ArcanaApp.characterImport = {
       {characterMasterId:member.characterId} : {name:lookup.name, server:lookup.server})}).then(data => {
       if (request.done || !this.isCurrent(request)) return;
       show(data.snapshot,'키노조 저장본');
-      if (request.preview || !data.levels?.length) return;
-      const info = document.createElement('details');
-      const summary = document.createElement('summary');
-      summary.textContent = '저장 스킬 ' + data.levels.length + '개 보기 · 장비와 보드 확인 중';
-      info.append(summary, document.createTextNode(data.levels.map(x => x.name+' '+x.level).join(' · ')));
-      this.list.prepend(info);
     }).catch(() => {});
   },
 
