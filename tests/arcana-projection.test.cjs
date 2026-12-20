@@ -2,7 +2,7 @@
 const fs = require('node:fs'), test = require('node:test'), assert = require('node:assert/strict');
 const source = fs.readFileSync('supabase/functions/character-detail-refresh/index.ts','utf8').split('Deno.serve(')[0];
 const lib = new Function('Deno', require('node:module').stripTypeScriptTypes(source) +
-  ';return {projectedSnapshot,SKILL_SLOTS,SKILL_BOARDS,arcanaSkillSources,profilePayload}')({env:{get:()=>''}});
+  ';return {composition,matchesComposition,projectedSnapshot,SKILL_SLOTS,SKILL_BOARDS,arcanaSkillSources,profilePayload}')({env:{get:()=>''}});
 const master = {char_key:'123',character_name:'테스트',server_id:2002,class_name:'마도성',detail_url:'https://example.org/characters/2002/test'};
 const profile = {charKey:'123',characterName:'테스트',serverId:2002,className:'마도성'};
 const job = {profile,character_id:'test',completed_at:new Date().toISOString(),
@@ -24,8 +24,64 @@ test('reject partial, duplicate, expired, mismatched or superseded data',async()
     assert.equal(await lib.projectedSnapshot(master,{job:{...job,...patch}}),null);
   assert.equal(await lib.projectedSnapshot(master,{job,at:'2099-01-01',levels:[{category:'active',name:'불꽃 화살',level:17}]}),null);
 });
-test('app and web use the same importer and IndexedDB cache',()=>{
+test('the web rollout keeps the installed app importer pinned and the cache interoperable',()=>{
   const pack=JSON.parse(fs.readFileSync('app/pack0.json'));
-  for(const file of ['arcana/js/characterImport.js','arcana/js/snapshotCache.js'])
-    assert.deepEqual(Buffer.from(pack['/'+file][1],'base64'),fs.readFileSync(file));
+  const importer=Buffer.from(pack['/arcana/js/characterImport.js'][1],'base64');
+  assert.equal(require('node:crypto').createHash('sha256').update(importer).digest('hex'),
+    'd9ae5726d7403740b173c9363df18631d2947469641b608ce882dc0332a0271b');
+  assert.deepEqual(Buffer.from(pack['/arcana/js/snapshotCache.js'][1],'base64'),fs.readFileSync('arcana/js/snapshotCache.js'));
+});
+test('same setup tolerates time, power and ordering but not equipment, board or skill changes',()=>{
+  const info={profile:{combatPower:100},daevanion:{boardList:job.boards.map(({name},i)=>({name,id:i+1,openNodeCount:12}))}};
+  const gear={equipment:{equipmentList:job.items.map(({slotPosName},i)=>({slotPosName,id:i+1,slotPos:i+1,name:slotPosName}))},
+    skill:{skillList:['Active','Passive'].map((category,i)=>({id:i+1,category,name:category,skillLevel:16}))}};
+  const saved=lib.composition(info,gear);
+  assert.ok(saved);
+  info.profile.combatPower++;
+  gear.equipment.equipmentList.reverse();
+  assert.ok(lib.matchesComposition(saved,info,gear));
+  for(const mutate of [
+    x=>x.equipment.equipmentList.pop(),
+    x=>x.equipment.equipmentList[1].id++,
+    x=>x.equipment.equipmentList[0].enchantLevel=3,
+    x=>x.skill.skillList[0].skillLevel++,
+    x=>x.skill.skillList.pop()
+  ]){
+    const copy=structuredClone(gear);mutate(copy);
+    assert.equal(lib.matchesComposition(saved,info,copy),false);
+  }
+  info.daevanion.boardList[0].openNodeCount++;
+  assert.equal(lib.matchesComposition(saved,info,gear),false);
+});
+
+test('web reopens an old setup for editing, keeps option verification separate and rejects a changed slot', async()=>{
+  const api=new Function('Deno',require('node:module').stripTypeScriptTypes(source)+`
+    return async (job,master,current,scan)=>{
+      previousArcana=async()=>job;
+      rpc=async()=>null;
+      dbRows=async()=>scan?[current]:[];
+      const paths=[];
+      officialJson=async(url)=>{paths.push(url);return url.includes('/character/info')?current.info:current.equipment};
+      return [await webSkills(master),paths.length];
+    }`)({env:{get:()=>''}});
+  const info={profile:{...profile,combatPower:100},skillBoards:job.boards,
+    daevanion:{boardList:job.boards.map(({name},i)=>({name,id:i+1,openNodeCount:12}))}};
+  const equipment={equipment:{equipmentList:job.items.map(({slotPosName},i)=>({slotPosName,id:i+1,slotPos:i+1,name:slotPosName}))},
+    skill:{skillList:['Active','Passive'].map((category,i)=>({id:i+1,category,name:category,skillLevel:16}))}};
+  const before={id:'prior',completed_at:'2026-01-01T00:00:00Z',status:'completed',arcana_only:true,
+    base_info_payload:info,base_equipment_payload:equipment,equipment_targets:job.items};
+  const m={...master,latest_snapshot_uid:'current'};
+  const current=structuredClone({info,equipment});
+  const [same,count]=await api(before,m,current,false);
+  assert.equal(count,2);
+  assert.equal(same.stored.detailRefresh.refreshedAt,before.completed_at);
+  current.info.profile.combatPower++;
+  for(const scan of [true,false]){
+    const [value,n]=await api(before,m,current,scan);
+    assert.equal(n,scan?0:2);
+    assert.ok(value.matching);
+    assert.equal(value.stored,undefined);
+  }
+  current.equipment.equipment.equipmentList[1].id++;
+  assert.deepEqual((await api(before,m,current,true))[0],{});
 });
