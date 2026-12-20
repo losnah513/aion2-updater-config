@@ -18,7 +18,7 @@ article p{margin:12px 0 22px;font-size:16px}button{border:none;border-radius:14p
 ol{list-style:none;padding:0;counter-reset:step;margin:22px 0}li{position:relative;padding-left:42px;counter-increment:step}li+li{margin-top:20px}li:before{content:counter(step);position:absolute;left:0;top:0;font-weight:750;font-size:14px;line-height:29px;width:29px;text-align:center;color:#1859df;background:#ebf2ff;border-radius:10px}li p{margin-top:4px}details{border-top:1px solid #e6ebf1;padding-top:14px;margin-top:14px}summary{font-size:15px;font-weight:680;cursor:pointer}details p{margin-top:9px}footer{padding-bottom:calc(30px + env(safe-area-inset-bottom));font-size:13px}footer a,details a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){main{grid-template-columns:1fr;margin-top:16px;gap:14px}header div,main,footer{padding-inline:16px}article,section{padding:22px;border-radius:20px}header div{height:57px}img{width:80px;height:80px;margin:0 auto 10px}article p{font-size:15px;margin:10px 0 18px}h1{font-size:26px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
-</style>
+.apple{display:block;background:#1659df;color:white;border-radius:14px;padding:16px;margin:12px 0;text-decoration:none;font-weight:750;text-align:center}.iosGuide{line-height:1.7;font-size:14px;text-align:left;display:flow-root}.iosGuide img{border-radius:0;width:112px;height:112px;float:right;margin-left:10px}@media(max-width:650px){.iosGuide img{display:none}}</style>
 </head>
 <body>
 <header><div><a href="/"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="none" stroke="#1859df" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M6 6V22M21 6L12 14L21 22"/></svg>KINOJO INFO</a><a href="/">홈으로 ›</a></div></header>
@@ -26,17 +26,18 @@ ol{list-style:none;padding:0;counter-reset:step;margin:22px 0}li{position:relati
 <article>
 <img src="icon.webp" alt="" width="98" height="98">
 <h1>키노조 알리미</h1>
-<small>버전 1.0.6　·　Android 12 이상　·　5.1 MB</small>
-<p>슈고 페스타부터 서버별 아티팩트 점령전까지, 원하는 시간에 음성이나 효과음으로 알려드려요.</p>
+<small>버전 1.1.2　·　Android 12 이상　·　7.6 MB</small>
+<p>슈고 페스타부터 서버별 아티팩트 점령전까지, 원하는 시간에 기기 알림으로 알려드려요.</p>
 <button id="apk" disabled aria-describedby="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>안드로이드 APK 다운로드</button>
-<button disabled>iOS　·　추후 지원 예정</button>
+<a class="apple" href="/app/">아이폰에서 키노조 열기</a>
+<div class="iosGuide"><img src="/app/qr.png" width="112" height="112" alt="아이폰 설치 페이지 QR 코드"><b>아이폰 설치 방법 · iOS 16.4 이상</b><br>Safari에서 키노조를 열고 공유 → 홈 화면에 추가를 선택하세요. 홈 화면 아이콘으로 실행한 뒤 알림을 허용해 주세요.<br>항목마다 알림 시점 하나를 선택할 수 있어요.</div>
 <p id="status" role="status">안드로이드 휴대폰에서 이 페이지를 열어 주세요.</p>
 </article>
 <section>
-<h2>휴대폰에 설치하는 방법</h2>
+<h2>안드로이드 설치 방법</h2>
 <ol>
 <li><h3>설치 파일 받기</h3><p>안드로이드 휴대폰의 Chrome 또는 삼성 인터넷에서 이 페이지를 열고 다운로드를 누르세요.</p></li>
-<li><h3>다운로드한 APK 열기</h3><p>다운로드 알림이나 내 파일의 다운로드 폴더에서 <b>KINOJO-1.0.6.apk</b>를 열어 주세요.</p></li>
+<li><h3>다운로드한 APK 열기</h3><p>다운로드 알림이나 내 파일의 다운로드 폴더에서 <b>KINOJO-1.1.2.apk</b>를 열어 주세요.</p></li>
 <li><h3>출처 확인 후 설치하기</h3><p>설치 권한 안내가 뜨면 설정에서 파일을 연 앱에만 ‘이 출처 허용’을 켜고 돌아와 설치하세요. 설치 후에는 다시 꺼도 돼요.</p></li>
 <li><h3>알림 권한 설정하기</h3><p>키노조에서 ‘알림 권한 설정하기’를 누르세요. 알림 허용과 ‘알람 및 리마인더’ 권한을 확인해 주세요.</p></li>
 <li><h3>내 서버와 이벤트 선택하기</h3><p>상단에서 서버를 고르고 원하는 이벤트의 종을 켜세요. 이벤트를 누르면 알림 시점과 소리를 바꿀 수 있어요.</p></li>
@@ -57,6 +58,6 @@ if(/Android/i.test(ua)&&(/Mobile|SM-F[0-9]/i.test(ua)||hints?.mobile)){
     const major=parseInt(v.platformVersion,10);
     if(major>0&&major<12){apk.disabled=true;statusText.textContent='Android 12 이상에서 설치할 수 있어요.'}
   }).catch(()=>{});
-}else if(/iPhone|iPad|iPod/.test(ua))statusText.textContent='아이폰용 앱은 추후 지원 예정이에요.';
+}else if(/iPhone|iPad|iPod/.test(ua))statusText.textContent='아이폰에서는 홈 화면에 추가한 뒤 서버 푸시 알림을 받을 수 있어요.';
 </script>
 </body></html>
