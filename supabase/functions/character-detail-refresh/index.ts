@@ -13,7 +13,7 @@ const CORS: Record<string,string> = {
   "cache-control":"no-store",
   "x-content-type-options":"nosniff"
 };
-const API_VERSION="305.15";
+const API_VERSION="305.16";
 const CONTRACT="302";
 const SUPABASE_URL=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 const SERVICE_ROLE_KEY=String(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
@@ -385,6 +385,49 @@ function exactPower(info:any){
   return Number.isSafeInteger(n)&&n>0?n:null;
 }
 
+// Preview is deliberately distinct from the official verification path.
+function sameSkillLevels(levels:any[],skills:any[]){
+  const signature=(list:any[])=>list.filter(s=>/^(active|passive)$/i.test(s.category))
+    .map(s=>JSON.stringify([s.category.toLowerCase(),s.name,Number(s.level)])).sort();
+  return JSON.stringify(signature(levels))===JSON.stringify(signature(skills));
+}
+async function projectedSnapshot(master:any,data:any){
+  const j=data.job;
+  const guest=data.guest;
+  let snapshot:any;
+  if(guest?.snapshot&&(!j||Date.parse(guest.at)>Date.parse(j.completed_at))){
+    snapshot=guest.snapshot;
+  }else{
+    if(!j||j.character_id!==characterIdFromDetailUrl(master.detail_url))return null;
+    assertDetailIdentity(master,{profile:j.profile});
+    if(j.items.length!==SKILL_SLOTS.size||j.boards.length!==SKILL_BOARDS.size||
+      ![...SKILL_SLOTS].every(slot=>j.items.some((t:any)=>t.slotPosName===slot&&t.skillData?.slot_pos_name===slot))||
+      ![...SKILL_BOARDS].every(name=>j.boards.some((b:any)=>b.name===name)))return null;
+    const job={arcana_only:true,status:"completed",equipment_targets:j.items,base_info_payload:{skillBoards:j.boards}};
+    const skillSources=await arcanaSkillSources(job);
+    const {skills}=profilePayload({profile:j.profile},{skill:{skillList:j.skills}},master,job);
+    snapshot={profile:j.profile,skills,skillSources,detailRefresh:{refreshedAt:j.origin||j.completed_at}};
+  }
+  const {profile,skills,skillSources}=snapshot;
+  const refreshedAt=snapshot.detailRefresh?.refreshedAt;
+  const age=Date.now()-Date.parse(refreshedAt);
+  if(!(age>=0&&age<DAY)||!skills?.length||skillSources?.boardCount!==4||
+    skillSources.parts?.length!==20||![...SKILL_SLOTS].every(slot=>skillSources.parts.some((p:any)=>p.slot===slot))||
+    (Date.parse(data.at)>Date.parse(refreshedAt)&&data.levels?.length&&!sameSkillLevels(data.levels,skills)))return null;
+  return {profile:{characterName:profile.characterName,className:profile.className,serverId:profile.serverId},
+    skills:skills.map(({name,category,level}:any)=>({name,category,level})),skillSources,
+    detailRefresh:{status:"completed",refreshedAt}};
+}
+async function arcanaPreview(body:Record<string,any>){
+  const name=clean(body.name),server=clean(body.server);
+  const master=positiveInt(body.characterMasterId)?await findMaster(body):
+    /^[가-힣a-zA-Z0-9]{1,20}$/.test(name)&&/^[가-힣]{1,12}$/.test(server)?await publicMaster(name,server):null;
+  if(!master)return {ok:true};
+  const data=await rpc("arcana_skill_read_v1",{p_master:master.id});
+  if(!data)return {ok:true};
+  return {ok:true,levels:data.levels,at:data.at,snapshot:await projectedSnapshot(master,data).catch(()=>null)};
+}
+
 async function storedSkills(master:any,allowOld=false){
   const [job,guest]=await Promise.all([previousArcana(master,allowOld?7:0),
     allowOld?null:rpc("arcana_power_read",{p_master:master.id})]);
@@ -399,6 +442,14 @@ async function storedSkills(master:any,allowOld=false){
         snapshot_uid:"eq."+master.latest_snapshot_uid,server_id:"eq."+master.server_id,
         created_at:"gt."+(recent?.at??job.completed_at),limit:"1"});
       if(latest&&exactPower(latest)!==expected)return null;
+      if(latest){
+        // A newer automatic scan may detect a respec even at equal power.
+        const auto=await rpc("arcana_skill_read_v1",{p_master:master.id}).catch(()=>null);
+        if(auto?.levels?.length&&Date.parse(auto.at)>Date.parse(recent?.at??job.completed_at)){
+          const skills=recent?.snapshot.skills??profilePayload(job.base_info_payload,job.base_equipment_payload,master,job).skills;
+          if(!sameSkillLevels(auto.levels,skills))return null;
+        }
+      }
     }
     const info=await officialJson(officialUrl("/api/character/info",{
       serverId:master.server_id,characterId:characterIdFromDetailUrl(master.detail_url)
@@ -420,11 +471,18 @@ async function storedSkills(master:any,allowOld=false){
 function seedSlots(old:any,info:any,equipment:any,items:any[]){
   if(!old||skillSignature(old.base_equipment_payload)!==skillSignature(equipment)||
     layout(info,equipment)===layout(old.base_info_payload,old.base_equipment_payload))return {};
+  // Item template IDs do not version rerolled sub-options. Reuse only when
+  // the listing itself supplies both option arrays and they match exactly.
+  const list=equipment.equipment?.equipmentList;
+  if(!Array.isArray(list))return {};
   const slots=new Map(old.equipment_targets.map((t:any)=>[gearKey(t),t.skillData]));
   let reused=0;
   for(const item of items){
     const saved=slots.get(gearKey(item));
-    if(saved){item.skillData=saved;reused++;}
+    const live=list.find((t:any)=>t.slotPosName===item.slotPosName);
+    if(saved&&Array.isArray(live?.subSkills)&&Array.isArray(live?.subStats)&&
+      JSON.stringify(live.subSkills)===JSON.stringify(saved.options)&&
+      JSON.stringify(live.subStats)===JSON.stringify(saved.stats)){item.skillData=saved;reused++;}
   }
   return reused?{reused,origin:old.summary?.origin||old.completed_at}:{};
 }
@@ -644,7 +702,7 @@ async function statusAction(body:Record<string,any>){
         const next=await rpc("arcana_refresh_changed",{p_character_master_id:master.id,p_previous:status.job.completedJobId});
         if(!next.ok)return next;
         status.job=next.job;
-        if(next.accepted)dispatchRun(next.job.id,0,false);
+        if(next.accepted)dispatchRun(next.job.id,0,true);
       }
     }
     if(status.job?.status==="queued"&&status.job.id){
@@ -824,6 +882,7 @@ Deno.serve(async(request:Request)=>{
   if(request.method!=="POST")return json({ok:false,message:"POST만 허용합니다."},405);
   try{
     const body=object(await request.json().catch(()=>({}))),action=clean(body.action||"status",80);
+    if(action==="arcanaPreview")return json(await arcanaPreview(body));
     if(action==="guestSkills")return json(await guestSkills(body));
     if(action==="health")return json({ok:true,service:FUNCTION_NAME,apiVersion:API_VERSION,databaseContract:CONTRACT,cooldownMinutes:30,
       features:["arcana_skill_scope","manual_only","shared_character_lock","equipment_item_details","equipment_option_skills","arcana_separate","arcana_set_effects","official_slot_order","equipment_skin_slot_name_match","daevanion_details","category_progress","global_plaync_rate_gate","canonical_master_detail_id","official_identity_verified","atomic_worker_identity_write_fence"]});

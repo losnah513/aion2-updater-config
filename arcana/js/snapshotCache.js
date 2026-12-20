@@ -51,6 +51,7 @@ ArcanaApp.snapshotCache = {
   },
 
   async read(key) {
+    if (key[0] === 'member' && !key[1]) return null;
     const row = await this.run('readonly', store => store.get(key));
     if (!row || !(row.expires > Date.now())) {
       if (row) this.prune();
@@ -60,6 +61,7 @@ ArcanaApp.snapshotCache = {
   },
 
   async write(key, data) {
+    if (key[0] === 'member' && !key[1]) return;
     const {profile, skills, skillSources, detailRefresh} = data;
     const expires = Date.parse(detailRefresh?.refreshedAt) + this.ttl;
     if (!(expires > Date.now()) || expires > Date.now()+this.ttl+60000 ||
@@ -68,7 +70,7 @@ ArcanaApp.snapshotCache = {
     const snapshot = {
       profile: {characterName:profile.characterName, className:profile.className, serverId:profile.serverId},
       skills: skills.map(({name,category,level}) => ({name,category,level})),
-      skillSources: {parts:skillSources.parts, effects:skillSources.effects, options:skillSources.options},
+      skillSources: {boardCount:skillSources.boardCount, parts:skillSources.parts, effects:skillSources.effects, options:skillSources.options},
       detailRefresh: {refreshedAt:detailRefresh.refreshedAt, cooldownUntil:detailRefresh.cooldownUntil}
     };
     await this.run('readwrite', store => {

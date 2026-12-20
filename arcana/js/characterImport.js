@@ -54,7 +54,7 @@ ArcanaApp.characterImport = {
       if (event.target === importer.dialog) importer.dialog.close();
     });
     importer.dialog.addEventListener('close', () => {
-      if (!importer.dialog.open) importer.request = null;
+      if (!importer.dialog.open && !importer.request?.preview) importer.request = null;
     });
     if (ArcanaApp.characterCarousel?.preview) queueMicrotask(() => importer.open());
     const updateFade = () => importer.list.parentElement.toggleAttribute(
@@ -75,7 +75,7 @@ ArcanaApp.characterImport = {
 
   isCurrent(request) {
     return ArcanaApp.characterImport.request === request &&
-      ArcanaApp.characterImport.dialog.open &&
+      (request.preview ? request.preview.state === ArcanaApp.state.importedCharacter : ArcanaApp.characterImport.dialog.open) &&
       ArcanaApp.characterImport.getToken() === request.token;
   },
 
@@ -143,7 +143,76 @@ ArcanaApp.characterImport = {
     }
   },
 
+  signature(data) {
+    return JSON.stringify([data.profile.className, data.skills.map(s => [s.category,s.name,s.level]),
+      data.skillSources.parts, data.skillSources.options, data.skillSources.effects]);
+  },
+
+  preview(request, lookup, local) {
+    const member = lookup.character;
+    const show = (snapshot, label) => {
+      if (!snapshot || request.done || request.preview || !this.isCurrent(request)) return;
+      const age = Date.now() - Date.parse(snapshot.detailRefresh?.refreshedAt);
+      if (!(age >= 0 && age < 86400000) || snapshot.skillSources?.parts?.length !== 20 ||
+          snapshot.skillSources.boardCount !== 4 || !snapshot.skills?.length ||
+          snapshot.profile.characterName.toLowerCase() !== (member?.characterName || lookup.name).toLowerCase() ||
+          (member?.serverId && Number(member.serverId) !== Number(snapshot.profile.serverId))) return;
+      const signature = this.signature(snapshot);
+      this.finish(request, lookup, snapshot, 'preview');
+      request.preview = {signature, state:ArcanaApp.state.importedCharacter, source:this.source.textContent};
+      this.summary.lastElementChild.textContent = '저장본 · 확인 중';
+      this.source.textContent = label + ' · 공식 확인 중 · ' + request.preview.source;
+    };
+    Promise.resolve(local).then(row => show(row,'기기 저장본')).catch(() => {});
+    this.invoke('character-detail-refresh', {action:'arcanaPreview', ...(member ?
+      {characterMasterId:member.characterId} : {name:lookup.name, server:lookup.server})}).then(data => {
+      if (request.done || !this.isCurrent(request)) return;
+      show(data.snapshot,'키노조 저장본');
+      if (request.preview || !data.levels?.length) return;
+      const info = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = '저장 스킬 ' + data.levels.length + '개 보기 · 장비와 보드 확인 중';
+      info.append(summary, document.createTextNode(data.levels.map(x => x.name+' '+x.level).join(' · ')));
+      this.list.prepend(info);
+    }).catch(() => {});
+  },
+
+  endPreview(request, message) {
+    request.done = true;
+    if (!request.preview) return false;
+    if (this.isCurrent(request)) {
+      this.summary.lastElementChild.textContent = message.startsWith('새 정보') ? '새 정보 적용 ▾' :
+        message === '저장 정보 일치' ? '캐릭터 정보' : '이전 저장본 ▾';
+      this.source.textContent = message + ' · ' + request.preview.source;
+    }
+    return true;
+  },
+
   finish(request, lookup, snapshot, cached) {
+    if (cached !== 'preview') {
+      request.done = true;
+      if (request.preview) {
+        if (!this.isCurrent(request)) return;
+        const changed = this.signature(snapshot) !== request.preview.signature;
+        if (!cached || cached === 'server') ArcanaApp.snapshotCache.write(lookup.key, snapshot);
+        this.endPreview(request, changed ? '새 정보 있음 · 현재 편집 유지' :
+          cached === true ? '기기 저장본 · 공식 미확인' : '저장 정보 일치');
+        if (changed) {
+          const apply = document.createElement('button');
+          apply.type = 'button';
+          apply.className = 'arcana-btn arcana-btn-ghost';
+          apply.textContent = '최신 정보 적용';
+          apply.onclick = () => {
+            if (!this.isCurrent(request) || !window.confirm('현재 편집 내용을 최신 정보로 교체할까요?')) return;
+            request.plate = null;
+            request.preview = null;
+            this.finish(request,lookup,snapshot,cached);
+          };
+          this.source.append(' ',apply);
+        }
+        return;
+      }
+    }
     const profile = snapshot.profile;
     const character = lookup.character || {
       characterId:'guest-' + profile.serverId + '-' + profile.characterName,
@@ -152,16 +221,16 @@ ArcanaApp.characterImport = {
     this.apply(character, snapshot, request.token);
     this.last = lookup;
     this.refresh.hidden = false;
-    if (cached) this.source.textContent = (cached === 'previous' ? '갱신 실패 · 이전 정상본' :
+    if (cached && cached !== 'preview') this.source.textContent = (cached === 'previous' ? '갱신 실패 · 이전 정상본' :
       cached === 'server' ? '키노조 저장본' : '저장본') + ' · ' + this.source.textContent;
-    if (!lookup.character && !cached) ArcanaApp.snapshotCache.write(lookup.key, snapshot);
+    if (!cached || cached === 'server') ArcanaApp.snapshotCache.write(lookup.key, snapshot);
     const close = () => {
       this.dialog.close();
       if (this.summary.getClientRects().length) this.summary.focus({preventScroll:true});
       else if (lookup.character) this.openButton.focus({preventScroll:true});
       else this.field.blur();
     };
-    if (request.plate) request.plate.complete(cached,close);
+    if (request.plate && cached !== 'preview') request.plate.complete(cached,close);
     else close();
   },
 
@@ -177,7 +246,9 @@ ArcanaApp.characterImport = {
     const started = Date.now();
     try {
       const lookup = {name, server, key:['public',server,name]};
-      const local = !force && await ArcanaApp.snapshotCache.read(lookup.key);
+      const reading = !force && ArcanaApp.snapshotCache.read(lookup.key);
+      if (!force) importer.preview(request,lookup,reading);
+      const local = reading && await Promise.race([reading,new Promise(resolve => setTimeout(resolve,80))]);
       let start = true;
       while (importer.isCurrent(request)) {
         const elapsed = Math.floor((Date.now() - started) / 1000);
@@ -204,6 +275,7 @@ ArcanaApp.characterImport = {
       }
     } catch (error) {
       if (!importer.isCurrent(request)) return;
+      if (importer.endPreview(request,'확인 실패 · 이전 저장본')) return;
       importer.status.textContent = error.message || '조회에 실패했어요.';
       const retry = document.createElement('button');
       retry.className = 'arcana-btn arcana-btn-ghost';
@@ -235,6 +307,7 @@ ArcanaApp.characterImport = {
 
   async loadCharacter(request, character, force = false) {
     const importer = ArcanaApp.characterImport;
+    request.done = false;
     request.plate?.reset();
     request.partial = false;
     const buttons = Array.from(importer.list.querySelectorAll('button'));
@@ -265,6 +338,7 @@ ArcanaApp.characterImport = {
         } finally { clearTimeout(timer); }
       };
       const active = job => ['queued', 'running', 'waiting'].includes(job?.status);
+      if (!force) importer.preview(request,lookup,account && ArcanaApp.snapshotCache.read(lookup.key));
       const status = await detail('status', {preferStored:!force, startIfChanged:!force});
       if (!importer.isCurrent(request)) return;
       if (!force && status.stored) {
@@ -273,7 +347,7 @@ ArcanaApp.characterImport = {
       }
       let job = status.job;
       if (!active(job) && !(Date.parse(job?.cooldownUntil) > Date.now())) {
-        job = (await detail('start', {preferStored:false})).job;
+        job = (await detail('start', {preferStored:!force})).job;
         if (!importer.isCurrent(request)) return;
       }
       let previous;
@@ -283,7 +357,7 @@ ArcanaApp.characterImport = {
         if (now >= deadline) throw new Error(timeoutMessage);
         const marker = JSON.stringify([job.id, job.phase, job.requestCount, job.progress, job.currentLabel]);
         if (marker !== previous) { previous = marker; changed = now; }
-        if (request.plate) request.plate.update(job,Math.floor((now-started)/1000),Math.floor((now-changed)/1000));
+        if (request.plate && !request.preview) request.plate.update(job,Math.floor((now-started)/1000),Math.floor((now-changed)/1000));
         else importer.status.textContent = job.ahead ? '앞에 ' + job.ahead + '명 대기 중 · 자동으로 시작해요.' :
           importer.progressText(character.characterName, job,
           Math.floor((now - started) / 1000), Math.floor((now - changed) / 1000));
@@ -299,7 +373,7 @@ ArcanaApp.characterImport = {
         throw new Error((job?.lastErrorMessage || '공식 스킬 정보를 갱신하지 못했어요.') + suffix);
       }
       request.partial = job.status === 'partial_failed';
-      request.plate?.update(job,0,0);
+      if (!request.preview) request.plate?.update(job,0,0);
       importer.status.textContent = '공식 스킬 정보를 시뮬레이터에 반영하고 있어요.';
       const completedId = job.completedJobId || job.id;
       const snapshot = await detail('overview');
@@ -314,6 +388,7 @@ ArcanaApp.characterImport = {
       }
     } catch (error) {
       if (importer.isCurrent(request)) {
+        if (importer.endPreview(request,'확인 실패 · 이전 저장본')) return;
         importer.status.textContent = error.message || '공식 스킬 정보를 불러오지 못했어요. 다시 시도해 주세요.';
         if (request.plate) request.plate.error();
         else buttons.forEach(button => { button.disabled = false; });
@@ -488,6 +563,7 @@ ArcanaApp.characterImport = {
     importer.source.textContent = characterName + ' · 공식 스킬' + checked +
       (equipped ? ' · 반지·카드 불러옴 · 기준에 데바니온 반영' : ' · 장비·카드 제외, 데바니온 반영');
     if (equipped?.issues?.length) importer.source.textContent = '장착 옵션 '+equipped.issues.length+'건 제외 · '+importer.source.textContent;
+    importer.summary.lastElementChild.textContent = '캐릭터 정보';
     importer.source.hidden = false;
     importer.clearButton.hidden = false;
     if (sameCharacter) {
