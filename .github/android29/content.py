@@ -1,0 +1,176 @@
+"""Rebuild the complete Android 29 overlay from the original signed release."""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.serialization import pkcs12
+
+BASE = "5996837030d1c4eda8f70e07988aff132f8662ce"
+APK = "c399cd9003ddf4ccda9135cfd1741c9fd172b32400289a075d8eb024d6467e3c"
+ROOT = Path("alert/content/29")
+MANIFEST = ROOT / "manifest.json"
+GEAR = "arcana/js/gearPlan.js"
+WORKER = "arcana/js/solver.js"
+PUBLIC = serialization.load_pem_public_key(Path(__file__).with_name("android29.pub").read_bytes())
+
+
+def check(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def decode(raw, public=PUBLIC):
+    envelope = json.loads(raw)
+    body = base64.b64decode(envelope["body"], validate=True)
+    public.verify(base64.b64decode(envelope["signature"], validate=True),
+                  body, padding.PKCS1v15(), hashes.SHA256())
+    m = json.loads(body)
+    check(m["type"] == "kinojo-content-v1" and m["build"] == 29
+          and 0 < m["rev"] < 2**31, "Unexpected content channel")
+    return m
+
+
+def encode(m, key, public=PUBLIC):
+    body = json.dumps(m, separators=(",", ":")).encode()
+    sig = key.sign(body, padding.PKCS1v15(), hashes.SHA256())
+    raw = json.dumps(dict(body=base64.b64encode(body).decode(),
+                          signature=base64.b64encode(sig).decode())).encode()
+    check(len(raw) <= 131072 and decode(raw, public) == m, "Invalid signed manifest")
+    return raw
+
+
+def merge(name, app, base, web):
+    if app == base or app == web:
+        return web
+    if web == base:
+        return app
+    with tempfile.TemporaryDirectory() as d:
+        paths = [Path(d) / k for k in ("app", "base", "web")]
+        for p, data in zip(paths, (app, base, web)):
+            p.write_bytes(data)
+        r = subprocess.run(["git", "merge-file", "-p", *paths], stdout=subprocess.PIPE)
+        check(r.returncode == 0, "Android patch conflict: " + name)
+        return r.stdout
+
+
+def worker(original, before, after):
+    prefix = "window.kinoSolver="
+    check(original.startswith(prefix.encode()), "Unexpected worker")
+    code = json.loads(original.decode()[len(prefix):].rstrip(";\n"))
+    target = before.decode().strip()
+    check(code.count(target) == 1, "Worker source mismatch")
+    result = code.replace(target, after.decode().strip())
+    syntax(result.encode())
+    return (prefix + json.dumps(result, ensure_ascii=False) + ";").encode()
+
+
+def syntax(data):
+    subprocess.run(["node", "--check"], input=data, check=True, stderr=subprocess.PIPE)
+
+
+def info(data):
+    return {"bytes": len(data), "sha256": sha(data)}
+
+
+def validate(name, data):
+    check(re.fullmatch(r"site/[a-zA-Z0-9_./-]+\.(js|html|css|png|webp|json|svg|woff2)", name)
+          and ".." not in name and "//" not in name and not name.endswith("/config.json"), name)
+    check(0 < len(data) <= 6 * 1024**2, "Asset size: " + name)
+    check(not any(k in data.lower() for k in
+                  (b"readkey", b"private key", b"?access=", b"sb_secret_", b"service_role")), name)
+    if name.endswith(".js"):
+        syntax(data)
+    if name.endswith(".json"):
+        json.loads(data)
+
+
+def prepare(apk):
+    check(sha(apk.read_bytes()) == APK, "Expected KINOJO 1.3.1. Review new APK before updating channel.")
+    old = decode(MANIFEST.read_bytes())
+    initial = decode(git("show", f"{BASE}:{MANIFEST}"))
+    check(old["rev"] >= initial["rev"], "Revision reduced")
+    for path, item in old["files"].items():
+        check(re.fullmatch("[0-9a-f]{64}", item["sha256"]), "Invalid hash")
+        check(info((ROOT / "objects" / item["sha256"]).read_bytes()) == item, path)
+    basefiles = set(git("ls-tree", "-r", "--name-only", BASE).decode().splitlines())
+    result = {}
+    with zipfile.ZipFile(apk) as z:
+        names = {n[12:] for n in z.namelist() if n.startswith("assets/site/")}
+        check(all(k[5:] in names for k in initial["files"]), "Missing initial APK path")
+        for path in sorted(names):
+            name = "site/" + path
+            if path not in basefiles or path.endswith("/config.json") or path == "config.json":
+                continue
+            if not path.endswith((".js", ".css", ".html", ".json", ".png", ".webp", ".svg", ".woff2")):
+                continue
+            source = Path(path)
+            check(source.is_file() and source.resolve() == source.absolute(), "Missing or linked: " + path)
+            base = git("show", f"{BASE}:{path}")
+            web = source.read_bytes()
+            if web == base and name not in initial["files"]:
+                continue
+            original = z.read("assets/" + name)
+            app = original
+            if name in initial["files"]:
+                item = initial["files"][name]
+                app = (ROOT / "objects" / item["sha256"]).read_bytes()
+                check(info(app) == item, name)
+            data = merge(path, app, base, web)
+            if data != original:
+                result[name] = data
+            if path == GEAR and data != original:
+                result["site/" + WORKER] = worker(z.read("assets/site/" + WORKER), original, data)
+        for path in git("diff", "--name-only", "--diff-filter=A", BASE, "HEAD",
+                        "--", "arcana", "sanctuary", "m/sanctuary", "sanctuary-management").decode().splitlines():
+            if path.endswith((".js", ".css", ".json", ".html", ".png", ".webp")) and path not in names:
+                raise ValueError("New dependency needs APK review: " + path)
+    check(len(result) <= 256 and sum(map(len, result.values())) <= 16 * 1024**2, "Bundle too large")
+    for name, data in result.items():
+        validate(name, data)
+    return old, result
+
+
+def main():
+    p12 = os.environ.pop("P12_B64", "")
+    password = os.environ.pop("P12_PASSWORD", "")
+    old, result = prepare(Path(sys.argv[1]))
+    files = {n: info(b) for n, b in result.items()}
+    print("Android 29 overrides:", *files)
+    if files == old["files"]:
+        print("Content unchanged")
+        return
+    m = dict(old, rev=old["rev"] + 1, files=files)
+    if "--report" in sys.argv:
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            print("changed=true", file=out)
+    if "--publish" not in sys.argv:
+        print("Preview only", m["rev"])
+        return
+    check(p12 and password, "Configure android-content-29 signing secrets first")
+    key, _, _ = pkcs12.load_key_and_certificates(
+        base64.b64decode(p12), password.encode())
+    raw = encode(m, key)
+    for data in result.values():
+        (ROOT / "objects" / sha(data)).write_bytes(data)
+    MANIFEST.write_bytes(raw)
+
+
+if __name__ == "__main__":
+    main()
