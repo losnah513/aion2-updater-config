@@ -294,8 +294,10 @@ async function checkCharacterImport(page, root, mobile){
   assert.ok(await page.locator('.arcana-routes button').first().isVisible());
   await page.locator('.arcana-routes button').first().click();
   assert.ok(await page.locator('.arcana-route-details').isVisible());
-  assert.equal(await page.locator('.arcana-route-details tr[data-status]').count(),24);
-  assert.equal(await page.locator('.arcana-route-details td[rowspan="4"]').count(),6);
+  const changes=page.locator('.arcana-route-details tr[data-status]');
+  assert.deepEqual(await changes.evaluateAll(rows=>rows.map(row=>row.dataset.status)),['변경','변경']);
+  assert.match(await changes.nth(0).textContent(),/활력의 성배.*세트만 변경/s);
+  assert.match(await changes.nth(1).textContent(),/징벌의 천칭.*1번.*예리한 일격 \+2/s);
   assert.equal(await page.locator('[data-arcana-type="성배"]').textContent(),'활력의 성배');
   const rankedGrail=page.locator('.arcana-route-details [data-item="수호의 성배"]');
   assert.match(await rankedGrail.textContent(),/세트 변경/);
@@ -305,7 +307,7 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await refBox.locator('[data-item]').count(),4);
   await refBox.locator('summary').click();
   assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/수호의 성배 .*세트 변경/);
-  assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/카드별 4칸/);
+  assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/변경할 카드 · 현재 → 추천[\s\S]*징벌의 천칭 · 1번 · — → 예리한 일격 \+2 변경/);
   const main=await page.evaluate(()=>{
     const result=ArcanaApp.state.recommendationMeta.rows.find(row=>row.skill==='예리한 일격');
     return {current:result.current,bonus:result.bonus,final:result.finalLevel,missing:ArcanaApp.state.recommendationMeta.rows.some(row=>row.skill==='도약 찍기')};
@@ -325,12 +327,12 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.getByRole('button',{name:/테스트 본캐/}).click();
   await dialog.waitFor({state:'hidden'});
   assert.match(await page.locator('#arcanaImportSource').textContent(),/저장본/);
-  const calls=()=>page.evaluate(()=>window.arcanaFixtureRequests.filter(x=>x[2]===23).length);
-  assert.equal(await calls(),2);
+  const calls=()=>page.evaluate(()=>window.arcanaFixtureRequests.filter(x=>x[2]===23).map(x=>x[1]));
+  assert.deepEqual(await calls(),['arcanaPreview','status','arcanaPreview','status']);
   await expandControls();
   await page.locator('#arcanaRefresh').click();
   await dialog.waitFor({state:'hidden'});
-  assert.equal(await calls(),4);
+  assert.deepEqual(await calls(),['arcanaPreview','status','arcanaPreview','status','status','overview']);
   await expandControls();
   await open.click();
   await dialog.locator('.picker-trim').waitFor();
@@ -356,7 +358,7 @@ async function checkCharacterImport(page, root, mobile){
   assert.ok(motion.some(f=>f[1].includes('-3px')));
   await page.waitForTimeout(590);
   assert.equal(await dialog.locator('.picker-line').count(),1);
-  assert.equal(await dialog.locator('.picker-line').innerText(),'방어구 옵션을 살펴봐요.');
+  assert.equal(await dialog.locator('.picker-line').innerText(),'장비 스킬을 확인해요.');
   const stages=await page.evaluate(()=>{
     const ui=ArcanaApp.characterImport.request.plate;
     return Array.from({length:25},(_,done)=>{
@@ -391,7 +393,7 @@ async function checkCharacterImport(page, root, mobile){
   const requests=await page.evaluate(()=>window.arcanaFixtureRequests);
   assert.ok(requests.some(row=>row[0]==='kinojo-member-profile'&&row[2]==='fixture-session'));
   assert.equal(requests.some(row=>row[1]==='start'&&row[2]===23),false);
-  assert.deepEqual(requests.filter(row=>row[2]===67).map(row=>row[1]),['status','start','status','overview']);
+  assert.deepEqual(requests.filter(row=>row[2]===67).map(row=>row[1]),['arcanaPreview','status','start','status','overview']);
   await page.evaluate(()=>{
     window.arcanaFixtureToken='';
     window.dispatchEvent(new Event('kinojo:auth-changed'));
@@ -410,7 +412,7 @@ async function checkCharacterImport(page, root, mobile){
   await field.press('Enter');
   await dialog.waitFor({state:'hidden'});
   await page.locator('#arcanaImportSource:not([hidden])').waitFor({state:'attached'});
-  assert.deepEqual(await page.evaluate(()=>window.guestRequest),{action:'guestSkills',name:'고데기',server:'지켈',start:true,preferStored:true});
+  assert.deepEqual(await page.evaluate(()=>window.guestRequest),{action:'guestSkills',name:'고데기',server:'지켈',start:true,wantBasic:true,webComposition:1,preferStored:true});
   assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.draft.ring1[0]),'예리한 일격');
   await page.evaluate(()=>{ArcanaApp.equipmentEditor.draft.ring1=[];});
   await expandControls();
@@ -498,14 +500,14 @@ async function checkSegments(page){
   const layout=await page.evaluate(()=>{
     const colors=['#arcanaSkillsPanel','#arcanaRingsPanel','#arcanaCardsPanel']
       .map(panel=>getComputedStyle(document.querySelector(panel+' > header')).backgroundColor);
-    const tight=selector=>{
+    const tight=(selector,gap=0)=>{
       const boxes=[...document.querySelectorAll(selector+' button')].map(button=>button.getBoundingClientRect());
       return boxes.slice(1).every((box,index)=>{
         const previous=boxes[index];
-        return Math.abs(box.top-previous.top)<1 ? Math.abs(box.left-previous.right)<1 : Math.abs(box.top-previous.bottom)<1;
+        return Math.abs(box.top-previous.top)<1 ? Math.abs(box.left-previous.right-gap)<1 : Math.abs(box.top-previous.bottom-gap)<1;
       });
     };
-    return {colors,rings:tight('.arcana-ring-tabs'),cards:tight('.arcana-owned-tabs')};
+    return {colors,rings:tight('.arcana-ring-tabs',6),cards:tight('.arcana-owned-tabs')};
   });
   assert.deepEqual(layout,{colors:Array(3).fill('rgb(255, 255, 255)'),rings:true,cards:true});
   const tab=page.locator('[data-ring-key="ring2"]');
@@ -697,7 +699,7 @@ async function main(){
     assert.equal(analysis.cardTotal,5);
     await plans.nth(1).click();
     assert.match(await page.locator('.arcana-route-details').textContent(),/반지 2/);
-    assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/반지 1개/);
+    assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/반지 옵션 1곳 변경[\s\S]*반지 2 · 빈 슬롯 → 예리한 일격 \+1/);
     assert.equal(await page.evaluate(()=>ArcanaApp.state.recommendationMeta.rows[0].equipment),2);
     await plans.first().click();
     assert.doesNotMatch(await page.locator('.arcana-route-details').textContent(),/반지 2/);

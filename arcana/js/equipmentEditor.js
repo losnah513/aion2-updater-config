@@ -16,6 +16,7 @@ ArcanaApp.equipmentEditor = {
     if (tab.dataset.item === stamp) return;
     tab.dataset.item = stamp;
     const title = document.createElement('span');
+    if (!name) title.className = 'arcana-segment-label';
     title.textContent = slot;
     tab.replaceChildren(title);
     tab.classList.toggle('has-ring',!!name);

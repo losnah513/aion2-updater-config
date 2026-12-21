@@ -124,7 +124,7 @@
     },
     {
       "path": "supabase/functions/character-detail-refresh/index.ts",
-      "sha256": "a939f6d712918eff5800d20d939bbc88c931a39ce3741e6f1b1ac22972fd4c57"
+      "sha256": "902eb2c9a02245660ccca5121bc17ba1249dbbdbe89d69e8fe2bc9e3372b58cf"
     },
     {
       "path": "apps-script/list-master/BRIDGE.gs",
@@ -140,19 +140,19 @@
     },
     {
       "path": "admin/js/admin.js",
-      "sha256": "1793d6f0fa4481270f89aebc8efec9041a0665933a0d28751fa1892658a26987"
+      "sha256": "d2c0543f7c68145ca28f60f1dded5e20537ad1eaf55a19231e35aed877379240"
     },
     {
       "path": "admin/js/admin-bootstrap.js",
-      "sha256": "33aa0cfe34ff139fd38e95c63a49127389efca1e81785b879e564cbeef1658e9"
+      "sha256": "8f5820402fde8552a09c216e30ba7dde3ce2da9d2f011345c6b534ae69367def"
     },
     {
       "path": "admin/index.html",
-      "sha256": "ad557cb20a15092f1765ed5d8b8518ca186fe9e7a2740323369dc1d979d439c9"
+      "sha256": "c189784aa0f250a6c3dd7e46b2fe7908906459a226745320cdf92cb2333733f4"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "9130fb01816b70e3579992b8f4a7f825b68db48473761d5a16c63487321d1255"
+      "sha256": "c71b5743f07bc257ab4d856c3e850aa20870dc9c5c778996a89b5561a79cadde"
     },
     {
       "path": "supabase/config.toml",

@@ -251,3 +251,20 @@
   .picker-spinner { display:none; }
   .picker-message { font-size:12px; }
 }
+
+#arcanaImportList .arcana-basic {
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  color:#193657;
+  background:#f3f7ff;
+  border-radius:14px;
+  font-size:14px;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.arcana-basic summary { padding:11px 12px; cursor:pointer; font-weight:700; }
+.arcana-basic div { white-space:pre-line; padding:0 12px 10px; max-height:24dvh; overflow:auto; }
+.is-reading:has(.arcana-basic) .picker-counter { display:none; }
+#arcanaImportDialog.is-reading:has(.arcana-basic) { max-height:94dvh; overflow-y:auto; }
