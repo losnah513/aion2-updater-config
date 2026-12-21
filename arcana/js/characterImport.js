@@ -161,7 +161,7 @@ ArcanaApp.characterImport = {
       const signature = this.signature(snapshot);
       this.finish(request, lookup, snapshot, 'preview');
       request.preview = {signature, state:ArcanaApp.state.importedCharacter, source:this.source.textContent};
-      request.preview.state.verification = '장비 옵션을 확인 중이에요. 확인이 끝나면 분석할 수 있어요.';
+      request.preview.state.verification = '장비 옵션을 확인하고 있어요.';
       ArcanaApp.app.updateRecommendationButtonState();
       this.summary.lastElementChild.textContent = '저장본 · 확인 중';
       this.source.textContent = label + ' · 공식 확인 중 · ' + request.preview.source;
@@ -175,6 +175,18 @@ ArcanaApp.characterImport = {
     }).catch(() => {});
   },
 
+  resumeAnalysis(request) {
+    if (!request.analysisQueued) return;
+    request.analysisQueued = false;
+    if (!this.isCurrent(request)) return;
+    const reason = ArcanaApp.app.analysisBlockReason();
+    if (reason) {
+      window.KinojoToast?.show(reason);
+      return;
+    }
+    document.getElementById('arcanaRunSimulation').click();
+  },
+
   endPreview(request, message) {
     request.done = true;
     if (!request.preview) return false;
@@ -186,6 +198,14 @@ ArcanaApp.characterImport = {
       this.summary.lastElementChild.textContent = message.startsWith('새 정보') ? '새 정보 적용 ▾' :
         message === '저장 정보 일치' ? '캐릭터 정보' : '이전 저장본 ▾';
       this.source.textContent = message + ' · ' + request.preview.source;
+      if (request.analysisQueued && message !== '저장 정보 일치') {
+        if (message.startsWith('새 정보')) {
+          window.KinojoToast?.show('장비가 달라졌어요. 최신 정보를 적용하면 분석을 이어가요.');
+        } else {
+          request.analysisQueued = false;
+          window.KinojoToast?.show('공식 정보를 확인하지 못해 자동 분석을 취소했어요.');
+        }
+      }
     }
     return true;
   },
@@ -205,18 +225,48 @@ ArcanaApp.characterImport = {
         if (!cached || cached === 'server') ArcanaApp.snapshotCache.write(lookup.key, snapshot);
         this.endPreview(request, changed ? '새 정보 있음 · 현재 편집 유지' :
           cached === true ? '기기 저장본 · 공식 미확인' : '저장 정보 일치');
+        if (!changed && cached !== true) this.resumeAnalysis(request);
         if (changed) {
           const apply = document.createElement('button');
           apply.type = 'button';
           apply.className = 'arcana-btn arcana-btn-ghost';
           apply.textContent = '최신 정보 적용';
           apply.onclick = () => {
-            if (!this.isCurrent(request) || !window.confirm('현재 편집 내용을 최신 정보로 교체할까요?')) return;
+            if (!this.isCurrent(request)) return;
+            if (!window.confirm(request.analysisQueued ?
+                '편집한 장비와 카드를 최신 정보로 교체하고 분석할까요?' :
+                '현재 편집 내용을 최신 정보로 교체할까요?')) {
+              request.analysisQueued = false;
+              request.applyLatest = null;
+              ArcanaApp.app.updateRecommendationButtonState();
+              return;
+            }
+            const queued = request.analysisQueued;
+            const goals = () => JSON.stringify([ArcanaApp.state.selectedTargetSkills,ArcanaApp.state.targetSkillLevels,
+              ArcanaApp.state.passiveTargets,ArcanaApp.state.targetSkillPriority20]);
+            const before = goals();
+            request.analysisQueued = false;
+            request.applyLatest = null;
             request.plate = null;
             request.preview = null;
             this.finish(request,lookup,snapshot,cached);
+            if (queued && cached !== true && this.request === request && this.getToken() === request.token) {
+              const same = before === goals();
+              // A click on the same button is suppressed until its handler returns.
+              const applied = ArcanaApp.state.importedCharacter;
+              if (same && !ArcanaApp.app.analysisBlockReason()) queueMicrotask(() => {
+                if (this.request === request && this.getToken() === request.token &&
+                    ArcanaApp.state.importedCharacter === applied && !ArcanaApp.app.analysisBlockReason())
+                  document.getElementById('arcanaRunSimulation').click();
+              });
+              else window.KinojoToast?.show('장비 변경으로 스킬 목표를 다시 확인해 주세요.');
+            }
           };
           this.source.append(' ',apply);
+          if (request.analysisQueued && cached !== true) {
+            request.applyLatest = apply;
+            ArcanaApp.app.updateRecommendationButtonState();
+          }
         }
         return;
       }
@@ -361,6 +411,7 @@ ArcanaApp.characterImport = {
     request.basic = null;
     request.trace = window.crypto?.randomUUID?.();
     importer.mark(request,'start');
+    request.analysisQueued = false;
     request.done = false;
     request.plate?.reset();
     request.partial = false;

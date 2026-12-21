@@ -288,7 +288,23 @@ ArcanaApp.app = {
   bindSimulation() {
     const button = document.getElementById('arcanaRunSimulation');
     button.addEventListener('click', () => {
-      const reason = ArcanaApp.app.analysisBlockReason();
+      const app = ArcanaApp.app;
+      const apply = app.pendingUpdate();
+      if (apply) return apply.click();
+      const lookup = app.activeVerification();
+      if (lookup?.analysisQueued) {
+        lookup.analysisQueued = false;
+        app.updateRecommendationButtonState();
+        window.KinojoToast?.show('자동 분석을 취소했어요.');
+        return;
+      }
+      if (lookup && !app.selectionBlockReason()) {
+        lookup.analysisQueued = true;
+        app.updateRecommendationButtonState();
+        window.KinojoToast?.show('장비 확인이 끝나면 자동으로 분석해요. 다시 누르면 취소할 수 있어요.');
+        return;
+      }
+      const reason = app.analysisBlockReason();
       if (reason) {
         ArcanaApp.panelLock.showMessage('recommendArcanaCards', reason);
         if (window.KinojoToast?.show) window.KinojoToast.show(reason, { duration: 3500 });
@@ -354,8 +370,24 @@ ArcanaApp.app = {
 
   },
 
+  pendingUpdate() {
+    const importer = ArcanaApp.characterImport;
+    const request = importer?.request;
+    return request?.applyLatest && importer.isCurrent(request) ? request.applyLatest : null;
+  },
+
+  activeVerification() {
+    const importer = ArcanaApp.characterImport;
+    const request = importer?.request;
+    return request?.preview && !request.done && request.preview.state.verification &&
+      importer.isCurrent(request) ? request : null;
+  },
+
   analysisBlockReason() {
-    if (ArcanaApp.state.importedCharacter?.verification) return ArcanaApp.state.importedCharacter.verification;
+    return ArcanaApp.app.selectionBlockReason() || ArcanaApp.state.importedCharacter?.verification || '';
+  },
+
+  selectionBlockReason() {
     const state = ArcanaApp.state;
     if (!state.hasSelectedClass) return '먼저 클래스를 선택하거나 캐릭터를 불러오세요.';
     if (state.selectedTargetSkills.length) {
@@ -373,14 +405,23 @@ ArcanaApp.app = {
     if (!button) return;
 
     const reason = ArcanaApp.app.analysisBlockReason();
+    const apply = ArcanaApp.app.pendingUpdate();
+    const pending = ArcanaApp.app.activeVerification();
+    const queued = !!pending?.analysisQueued;
+    const readyToQueue = pending && !ArcanaApp.app.selectionBlockReason();
     button.hidden = false;
-    button.setAttribute('aria-disabled', String(Boolean(reason)));
+    button.textContent = apply ? '최신 적용' : queued ? '대기 취소' : '분석 시작';
+    button.setAttribute('aria-disabled', String(!!reason && !apply && !readyToQueue && !queued));
+    button.setAttribute('aria-label', apply ? '최신 정보 적용 후 분석' : queued ? '자동 분석 대기 취소' :
+      readyToQueue ? '장비 확인 후 자동 분석' : '분석 시작');
     ArcanaApp.tabs.syncResultActions();
     ArcanaApp.ui.renderSummary();
 
     if (reason || !ArcanaApp.state.recommendationGenerated) {
       ArcanaApp.panelLock.showMessage(
         'recommendArcanaCards',
+        queued ? '장비 확인 후 자동으로 분석해요.' :
+        readyToQueue ? '지금 분석을 누르면 장비 확인 후 자동으로 시작해요.' :
         reason || '분석을 시작할 준비가 되었어요.'
       );
     }
