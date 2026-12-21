@@ -345,16 +345,25 @@ ArcanaApp.characterImport = {
       const reading = !force && ArcanaApp.snapshotCache.read(lookup.key);
       if (!force) importer.preview(request,lookup,reading);
       const local = reading && await Promise.race([reading,new Promise(resolve => setTimeout(resolve,80))]);
-      let start = true;
+      let start = true, resumed = false;
       while (importer.isCurrent(request)) {
         const elapsed = Math.floor((Date.now() - started) / 1000);
         if (elapsed >= 155) throw new Error('조회 시간이 초과됐어요. 다시 시도해 주세요.');
         let timer;
+        // A delayed response can outlive the client timer. Never issue a second start.
+        const timeout = Symbol('lookup timeout');
         const result = await Promise.race([
           importer.invoke('character-detail-refresh', { action:'guestSkills', name, server, start, wantBasic:!request.basic && !request.preview, webComposition:1, preferStored: !force, ...(start && local ? {hasLocal:true} : {}) }),
-          new Promise((_,reject) => { timer = setTimeout(() => reject(new Error('응답이 늦어지고 있어요. 다시 시도해 주세요.')), 20000); })
+          new Promise(resolve => { timer = setTimeout(() => resolve(timeout), start ? 35000 : 20000); })
         ]).finally(() => clearTimeout(timer));
         if (!importer.isCurrent(request)) return;
+        if (result === timeout) {
+          if (resumed) throw new Error('응답이 늦어지고 있어요. 다시 시도해 주세요.');
+          resumed = true;
+          start = false;
+          importer.status.textContent = '진행 중인 조회를 다시 확인하고 있어요.';
+          continue;
+        }
         importer.showBasic(request,result.basic,{characterName:name});
         if (result.matching) request.showMatch?.(result.matching);
         if (result.state === 'local' && local) {
