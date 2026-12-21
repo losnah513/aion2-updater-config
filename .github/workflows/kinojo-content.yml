@@ -1,0 +1,12 @@
+name: Check app content
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL --max-time 60 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o "$RUNNER_TEMP/app.apk"
+          sha256sum "$RUNNER_TEMP/app.apk"
+          unzip -Z1 "$RUNNER_TEMP/app.apk" | grep '^assets/site/'
