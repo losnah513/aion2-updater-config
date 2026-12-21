@@ -697,7 +697,7 @@ async function main(){
     assert.equal(analysis.cardTotal,5);
     await plans.nth(1).click();
     assert.match(await page.locator('.arcana-route-details').textContent(),/반지 2/);
-    assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/반지 1개/);
+    assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/반지 옵션 1곳 변경[\s\S]*반지 2 · 빈 슬롯 → 예리한 일격 \+1/);
     assert.equal(await page.evaluate(()=>ArcanaApp.state.recommendationMeta.rows[0].equipment),2);
     await plans.first().click();
     assert.doesNotMatch(await page.locator('.arcana-route-details').textContent(),/반지 2/);
