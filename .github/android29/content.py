@@ -148,6 +148,8 @@ def prepare(apk):
 
 
 def main():
+    p12 = os.environ.pop("P12_B64", "")
+    password = os.environ.pop("P12_PASSWORD", "")
     old, result = prepare(Path(sys.argv[1]))
     files = {n: info(b) for n, b in result.items()}
     print("Android 29 overrides:", *files)
@@ -155,11 +157,15 @@ def main():
         print("Content unchanged")
         return
     m = dict(old, rev=old["rev"] + 1, files=files)
+    if "--report" in sys.argv:
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            print("changed=true", file=out)
     if "--publish" not in sys.argv:
         print("Preview only", m["rev"])
         return
+    check(p12 and password, "Configure android-content-29 signing secrets first")
     key, _, _ = pkcs12.load_key_and_certificates(
-        base64.b64decode(os.environ["P12_B64"]), os.environ["P12_PASSWORD"].encode())
+        base64.b64decode(p12), password.encode())
     raw = encode(m, key)
     for data in result.values():
         (ROOT / "objects" / sha(data)).write_bytes(data)
