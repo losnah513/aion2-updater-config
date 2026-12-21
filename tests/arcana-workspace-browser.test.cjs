@@ -498,14 +498,14 @@ async function checkSegments(page){
   const layout=await page.evaluate(()=>{
     const colors=['#arcanaSkillsPanel','#arcanaRingsPanel','#arcanaCardsPanel']
       .map(panel=>getComputedStyle(document.querySelector(panel+' > header')).backgroundColor);
-    const tight=selector=>{
+    const tight=(selector,gap=0)=>{
       const boxes=[...document.querySelectorAll(selector+' button')].map(button=>button.getBoundingClientRect());
       return boxes.slice(1).every((box,index)=>{
         const previous=boxes[index];
-        return Math.abs(box.top-previous.top)<1 ? Math.abs(box.left-previous.right)<1 : Math.abs(box.top-previous.bottom)<1;
+        return Math.abs(box.top-previous.top)<1 ? Math.abs(box.left-previous.right-gap)<1 : Math.abs(box.top-previous.bottom-gap)<1;
       });
     };
-    return {colors,rings:tight('.arcana-ring-tabs'),cards:tight('.arcana-owned-tabs')};
+    return {colors,rings:tight('.arcana-ring-tabs',6),cards:tight('.arcana-owned-tabs')};
   });
   assert.deepEqual(layout,{colors:Array(3).fill('rgb(255, 255, 255)'),rings:true,cards:true});
   const tab=page.locator('[data-ring-key="ring2"]');
