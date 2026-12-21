@@ -8,11 +8,11 @@ jobs:
   inventory:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: |
-          curl -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o "$RUNNER_TEMP/app.apk"
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o "$RUNNER_TEMP/app.apk"
           sha256sum "$RUNNER_TEMP/app.apk"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$RUNNER_TEMP/app.apk"
           python - <<'PY'
@@ -23,5 +23,7 @@ jobs:
               p=pathlib.Path(n[12:])
               a=z.read(n)
               b=p.read_bytes() if p.is_file() else None
+              if p.as_posix()=='arcana/js/solver.js':
+                  print('WORKER',json.loads(a.decode().split('=',1)[1].rstrip(';')).find(z.read('assets/site/arcana/js/gearPlan.js').decode().strip()))
               print('ASSET',p,len(a),'equal' if a==b else 'diff' if b else 'missing', hashlib.sha256(a).hexdigest())
           PY
