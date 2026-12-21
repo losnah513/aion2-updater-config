@@ -1,8 +1,10 @@
 name: KINOJO Android content
 on:
+  pull_request:
+    paths: ['.github/android29/**', '.github/workflows/kinojo-content.yml']
   workflow_dispatch:
   push:
-    branches: [main, android-content-sync-29]
+    branches: [main]
     paths:
       - 'arcana/**'
       - 'sanctuary/**'
@@ -35,14 +37,24 @@ jobs:
           curl -A 'KINOJO Android Mobile release QA' -fsSL --retry 2 --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o "$RUNNER_TEMP/app.apk"
           python3 .github/android29/test_content.py
           python3 .github/android29/content.py "$RUNNER_TEMP/app.apk" --report
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            exit 0
+          fi
           printf '\n/* Android CI */\n' >> arcana/js/gearPlan.js
           printf '\n/* Android CI */\n' >> sanctuary/css/public.css
           python3 .github/android29/content.py "$RUNNER_TEMP/app.apk" | tee "$RUNNER_TEMP/preview"
           grep -F 'site/arcana/js/solver.js' "$RUNNER_TEMP/preview"
           grep -F 'site/sanctuary/css/public.css' "$RUNNER_TEMP/preview"
+          if python3 .github/android29/content.py "$RUNNER_TEMP/app.apk" --publish 2>"$RUNNER_TEMP/blocked"; then exit 1; fi
+          grep -F 'ValueError: Configure android-content-29' "$RUNNER_TEMP/blocked"
+          git diff --exit-code -- alert/content/29
+      - name: Verify live channel
+        if: steps.preview.outputs.changed != 'true'
+        run: |
+          curl -fsS --retry 3 --max-time 30 "https://kinojo.info/alert/content/29/manifest.json?check=$GITHUB_RUN_ID" | cmp - alert/content/29/manifest.json
   publish:
     needs: check
-    if: github.ref == 'refs/heads/main' && needs.check.outputs.changed == 'true'
+    if: github.ref == 'refs/heads/main' && needs.check.outputs.changed == 'true' && github.event_name != 'pull_request'
     environment: android-content-29
     runs-on: ubuntu-latest
     timeout-minutes: 15
