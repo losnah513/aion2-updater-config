@@ -1,29 +1,39 @@
-name: Check app content
+name: KINOJO Android content
 on:
+  workflow_dispatch:
   push:
-    branches: [android-content-sync-29]
+    branches: [main, android-content-sync-29]
+    paths:
+      - 'arcana/**'
+      - 'sanctuary/**'
+      - 'sanctuary-management/**'
+      - 'm/sanctuary/**'
+      - 'core/**'
+      - 'ui/**'
+      - 'assets/images/**'
+      - 'skills/**'
+      - '.github/workflows/kinojo-content.yml'
+      - '.github/android29/**'
 permissions:
   contents: read
+concurrency:
+  group: android-content-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  inventory:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 0
           persist-credentials: false
       - run: |
-          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o "$RUNNER_TEMP/app.apk"
-          sha256sum "$RUNNER_TEMP/app.apk"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$RUNNER_TEMP/app.apk"
-          python - <<'PY'
-          import pathlib,zipfile,os,hashlib,json
-          z=zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/app.apk')
-          for n in sorted(z.namelist()):
-              if not n.startswith('assets/site/') or n.startswith('assets/site/skills/'):continue
-              p=pathlib.Path(n[12:])
-              a=z.read(n)
-              b=p.read_bytes() if p.is_file() else None
-              if p.as_posix()=='arcana/js/solver.js':
-                  print('WORKER',json.loads(a.decode().split('=',1)[1].rstrip(';')).find(z.read('assets/site/arcana/js/gearPlan.js').decode().strip()))
-              print('ASSET',p,len(a),'equal' if a==b else 'diff' if b else 'missing', hashlib.sha256(a).hexdigest())
-          PY
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --retry 2 --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o "$RUNNER_TEMP/app.apk"
+          python3 .github/android29/test_content.py
+          python3 .github/android29/content.py "$RUNNER_TEMP/app.apk"
+          printf '\n/* Android CI */\n' >> arcana/js/gearPlan.js
+          printf '\n/* Android CI */\n' >> sanctuary/css/public.css
+          python3 .github/android29/content.py "$RUNNER_TEMP/app.apk" | tee "$RUNNER_TEMP/preview"
+          grep -F 'site/arcana/js/solver.js' "$RUNNER_TEMP/preview"
+          grep -F 'site/sanctuary/css/public.css' "$RUNNER_TEMP/preview"
