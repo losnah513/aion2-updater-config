@@ -13,7 +13,7 @@ const CORS: Record<string,string> = {
   "cache-control":"no-store",
   "x-content-type-options":"nosniff"
 };
-const API_VERSION="305.17";
+const API_VERSION="305.18";
 const CONTRACT="302";
 const SUPABASE_URL=String(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 const SERVICE_ROLE_KEY=String(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
@@ -219,18 +219,27 @@ function retryAfterMs(value:unknown){
   return 30000;
 }
 
+// Optional anonymous measurements. Never log URLs, profiles, job IDs or response bodies.
+const measureLookup=Deno.env.get("KINOJO_MEASURE_LOOKUP")==="1";
+const traces=new WeakMap<object,string>();
 async function officialJson(url:string,jobId:string,source:string,counter:{calls:number}){
+  const start=performance.now();
+  let gateEnd=start,sent=start,received=start,parseMs=0,code=0;
+  try{
   const gate=await rpc("kinojo_character_detail_rate_acquire_v302",{p_job_id:jobId,p_source:source});
+  gateEnd=performance.now();
   if(gate.ok!==true)throw new DetailError(clean(gate.message||gate.code||"PLAYNC 요청 제어 실패",1000),clean(gate.code||"PLAYNC_RATE_GATE_FAILED",120),502);
   const gateWait=Math.max(0,Number(gate.waitMs||0));
   if(gate.allowed===false)throw new DetailError(clean(gate.message||"PLAYNC 요청 제한 대기 중입니다.",1000),"PLAYNC_RATE_PAUSED",429,{rateLimited:true,retryAfterMs:gateWait||30000});
   if(gateWait>30000)throw new DetailError("다른 공식 조회 작업의 요청 순서를 기다리고 있습니다.","PLAYNC_RATE_WAIT",429,{rateLimited:true,retryAfterMs:gateWait});
   if(gateWait>0)await sleep(gateWait);
 
+  sent=performance.now();
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);counter.calls+=1;
   try{
     const response=await fetch(url,{headers:{accept:"application/json,text/plain,*/*","accept-language":"ko-KR,ko;q=0.9","user-agent":`KINOJO-Character-Detail/${API_VERSION}`},signal:controller.signal,redirect:"follow"});
     const raw=await response.text();
+    received=performance.now();code=response.status;
     if(!response.ok){
       if(response.status===429){
         const delay=retryAfterMs(response.headers.get("retry-after"));
@@ -240,11 +249,20 @@ async function officialJson(url:string,jobId:string,source:string,counter:{calls
       throw new DetailError(`PLAYNC HTTP ${response.status}: ${raw.slice(0,300)}`,`PLAYNC_HTTP_${response.status}`,response.status,response.status===408||response.status>=500?{}:{retryable:false});
     }
     await rpc("kinojo_character_detail_rate_success_v302",{p_job_id:jobId,p_source:source});
-    try{return raw?JSON.parse(raw):{};}catch{throw new DetailError("PLAYNC 공식 응답이 JSON 형식이 아닙니다.","PLAYNC_NON_JSON",502);}
+    const parseStart=performance.now();
+    try{const parsed=raw?JSON.parse(raw):{};parseMs=performance.now()-parseStart;return parsed;}catch{throw new DetailError("PLAYNC 공식 응답이 JSON 형식이 아닙니다.","PLAYNC_NON_JSON",502);}
   }catch(error:any){
     if(error?.name==="AbortError")throw new DetailError("PLAYNC 공식 API 응답 시간이 초과되었습니다.","PLAYNC_TIMEOUT",504);
     throw error;
   }finally{clearTimeout(timer);}
+  }finally{
+    if(measureLookup){
+      if(!traces.has(counter))traces.set(counter,crypto.randomUUID());
+      console.info(JSON.stringify({event:"arcana_call",trace:traces.get(counter),source,code,
+        gateMs:gateEnd-start,waitMs:Math.max(0,sent-gateEnd),httpMs:Math.max(0,received-sent),
+        parseMs,totalMs:performance.now()-start}));
+    }
+  }
 }
 
 function officialUrl(path:string,params:Record<string,unknown>){
@@ -462,7 +480,29 @@ function webSnapshot(snapshot:any){
   return {profile:{characterName:profile.characterName,serverId:profile.serverId,className:profile.className},
     skills,skillSources,detailRefresh:{refreshedAt:snapshot.detailRefresh.refreshedAt,status:"completed"}};
 }
-async function webSkills(master:any){
+// Share only simultaneous public verification, never completed results or user edits.
+type CheckedBase={masterId:number;serverId:number;characterId:string;at:number;info:any;equipment:any};
+type Verification={stored?:any;matching?:any;base?:CheckedBase};
+const checking=new Map<string,Promise<Verification>>();
+async function webSkills(master:any):Promise<Verification>{
+  const key=JSON.stringify([master.id,master.server_id,master.char_key,master.detail_url,
+    master.character_name,master.class_name,master.latest_snapshot_uid]);
+  const pending=checking.get(key);
+  if(pending)return pending;
+  const result=verifyWebSkills(master);
+  checking.set(key,result);
+  try{return await result;}finally{checking.delete(key);}
+}
+
+function usableBase(base:CheckedBase|undefined,master:any,serverId:number,characterId:string){
+  if(!base||!master||!characterId||base.masterId!==master.id||base.serverId!==serverId||
+    base.characterId!==characterId||characterIdFromDetailUrl(master.detail_url)!==characterId||
+    !Number.isFinite(base.at)||Date.now()<base.at||Date.now()-base.at>15000||
+    !composition(base.info,base.equipment))return;
+  return {info:assertDetailIdentity(master,base.info),equipment:base.equipment};
+}
+
+async function verifyWebSkills(master:any):Promise<Verification>{
   const [job,guest]=await Promise.all([previousArcana(master,0),rpc("arcana_power_read",{p_master:master.id})]);
   const recent=guest?.snapshot&&(!job||Date.parse(guest.at)>Date.parse(job.completed_at))?guest:null;
   if(!job&&!recent)return {};
@@ -484,13 +524,15 @@ async function webSkills(master:any){
   }
   const id=recent?.id??job.id;
   const params={serverId:master.server_id,characterId:characterIdFromDetailUrl(master.detail_url)};
-  const check=(path:string)=>officialJson(officialUrl(path,params),id,"ARCANA_POWER_CHECK",{calls:0});
+  const counter={calls:0};
+  const check=(path:string)=>officialJson(officialUrl(path,params),id,"ARCANA_POWER_CHECK",counter);
   const info=assertDetailIdentity(master,await check("/api/character/info"));
   const equipment=await check("/api/character/equipment");
-  if(!matchesComposition(saved,info,equipment))return {};
+  const base={masterId:master.id,serverId:Number(master.server_id),characterId:params.characterId,at:Date.now(),info,equipment};
+  if(!matchesComposition(saved,info,equipment))return {base};
   // Same power was already accepted by the original verifier. If power moved,
   // open the matching setup now but verify hidden options in the existing job.
-  if(!expected||exactPower(info)!==expected)return {matching:snapshot};
+  if(!expected||exactPower(info)!==expected)return {matching:snapshot,base};
   return {stored:snapshot};
 }
 
@@ -538,7 +580,7 @@ function seedSlots(old:any,info:any,equipment:any,items:any[]){
   // the listing itself supplies both option arrays and they match exactly.
   const list=equipment.equipment?.equipmentList;
   if(!Array.isArray(list))return {};
-  const slots=new Map(old.equipment_targets.map((t:any)=>[gearKey(t),t.skillData]));
+  const slots=new Map<string,any>(old.equipment_targets.map((t:any)=>[gearKey(t),t.skillData]));
   let reused=0;
   for(const item of items){
     const saved=slots.get(gearKey(item));
@@ -550,15 +592,39 @@ function seedSlots(old:any,info:any,equipment:any,items:any[]){
   return reused?{reused,origin:old.summary?.origin||old.completed_at}:{};
 }
 
-async function initializeJob(job:Record<string,any>,counter:{calls:number},incremental=false){
+// Use a separate traversal order. Preserve the canonical order of the result and stored targets.
+function firstOptions(items:any[]){
+  const rank=(i:any)=>/^Ring[12]$/.test(i.slotPosName)?0:i.category==="arcana"?1:2;
+  return [...items].sort((a,b)=>rank(a)-rank(b));
+}
+
+function basicView(info:any,equipment:any){
+  const {profile,skills}=profilePayload(info,equipment,{},{});
+  return {name:profile.characterName,serverId:profile.serverId,level:profile.level,
+    className:profile.className,power:exactPower(info),itemLevel:profile.itemLevel,
+    skills:skills.filter((x:any)=>x.level!=null&&x.level>0).map((x:any)=>[x.name,x.level]),
+    items:equipmentItems(equipment).filter((x:any)=>SKILL_SLOTS.has(x.slotPosName))
+      .map((x:any)=>[x.slotLabel,x.name])};
+}
+
+async function memberView(jobId:string,master:any){
+  const [row]=await dbRows("character_detail_refresh_jobs",{id:"eq."+jobId,
+    character_master_id:"eq."+master.id,arcana_only:"eq.true",status:"eq.running",
+    phase:"in.(EQUIPMENT,DAEVANION)",limit:"1",select:"base_info_payload,base_equipment_payload,character_id"});
+  if(row&&row.character_id===characterIdFromDetailUrl(master.detail_url))
+    return basicView(assertDetailIdentity(master,row.base_info_payload),row.base_equipment_payload);
+}
+
+async function initializeJob(job:Record<string,any>,counter:{calls:number},incremental=false,base?:CheckedBase){
   const masterRows=await dbRows("character_master",{select:"id,server_id,server_name,character_name,char_key,profile_image_url,detail_url,class_name,is_active,latest_snapshot_uid",id:`eq.${job.character_master_id}`,limit:"1"});
   const master=masterRows[0];if(!master)throw new DetailError("캐릭터 Master를 찾지 못했습니다.","CHARACTER_MASTER_NOT_FOUND",404,{retryable:false});
   const characterId=clean(characterIdFromDetailUrl(master.detail_url),1000);
   if(!characterId)throw new DetailError("PLAYNC 캐릭터 식별값을 확인할 수 없습니다.","CHARACTER_ID_MISSING",409,{retryable:false});
   const serverId=positiveInt(master.server_id);if(!serverId)throw new DetailError("캐릭터 서버 ID가 없습니다.","SERVER_ID_MISSING",409,{retryable:false});
   await patchJob(job,{character_id:characterId,server_id:serverId,character_name:master.character_name,current_category:"basic",current_label:"최신 프로필·장비 목록 확인 중",last_heartbeat_at:new Date().toISOString()});
-  const info=assertDetailIdentity(master,await officialJson(officialUrl("/api/character/info",{serverId,characterId}),job.id,"CHARACTER_DETAIL_INFO",counter));
-  const equipment=await officialJson(officialUrl("/api/character/equipment",{serverId,characterId}),job.id,"CHARACTER_DETAIL_EQUIPMENT_LIST",counter);
+  const reuse=job.arcana_only&&incremental?usableBase(base,master,serverId,characterId):undefined;
+  const info=reuse?.info??assertDetailIdentity(master,await officialJson(officialUrl("/api/character/info",{serverId,characterId}),job.id,"CHARACTER_DETAIL_INFO",counter));
+  const equipment=reuse?.equipment??await officialJson(officialUrl("/api/character/equipment",{serverId,characterId}),job.id,"CHARACTER_DETAIL_EQUIPMENT_LIST",counter);
   const items=equipmentItems(equipment).filter((i:any)=>!job.arcana_only||SKILL_SLOTS.has(i.slotPosName));
   const boards=daevanionBoards(info).filter((b:any)=>!job.arcana_only||SKILL_BOARDS.has(b.name));
   const totals=countTotals(items);
@@ -567,6 +633,7 @@ async function initializeJob(job:Record<string,any>,counter:{calls:number},incre
   if(items.length<1)throw new DetailError("PLAYNC 장착 장비 목록이 비어 있습니다.","DETAIL_EQUIPMENT_EMPTY",409);
   const summary=job.arcana_only&&incremental?
     seedSlots(await previousArcana(master).catch(()=>null),info,equipment,items):{};
+  if(job.arcana_only)Object.assign(summary,{ringsFirst:true});
   return await patchJob(job,{summary,phase:"EQUIPMENT",status:"running",character_id:characterId,
     // Full-detail board readers use daevanion_targets. Keep skill-only data local to this job.
     base_info_payload:job.arcana_only?{...info,skillBoards:boards}:info,base_equipment_payload:equipment,
@@ -578,9 +645,10 @@ async function initializeJob(job:Record<string,any>,counter:{calls:number},incre
 
 async function processEquipment(job:Record<string,any>,counter:{calls:number}){
   const targets=Array.isArray(job.equipment_targets)?job.equipment_targets:[];let cursor=Math.max(0,Number(job.equipment_cursor||0));
+  const order=job.arcana_only&&job.summary?.ringsFirst?firstOptions(targets):targets;
   const patch:Record<string,any>={};const limit=Math.min(targets.length,cursor+5);
   for(;cursor<limit;cursor+=1){
-    const target=object(targets[cursor]),category=clean(target.category,20)||"accessory";
+    const target=object(order[cursor]),category=clean(target.category,20)||"accessory";
     if(job.arcana_only&&target.skillData){
       const key=progressField(category,"done");job[key]=Number(job[key]||0)+1;patch[key]=job[key];
       continue;
@@ -688,7 +756,7 @@ async function ahead(job:any){
     updated_at:"gt."+new Date(Date.now()-120000).toISOString(),limit:"100"});
   return rows.length;
 }
-async function runJob(jobId:string,incremental=false){
+async function runJob(jobId:string,incremental=false,base?:CheckedBase){
   const initial=await getJob(jobId).catch(()=>null);
   if(initial&&await ahead(initial).catch(()=>0)){
     dispatchRun(jobId,3000,incremental);return {ok:true,waiting:true};
@@ -704,7 +772,7 @@ async function runJob(jobId:string,incremental=false){
   let job=await getJob(jobId);const counter={calls:0};
   if(job.worker_id!==workerId)return {ok:true,busy:true};
   try{
-    if(job.phase==="INIT"){job=await initializeJob(job,counter,incremental);counter.calls=0;}
+    if(job.phase==="INIT"){job=await initializeJob(job,counter,incremental,base);counter.calls=0;}
     if(job.phase==="EQUIPMENT"){
       const result=await processEquipment(job,counter);
       if(result?.waiting===true)return result;
@@ -733,42 +801,56 @@ function background(task:Promise<unknown>){
   if(runtime&&typeof runtime.waitUntil==="function")runtime.waitUntil(task);else void task.catch(()=>{});
 }
 
-async function scheduleRun(jobId:string,delayMs:number,incremental=false){
+async function scheduleRun(jobId:string,delayMs:number,incremental=false,base?:CheckedBase){
   if(delayMs>0)await sleep(Math.min(Math.max(delayMs,250),120000));
-  const response=await boundedDetailFetch(`${SUPABASE_URL}/functions/v1/${FUNCTION_NAME}`,{method:"POST",headers:serviceHeaders(),body:JSON.stringify({action:"run",jobId,incremental,clientVersion:API_VERSION})},15000);
+  const response=await boundedDetailFetch(`${SUPABASE_URL}/functions/v1/${FUNCTION_NAME}`,{method:"POST",headers:serviceHeaders(),body:JSON.stringify({action:"run",jobId,incremental,base,clientVersion:API_VERSION})},15000);
   if(!response.ok)throw new Error(`detail run HTTP ${response.status}`);
   const ack=JSON.parse(await response.text());
   if(ack?.ok!==true||ack?.accepted!==true)throw new Error('detail run not accepted');
 }
 
-function dispatchRun(jobId:string,delayMs=250,incremental=false){
+function dispatchRun(jobId:string,delayMs=250,incremental=false,base?:CheckedBase){
   background((async()=>{
     const before=await getJob(jobId);
     for(let attempt=0;attempt<3;attempt++){
-      try{await scheduleRun(jobId,attempt===0?delayMs:500*attempt,incremental);return;}
+      try{await scheduleRun(jobId,attempt===0?delayMs:500*attempt,incremental,base);return;}
       catch{if(attempt<2)continue;}
     }
     await rpc('kinojo_character_detail_dispatch_failed_v1',{p_job_id:jobId,p_expected_updated_at:before.updated_at});
   })().catch(()=>{console.error('DETAIL_DISPATCH_DIAGNOSTIC_UNCONFIRMED');}));
 }
 
-function internalRequest(request:Request){return clean(request.headers.get("authorization"),5000)===`Bearer ${SERVICE_ROLE_KEY}`;}
+function internalRequest(request:Request){return !!SERVICE_ROLE_KEY&&clean(request.headers.get("authorization"),5000)===`Bearer ${SERVICE_ROLE_KEY}`;}
 
 async function statusAction(body:Record<string,any>){
   const master=await findMaster(body);const status=await rpc(isArcana(body)?"kinojo_character_detail_refresh_status_v302":"kinojo_character_detail_full_status_v1",{p_character_master_id:master.id});
   if(isArcana(body)){
     if(body.fallback===true)status.stored=await storedSkills(master,true).catch(()=>null);
     else if(body.preferStored===true&&!["queued","running","waiting"].includes(status.job?.status)){
-      if(body.webComposition===1)Object.assign(status,await webSkills(master));
+      let base:CheckedBase|undefined;
+      if(body.webComposition===1){
+        const verified=await webSkills(master);
+        base=verified.base;
+        if(verified.matching)status.matching=verified.matching;
+        if(verified.stored)status.stored=verified.stored;
+      }
       else status.stored=await storedSkills(master);
       if(!status.stored&&body.startIfChanged===true&&status.job?.completedJobId&&
           ["completed","partial_failed"].includes(status.job.status)&&Date.parse(status.job.cooldownUntil)>Date.now()){
         const next=await rpc("arcana_refresh_changed",{p_character_master_id:master.id,p_previous:status.job.completedJobId});
         if(!next.ok)return next;
         status.job=next.job;
-        if(next.accepted)dispatchRun(next.job.id,0,true);
+        if(next.accepted)dispatchRun(next.job.id,0,true,base);
+      }else if(base&&body.startIfChanged===true&&body.inlineStart===true&&
+          !(Date.parse(status.job?.cooldownUntil)>Date.now())){
+        const next=await rpc("kinojo_character_detail_start_scoped_v1",{p_arcana_only:true,p_character_master_id:master.id});
+        if(!next.ok)return next;
+        status.job=next.job;
+        if(next.accepted&&next.job?.id)dispatchRun(next.job.id,0,true,base);
       }
     }
+    if(body.wantBasic===true&&status.job?.status==="running"&&status.job.id)
+      status.basic=await memberView(status.job.id,master).catch(()=>undefined);
     if(status.job?.status==="queued"&&status.job.id){
       status.job.ahead=await getJob(status.job.id).then(ahead).catch(()=>0);
     }
@@ -861,9 +943,11 @@ function rows(value:any,depth=0):any[]{
   return[];
 }
 
-async function collectGuest(id:string,name:string,serverId:number,master?:any,web=false){
+async function collectGuest(id:string,name:string,serverId:number,master?:any,web=false,base?:CheckedBase){
   const count={calls:0};
+  let basic:any;
   const progress=async(label:string,state="running",snapshot:any=null)=>{
+    if(state==="running"&&basic)snapshot={basic};
     const saved=await rpc("arcana_guest_progress",{p_id:id,p_label:label,p_state:state,p_snapshot:snapshot});
     if(!saved.ok)throw new Error("expired");
   };
@@ -876,16 +960,18 @@ async function collectGuest(id:string,name:string,serverId:number,master?:any,we
     if(!characterId)return await progress("이름과 서버가 일치하는 캐릭터가 없어요. 입력을 확인해 주세요.","failed");
     const params={serverId,characterId};
     await progress("기본 스킬과 장비 확인 중");
-    const info=await get("/api/character/info",params);
+    const reuse=usableBase(base,master,serverId,characterId);
+    const info=reuse?.info??await get("/api/character/info",params);
     if(Number(info.profile?.serverId)!==serverId||normalizeName(info.profile?.characterName)!==normalizeName(name))
       return await progress("공식 프로필의 이름 또는 서버가 일치하지 않아요.","failed");
-    const equipment=await get("/api/character/equipment",params);
+    const equipment=reuse?.equipment??await get("/api/character/equipment",params);
     const items=equipmentItems(equipment).filter((i:any)=>SKILL_SLOTS.has(i.slotPosName));
-    const boards=daevanionBoards(info).filter((b:any)=>SKILL_BOARDS.has(b.name));
+    const boards:any[]=daevanionBoards(info).filter((b:any)=>SKILL_BOARDS.has(b.name));
     if(!items.length||new Set(boards.map((b:any)=>b.name)).size!==SKILL_BOARDS.size)
       return await progress("장비 또는 데바니온 보드 4종을 확인하지 못했어요.","failed");
+    basic=basicView(info,equipment);
     let done=0;
-    for(const item of items){
+    for(const item of firstOptions(items)){
       if(done%4===0)await progress("장비·아르카나 확인 중 "+done+"/"+items.length);
       const detail=await get("/api/character/equipment/item",{...params,id:item.id,slotPos:item.slotPos,enchantLevel:item.enchantLevel});
       item.skillData={category:item.category,slot_pos_name:item.slotPosName,item_name:item.name,options:detail.subSkills,stats:detail.subStats};
@@ -934,11 +1020,18 @@ async function guestSkills(body:Record<string,any>){
   if(!/^[가-힣a-zA-Z0-9]{1,20}$/.test(name)||!/^[가-힣]{1,12}$/.test(server))
     return {ok:false,message:"캐릭터명[서버] 형식으로 입력해 주세요."};
   const master=body.start===true?await publicMaster(name,server):null;
-  let matching;
+  // A running public job is already fenced by server + normalized name in PostgreSQL.
+  // Join before checking power, including when the other request is in another isolate.
+  if(master&&body.preferStored===true){
+    const active=await rpc("arcana_guest_begin",{p_server:server,p_name:name,p_start:false});
+    if(active.ok&&active.state==="running"&&Number(active.serverId)===Number(master.server_id))
+      return {ok:true,state:"running",label:active.label,basic:body.wantBasic===true?active.snapshot?.basic:undefined};
+  }
+  let matching,base:CheckedBase|undefined;
   if(body.start===true&&body.preferStored===true){
     if(!master&&body.hasLocal===true)return {ok:true,state:"local"};
     const result=master&&body.webComposition===1?await webSkills(master):null;
-    matching=result?.matching;
+    matching=result?.matching; base=result?.base;
     const saved=result?result.stored:master&&await publicStoredSkills(master);
     if(saved)return {ok:true,state:"completed",snapshot:saved,stored:true};
   }
@@ -946,8 +1039,10 @@ async function guestSkills(body:Record<string,any>){
   if(master&&job.state==="completed")
     job=await rpc("arcana_guest_retry",{p_server:server,p_name:name,p_previous:job.id});
   if(!job.ok)return {ok:false,message:job.message};
-  if(job.claimed)background(collectGuest(job.id,name,job.serverId,master,body.webComposition===1));
-  return {ok:true,state:job.state,label:job.label,snapshot:job.snapshot,...(matching&&job.state==="running"?{matching}:{})};
+  if(job.claimed)background(collectGuest(job.id,name,job.serverId,master,body.webComposition===1,base));
+  return {ok:true,state:job.state,label:job.label,
+    basic:job.state==="running"&&body.wantBasic===true?job.snapshot?.basic:undefined,
+    snapshot:job.state==="completed"?job.snapshot:null,...(matching&&job.state==="running"?{matching}:{})};
 }
 
 Deno.serve(async(request:Request)=>{
@@ -962,7 +1057,7 @@ Deno.serve(async(request:Request)=>{
     if(action==="run"){
       if(!internalRequest(request))return json({ok:false,code:"INTERNAL_ONLY",message:"서버 내부 실행만 허용합니다."},403);
       const jobId=clean(body.jobId||body.job_id,80);if(!jobId)return json({ok:false,code:"JOB_ID_REQUIRED",message:"작업 ID가 필요합니다."},400);
-      const task=runJob(jobId,body.incremental===true);background(task.catch((error)=>{console.error("DETAIL_RUN_FAILED",jobId,error?.code||"INTERNAL_ERROR");}));return json({ok:true,accepted:true,jobId},202);
+      const task=runJob(jobId,body.incremental===true,body.base);background(task.catch((error)=>{console.error("DETAIL_RUN_FAILED",jobId,error?.code||"INTERNAL_ERROR");}));return json({ok:true,accepted:true,jobId},202);
     }
     if(action==="start")return json(await startAction(body));
     if(action==="status")return json(await statusAction(body));
