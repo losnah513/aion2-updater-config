@@ -1,4 +1,5 @@
 'use strict';
+require('./helpers/admin-cache').verify();
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -96,6 +97,5 @@ assert.ok(tabs.includes('A.loadBannerAutoPool?.(force)'),'tab navigation must lo
 assert.ok(bootstrap.includes('A.loadBannerContext?.(subtab,force===true)'),'router must load the contextual event/library workspace');
 assert.ok(loader.includes("'admin-banner-auto-pool.js'"),'automatic-pool module missing from shared loader');
 assert.ok(loader.indexOf("'admin-banner-library.js'")<loader.indexOf("'admin-banner-auto-pool.js'"),'automatic pool must load after the asset library');
-assert.ok(desktop.includes('admin.js?cache=2026090804')&&mobile.includes('admin.js?cache=2026090804'),'PC/mobile must share the current admin loader generation');
 
 console.log('PASS banner event phase-2 stage-7 character identity and automatic pool contract');

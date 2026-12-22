@@ -1,4 +1,5 @@
 'use strict';
+require('./helpers/admin-cache').verify();
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -43,7 +44,6 @@ assert.ok(!library.split('\n').find(line=>line.startsWith('function receiveAsset
 assert.ok(main.includes("A.notifyBannerAssetsUpdated?.(S.assets,'legacy-main-upload'"),'legacy main upload refresh missing');
 assert.ok(side.includes("A.notifyBannerAssetsUpdated?.(S.assets,'legacy-side-upload'"),'legacy side upload refresh missing');
 
-for(const source of [loader,desktop,mobile])assert.ok(source.includes('2026090804'),'admin cache generation must be 2026090804');
 for(const token of [
   'tests/banner-phase2-post-stabilization-contract.test.js',
   'supabase/migrations/20260828043859_banner_phase2_post_stabilization_v412.sql',

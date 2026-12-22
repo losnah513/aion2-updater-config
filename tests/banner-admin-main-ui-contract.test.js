@@ -1,4 +1,5 @@
 'use strict';
+require('./helpers/admin-cache').verify();
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -18,12 +19,11 @@ assert.ok(loader.includes("'admin-images.js'"));
 assert.ok(loader.includes("'admin-banner-delete.js'"));
 assert.ok(loader.indexOf("'admin-images.js'")<loader.indexOf("'admin-banner-delete.js'"));
 for(const page of adminPages){
-  assert.ok(page.includes(`admin.js?cache=${CACHE}`),'admin entrypoint cache must match current loader generation');
   assert.equal(page.includes('admin.js?cache=2026082202'),false,'stale admin loader cache must not remain');
   assert.ok(page.includes('data-admin-tab="images" data-admin-master-only'),'image nav must exist in initial HTML without waiting for modules');
   assert.ok(page.includes('data-admin-pane="images" data-admin-master-only'),'image pane must exist in initial HTML without waiting for modules');
 }
-assert.ok(loader.includes(`v${CACHE}`),'loader generation must match entrypoint cache');
+assert.ok(loader.includes(`v${CACHE}`),'admin loader implementation version missing');
 assert.ok(loader.includes("searchParams.get('cache')"),'loader must inherit cache key from its own script URL');
 assert.ok(loader.includes("name+'?cache='+encodeURIComponent(CACHE)"),'child admin modules must inherit the loader cache key');
 assert.ok(loader.includes("'admin-banner-tabs.js'"),'banner tab module must be part of the admin loader');

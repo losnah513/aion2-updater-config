@@ -1,3 +1,4 @@
+require('./helpers/admin-cache').verify();
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,7 +31,6 @@ for (const html of [desktop, mobile]) {
   ]) assert.ok(html.includes(token), `member image review HTML contract missing: ${token}`);
   assert.ok(html.includes('data-admin-master-only'), 'member image review must remain MASTER-only');
   assert.ok(html.includes('admin.css?cache=2026082804'), 'member image review CSS cache must be current');
-  assert.ok(html.includes('admin.js?cache=202612202301'), 'admin module cache must be current');
 }
 
 for (const token of [

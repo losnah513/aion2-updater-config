@@ -1,3 +1,4 @@
+require('./helpers/admin-cache').verify();
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,7 +21,6 @@ for (const html of [desktop, mobile]) {
   for (const token of [
     'id="characterLookupPerformanceLoadBtn"',
     'id="characterLookupDiagnostics"',
-    'admin.js?cache=202612202301',
     'kinojo-supabase-features.js?cache=2026103101',
   ]) assert.ok(html.includes(token), `materialized queue UI contract missing: ${token}`);
 }

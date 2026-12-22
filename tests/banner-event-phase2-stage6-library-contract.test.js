@@ -1,4 +1,5 @@
 'use strict';
+require('./helpers/admin-cache').verify();
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -65,7 +66,6 @@ assert.ok(bootstrap.includes('A.loadBannerContext?.(subtab,force===true)'),'cont
 assert.ok(loader.includes("'admin-banner-library.js'"),'dedicated library module missing from common admin loader');
 assert.ok(loader.indexOf("'admin-banner-tabs.js'")<loader.indexOf("'admin-banner-library.js'"),'library module must mount after the image tab shell');
 assert.ok(workflow.includes("window.addEventListener('kinojo:banner-assets-updated'"),'authoring cache refresh listener missing');
-assert.ok(desktop.includes('admin.js?cache=2026090804')&&mobile.includes('admin.js?cache=2026090804'),'PC/mobile must share the current admin loader generation');
 
 for(const token of [
   'private.kinojo_banner_asset_usage_v406',

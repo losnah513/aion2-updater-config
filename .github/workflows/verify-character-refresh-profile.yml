@@ -62,6 +62,7 @@ jobs:
           node --check core/kinojo-auth-ui.js
           node --check ui/kinojo-admin-notifications.js
           node --check supabase/functions/kinojo-member-profile/index.ts
+          node tests/admin-cache-contract.test.js
           node tests/my-info-phase2-stage3-admin-contract.test.js
           node tests/admin-member-image-review-contract.test.js
           python3 <<'PY'
@@ -85,8 +86,6 @@ jobs:
                   count = text.count(f'id="{item_id}"')
                   if count != 1:
                       raise SystemExit(f'{page}: {item_id} count={count}')
-              if 'admin.js?cache=202612202301' not in text:
-                  raise SystemExit(f'{page}: stale admin cache')
           source = Path('admin/js/admin-characters.js').read_text(encoding='utf-8')
           for token in [
               'current?.characterScheduleSummary',
