@@ -1,6 +1,6 @@
 /* KINOJO Character Detail Refresh
  * API 305.3 · 2026-08-10
- * - 사용자 수동 요청 시에만 PLAYNC 장비/데바니온 상세를 순차 수집한다.
+ * - 수동 요청과 아르카나 이용 캐릭터의 서버 갱신에서 상세를 순차 수집한다.
  * - 기본 캐릭터 조회에는 상세 호출을 추가하지 않는다.
  * - 캐릭터별 공용 실행 잠금과 완료 후 30분 쿨타임을 Server에서 적용한다.
  */
@@ -822,6 +822,30 @@ function dispatchRun(jobId:string,delayMs=250,incremental=false,base?:CheckedBas
 
 function internalRequest(request:Request){return !!SERVICE_ROLE_KEY&&clean(request.headers.get("authorization"),5000)===`Bearer ${SERVICE_ROLE_KEY}`;}
 
+async function rememberArcana(master:any,guest?:{name:string;serverId:number;characterId:string}){
+  try{
+    await rpc("kj_arcana_tier",{p_sid:master?.server_id??guest?.serverId,p_name:master?.character_name??guest?.name,
+      p_key:master?.char_key??null,p_official:guest?.characterId??characterIdFromDetailUrl(master?.detail_url),p_mark:master?.id??0});
+  }catch{console.warn("ARCANA_INTEREST_WRITE_FAILED");}
+}
+
+async function automaticArcana(body:Record<string,any>){
+  const master=await findMaster(body);
+  const sid=Number(master.server_id),id=characterIdFromDetailUrl(master.detail_url);
+  if(!id||id!==body.characterId||sid!==Number(body.serverId))return {ok:true,skipped:"identity"};
+  const tier=await rpc("kj_arcana_tier",{p_sid:sid,p_name:master.character_name,p_key:master.char_key,p_official:id,p_mark:null});
+  if(Number(tier)!==Number(master.id))return {ok:true,skipped:"basic"};
+  const base=body.info&&body.equipment?{masterId:master.id,serverId:sid,characterId:id,at:Number(body.at),info:body.info,equipment:body.equipment}:undefined;
+  const live=usableBase(base,master,sid,id);
+  const old=await previousArcana(master).catch(()=>null);
+  if(live&&old&&exactPower(live.info)&&exactPower(live.info)===exactPower(old.base_info_payload)
+    &&matchesComposition(composition(old.base_info_payload,old.base_equipment_payload),live.info,live.equipment)
+    &&webSnapshot(await snapshotFromJob(old,master).catch(()=>null)))return {ok:true,reused:true};
+  const result=await rpc("kinojo_character_detail_start_scoped_v1",{p_character_master_id:master.id,p_arcana_only:true});
+  if(result.accepted&&result.job?.id)dispatchRun(result.job.id,0,true,live?base:undefined);
+  return {ok:result.ok===true,accepted:!!result.accepted,busy:!!result.busy,cooldown:!!result.cooldown};
+}
+
 async function statusAction(body:Record<string,any>){
   const master=await findMaster(body);const status=await rpc(isArcana(body)?"kinojo_character_detail_refresh_status_v302":"kinojo_character_detail_full_status_v1",{p_character_master_id:master.id});
   if(isArcana(body)){
@@ -849,6 +873,7 @@ async function statusAction(body:Record<string,any>){
         if(next.accepted&&next.job?.id)dispatchRun(next.job.id,0,true,base);
       }
     }
+    if(status.stored?.skillSources)await rememberArcana(master);
     if(body.wantBasic===true&&status.job?.status==="running"&&status.job.id)
       status.basic=await memberView(status.job.id,master).catch(()=>undefined);
     if(status.job?.status==="queued"&&status.job.id){
@@ -992,6 +1017,7 @@ async function collectGuest(id:string,name:string,serverId:number,master?:any,we
       await rpc("arcana_power_save",{p_master:master.id,p_key:master.char_key,p_job:id,p_snapshot:web?{...snapshot,composition:composition(info,equipment)}:snapshot});
     }
     await progress("조회 완료","completed",snapshot);
+    await rememberArcana(master&&characterId===characterIdFromDetailUrl(master.detail_url)?master:null,{name,serverId,characterId});
   }catch(error:any){
     await progress(error.rateLimited?"공식 홈페이지 요청 제한 중이에요. 잠시 뒤 다시 조회해 주세요.":
       error.code==="PLAYNC_TIMEOUT"?"공식 홈페이지 응답 시간이 초과됐어요.":"공식 스킬 조회에 실패했어요. 이름과 서버를 확인해 주세요.","failed");
@@ -1033,7 +1059,7 @@ async function guestSkills(body:Record<string,any>){
     const result=master&&body.webComposition===1?await webSkills(master):null;
     matching=result?.matching; base=result?.base;
     const saved=result?result.stored:master&&await publicStoredSkills(master);
-    if(saved)return {ok:true,state:"completed",snapshot:saved,stored:true};
+    if(saved){await rememberArcana(master);return {ok:true,state:"completed",snapshot:saved,stored:true};}
   }
   let job=await rpc("arcana_guest_begin",{p_server:server,p_name:name,p_start:body.start===true});
   if(master&&job.state==="completed")
@@ -1050,10 +1076,14 @@ Deno.serve(async(request:Request)=>{
   if(request.method!=="POST")return json({ok:false,message:"POST만 허용합니다."},405);
   try{
     const body=object(await request.json().catch(()=>({}))),action=clean(body.action||"status",80);
+    if(action==="automaticArcana"){
+      if(!internalRequest(request))return json({ok:false,code:"INTERNAL_ONLY"},403);
+      return json(await automaticArcana(body));
+    }
     if(action==="arcanaPreview")return json(await arcanaPreview(body));
     if(action==="guestSkills")return json(await guestSkills(body));
     if(action==="health")return json({ok:true,service:FUNCTION_NAME,apiVersion:API_VERSION,databaseContract:CONTRACT,cooldownMinutes:30,
-      features:["arcana_skill_scope","manual_only","shared_character_lock","equipment_item_details","equipment_option_skills","arcana_separate","arcana_set_effects","official_slot_order","equipment_skin_slot_name_match","daevanion_details","category_progress","global_plaync_rate_gate","canonical_master_detail_id","official_identity_verified","atomic_worker_identity_write_fence"]});
+      features:["arcana_skill_scope","automatic_arcana_interest","shared_character_lock","equipment_item_details","equipment_option_skills","arcana_separate","arcana_set_effects","official_slot_order","equipment_skin_slot_name_match","daevanion_details","category_progress","global_plaync_rate_gate","canonical_master_detail_id","official_identity_verified","atomic_worker_identity_write_fence"]});
     if(action==="run"){
       if(!internalRequest(request))return json({ok:false,code:"INTERNAL_ONLY",message:"서버 내부 실행만 허용합니다."},403);
       const jobId=clean(body.jobId||body.job_id,80);if(!jobId)return json({ok:false,code:"JOB_ID_REQUIRED",message:"작업 ID가 필요합니다."},400);
