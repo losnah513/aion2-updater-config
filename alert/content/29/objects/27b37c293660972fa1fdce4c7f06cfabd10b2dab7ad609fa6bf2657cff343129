@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ko">
+<head><style>@layer phone;</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KINOJO INFO - ARCANA</title>
+<meta name="description" content="아이온2 클래스 조합과 스킬 성장을 설계하는 KINOJO ARCANA 시뮬레이터입니다.">
+<link rel="canonical" href="https://kinojo.info/arcana/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KINOJO INFO">
+<meta property="og:title" content="KINOJO INFO - ARCANA">
+<meta property="og:description" content="아이온2 클래스 조합과 스킬 성장을 설계하는 KINOJO ARCANA 시뮬레이터입니다.">
+<meta property="og:url" content="https://kinojo.info/arcana/">
+<meta property="og:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg">
+<meta property="og:image:width" content="1536">
+<meta property="og:image:height" content="864">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="KINOJO INFO - ARCANA">
+<meta name="twitter:description" content="아이온2 클래스 조합과 스킬 성장을 설계하는 KINOJO ARCANA 시뮬레이터입니다.">
+<meta name="twitter:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg">
+
+  <link rel="stylesheet" href="../ui/kinojo-common-ui.css?cache=2026081205&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107" />
+  <link rel="stylesheet" href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107&amp;layout=2026121602" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/cards.css?v=2026121518" />
+  <link rel="stylesheet" href="css/simulator.css" />
+  <link rel="stylesheet" href="css/modal.css" />
+  <link rel="stylesheet" href="css/components/recommend-panel.css" />
+<script src="../ui/kinojo-device-router.js?cache=2026120901"></script>
+<link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
+<link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
+<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
+  <link rel="stylesheet" href="css/workspace.css?v=2026121705">
+  <link rel="stylesheet" href="css/characterCarousel.css?v=2026121801">
+<link rel="stylesheet" href="/app.css"><script src="/rules.js"></script><style>html body #drawerToggleBtn,html body #sideDrawer,html body #adminMenuBtn,html body #kinojoTopNav,html body #kinojoTopVisitorRow,html body footer.common-footer{display:none!important}
+html body .kinojo-site-name{cursor:default;pointer-events:none}</style>
+</head>
+<body class="arcana-kinojo-synced" data-kinojo-layout="arcana">
+  <div class="arcana-page kinojo-integrated-page">
+    <header class="arcana-workspace-header">
+      <h1>아르카나 스킬 시뮬레이터</h1>
+      <div class="arcana-class-rail">
+        <div id="arcanaClassPicker" class="arcana-class-deck" role="group" aria-label="클래스 선택"></div>
+      </div>
+      <button id="arcanaMobileClassButton" class="arcana-choice" type="button" aria-haspopup="dialog" aria-controls="arcanaMobileClassDialog" aria-expanded="false">
+        <img alt="" hidden>
+        <span>클래스 선택</span>
+        <span class="arcana-class-trigger-arrow" aria-hidden="true"></span>
+      </button>
+    </header>
+
+    <section class="arcana-character-entry" aria-label="시뮬레이터 시작">
+      <p id="arcanaClassPrompt">상단에서 클래스를 선택하면 스킬과 설정이 표시됩니다.</p>
+      <button id="arcanaCharacterSummary" class="arcana-btn arcana-btn-ghost" type="button" aria-expanded="false" aria-controls="arcanaCharacterDetails">
+        <span id="arcanaCharacterName"></span><span>캐릭터 정보</span>
+      </button>
+      <div id="arcanaCharacterDetails">
+        <div class="arcana-import-controls">
+          <button id="arcanaImportOpen" class="arcana-btn arcana-btn-primary" type="button" aria-haspopup="dialog" aria-controls="arcanaImportDialog">내 캐릭터 정보 불러오기</button>
+          <form id="arcanaPublicSearch" role="search" aria-label="공식 캐릭터 조회">
+            <input id="arcanaPublicName" class="kinojo-input" type="search" placeholder="캐릭터명[서버]" aria-label="캐릭터명[서버]" enterkeyhint="search" autocomplete="off" maxlength="40" required>
+            <button class="arcana-btn arcana-btn-ghost" type="submit">조회</button>
+          </form>
+        </div>
+        <p id="arcanaImportSource" role="status" hidden></p>
+        <button id="arcanaRefresh" class="arcana-btn arcana-btn-ghost" type="button" hidden>최신화</button>
+        <button id="arcanaImportClear" class="arcana-btn arcana-btn-ghost" type="button" hidden>직접 입력</button>
+      </div>
+    </section>
+    <main id="arcanaMainLayout" class="arcana-workspace" hidden>
+      <div id="arcanaMobileTabs" class="arcana-mobile-tabs" role="tablist" aria-label="아르카나 설정">
+        <button id="arcanaSkillsTab" type="button" role="tab" aria-selected="true" aria-controls="arcanaSkillsPanel">스킬</button>
+        <button id="arcanaRingsTab" type="button" role="tab" aria-selected="false" aria-controls="arcanaRingsPanel" tabindex="-1">반지</button>
+        <button id="arcanaCardsTab" type="button" role="tab" aria-selected="false" aria-controls="arcanaCardsPanel" tabindex="-1">카드</button>
+        <button id="arcanaAnalysisTab" type="button" role="tab" aria-selected="false" aria-controls="arcanaAnalysisPanel" tabindex="-1">분석</button>
+      </div>
+      <div class="arcana-board">
+        <section id="arcanaSkillsPanel" class="arcana-panel arcana-board-panel" data-panel-key="characterLevels" aria-labelledby="arcanaSkillsTitle">
+          <header class="arcana-board-heading"><h2 id="arcanaSkillsTitle">스킬 선택</h2><span id="arcanaTargetCountText"></span></header>
+          <div class="rank-source"><span>아툴 전투력 상위</span> · 12.14 · 채택률 <span id="activeSample"></span></div>
+          <div class="rank-heading"><h3>액티브</h3><span class="rank-columns"><span class="rank-current">현재</span><span>목표</span></span><span>20+</span><span>16~19</span></div>
+          <div id="arcanaTargetSkillList" class="arcana-skill-choices" role="group" aria-label="액티브 선호 순위"></div>
+          <div id="arcanaPassivePanel">
+            <div class="rank-source"><span>아툴 PVE 패시브</span> · 12.15 · 채택률 <span id="passiveSample"></span> · – 미집계</div>
+            <div class="rank-heading"><h3>패시브</h3><span class="rank-columns"><span class="rank-current">현재</span><span>목표</span></span><span>36+</span><span>32~35</span></div>
+            <div id="arcanaPassives" class="arcana-skill-choices" role="group" aria-label="패시브 선호 순위"></div>
+            <p id="arcanaPassiveHint" role="status"></p>
+          </div>
+          <div class="arcana-panel-message" data-message-for="characterLevels" role="status"></div>
+          <div class="arcana-board-actions">
+            <button id="arcanaSaveCharacterLevels" class="arcana-btn arcana-btn-primary" type="button">스킬 선택 저장</button>
+            <button id="arcanaClearCharacterLevels" class="arcana-btn arcana-btn-ghost" type="button">초기화</button>
+          </div>
+        </section>
+
+        <section id="arcanaRingsPanel" class="arcana-panel arcana-board-panel" data-panel-key="equipmentOptions" aria-labelledby="arcanaRingsTitle">
+          <header class="arcana-board-heading"><h2 id="arcanaRingsTitle">반지 스킬 옵션</h2></header>
+          <div id="arcanaEquipmentToggleRow" class="arcana-ring-tabs" role="group" aria-label="반지 선택"></div>
+          <p id="arcanaRingCount" class="arcana-option-count" role="status"></p>
+          <div id="arcanaEquipmentEditor" class="arcana-ring-choices" role="group" aria-label="반지 스킬"></div>
+          <div class="arcana-panel-message" data-message-for="equipmentOptions" role="status"></div>
+          <div class="arcana-board-actions">
+            <button id="arcanaSaveEquipment" class="arcana-btn arcana-btn-primary" type="button">반지 옵션 저장</button>
+            <button id="arcanaClearEquipment" class="arcana-btn arcana-btn-ghost" type="button">초기화</button>
+          </div>
+        </section>
+
+        <section id="arcanaCardsPanel" class="arcana-panel arcana-board-panel" data-panel-key="ownedArcanaCards" aria-labelledby="arcanaCardsTitle">
+          <header class="arcana-board-heading"><h2 id="arcanaCardsTitle">보유 아르카나</h2><span id="arcanaOwnedGrowth" role="status"></span></header>
+          <div id="arcanaOwnedCardGrid"></div>
+          <div id="arcanaSetReference"></div>
+          <div class="arcana-panel-message" data-message-for="ownedArcanaCards" role="status"></div>
+          <div class="arcana-board-actions">
+            <button id="arcanaSaveOwnedCards" class="arcana-btn arcana-btn-primary" type="button">보유 아르카나 저장</button>
+            <button id="arcanaClearOwnedCards" class="arcana-btn arcana-btn-ghost" type="button">초기화</button>
+          </div>
+        </section>
+
+        <section id="arcanaAnalysisPanel" class="arcana-panel arcana-board-panel" data-panel-key="recommendArcanaCards" aria-labelledby="arcanaAnalysisTitle">
+          <header class="arcana-board-heading">
+            <h2 id="arcanaAnalysisTitle" tabindex="-1">추천 분석</h2>
+          </header>
+          <dl class="arcana-analysis-summary" id="arcanaAnalysisSummary"></dl>
+          <div id="arcanaAnalysisStatus" class="arcana-panel-message arcana-recommend-message" data-message-for="recommendArcanaCards" role="status"></div>
+          <div id="arcanaRecommendArea" class="arcana-recommend-area"></div>
+        </section>
+      </div>
+      <div class="arcana-action-dock">
+        <div id="arcanaDesktopActions" role="group" aria-label="전체 설정 작업">
+          <button id="arcanaSaveAll" class="arcana-btn" type="button">저장</button>
+          <button id="arcanaRunSimulation" class="arcana-btn arcana-btn-primary" type="button" aria-describedby="arcanaAnalysisStatus">분석 시작</button>
+          <button id="arcanaClearAll" class="arcana-btn" type="button">초기화</button>
+        </div>
+        <div id="arcanaMobileActions" role="group" aria-label="현재 탭 작업" hidden></div>
+        <details id="arcanaSkillBasis" hidden>
+          <summary>기본 투자 스킬</summary>
+          <div class="arcana-skill-basis-panel">
+            <div data-option-issues role="status" hidden></div>
+            <p>기본은 공식 레벨에서 장비·아르카나·데바니온을 뺀 추정치예요. 기준은 기본에 보드 효과를 더한 값이에요. 남은 수치는 기본 10까지의 차이예요.</p>
+            <table>
+              <thead><tr><th>구분</th><th>스킬</th><th>기본</th><th>남은</th><th>보드</th><th>기준</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+      <div id="arcanaResultActions" hidden>
+        <button id="arcanaSaveResult" type="button" class="arcana-btn" aria-label="분석 가이드 텍스트 저장">가이드 저장</button>
+        <button id="arcanaClearResult" type="button" class="arcana-btn" aria-label="분석 결과 초기화">결과 지우기</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="../core/kinojo-api.js?cache=2026062610&amp;reliability=2026103101"></script>
+<script src="../core/kinojo-cache.js?cache=2026062610"></script>
+<script src="../core/kinojo-permissions.js?cache=2026071517"></script>
+<script src="../core/kinojo-toast.js?cache=2026062610"></script>
+<script src="../core/kinojo-modal.js?cache=2026062610"></script>
+<script src="../core/kinojo-route-guard.js?cache=2026090701"></script>
+<script src="../core/kinojo-debug.js?cache=2026062610"></script>
+<script src="../core/kinojo-logger.js?cache=2026062610"></script>
+<script src="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107"></script>
+  <script src="../ui/kinojo-admin-panel.js?cache=2026071712"></script>
+<script src="../core/kinojo-supabase-client.js?cache=2026080205&amp;reliability=2026103101"></script>
+<script src="../core/kinojo-supabase-rpc.js?cache=2026082806&amp;reliability=2026103101"></script>
+  <script src="../core/kinojo-supabase-features.js?cache=2026103101"></script>
+<script src="../core/kinojo-auth-session.js?cache=2026081801"></script>
+<script src="../core/kinojo-auth-service.js?cache=2026081801"></script>
+<script src="../core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601"></script>
+<script src="../ui/kinojo-event-notice.js?cache=2026070521"></script>
+  <script src="js/state.js?v=2026121401"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js?v=2026121505"></script>
+  <script src="js/classService.js?v=2026121505"></script>
+  <script src="js/skillTargetRules.js?v=2026121408"></script>
+  <script src="js/panelLock.js?v=2026121508"></script>
+  <script src="js/loadingOverlay.js"></script>
+  <script src="js/simulator.js?v=2026121408"></script>
+  <script src="js/recommendation.js?v=2026121408"></script>
+  <script src="js/classSelector.js?v=2026121603"></script>
+  <script src="js/tabs.js?v=2026121603"></script>
+  <script src="js/confirmModal.js"></script>
+  <script src="js/setSample.js?v=2026121702"></script>
+  <script src="js/cardEditor.js?v=2026122201"></script>
+  <script src="js/ownedEditor.js?v=2026121702"></script>
+  <script src="js/equipmentEditor.js?v=2026121409"></script>
+  <script src="js/skillSelector.js?v=2026121601"></script>
+  <script src="js/ui.js?v=2026121401"></script>
+  <script src="js/pveSample.js?v=2026121520"></script>
+  <script src="js/gearPlan.js?v=2026122201"></script>
+  <script src="js/snapshotCache.js?v=2026122001"></script>
+  <script src="js/cardProgress.js?v=2026121601"></script>
+  <script src="js/characterCarousel.js?v=2026121801"></script>
+  <script src="js/characterImport.js?v=2026122003"></script>
+  <script src="js/solver.js"></script><script src="js/parallel.js"></script><script src="js/app.js?v=2026122003"></script>
+
+  <dialog id="arcanaImportDialog" class="arcana-class-dialog arcana-import-dialog" aria-labelledby="arcanaImportTitle">
+    <section>
+      <header>
+        <h2 id="arcanaImportTitle">내 캐릭터 선택</h2>
+        <button id="arcanaImportClose" class="arcana-choice" type="button" aria-label="캐릭터 선택창 닫기">×</button>
+      </header>
+      <p id="arcanaImportStatus" role="status"></p>
+      <div class="arcana-import-list-wrap">
+        <div id="arcanaImportList" class="arcana-import-list" aria-label="본캐와 부캐"></div>
+      </div>
+    </section>
+  </dialog>
+
+  <dialog id="arcanaMobileClassDialog" class="arcana-class-dialog" aria-labelledby="arcanaMobileClassTitle">
+    <section>
+      <header>
+        <h2 id="arcanaMobileClassTitle">클래스 선택</h2>
+        <button id="arcanaMobileClassClose" class="arcana-choice" type="button" aria-label="클래스 선택창 닫기">×</button>
+      </header>
+      <div id="arcanaMobileClassOptions"></div>
+    </section>
+  </dialog>
+
+  <div id="arcanaConfirmModal" class="arcana-confirm-modal" hidden aria-hidden="true">
+    <div class="arcana-confirm-card" role="dialog" aria-modal="true" aria-labelledby="arcanaConfirmTitle">
+      <h2 id="arcanaConfirmTitle">클래스 변경 확인</h2>
+      <p id="arcanaConfirmMessage">클래스를 변경하면 기존 저장한 내용은 초기화됩니다. 변경하시겠습니까?</p>
+      <div class="arcana-confirm-actions">
+        <button id="arcanaConfirmOk" class="arcana-btn arcana-btn-primary" type="button">변경하기</button>
+        <button id="arcanaConfirmCancel" class="arcana-btn arcana-btn-ghost" type="button">취소</button>
+      </div>
+    </div>
+  </div>
+
+<script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603"></script>
+</body>
+</html>
+
