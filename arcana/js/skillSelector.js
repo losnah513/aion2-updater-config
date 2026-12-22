@@ -346,3 +346,289 @@ ArcanaApp.skillSelector = {
   }
 };
 
+
+
+// Shared by the web, signed WebView and home-screen app. No independent character store.
+document.addEventListener('DOMContentLoaded',()=>{
+ const A=ArcanaApp,S=A.state,E=A.equipmentEditor,T=A.skillSelector,G=A.gearPlan,C=A.cardEditor
+ const id=k=>document.getElementById('arcana'+k)
+ const node=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
+ const button=(label,fn,on=false)=>{const b=node('button','',label);b.type='button';b.onclick=fn;b.setAttribute('aria-pressed',on);return b}
+ const keys=['ring1','ring2'],panel=id('SkillsPanel'),list=id('TargetSkillList'),passList=id('Passives')
+ let profile,job,rings,pass=false,dialog
+ const oldIcon=T.resolveIconUrl
+ T.resolveIconUrl=function(src){
+   const file=String(src).match(/^https:\/\/kinojo\.info\/skills\/([a-zA-Z0-9_-]+\.png)\.webp$/)
+   return file?'https://assets.playnccdn.com/static-aion2-gamedata/resources/'+file[1]:oldIcon.call(this,src)
+ }
+ const summary=A.ui.renderSummary
+ A.ui.renderSummary=function(){
+   summary.call(this)
+   const rows=id('AnalysisSummary').children
+   rows[1].firstChild.textContent='목표 스킬'
+   rows[1].lastChild.textContent=(S.selectedTargetSkills.length+(S.passiveTargets?.length||0))+'개'
+   rows[2].firstChild.textContent='보유 아르카나'
+ }
+ const equipped=()=>S.importedCharacter?.equipped
+ const selected=()=>Object.fromEntries((S.passiveTargets||[]).map((k,i)=>[k,S.passiveGoals?.[k]??(i?32:36)]))
+ function targets(active,passives){
+   S.targetSkillLevels=active;S.selectedTargetSkills=Object.keys(active)
+   S.activeSkillTargets={...active}
+   S.targetSkillPriority20=A.skillTargetRules.normalizePriorityOrder(S.targetSkillPriority20||[],active)
+   S.passiveGoals=passives;S.passiveTargets=Object.keys(passives).sort((x,y)=>passives[y]-passives[x])
+   S.characterSkillsSaved=false
+ }
+ function setup(){
+   if(rings&&job===S.currentClassKey&&profile===S.importedCharacter)return
+   dialog?.close()
+   const keep=profile?.id!=null&&S.importedCharacter&&profile.id===S.importedCharacter.id&&job===S.currentClassKey
+   job=S.currentClassKey;profile=S.importedCharacter;pass=false
+   const eq=equipped()
+   rings={}
+   for(const k of keys){
+     const item=eq?.ringItems?.[k],skills=(S.equipmentOptions?.[k]||[]).map(o=>o.skill)
+     const n=Math.min(7,Math.max(4,item?.capacity||Math.max(6,skills.length)))
+     const opts=item?.options?.slice()||skills.map(x=>x+' +1')
+     rings[k]={item,base:Math.min(6,n),extra:n===7,opts,stats:opts.filter(x=>!skills.some(y=>x===y+' +1'))}
+   }
+   syncRings()
+   if(!keep&&profile){
+     const active={},ps={}
+     for(const {skill} of T.displayRanked(T.getActiveSkills())){
+       const v=profile.breakdown[skill]?.official
+       if(v>=16&&A.characterImport.canUseSkill(skill))active[skill]=v>=20?20:16
+     }
+     for(const row of profile.rows.filter(r=>r.category==='Passive'&&r.valid&&r.official>=32&&S.passiveSkills.includes(r.name)).sort((a,b)=>b.official-a.official)){
+       const v=row.official>=36?36:32
+       if(!Object.values(ps).includes(v))ps[row.name]=v
+     }
+     targets(active,ps)
+   }else if(!profile)S.passiveGoals={}
+ }
+ function syncRings(){
+   A.kinoCaps={};A.slotItems={}
+   for(const k of keys){
+     const r=rings[k],n=r.base+Number(r.extra)
+     A.kinoCaps[k]=n
+     const options=Array.from({length:n},(_,i)=>r.opts[i]||'빈 슬롯')
+     A.slotItems[k]={...r.item,options,capacity:n}
+     r.draft=E.draft[k]=T.getActiveSkills().filter(x=>options.includes(x+' +1')).sort((a,b)=>options.indexOf(a+' +1')-options.indexOf(b+' +1'))
+   }
+ }
+ function modal(title){
+   dialog?.close()
+   const d=dialog=node('dialog','kj-modal'),h=node('div','kj-flex'),body=node('div','kj-body')
+   h.append(node('strong','',title),button('닫기',()=>d.close()))
+   d.append(h,body);d.onclick=e=>{if(e.target===d)d.close()}
+   d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+   return body
+ }
+ function changed(k){
+   E.saved.delete(k);syncRings();showRings();T.render();A.app.resetRecommendation()
+ }
+ function selectOption(k,j){
+   const r=rings[k],body=modal('반지 '+k.slice(-1)+' · '+(j+1)+'번 슬롯'),grid=node('div','kj-grid')
+   const options=A.slotItems[k].options
+   function add(label,value,skill){
+     const b=button(label,()=>{dialog.close();r.opts[j]=value;changed(k)},options[j]===value)
+     if(skill)b.prepend(T.createIcon(label))
+     b.disabled=value!=='빈 슬롯'&&options.some((x,i)=>x===value&&i!==j)
+     grid.append(b)
+   }
+   for(const {skill} of T.displayRanked(T.getActiveSkills()))add(skill,skill+' +1',true)
+   for(const stat of new Set(r.stats))add(stat,stat)
+   add('빈 슬롯','빈 슬롯')
+   body.append(grid)
+ }
+ function chooseRing(k){
+   const r=rings[k],body=modal('반지 '+k.slice(-1)+' 변경')
+   const orig=equipped()?.ringItems?.[k]
+   function pick(item,reset){
+     const b=button('',()=>{
+       r.item=item
+       if(reset){
+         const n=Math.min(7,Math.max(4,item?.capacity||6))
+         r.opts=item?.options?.slice()||[];r.base=Math.min(n,6);r.extra=n===7
+       }
+       dialog.close();changed(k)
+     })
+     b.className='kj-item';art(b,item);b.append(node('span',item?.grade==='Epic'?'epic':'unique',reset?'현재 장착 반지로 복원':item.name))
+     body.append(b)
+   }
+   if(orig)pick(orig,true)
+   for(const [name,[grade,file]] of Object.entries(E.ringCatalog))pick({name,grade,file})
+ }
+ function art(host,item){
+   const file=item?.file||item?.icon?.split('/').pop()||E.ringCatalog[item?.name]?.[1]
+   const url=E.ringIcons[file]||E.ringIcons[E.ringCatalog[item?.name]?.[1]]||(/^https:\/\/assets\.playnccdn\.com\//.test(item?.icon)?item.icon:'')
+   if(url){const img=node('img');img.alt='';img.src=url;img.onerror=()=>img.remove();host.append(img)}
+ }
+ function showRings(){
+   setup();syncRings()
+   const tabs=id('EquipmentToggleRow'),box=id('EquipmentEditor'),k=E.activeKey,r=rings[k]
+   tabs.replaceChildren();box.replaceChildren()
+   for(const key of keys){
+     const wrap=node('div','kj-ring'),item=rings[key].item,tab=button('',()=>{E.activeKey=key;showRings()},key===k)
+     art(tab,item);tab.append(node('span','','반지 '+key.slice(-1)),node('small',item?.grade==='Epic'?'epic':'unique',item?.name||'직접 설정'))
+     const change=button('변경',()=>{E.activeKey=key;showRings();chooseRing(key)})
+     change.setAttribute('aria-label','반지 '+key.slice(-1)+' 변경')
+     wrap.append(tab,change);tabs.append(wrap)
+   }
+   const sizes=node('div','kj-sizes'),grid=node('div','kj-grid')
+   for(const x of [4,5,6,'+1'])sizes.append(button(x,()=>{
+      if(x==='+1')r.extra=!r.extra;else r.base=x
+      const used=new Set()
+      for(let i=0;i<r.base+Number(r.extra);i++){if(used.has(r.opts[i]))r.opts[i]='';used.add(r.opts[i])}
+      changed(k)
+   },x==='+1'?r.extra:r.base===x))
+   const top=node('div','kj-flex');top.append(node('b','','각인 슬롯'),sizes)
+   for(let i=0;i<7;i++){
+     const opt=A.slotItems[k].options[i],skill=T.getActiveSkills().find(x=>x+' +1'===opt)
+     const b=button('',()=>selectOption(k,i))
+     b.disabled=!opt;b.append(node('small','',i+1))
+     if(skill)b.append(T.createIcon(skill))
+     b.append(node('span','',skill||opt||'—'));if(opt)b.append(node('i','','⌄'))
+     grid.append(b)
+   }
+   box.append(top,grid);id('RingCount').textContent=''
+   id('SaveEquipment').disabled=E.saved.has(k)
+   id('ClearEquipment').disabled=!r.opts.some(Boolean)
+ }
+ E.render=()=>{setup();if(E.classKey!==job){E.activeKey='ring1';E.saved.clear();E.classKey=job}showRings()}
+ function updateChoices(){
+   const k=E.activeKey
+   if(rings&&E.draft[k]!==rings[k]?.draft&&E.draft[k]?.length===0&&!S.equipmentOptions[k]?.length)rings[k].opts=[]
+   showRings()
+ }
+ E.updateChoices=updateChoices
+ E.collectRing=k=>{syncRings();return E.draft[k].map(skill=>({skill,level:1}))}
+ // The original packaged shell also installs a legacy capacity picker after page load.
+ window.addEventListener('load',()=>setTimeout(()=>{if(rings)syncRings();E.updateChoices=updateChoices;document.getElementById('kinoRings')?.remove()}))
+ const strip=node('div','kj-strip'),meter=node('div','kj-meter'),labels=node('div','kj-labels')
+ panel.querySelector('.arcana-board-heading').after(meter,strip,labels)
+ function basis(skill,passive){
+   const eq=equipped(),row=passive?profile?.rows.find(r=>r.category==='Passive'&&r.name===skill):profile?.breakdown[skill]
+   if(!row)return 14
+   const movable=Object.values((passive?eq?.gear:eq?.rings)||{}).flat().reduce((n,x)=>n+(x.skill===skill?x.level:0),0)
+   const held=(eq?.heldCards||[]).flatMap(k=>S.ownedCards[k]||[]).reduce((n,x)=>n+(x.skill===skill?x.level:0),0)
+   return row.basis+Math.max(0,eq?(row.equipment||0)-movable:0)+held
+ }
+ function budget(active,ps,check){
+   const eq=equipped(),caps=keys.map(k=>A.kinoCaps[k]),held=eq?.heldCards||[]
+   const types=S.arcanaTypes,pools={...S.skillsByArcana}
+   for(const k of held)pools[k]=[]
+   const gear=eq?.gear||Object.fromEntries(Object.keys(G.gearNames).map(k=>[k,[]]))
+   const targets=[...Object.entries(ps).map(([skill,goal])=>({skill,goal,passive:true,base:basis(skill,true)})),...Object.entries(active).map(([skill,goal])=>({skill,goal,base:basis(skill,false)}))]
+   const input={targets,types,pools,gear,stats:eq?.stats}
+   if(eq?.stats&&Object.keys(ps).length)input.allocation=G.gearAllocation({...input,policy:G.pvePolicy()})
+   const total=caps[0]+caps[1]+9*types.filter(t=>!['종','거울'].includes(t)&&!held.includes(t)).length
+   const used=targets.filter(t=>!t.passive).reduce((n,t)=>n+Math.max(0,t.goal-t.base),0)
+   const shared=Math.min(...(input.allocation?.frontier||[{}]).map(limits=>targets.filter(t=>t.passive).reduce((n,t)=>n+Math.max(0,t.goal-t.base-(limits[t.skill]??Object.keys(gear).length)-(types.some(k=>['종','거울'].includes(k)&&pools[k]?.includes(t.skill))?4:0)),0)))
+   if(!check)return {total,used,shared}
+   if(used+shared>total||Object.values(active).filter(n=>n===20).length>7)return false
+   const fit=G.fit(input,caps,{left:900000})
+   return fit.targets.every(t=>t.goal===t.requested)
+ }
+ function choose(k,v){
+   const a={...S.targetSkillLevels},p=selected(),map=pass?p:a
+   if(map[k]===v)delete map[k];else map[k]=v
+   targets(a,p);T.render();A.app.resetRecommendation();A.app.updateCharacterSaveButtonState()
+ }
+ T.render=function(){
+   setup();syncRings()
+   const a=S.targetSkillLevels||{},p=selected(),has=S.hasSelectedClass
+   const values=has?budget(a,p,false):{total:0,used:0,shared:0}
+   const {total,used,shared}=values,left=total-used-shared
+   A.skillTargetRules.totalBudget=total
+   const info=id('TargetCountText')
+   info.replaceChildren(node('span','', '사용 '+(used+shared)+'/'+total+'점 '),node('b','',left<0?-left+'점 초과':'남은 '+left+'점'))
+   meter.style.setProperty('--a',(total?100*used/total:0)+'%');meter.style.setProperty('--p',(total?100*(used+shared)/total:0)+'%')
+   meter.title='액티브 '+used+'점 · 패시브 공용 '+shared+'점'
+   strip.replaceChildren(...[false,true].map(x=>button((x?'패시브':'액티브')+' · '+Object.keys(x?p:a).length,()=>{pass=x;panel.scrollTop=0;T.render()},pass===x)))
+   labels.replaceChildren(node('span','','스킬명'),node('span','',profile?'현재':'기본'),node('span','','목표 레벨\n(채택률 %)'))
+   list.replaceChildren();passList.replaceChildren()
+   list.hidden=pass;id('PassivePanel').hidden=!pass
+   if(!has)return
+   const host=pass?passList:list,lock=panel.matches('.is-saved,.is-saving')
+   for(const {skill} of T.displayRanked(pass?S.passiveSkills:T.getActiveSkills(),pass)){
+     const row=pass?profile?.rows.find(r=>r.name===skill&&r.category==='Passive'):profile?.breakdown[skill]
+     const line=node('div','kj-line'),label=node('div','kj-name'),buttons=node('div','kj-levels')
+     label.append(T.createIcon(skill),T.createLabel(skill))
+     const {counts,sample}=T.adoption(skill,pass)
+     const current=(pass?p:a)[skill]
+     ;(pass?[32,36]:[16,20]).forEach((v,i)=>{
+       const on=current===v,b=button(v,()=>choose(skill,v),on),count=counts?.[1-i]
+       b.dataset.skill=skill;b.dataset.level=v;b.dataset.editorInput=''
+       b.setAttribute('aria-label',skill+' '+v+'레벨')
+       b.append(node('small','',sample?.n&&Number.isFinite(count)?+(100*count/sample.n).toFixed(1)+'%':'—'))
+       b.disabled=lock||(!on&&((profile&&!row?.valid)||(pass&&Object.values(p).includes(v))||!budget(pass?a:{...a,[skill]:v},pass?{...p,[skill]:v}:p,true)))
+       buttons.append(b)
+     })
+     line.append(label,node('span','',profile?row?.official??'—':14),buttons);host.append(line)
+   }
+ }
+ const unlock=A.panelLock.unlock
+ A.panelLock.unlock=function(...args){const ret=unlock.apply(this,args);if(args[0]==='characterLevels')T.render();return ret}
+ const block=A.app.selectionBlockReason
+ A.app.selectionBlockReason=function(){
+   if(S.hasSelectedClass&&S.selectedTargetSkills.length)return ''
+   return block.call(this)
+ }
+ const sync=A.characterImport.syncStatus
+ A.characterImport.syncStatus=function(mode,progress){
+   sync.call(this,mode,progress)
+   if(mode==='ready')this.summary.querySelector('.sync-hint').textContent='목표 스킬을 선택해 주세요.'
+   this.refresh.disabled=mode==='checking'
+   this.summary.parentElement.style.setProperty('--kj-progress',mode==='checking'?this.summary.style.getPropertyValue('--sync-progress'):'100%')
+ }
+ id('CardsTab').textContent='아르카나'
+ for(const [owner,key] of [[G,"recommend"],[A,"runLocal"]]){
+   const original=owner[key]
+   if(original)owner[key]=function(input){return original.call(this,{...input,ringItems:A.slotItems??input.ringItems})}
+ }
+ const guide=C.guideChanges
+ C.guideChanges=function(meta){
+   const rows=guide.call(this,meta),ref=this.rankedSet()
+   const changed=new Set(rows.filter(x=>x.status==='변경'||(x.status==='자유 선택'&&!x.from.endsWith('· —'))||(x.status!=='확인 필요'&&this.recommendedItem(x.part,ref).changed)).map(x=>x.part))
+   return rows.filter(x=>changed.has(x.part))
+ }
+ const build=C.createAdviceList
+ C.createAdviceList=function(){
+   const root=build.call(this),body=root.querySelector('.arcana-guide-body'),meta=S.recommendationMeta
+   if(!meta||!body)return root
+   const area=node('div','kj-guide'),ref=this.rankedSet(),rows=this.guideChanges(meta)
+   area.append(node('strong','','현재 → 추천'))
+   for(const part of new Set([...(meta.edits||[]).map(x=>x.part).filter(t=>!S.arcanaTypes.includes(t)),...rows.map(x=>x.part)])){
+     const isCard=S.arcanaTypes.includes(part),box=node('section','kj-block'),title=node('div','kj-title')
+     const edits=isCard?rows.filter(x=>x.part===part):meta.edits.filter(x=>x.part===part)
+     if(isCard){
+       const item=this.showRecommendedItem(title,part,ref),keep=edits.filter(x=>x.status==='유지').length
+       if(item.changed)title.append(node('small','',equipped().cardNames[part]+' → '+item.name))
+       title.append(node('small','','새로 제작 · '+keep+'개 유지 · '+(4-keep)+'개 변경'))
+     }else{
+       const ring=A.slotItems?.['ring'+part.split(' ')[1]]
+       if(part.startsWith('반지 ')&&ring){art(title,ring);title.append(node('b','',[part,ring.name].filter(Boolean).join(' · ')))}
+       else title.textContent=part
+     }
+     box.append(title)
+     for(const edit of edits){
+       const match=edit.from.match(/^(\d+번) · (.*)$/),same=edit.status==='유지',line=node('div','kj-diff'+(same?' same':''))
+       line.append(node('small','',match?.[1]||''),node('span','',match?.[2]||edit.from),node('em','',isCard?(same?'유지':'변경'):'→'),node('b','',edit.to==='—'?'자유 선택':edit.to))
+       box.append(line)
+       if(edit.reason)box.append(node('small','',edit.reason))
+     }
+     area.append(box)
+   }
+   if(area.childElementCount===1)area.firstChild.textContent='변경할 옵션이 없어요.'
+   body.querySelector('.arcana-route-details')?.remove();body.prepend(area)
+   return root
+ }
+ const render=C.renderRecommendationArea
+ C.renderRecommendationArea=function(){
+   render.call(this)
+   const root=id('RecommendArea'),tabs=root.querySelector('.arcana-recommend-tabs')
+   if(tabs){const [cards,analysis,advice]=tabs.children;cards.textContent='추천 아르카나';analysis.textContent='레벨 분석';advice.textContent='변경 가이드';tabs.prepend(advice)}
+ }
+ const ui=A.ui.renderRecommendationResult
+ A.ui.renderRecommendationResult=function(...args){ui.apply(this,args);A.tabs.setRecommendTab('advice')}
+})
