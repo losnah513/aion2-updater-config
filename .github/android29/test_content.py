@@ -30,3 +30,6 @@ base_html = b'<script src="js/gearPlan.js?v=2"></script>'
 app_html = base_html.replace(b'v=2', b'v=1') + b'<script src="js/solver.js"></script>'
 web_html = base_html.replace(b'v=2', b'v=3')
 assert merge("arcana/index.html", app_html, base_html, web_html) == app_html.replace(b'v=1', b'v=3')
+css = b'<link rel="stylesheet" href="css/workspace.css?v=1">'
+android = css + b'<link rel="stylesheet" href="/app.css">'
+assert merge('arcana/index.html', android, css, css.replace(b'v=1',b'v=2')) == android.replace(b'v=1',b'v=2')

@@ -88,7 +88,7 @@ ArcanaApp.ownedEditor = {
         level.className = 'arcana-active-level';
         level.textContent = `[LV. ${slot.level}]`;
         text.className = 'arcana-active-text';
-        text.append(label, level);
+        text.append(ArcanaApp.skillSelector.createIcon(slot.skill), label, level);
       } else {
         const hint = document.createElement('small');
         hint.textContent = '눌러서 스킬 추가';
@@ -145,15 +145,28 @@ ArcanaApp.ownedEditor = {
     };
     const job=ArcanaApp.classService.list.find(c=>c.key===key)?.name||'';
     make(root,'h3',job+' 상위 랭커 세트');
-    const source=make(root,'a','아인포 전투력 1~10위 · '+sample.date+' ↗');
+    const source=make(root,'a','아인포 상위 '+total+'명 · '+sample.date.slice(5).replace('-','.')+' ↗');
     source.href='https://www.aion2info.com/ranking?class='+encodeURIComponent(job);
     source.target='_blank';
     source.rel='noopener noreferrer';
-    make(root,'p','공식 장비 10부위 확인 '+total+'명 · 스킬 계산은 위 6종 기준');
+
     for(const group of groups){
       const details=make(root,'details','');
-      const summary=make(details,'summary',group.label);
-      make(summary,'strong',group.count+'명 · '+Math.round(group.count*100/total)+'%');
+      const summary=make(details,'summary','');
+      const items=make(summary,'span','');
+      items.className='set-combination';
+      const sets=group.variants[0].sets;
+      for(const piece of group.label.split(' · ')){
+        const index=sets.indexOf(piece.split(' ')[0]+'의');
+        const part=make(items,'span',piece);
+        if(index<0)continue;
+        this.showItem(part,sample.types[index],sets[index]+' '+sample.types[index]);
+        part.lastElementChild.textContent=piece;
+      }
+      const rate=Math.round(group.count*100/total);
+      summary.style.setProperty('--share',rate+'%');
+      make(summary,'strong',rate+'%');
+      make(summary,'small',group.count+'명');
       details.addEventListener('toggle',()=>{
         if(!details.open || details.childElementCount>1)return;
         for(const {sets,ranks} of group.variants){
@@ -163,6 +176,7 @@ ArcanaApp.ownedEditor = {
         }
       });
     }
+    make(root,'p','공식 장비 10부위 기준 · 스킬 계산에는 위 6종만 사용해요.');
   },
 
   switchCard(name) {
