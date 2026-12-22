@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "c189784aa0f250a6c3dd7e46b2fe7908906459a226745320cdf92cb2333733f4"
+      "sha256": "73bd572da7622e389038d2211be5c1169bd695fdf8e6fe982deae633566082eb"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "c71b5743f07bc257ab4d856c3e850aa20870dc9c5c778996a89b5561a79cadde"
+      "sha256": "deb1088d759b6de9edc1f5d650607effb9c19d2e90196c4ce081723a2e0c5acd"
     },
     {
       "path": "supabase/config.toml",
@@ -240,6 +240,22 @@
       "previousSha256": "5f12c673c5ab28795967fa82879db3285a243909e3314f39559251a4cca44e61",
       "sha256": "b214da9ef1554b5c716ce12ad0e0004ad5163a913c17416ae1cd002a8837e6c4",
       "validation": "Existing character-refresh migrations, loader generation, and deploymentAuthorized are unchanged."
+    },
+    {
+      "date": "2026-12-22",
+      "scope": "PR #630 admin.js cache revision only",
+      "path": "admin/index.html",
+      "previousSha256": "c189784aa0f250a6c3dd7e46b2fe7908906459a226745320cdf92cb2333733f4",
+      "sha256": "73bd572da7622e389038d2211be5c1169bd695fdf8e6fe982deae633566082eb",
+      "validation": "Restoring the previous loader cache value reproduced the frozen hash. Migration list and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-22",
+      "scope": "PR #630 admin.js cache revision only",
+      "path": "m/admin/index.html",
+      "previousSha256": "c71b5743f07bc257ab4d856c3e850aa20870dc9c5c778996a89b5561a79cadde",
+      "sha256": "deb1088d759b6de9edc1f5d650607effb9c19d2e90196c4ce081723a2e0c5acd",
+      "validation": "Restoring the previous loader cache value reproduced the frozen hash. Migration list and deployment authorization unchanged."
     }
   ]
 }
