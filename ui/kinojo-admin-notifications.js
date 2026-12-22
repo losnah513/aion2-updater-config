@@ -73,6 +73,14 @@
 
   function normalize(summary){
     const rows=[];
+    const alerts=Array.isArray(summary?.calendarAlerts)?summary.calendarAlerts:[];
+    for(const item of alerts){
+      if(!item?.at||!item.msg)continue;
+      rows.push({eventKey:'CALENDAR:'+item.at,tone:item.kind==='change'?'code':'support',
+        title:item.kind==='change'?'게임 일정 변경':'게임 일정 확인 필요',
+        characterName:'키노조 알리미',message:String(item.msg),moreCount:0,
+        href:adminHref('#system/routines'),createdAt:item.at});
+    }
     const code=summary?.latestCodeRequest;
     if(code&&(code.requestId||code.id)){
       const name=String(code.characterName||'캐릭터').trim()||'캐릭터';

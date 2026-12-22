@@ -23,6 +23,15 @@ for(const [route,width]of [['/hof/',1440],['/m/hof/',320],['/admin/',1440]]){
  await page.evaluate(()=>{window.session={token:'offline-session-two'};window.dispatchEvent(new CustomEvent('kinojo:auth-changed',{detail:{loggedIn:true}}));});
  await send(payload(499000000,'b'.repeat(32)));await page.locator('dialog').waitFor({state:'visible'});await page.keyboard.press('Escape');await page.locator('dialog').waitFor({state:'detached'});assert.equal(await page.locator('dialog').count(),0);
  if(!route.includes('admin')){
+ for(const kind of ['change','failure']){
+ const row={ok:true,calendarAlerts:[{kind,at:kind==='change'?'2026-12-23T00:01:00Z':'2026-12-23T00:02:00Z',msg:'지켈 21:40'}]};
+ await send(row);
+ const card=page.locator('.kinojo-admin-notification-card');
+ await card.waitFor({state:'visible',timeout:3500});
+ assert.match(await card.innerText(),/지켈 21:40/);
+ await card.locator('button').click();await page.waitForTimeout(350);
+ await send(row);assert.equal(await card.count(),0);
+ }
  for(const [type,hash]of [['code','#requests'],['image','#members/character-images']]){
  await send(type==='code'?{ok:true,totalCount:1,latestCodeRequest:{requestId:'fixture-code',characterName:'Synthetic',createdAt:'2026-11-06T00:00:00Z'}}:{ok:true,totalCount:1,latestImageRequest:{requestId:'fixture-image',characterName:'Synthetic',createdAt:'2026-11-06T00:01:00Z'}});
  const card=page.locator('.kinojo-admin-notification-card');await card.waitFor({state:'visible'});
