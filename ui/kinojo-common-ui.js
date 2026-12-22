@@ -12,6 +12,7 @@
   function pageInfo(){
     const path=location.pathname.replace(/\\/g,'/');
     const mobile=/(^|\/)m(\/|$)/.test(path);
+    if(path.includes('/alert/'))return {key:'alert',label:'키노조 알리미 다운로드',root:'../',mobile:document.documentElement.classList.contains('kinojo-device-mobile')};
     if(path.includes('/legion-tree/'))return {key:'legion-tree',label:'레기온 트리',root:mobile?'../../':'../',mobile};
     if(path.includes('/hof/')||path.includes('/hall-of-fame/'))return {key:'hall',label:'명예의 전당',root:mobile?'../../':'../',mobile};
     if(path.includes('/legion-roster/'))return {key:'legion-roster',label:'레기온 명부',root:mobile?'../../':'../',mobile};
@@ -2210,6 +2211,7 @@
     if(body)body.innerHTML=data.html;
   }
   function openDrawerPagePanel(type){
+    if(embedded)return window.parent.KinojoCommonUI?.openDrawerPagePanel(type);
     const drawer=q('#sideDrawer');const panel=q('#drawerPagePanel');
     if(!drawer||!panel)return;
     drawer.classList.remove('standalone-open');
@@ -2220,6 +2222,7 @@
     panel.setAttribute('aria-hidden','false');
   }
   function openStandalonePagePanel(type){
+    if(embedded)return window.parent.KinojoCommonUI?.openStandalonePagePanel(type);
     const drawer=q('#sideDrawer');const panel=q('#drawerPagePanel');const btn=q('#drawerToggleBtn');
     if(!drawer||!panel)return;
     setGuideContent(type);
@@ -2234,6 +2237,7 @@
     panel.setAttribute('aria-hidden','false');
   }
   function closeDrawerPagePanel(){
+    if(embedded)return window.parent.KinojoCommonUI?.closeDrawerPagePanel();
     const drawer=q('#sideDrawer');const panel=q('#drawerPagePanel');
     if(panel){panel.classList.remove('open','standalone','from-menu');panel.setAttribute('aria-hidden','true');}
     if(drawer){drawer.classList.remove('standalone-open');if(!drawer.classList.contains('open'))drawer.setAttribute('aria-hidden','true');}
@@ -2372,8 +2376,16 @@
     window.KinojoSafeError={show:showSafeError,report:showSafeError};
     return;
   }
-  makeTopbar(rescued,info);
-  makeDrawer(info);
+  // A managed public document owns only its content and its page-specific actions.
+  const embedded = window.frameElement?.hasAttribute('data-kinojo-content');
+  if(embedded){
+    document.documentElement.classList.add('kinojo-content-only');
+    makePageFrame(info,(PAGE_TIME_LABELS[info.key]||'업데이트')+' 시간 확인 중');
+    setTimeout(()=>loadDocumentServerTime_(info),1200);
+  }else{
+    makeTopbar(rescued,info);
+    makeDrawer(info);
+  }
   syncDrawerWidth_();
   window.addEventListener('resize',syncDrawerWidth_,{passive:true});
   window.addEventListener('orientationchange',syncDrawerWidth_,{passive:true});

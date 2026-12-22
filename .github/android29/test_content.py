@@ -33,3 +33,6 @@ assert merge("arcana/index.html", app_html, base_html, web_html) == app_html.rep
 css = b'<link rel="stylesheet" href="css/workspace.css?v=1">'
 android = css + b'<link rel="stylesheet" href="/app.css">'
 assert merge('arcana/index.html', android, css, css.replace(b'v=1',b'v=2')) == android.replace(b'v=1',b'v=2')
+shell = b'<script src="../ui/kinojo-common-ui.js?cache=1"></script>'
+for entry in ('arcana/index.html', 'm/sanctuary/index.html'):
+    assert merge(entry, b'phone', shell, shell.replace(b'1"', b'1&amp;frame=2026122201"')) == b'phone'
