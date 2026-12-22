@@ -1,3 +1,4 @@
+/* Shared with Android build 29. Keep the app-specific reduced-motion override when merging. */
 #arcanaImportDialog.is-carousel {
   --portrait-width: min(247.5px, 100vw - 88px, (100dvh - 118px) * .625);
   width: calc(88px + var(--portrait-width));
