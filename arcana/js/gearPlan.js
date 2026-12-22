@@ -959,7 +959,7 @@ Object.assign(ArcanaApp.gearPlan, {
     for(const [index,skill] of (s.passiveTargets||[]).entries()){
       const row=profile?.rows.find(r=>r.category==='Passive'&&r.name===skill);
       if(profile && !row?.valid)throw new Error(skill+'의 기준 레벨을 확인해 주세요.');
-      targets.push({skill,passive:true,goal:index===0?36:32,base:row?.basis??14,learned:row?.learned??10,board:row?.board??4});
+      targets.push({skill,passive:true,goal:s.passiveGoals?.[skill]??(index===0?36:32),base:row?.basis??14,learned:row?.learned??10,board:row?.board??4});
     }
     const gear=profile?.equipped?.gear || Object.fromEntries(Object.keys(this.gearNames).map(k=>[k,[]]));
     // Imported basis excludes all equipment. Add fixed bonuses back once,
