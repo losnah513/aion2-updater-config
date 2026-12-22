@@ -59,6 +59,11 @@
       +'<progress aria-label="DB 사용량" max="'+target+'" value="'+Math.min(used,target)+'"></progress>'
       +'<p>'+esc(labels[budget.status]||'상태 확인 필요')+' · '+esc((Number(budget.stableBytes||300000000)/1000000).toFixed(0))+'MB 이하 안정권 · 400MB 초과 로그인 알림 · 최근 용량 확인 '+esc(time(budget.lastCleanupAt))+'</p>'+reclaim+'</section>':'';
     const health=data.automationHealth, match=health?.matching||{};
+    const calendar=health?.calendar;
+    const calendarView=!calendar?'':'<section class="admin-routine-section" style="overflow-wrap:anywhere"><h3>키노조 알리미 · 공식 업데이트</h3>'
+      +'<p>공식 게시판 확인 '+esc(time(calendar.checked))+' · 매칭표 '+esc(calendar.day)+' · 지켈 '+esc(calendar.jikel)+'</p>'
+      +'<p>'+esc(calendar.error||'공식 매칭표 적용')+' · 만렙노트 '+esc(calendar.secondary||'비교 대기')+'</p>'
+      +(calendar.notices||[]).map(item=>'<p>'+esc(time(item.at))+' · '+esc(item.msg)+'</p>').join('')+'</section>';
     const reports=Array.isArray(health?.runs)?health.runs:[];
     const monitoring=!health?'':'<section class="admin-routine-section" style="overflow-wrap:anywhere"><h3>지켈 매칭 · 매주 수요일 09:05</h3>'
       +'<p>'+esc(match.state||'대기')+' · 확인 '+esc(time(match.checked))+' · 마지막 기준 '+esc(match.confirmed_time||'미확인')+'</p>'
@@ -72,7 +77,7 @@
          +(run.errors?'<p>'+esc(String(run.errors).replaceAll('OFFICIAL_PRECHECK_PARSE_FAILED','공식 수치 판독 실패').replaceAll('IDENTITY_RECOVERY_EVIDENCE_INCOMPLETE','캐릭터 식별 보류'))+'</p>':'')
          +(run.id&&terminal&&failed+left>0&&data.characterSchedule?.canEdit&&!health.running?'<button type="button" class="admin-btn" data-kj-retry="'+i+'">미완료만 재조회</button>':'')+'</div>';
       }).join('')+'</details></section>';
-    root.innerHTML=storage+monitoring+(rows.length?
+    root.innerHTML=storage+calendarView+monitoring+(rows.length?
       (scheduled.length?'<section class="admin-routine-section"><h3>예약 시간표</h3><p>00:00부터 시각 순서입니다. 매주 작업은 해당 요일에 실행합니다.</p>'+table(scheduled,true)+'</section>':'')
       +(repeated.length?'<section class="admin-routine-section"><h3>반복 작업</h3><p>하루 동안 일정한 간격으로 실행하는 작업입니다.</p>'+table(repeated,false)+'</section>':'')
       :'<div class="admin-empty">등록된 서버 루틴이 없습니다.</div>');
