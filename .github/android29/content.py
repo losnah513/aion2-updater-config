@@ -61,6 +61,11 @@ def merge(name, app, base, web):
         return web
     if web == base:
         return app
+    # Web-only shell cache keys must not override packaged navigation or script order.
+    if name in ('arcana/index.html', 'm/sanctuary/index.html'):
+        web = re.sub(rb'(/ui/kinojo-(?:common-ui|bgm-navigation)[.]js[?][^"]+?)&amp;frame=[0-9]+(?=")', rb'\1', web)
+        if web == base:
+            return app
     # The APK keeps its own script order and worker tags. Replay version-only
     # changes for shared scripts and stylesheets without replacing the Android HTML wrapper.
     if name == "arcana/index.html":

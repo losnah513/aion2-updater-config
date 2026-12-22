@@ -7,25 +7,68 @@
 <meta name="description" content="아이온2 서버별 아티팩트 점령전과 이벤트를 음성 또는 효과음으로 알려주는 키노조 알리미. 안드로이드 설치와 알림 설정 방법을 확인하세요.">
 <link rel="canonical" href="https://kinojo.info/alert/">
 <link rel="icon" href="icon.webp">
+<link href="../ui/kinojo-common-ui.css?cache=2026082101&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107" rel="stylesheet"/>
+<link href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107&amp;layout=2026121602" rel="stylesheet"/>
+<link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
+<script src="../ui/kinojo-device-router.js?cache=2026120901"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#17253c;background:#f4f7fb;font:16px/1.6 system-ui,sans-serif;letter-spacing:-.025em;word-break:keep-all}
-header{background:white;border-bottom:1px solid #e4eaf2}header div,main,footer{max-width:950px;margin:auto;padding:0 22px}header div{height:66px;display:flex;align-items:center;justify-content:space-between}
-a{color:inherit;text-decoration:none}header a{font-size:14px;font-weight:650}header a:first-child{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:850}svg{width:24px;height:24px;flex:none}
-main{display:grid;grid-template-columns: .94fr 1.06fr;gap:22px;align-items:start;margin:48px auto 18px}article,section{border-radius:24px;background:#fff;border:1px solid #e4eaf2;padding:30px}
-article{text-align:center;background:linear-gradient(156deg,#eaf2ff,#fff 49%)}img{width:98px;height:98px;border-radius:25%;margin:6px auto 14px;display:block}
-h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.055em}h2{font-size:21px}h3{font-size:16px}p,footer{font-size:14px;color:#52647c}small{font-size:13px;color:#566a84;display:block;margin:4px 0 18px}
-article p{margin:12px 0 22px;font-size:16px}button{border:none;border-radius:14px;font:inherit;font-weight:700;width:100%;display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;background:#1859df;color:white;cursor:pointer;transition:background .15s,transform .15s}button:enabled:hover{background:#1449ba}button:enabled:active{transform:scale(.98)}button:disabled{background:#edf1f6;color:#627189;cursor:default}button+button{margin-top:10px}#status{font-size:13px;margin:13px 0 0}
-ol{list-style:none;padding:0;counter-reset:step;margin:22px 0}li{position:relative;padding-left:42px;counter-increment:step}li+li{margin-top:20px}li:before{content:counter(step);position:absolute;left:0;top:0;font-weight:750;font-size:14px;line-height:29px;width:29px;text-align:center;color:#1859df;background:#ebf2ff;border-radius:10px}li p{margin-top:4px}details{border-top:1px solid #e6ebf1;padding-top:14px;margin-top:14px}summary{font-size:15px;font-weight:680;cursor:pointer}details p{margin-top:9px}footer{padding-bottom:calc(30px + env(safe-area-inset-bottom));font-size:13px}footer a,details a{text-decoration:underline;text-underline-offset:3px}
-@media(max-width:760px){main{grid-template-columns:1fr;margin-top:16px;gap:14px}header div,main,footer{padding-inline:16px}article,section{padding:22px;border-radius:20px}header div{height:57px}img{width:80px;height:80px;margin:0 auto 10px}article p{font-size:15px;margin:10px 0 18px}h1{font-size:26px}}
-@media(prefers-reduced-motion:reduce){button{transition:none}}
-.apple{display:block;background:#1659df;color:white;border-radius:14px;padding:16px;margin:12px 0;text-decoration:none;font-weight:750;text-align:center}.iosGuide{line-height:1.7;font-size:14px;text-align:left;display:flow-root}.iosGuide img{border-radius:0;width:112px;height:112px;float:right;margin-left:10px}@media(max-width:650px){.iosGuide img{display:none}}#old-record[hidden]{display:none}#old-record button{background:#eef4ff;color:#1947a0;font-size:14px}</style>
-</head>
-<body>
-<header><div><a href="/"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="none" stroke="#1859df" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M6 6V22M21 6L12 14L21 22"/></svg>KINOJO INFO</a><a href="/">홈으로 ›</a></div></header>
-<main>
+body{margin:0;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}
+
+#alertContent *{box-sizing:border-box}
+#alertContent{margin:0;color:#17253c;background:#f4f7fb;font:16px/1.6 system-ui,sans-serif;letter-spacing:-.025em;word-break:keep-all}
+#alertContent a{color:inherit;text-decoration:none}
+#alertContent svg{width:24px;height:24px;flex:none}
+#alertContent{display:grid;max-width:950px;padding-inline:22px;grid-template-columns: .94fr 1.06fr;gap:22px;align-items:start;margin:48px auto 18px}
+#alertContent article,#alertContent section{border-radius:24px;background:#fff;border:1px solid #e4eaf2;padding:30px}
+#alertContent article{text-align:center;background:linear-gradient(156deg,#eaf2ff,#fff 49%)}
+#alertContent img{width:98px;height:98px;border-radius:25%;margin:6px auto 14px;display:block}
+#alertContent h1,#alertContent h2,#alertContent h3,#alertContent p{margin:0}
+#alertContent h1{font-size:29px;letter-spacing:-.055em}
+#alertContent h2{font-size:21px}
+#alertContent h3{font-size:16px}
+#alertContent p,#alertContent footer{font-size:14px;color:#52647c}
+#alertContent small{font-size:13px;color:#566a84;display:block;margin:4px 0 18px}
+#alertContent article p{margin:12px 0 22px;font-size:16px}
+#alertContent button{border:none;border-radius:14px;font:inherit;font-weight:700;width:100%;display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;background:#1859df;color:white;cursor:pointer;transition:background .15s,transform .15s}
+#alertContent button:enabled:hover{background:#1449ba}
+#alertContent button:enabled:active{transform:scale(.98)}
+#alertContent button:disabled{background:#edf1f6;color:#627189;cursor:default}
+#alertContent button+button{margin-top:10px}
+#alertContent #status{font-size:13px;margin:13px 0 0}
+#alertContent ol{list-style:none;padding:0;counter-reset:step;margin:22px 0}
+#alertContent li{position:relative;padding-left:42px;counter-increment:step}
+#alertContent li+li{margin-top:20px}
+#alertContent li:before{content:counter(step);position:absolute;left:0;top:0;font-weight:750;font-size:14px;line-height:29px;width:29px;text-align:center;color:#1859df;background:#ebf2ff;border-radius:10px}
+#alertContent li p{margin-top:4px}
+#alertContent details{border-top:1px solid #e6ebf1;padding-top:14px;margin-top:14px}
+#alertContent summary{font-size:15px;font-weight:680;cursor:pointer}
+#alertContent details p{margin-top:9px}
+#alertContent footer{padding-bottom:calc(30px + env(safe-area-inset-bottom));font-size:13px}
+#alertContent footer a,#alertContent details a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){#alertContent{grid-template-columns:1fr;margin-top:16px;gap:14px}
+#alertContent,#alertContent footer{padding-inline:16px}
+#alertContent article,#alertContent section{padding:22px;border-radius:20px}
+#alertContent img{width:80px;height:80px;margin:0 auto 10px}
+#alertContent article p{font-size:15px;margin:10px 0 18px}
+#alertContent h1{font-size:26px}}
+@media(prefers-reduced-motion:reduce){#alertContent button{transition:none}}
+#alertContent .apple{display:block;background:#1659df;color:white;border-radius:14px;padding:16px;margin:12px 0;text-decoration:none;font-weight:750;text-align:center}
+#alertContent .iosGuide{line-height:1.7;font-size:14px;text-align:left;display:flow-root}
+#alertContent .iosGuide img{border-radius:0;width:112px;height:112px;float:right;margin-left:10px}
+@media(max-width:650px){#alertContent .iosGuide img{display:none}}
+#alertContent #old-record[hidden]{display:none}
+#alertContent #old-record button{background:#eef4ff;color:#1947a0;font-size:14px}
+#alertContent{max-width:990px!important;margin:18px auto!important;padding:0;background:transparent}
+#alertContent footer{grid-column:1/-1}
+#alertContent article>h2{font-size:27px}
+.kinojo-page-heading .kinojo-page-time,.kinojo-page-heading .kinojo-page-mobile-time{display:none}
+</style></head>
+<body data-kinojo-layout="alert">
+<main id="alertContent">
+<header class="kinojo-data-heading"><h1>키노조 알리미 다운로드</h1></header>
 <article>
 <img src="icon.webp" alt="" width="98" height="98">
-<h1>키노조 알리미</h1>
+<h2>키노조 알리미</h2>
 <small>버전 1.3.1　·　Android 12 이상　·　7.7 MB</small>
 <p>슈고 페스타부터 서버별 아티팩트 점령전까지, 원하는 시간에 기기 알림으로 알려드려요.</p>
 <aside style="background:#edf4ff;color:#153968;text-align:left;border-radius:16px;padding:14px 16px;margin:16px auto;line-height:1.65;font-size:15px"><strong>기존 키노조 사용 안내</strong><br>1.3.0 사용자는 앱에서 업데이트를 눌러 그대로 설치하세요. 1.2.9 이하에서 1.3.1은 ‘키노조 알리미’로 따로 설치돼요. 기존 앱은 그대로 두고 새 앱에서 권한과 알림 일정을 다시 설정해 주세요. 새 앱에서 상단 배너 테스트를 마친 뒤 기존 앱의 ‘전체 알림 잠시 끄기’를 켜면 중복 알림을 막을 수 있어요.</aside>
@@ -49,9 +92,29 @@ ol{list-style:none;padding:0;counter-reset:step;margin:22px 0}li{position:relati
 <p>이 브라우저에서 이전에 공유했던 다운로드 기록만 삭제해요. 앱 이용 기록은 앱의 알림 환경에서 관리할 수 있어요.</p>
 <button type="button" id="forget">이전 기록 삭제</button><p id="old-result" role="status"></p></details>
 </section>
-</main>
 <footer>키노조는 비공식 아이온2 도구입니다. 점검이나 운영 변경 시 <a href="https://aion2.plaync.com/ko-kr/board/notice/list">게임 공식 공지</a>를 확인해 주세요.</footer>
+</main>
+<script src="../core/kinojo-api.js?cache=2026062922&amp;reliability=2026103101"></script>
+<script src="../core/kinojo-cache.js?cache=2026062922"></script>
+<script src="../core/kinojo-permissions.js?cache=2026071517"></script>
+<script src="../core/kinojo-toast.js?cache=2026062922"></script>
+<script src="../core/kinojo-modal.js?cache=2026062922"></script>
+<script src="../core/kinojo-route-guard.js?cache=2026090701"></script>
+<script src="../core/kinojo-debug.js?cache=2026062922"></script>
+<script src="../core/kinojo-logger.js?cache=2026062922"></script>
+<script src="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;clock=2026121301&amp;frame=2026122201"></script>
+<script src="../ui/kinojo-admin-panel.js?cache=2026071712"></script>
+<script src="../core/kinojo-supabase-client.js?cache=2026080205&amp;reliability=2026103101"></script>
+<script src="../core/kinojo-supabase-rpc.js?cache=2026082806&amp;reliability=2026103101"></script>
+<script src="../core/kinojo-supabase-features.js?cache=2026103101"></script>
+<script src="../core/kinojo-auth-session.js?cache=2026081801"></script>
+<script src="../core/kinojo-auth-service.js?cache=2026081801"></script>
+<script src="../core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601"></script>
+<script src="../core/kinojo-motion.js?v=20261212"></script>
+<script defer src="../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
+<script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603&amp;frame=2026122201"></script>
 <script>
+(()=>{
 const apk=document.querySelector('#apk'),statusText=document.querySelector('#status');
 const ua=navigator.userAgent, hints=navigator.userAgentData;
 if(/Android/i.test(ua)&&(/Mobile|SM-F[0-9]/i.test(ua)||hints?.mobile)){
@@ -78,5 +141,6 @@ try{
   }
  }
 }catch{}
+})();
 </script>
 </body></html>
