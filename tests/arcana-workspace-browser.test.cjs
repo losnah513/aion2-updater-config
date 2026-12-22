@@ -295,9 +295,12 @@ async function checkCharacterImport(page, root, mobile){
   await page.locator('.arcana-routes button').first().click();
   assert.ok(await page.locator('.arcana-route-details').isVisible());
   const changes=page.locator('.arcana-route-details tr[data-status]');
-  assert.deepEqual(await changes.evaluateAll(rows=>rows.map(row=>row.dataset.status)),['변경','변경']);
-  assert.match(await changes.nth(0).textContent(),/활력의 성배.*세트만 변경/s);
-  assert.match(await changes.nth(1).textContent(),/징벌의 천칭.*1번.*예리한 일격 \+2/s);
+  assert.equal(await changes.count(),24);
+  assert.deepEqual(await changes.evaluateAll(rows=>rows.map(r=>r.cells[r.cells.length-2].textContent.slice(0,2))),
+    Array.from({length:24},(_,i)=>(i%4+1)+'번'));
+  assert.equal(await page.locator('.arcana-route-details td[rowspan="4"]').count(),6);
+  assert.match(await changes.nth(0).textContent(),/수호의 성배.*1번.*예리한 일격.*유지/s);
+  assert.match(await changes.nth(20).textContent(),/징벌의 천칭.*1번.*예리한 일격 \+2.*추가/s);
   assert.equal(await page.locator('[data-arcana-type="성배"]').textContent(),'활력의 성배');
   const rankedGrail=page.locator('.arcana-route-details [data-item="수호의 성배"]');
   assert.match(await rankedGrail.textContent(),/세트 변경/);
@@ -307,7 +310,7 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await refBox.locator('[data-item]').count(),4);
   await refBox.locator('summary').click();
   assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/수호의 성배 .*세트 변경/);
-  assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/변경할 카드 · 현재 → 추천[\s\S]*징벌의 천칭 · 1번 · — → 예리한 일격 \+2 변경/);
+  assert.match(await page.evaluate(()=>ArcanaApp.cardEditor.getGuideText()),/아르카나별 4칸 · 현재 → 추천[\s\S]*징벌의 천칭 · 1번 · — → 예리한 일격 \+2 추가/);
   const main=await page.evaluate(()=>{
     const result=ArcanaApp.state.recommendationMeta.rows.find(row=>row.skill==='예리한 일격');
     return {current:result.current,bonus:result.bonus,final:result.finalLevel,missing:ArcanaApp.state.recommendationMeta.rows.some(row=>row.skill==='도약 찍기')};

@@ -160,6 +160,9 @@ jobs:
           done
           node --check supabase/functions/kinojo-member-profile/index.ts
 
+          node tests/arcana-card-rules.test.cjs
+          node tests/arcana-priority.test.cjs
+          node tests/arcana-complete-cards.test.cjs
           node tests/visitor-traffic.test.js
           node tests/character-seal-slots.test.js
           node tests/web-shell-auth-contract.test.js

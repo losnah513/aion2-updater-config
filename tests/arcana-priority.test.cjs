@@ -190,8 +190,8 @@ assert.deepEqual(scenarios.routes.map(x=>x.meta.replacement.length),[0,1,2]);
 assert.deepEqual(scenarios.routes.map(x=>x.meta.rows[0].finalLevel),[14,15,16]);
 assert.deepEqual(scenarios.rings,[fullRing('L'),fullRing('R')]);
 assert.equal(scenarios.meta.edits.length,0);
-assert.ok(scenarios.routes[1].meta.advice.some(x=>x.includes('교체 조건')));
-assert.ok(scenarios.routes[2].meta.advice.some(x=>x.includes('14 → 교체 16')));
+assert.match(scenarios.routes[1].meta.label,/반지 옵션 1곳 변경/);
+assert.ok(scenarios.routes[2].meta.advice.some(x=>x.includes('변경 전 14 → 변경 후 16')));
 for(const index of [0,1]){
   const rings={ring1:fullRing('L'),ring2:fullRing('R')};
   const key='ring'+(index+1);

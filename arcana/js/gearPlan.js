@@ -793,12 +793,148 @@ Object.assign(ArcanaApp.gearPlan, {
     list.scrollTop=top;
   },
 
+  // The worker fixes the selected goals first. Rank only the spare slots here,
+  // where the web page and the Android client both have the class samples.
+  completeCards(route, targets, held) {
+    const a=ArcanaApp, s=a.state, key=s.currentClassKey, profile=s.importedCharacter;
+    const selected=new Set(targets.map(t=>t.skill)), passive=new Set(s.passiveSkills);
+    const active=a.activeAdoption?.[key], sample=a.pveSample?.[key];
+    const normalize=name=>name.normalize('NFKC').replace(/\s/g,'');
+    const levels=new Map(Object.entries(sample?.levels||{}).map(([k,v])=>[normalize(k),v]));
+    const policy=this.pvePolicy();
+    const rates=new Map(), measured=new Set(), evidence=new Map();
+    const rows=new Map((profile?.rows||[]).map(r=>[normalize(r.name),r]));
+    const sum=(lists,skill)=>Object.values(lists||{}).flat()
+      .reduce((n,x)=>n+(x.skill===skill?x.level:0),0);
+    const base=new Map();
+    for(const skill of new Set(Object.values(s.skillsByArcana).flat())){
+      if(selected.has(skill))continue;
+      const name=normalize(skill), isPassive=passive.has(skill);
+      const row=profile?.breakdown?.[skill]||rows.get(name);
+      const rings=isPassive?0:sum(route.rings,skill);
+      const fixed=Math.max(0,(row?.equipment||0)-(isPassive?0:sum(profile?.equipped?.rings,skill)));
+      const basis=profile ? row?.basis??profile.levels?.[skill] : 14;
+      if(Number.isFinite(basis) && row?.valid!==false)base.set(skill,basis+fixed+rings);
+      const lv=levels.get(name), counts=active?.counts?.[name];
+      const gear=policy?.keepScore(skill)||0;
+      // 16+ includes 20+, and 32+ includes 36+. Missing data is not a zero vote.
+      const usage=isPassive ? (lv && sample.n ? (lv.atLeast32+lv.atLeast36)/(2*sample.n) : null)
+        : (counts && active.n ? (2*counts[0]+counts[1])/(2*active.n) : null);
+      if(usage!=null || gear>0)measured.add(skill);
+      if(usage!=null){
+        const n=isPassive?sample.n:active.n;
+        const count=isPassive?lv.atLeast32:counts[0]+counts[1];
+        evidence.set(skill,(isPassive?'32':'16')+' 이상 '+Math.round(100*count/n)+'%');
+      }else if(gear>0)evidence.set(skill,'장비 채용 '+Math.round(100*gear)+'%');
+      rates.set(skill,usage==null ? gear : (3*usage+gear)/4);
+    }
+
+    const parts=s.arcanaTypes.filter(p=>!held.includes(p));
+    const owned=s.ownedCards, cards=route.cards;
+    for(const part of parts)cards[part]=cards[part].filter(x=>selected.has(x.skill));
+    // Move only new active options off shared cards when they can replace
+    // low-use rolls. Preserve the exact skill total and all reserved passives.
+    const shared=['성배','천칭'];
+    for(const part of ['양피지','나침반']){
+      if(!parts.includes(part))continue;
+      const pool=s.skillsByArcana[part], dest=cards[part];
+      const low=(owned[part]||[]).filter(x=>measured.has(x.skill) && rates.get(x.skill)<0.10);
+      const good=(owned[part]||[]).filter(x=>x.skill && !selected.has(x.skill) && !low.includes(x));
+      let room=Math.min(low.length,4-dest.length-good.length);
+      const candidates=shared.filter(k=>parts.includes(k)).flatMap(k=>cards[k]
+        .filter(x=>pool.includes(x.skill) && !(owned[k]||[]).some(y=>y.skill===x.skill))
+        .map(slot=>({k,slot}))).sort((x,y)=>y.slot.level-x.slot.level);
+      for(const {k,slot} of candidates){
+        if(room<=0)break;
+        if(dest.some(x=>x.skill===slot.skill))continue;
+        const available=6-[...dest,...good].reduce((n,x)=>n+x.level-1,0);
+        if(available<1)continue;
+        const level=Math.min(slot.level,available);
+        const index=cards[k].indexOf(slot);
+        if(level===slot.level)cards[k].splice(index,1);
+        else cards[k][index]={...slot,level:slot.level-level};
+        dest.push({...slot,level});
+        room--;
+      }
+    }
+    // Narrow pools first. Count levels already supplied by the other cards.
+    parts.sort((x,y)=>s.skillsByArcana[x].length-s.skillsByArcana[y].length);
+    for(const part of parts){
+      const fixed=cards[part], free=4-fixed.length;
+      if(!free)continue;
+      const budget=5-fixed.reduce((n,x)=>n+x.level-1,0);
+      const current=new Map((owned[part]||[]).map(x=>[x.skill,x.level]));
+      // Bounded knapsack: each legal skill can appear at most once on this card.
+      let states=new Map([[0,{score:0,used:0,slots:[]}]]);
+      for(const skill of new Set(s.skillsByArcana[part])){
+        if(selected.has(skill))continue;
+        const old=current.get(skill)||0, rate=rates.get(skill)||0;
+        const steps=passive.has(skill)?[32,36]:[16,20];
+        const start=base.has(skill)?base.get(skill)+sum(cards,skill):null;
+        const next=start==null?null:steps.find(n=>n>start);
+        // Never invent an option with no meaningful adoption or no headroom.
+        if(!old && (rate<0.10 || start!=null && !next))continue;
+        const choices=new Set([1,old]);
+        if(next && rate>=0.10)choices.add(next-start);
+        const updated=new Map(states);
+        for(const state of states.values()){
+          if(state.slots.length>=free)continue;
+          for(const level of choices){
+            const used=state.used+level-1;
+            if(level<1 || level>4 || used>budget)continue;
+            const reaches=next && start+level>=next;
+            const utility=start!=null && !next ? 0 : rate*(reaches?1.5:1);
+            const retention=old===level?0.10:old?0.03:0;
+            const downgrade=old>level && rate>=0.10 && start!=null && start+old<=steps[1];
+            const score=state.score+utility+retention-(downgrade?0.25:0);
+            const id=(state.slots.length+1)*6+used;
+            if(score<=(updated.get(id)?.score??0))continue;
+            updated.set(id,{score,used,slots:[...state.slots,{skill,level,extra:true}]});
+          }
+        }
+        states=updated;
+      }
+      const best=[...states.values()].sort((x,y)=>y.score-x.score || x.used-y.used)[0];
+      fixed.push(...best.slots);
+    }
+    const m=route.meta;
+    m.cardRows=this.cardRows(s.arcanaTypes,owned,cards,held);
+    for(const row of m.cardRows){
+      if(row.extra && row.status==='변경')row.reason=evidence.get(row.skill);
+    }
+    const changes=m.cardRows.filter(r=>r.status==='변경'||(r.status==='자유 선택'&&r.from!=='—'));
+    const other=m.edits.filter(e=>!s.arcanaTypes.includes(e.part));
+    m.edits=[...other,...changes.map(({part,from,to})=>({part,from,to}))];
+    m.changes.cards=changes.length;
+    m.changes.total=m.edits.length;
+    m.affected.cards=new Set(changes.map(r=>r.part)).size;
+    const extras=changes.filter(r=>r.extra).length;
+    const labels=m.label.split(/ · | \/ /).filter(x=>!/^아르카나 |^변경 없음$|^현재 세팅 유지$/.test(x));
+    const requiredParts=new Set(changes.filter(r=>!r.extra).map(r=>r.part));
+    if(requiredParts.size)labels.push('아르카나 '+requiredParts.size+'개');
+    if(extras)labels.push('보완 '+extras+'칸');
+    m.label=labels.join(' · ')||'현재 세팅 유지';
+    // Recheck warnings against the final layout, including the restored locked rings.
+    const warning='레벨이 내려가요. 장비 채용률';
+    for(const text of m.advice.filter(x=>x.startsWith('주의 · ') && x.includes(warning))){
+      const skills=text.slice('주의 · '.length,text.indexOf(' '+warning)).split(', ');
+      const keep=skills.filter(skill=>m.edits.some(e=>!s.arcanaTypes.includes(e.part) &&
+        !e.part.startsWith('반지 ') && e.from.startsWith(skill+' +')) ||
+        sum(owned,skill)+sum(s.equipmentOptions,skill)>sum(cards,skill)+sum(route.rings,skill));
+      m.advice.splice(m.advice.indexOf(text),1,...(keep.length?[text.replace(skills.join(', '),keep.join(', '))]:[]));
+    }
+    m.advice=m.advice.filter(text=>!s.arcanaTypes.some(p=>text.startsWith(p+' · ')&&text.includes(' → ')) &&
+      !/^(변경 제안|탐색 한도 내 제안) · 옵션 |^현재 옵션/.test(text));
+    m.advice.unshift('옵션 변경 '+m.changes.total+'곳 · 아르카나 '+changes.length+' · 반지 '+m.changes.rings+' · 기타 장비 '+m.changes.gear);
+    if(extras)m.advice.push('보완 '+extras+'칸은 선택 사항이에요. 목표 배치 후 남은 칸에 클래스별 채택률과 다음 레벨 구간을 고려했어요.');
+  },
+
   // Compare by skill, not by array order. Kept rows never count as edits.
   cardRows(types,owned,proposed,held=[]){
     return types.flatMap(part=>{
-      const before=(owned[part]||[]).filter(x=>x.skill);
+      const before=owned[part]||[];
       const after=(proposed[part]||[]).filter(x=>x.skill && !x.isFreeSlot);
-      const slots=Array.from({length:4},(_,i)=>({part,old:before[i]}));
+      const slots=Array.from({length:4},(_,i)=>({part,old:before[i]?.skill?before[i]:null}));
       for(const row of slots){
         const i=after.findIndex(x=>x.skill===row.old?.skill);
         if(i>=0)row.next=after.splice(i,1)[0];
@@ -808,7 +944,7 @@ Object.assign(ArcanaApp.gearPlan, {
         next ||= after.shift();
         const status=held.includes(part)?'확인 필요':!next?'자유 선택':
           old?.skill===next.skill && old.level===next.level?'유지':'변경';
-        return {part,from:format(old),to:format(next),status,skill:next?.skill,level:next?.level};
+        return {part,extra:!!next?.extra,from:format(old),to:format(next),status,skill:next?.skill,level:next?.level};
       });
     });
   },
@@ -853,9 +989,9 @@ Object.assign(ArcanaApp.gearPlan, {
 
     for(const route of plan.routes){
       for (const card of held) route.cards[card]=s.ownedCards[card] || [];
-      route.meta.cardRows=this.cardRows(s.arcanaTypes,s.ownedCards,route.cards,held);
+      this.completeCards(route,targets,held);
       if(route.meta.cardRows.some(r=>r.status==='자유 선택'))
-        route.meta.advice.push('자유 선택은 목표에 필요한 스킬이 없는 칸이에요. 해당 카드에서 중복되지 않는 스킬을 +1로 넣고, 추가 강화는 남은 성장 포인트 안에서 선택하세요.');
+        route.meta.advice.push('자유 선택은 목표 외에 추천할 만한 후보가 부족한 칸이에요. 임의의 스킬을 넣지 않았어요.');
       if (held.length) route.meta.advice.unshift(held.join(', ')+' 변경 제외 · 확인된 옵션만 계산했어요.');
       if (profile?.equipped?.issues?.length) route.meta.advice.unshift(...profile.equipped.issues);
       if(s.passiveTargets?.length) {
