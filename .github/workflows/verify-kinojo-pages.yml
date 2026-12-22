@@ -99,7 +99,13 @@ jobs:
       - name: Checkout PR head or current commit
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+
+      - name: Check shared admin cache and revision bumps
+        env:
+          ADMIN_COMPARE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tests/admin-cache-contract.test.js
 
       - name: Verify JavaScript syntax and modal contracts
         shell: bash

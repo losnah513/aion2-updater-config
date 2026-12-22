@@ -1,3 +1,4 @@
+require('./helpers/admin-cache').verify();
 const assert=require('assert');
 const fs=require('fs');
 const path=require('path');
@@ -19,7 +20,7 @@ for(const token of ['memberCursorStack:[]','memberNextCursor:',"const MEMBER_PAG
 }
 for(const entry of ['admin/index.html','m/admin/index.html']){
   const html=read(entry);
-  for(const token of ['id="memberPrevBtn"','id="memberNextBtn"','id="memberPageInfo"','kinojo-supabase-rpc.js?cache=2026082806','kinojo-supabase-features.js?cache=2026103101','admin.js?cache=2026090804']){
+  for(const token of ['id="memberPrevBtn"','id="memberNextBtn"','id="memberPageInfo"','kinojo-supabase-rpc.js?cache=2026082806','kinojo-supabase-features.js?cache=2026103101']){
     assert.ok(html.includes(token),entry+' missing '+token);
   }
 }

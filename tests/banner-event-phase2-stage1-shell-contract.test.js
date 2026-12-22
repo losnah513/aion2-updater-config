@@ -1,4 +1,5 @@
 'use strict';
+require('./helpers/admin-cache').verify();
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -76,7 +77,5 @@ for(const token of [
 ])assert.ok(workflow.includes(token),`publish readback/reset contract missing: ${token}`);
 
 assert.ok(loader.includes('v2026090804'),'current admin loader generation missing');
-assert.ok(desktop.includes('admin.js?cache=2026090804'),'desktop loader generation mismatch');
-assert.ok(mobile.includes('admin.js?cache=2026090804'),'mobile loader generation mismatch');
 
 console.log('PASS banner event phase-2 stage-1 shell contract');

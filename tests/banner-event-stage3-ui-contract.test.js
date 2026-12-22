@@ -1,3 +1,4 @@
+require('./helpers/admin-cache').verify();
 const fs=require('fs');
 const path=require('path');
 const assert=require('assert');
@@ -55,7 +56,5 @@ assert.ok(workflow.includes("'event-save'"),'stage 5 draft persistence missing')
 assert.ok(workflow.includes("'event-publish'"),'stage 5 publish action missing');
 
 assert.ok(loader.includes('v2026090804'),'current admin loader cache generation missing');
-assert.ok(desktop.includes('admin.js?cache=2026090804'),'desktop admin cache mismatch');
-assert.ok(mobile.includes('admin.js?cache=2026090804'),'mobile admin cache mismatch');
 
 console.log('PASS banner event stage-3 UI contract');

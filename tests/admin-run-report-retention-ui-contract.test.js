@@ -1,3 +1,4 @@
+require('./helpers/admin-cache').verify();
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,7 +19,6 @@ for (const html of [desktop, mobile]) {
     '<option value="5">최근 5건</option>',
     '<option value="10">최근 10건</option>',
     '7일간 보관합니다.',
-    'admin.js?cache=2026090804',
   ]) assert.ok(html.includes(token), `run-report history UI contract missing: ${token}`);
 }
 
