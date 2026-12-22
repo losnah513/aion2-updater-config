@@ -59,6 +59,10 @@ async function test(browser,width){
     assert.equal(await child.locator('#apk').isEnabled(),mobile);
     assert.equal(await child.locator('.apple').getAttribute('href'),'/app/');
     await check();
+    await child.locator('#iosTab').click();
+    await child.locator('#iosPanel .apple').waitFor();
+    assert.equal(await child.locator('#androidPanel').isVisible(),false);
+    await child.locator('#androidTab').click();
     await p.goBack();
     await row.getByText('필터').waitFor();
     await p.goForward();
@@ -67,6 +71,13 @@ async function test(browser,width){
     await p.waitForURL(start);
     await check();
     await p.goto('https://kinojo.info/alert/');
+    const intro=await p.locator('#alertContent article').boundingBox();
+    const panel=await p.locator('#alertContent section').boundingBox();
+    assert.ok(width<660 ? panel.y>=intro.y+intro.height-1 : panel.x>=intro.x+intro.width);
+    await p.locator('#androidTab').press(width<660?'ArrowRight':'ArrowDown');
+    await p.locator('#iosPanel .apple').waitFor();
+    assert.equal(await p.locator('#apk').isVisible(),false);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await p.evaluate(()=>{
       window.shellNodes=['.kinojo-topbar','[data-persistent-bar]','[data-home-bgm]','audio'].map(s=>document.querySelector(s));
       scrollTo(0,document.body.scrollHeight);
