@@ -26,3 +26,7 @@ for name, data in [("site/config.json", b"{}"), ("site/a.js", b"// ?access="),
         continue
     raise AssertionError(name)
 print("Signature, merge and rejection tests passed")
+base_html = b'<script src="js/gearPlan.js?v=2"></script>'
+app_html = base_html.replace(b'v=2', b'v=1') + b'<script src="js/solver.js"></script>'
+web_html = base_html.replace(b'v=2', b'v=3')
+assert merge("arcana/index.html", app_html, base_html, web_html) == app_html.replace(b'v=1', b'v=3')

@@ -248,19 +248,19 @@ ArcanaApp.cardEditor = {
     return table;
   },
 
-  guideChanges(meta,reference) {
-    const rows=meta?.cardRows||[];
-    return [...new Set(rows.map(r=>r.part))].flatMap(part=>{
-      const group=rows.filter(r=>r.part===part);
-      const changed=group.flatMap((r,i)=>r.status==='변경'&&r.from!==r.to
-        ? [{...r,from:(i+1)+'번 · '+r.from}] : []);
-      if(changed.length)return changed;
-      const item=this.recommendedItem(part,reference);
-      if(item.changed && !group.some(r=>r.status==='확인 필요')){
-        return [{part,from:ArcanaApp.state.importedCharacter.equipped.cardNames[part],to:'세트만 변경',status:'변경'}];
-      }
-      return [];
+  guideChanges(meta) {
+    const positions=new Map();
+    return (meta?.cardRows||[]).map(row=>{
+      const slot=(positions.get(row.part)||0)+1;
+      positions.set(row.part,slot);
+      return {...row,from:slot+'번 · '+row.from};
     });
+  },
+
+  guideStatus(row) {
+    if(row.status==='변경' && row.extra)return '보완';
+    if(row.status==='변경' && (row.from==='—'||row.from.endsWith('· —')))return '추가';
+    return row.status;
   },
 
   createAdviceList() {
@@ -328,15 +328,15 @@ ArcanaApp.cardEditor = {
         head.append(th);
       }
       const rows=table.createTBody();
-      const cards=this.guideChanges(meta,reference);
+      const cards=this.guideChanges(meta);
       const others=meta.edits.filter(e=>!meta.cardRows?.some(r=>r.part===e.part));
       const insert=edit=>{
         const row=rows.insertRow();
         for(const value of [edit.part,edit.from,edit.to])row.insertCell().textContent=value;
       };
       others.filter(e=>!e.part.startsWith('반지 ')).forEach(insert);
-      cards.forEach(({part,from,to,status},i)=>{
-        status=this.recommendedItem(part,reference).status(status);
+      cards.forEach((entry,i)=>{
+        const {part,from,to}=entry, status=this.guideStatus(entry);
         const row=rows.insertRow();
         row.dataset.status=status;
         if(cards[i-1]?.part!==part){
@@ -350,10 +350,14 @@ ArcanaApp.cardEditor = {
         row.insertCell().textContent=from;
         const cell=row.insertCell();
         if(to!=='—')cell.append(to+' ');
-        if(status!=='변경'){
-          const tag=document.createElement('small');
-          tag.textContent=status;
-          cell.append(tag);
+        const tag=document.createElement('small');
+        tag.textContent=status;
+        cell.append(tag);
+        if(entry.reason){
+          const detail=document.createElement('div');
+          detail.textContent=entry.reason;
+          detail.style.cssText='font-size:11px;color:#53657a;font-weight:400';
+          cell.append(detail);
         }
       });
       others.filter(e=>e.part.startsWith('반지 ')).forEach(insert);
@@ -397,11 +401,11 @@ ArcanaApp.cardEditor = {
       const reference=this.rankedSet();
       if(reference)lines.push('',reference.title,reference.source,
         reference.ranks.map(n=>n+'위').join('·')+' 배치 · '+reference.extra.map(t=>reference.names[t]).join(' / '));
-      const changed=this.guideChanges(current,reference);
-      if(changed.length)lines.push('', '변경할 카드 · 현재 → 추천');
+      const changed=this.guideChanges(current);
+      if(changed.length)lines.push('', '아르카나별 4칸 · 현재 → 추천');
       for(const r of changed){
         const item=this.recommendedItem(r.part,reference);
-        lines.push(item.name+(item.changed?' (세트 변경)':'')+' · '+r.from+' → '+(r.to==='—'?'':r.to+' ')+item.status(r.status));
+        lines.push(item.name+(item.changed?' (세트 변경)':'')+' · '+r.from+' → '+(r.to==='—'?'':r.to+' ')+this.guideStatus(r)+(r.reason?' · '+r.reason:''));
       }
     }
     if (advice.length > 0) {
@@ -491,9 +495,9 @@ ArcanaApp.cardEditor = {
       level.className = 'arcana-recommend-level';
       level.textContent = slot.level ? '+' + slot.level : '';
       slotEl.append(label, level);
-      if(slot.skill && ['유지','확인 필요'].includes(slot.status)){
+      if(slot.status && !isFreeSlot){
         const tag=document.createElement('small');
-        tag.textContent=item.status(slot.status);
+        tag.textContent=this.guideStatus(slot);
         slotEl.append(tag);
       }
       card.appendChild(slotEl);
