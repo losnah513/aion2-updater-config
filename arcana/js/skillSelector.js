@@ -378,6 +378,12 @@ document.addEventListener('DOMContentLoaded',()=>{
    S.passiveGoals=passives;S.passiveTargets=Object.keys(passives).sort((x,y)=>passives[y]-passives[x])
    S.characterSkillsSaved=false
  }
+ function ringSize(item,n){
+   // Six total slots may also be a five-slot item with an extra engraving.
+   const known=Number(item?.itemId)===310320047||item?.name==='초월하는 데바의 반지'
+   const base=known&&n===6?5:Math.min(6,n)
+   return {base,extra:n>base}
+ }
  function setup(){
    if(rings&&job===S.currentClassKey&&profile===S.importedCharacter)return
    dialog?.close()
@@ -389,7 +395,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      const item=eq?.ringItems?.[k],skills=(S.equipmentOptions?.[k]||[]).map(o=>o.skill)
      const n=Math.min(7,Math.max(4,item?.capacity||Math.max(6,skills.length)))
      const opts=item?.options?.slice()||skills.map(x=>x+' +1')
-     rings[k]={item,base:Math.min(6,n),extra:n===7,opts,stats:opts.filter(x=>!skills.some(y=>x===y+' +1'))}
+     rings[k]={item,...ringSize(item,n),opts,stats:opts.filter(x=>!skills.some(y=>x===y+' +1'))}
    }
    syncRings()
    if(!keep&&profile){
@@ -448,9 +454,9 @@ document.addEventListener('DOMContentLoaded',()=>{
        r.item=item
        if(reset){
          const n=Math.min(7,Math.max(4,item?.capacity||6))
-         r.opts=item?.options?.slice()||[];r.base=Math.min(n,6);r.extra=n===7
+         r.opts=item?.options?.slice()||[];Object.assign(r,ringSize(item,n))
        }
-       dialog.close();changed(k)
+       if(!reset)Object.assign(r,ringSize(item,r.base+Number(r.extra)));dialog.close();changed(k)
      })
      b.className='kj-item';art(b,item);b.append(node('span',item?.grade==='Epic'?'epic':'unique',reset?'현재 장착 반지로 복원':item.name))
      body.append(b)
@@ -577,15 +583,131 @@ document.addEventListener('DOMContentLoaded',()=>{
  const sync=A.characterImport.syncStatus
  A.characterImport.syncStatus=function(mode,progress){
    sync.call(this,mode,progress)
-   if(mode==='ready')this.summary.querySelector('.sync-hint').textContent='목표 스킬을 선택해 주세요.'
+   banner()
    this.refresh.disabled=mode==='checking'
    this.summary.parentElement.style.setProperty('--kj-progress',mode==='checking'?this.summary.style.getPropertyValue('--sync-progress'):'100%')
  }
  id('CardsTab').textContent='아르카나'
+ const basisInfo=id('SkillBasis')
+ if(basisInfo)id('CharacterDetails').append(basisInfo)
  for(const [owner,key] of [[G,"recommend"],[A,"runLocal"]]){
    const original=owner[key]
    if(original)owner[key]=function(input){return original.call(this,{...input,ringItems:A.slotItems??input.ringItems})}
  }
+ // Display equipment choices in the simulator only. Never mutate the remote snapshot.
+ const O=A.ownedEditor,oldOwned=O.render,origRecommended=C.recommendedItem
+ let sets={},setProfile,setClass
+ const currentName=t=>sets[t]||equipped()?.cardNames?.[t]||t
+ C.recommendedItem=function(t,ref){
+   const item=origRecommended.call(this,t,ref)
+   if(!sets[t])return item
+   const name=ref?.names?.[t]||sets[t],changed=name!==sets[t]
+   return {name,changed,status:x=>changed&&x==='유지'?'동일 옵션':x}
+ }
+ function changeSet(t){
+   const body=modal(t+' · 세트 변경')
+   for(const name of Object.keys(A.setSample.icons).filter(k=>k.endsWith(' '+t))){
+     const b=button('',()=>{
+       sets[t]=name;dialog.close();A.app.resetRecommendation()
+     },currentName(t)===name)
+     b.className='kj-item';O.showItem(b,t,name);body.append(b)
+   }
+ }
+ O.render=function(...args){
+   if(setProfile!==S.importedCharacter||setClass!==S.currentClassKey){
+     sets={};setProfile=S.importedCharacter;setClass=S.currentClassKey
+   }
+   oldOwned.apply(this,args)
+   const root=id('OwnedCardGrid'),page=root.querySelector('.arcana-owned-page:not(.is-outgoing)'),t=O.currentCard
+   if(!page||!t)return
+   const slots=O.draft[t],name=currentName(t)
+   for(const tab of root.querySelectorAll('[data-arcana-type]')){
+     const k=tab.dataset.arcanaType,label=tab.querySelector('.arcana-segment-label')
+     O.showItem(label,k,currentName(k));label.querySelector('span').textContent=k
+     tab.setAttribute('aria-label',currentName(k))
+   }
+   page.querySelector('.kj-head')?.remove()
+   const head=node('div','kj-head'),art=node('div','kj-art'),words=node('div')
+   O.showItem(art,t,name)
+   words.append(node('small','','보유 옵션 '+slots.filter(s=>s.skill).length+' / 4'),node('strong','',name))
+   const b=button('세트 변경',()=>changeSet(t));b.disabled=!!root.closest('.is-saved,.is-saving')
+   head.append(art,words,b);page.prepend(head)
+   page.querySelectorAll('.arcana-active-level').forEach(el=>el.textContent='+'+el.textContent.replace(/\D/g,''))
+   root.querySelector('.kj-sets')?.remove()
+   const groups=new Map()
+   for(const k of S.arcanaTypes){
+     const set=currentName(k).split('의 ')[0]
+     if(set===k)continue
+     if(!groups.has(set))groups.set(set,[])
+     groups.get(set).push(k)
+   }
+   if(groups.size){
+     const box=node('div','kj-sets')
+     box.append(node('strong','','세트 구성'))
+     for(const [set,types] of groups){
+       const line=node('div','kj-group',set)
+       for(const k of types){const pic=node('span','kj-art');O.showItem(pic,k,currentName(k));pic.title=currentName(k);line.append(pic)}
+       line.append(node('b','',types.length+'개'));box.append(line)
+     }
+     root.append(box)
+   }
+ }
+ function banner(){
+   const bar=id('CharacterSummary'),hint=bar.querySelector('.sync-hint')
+   if(!hint||!S.importedCharacter)return
+   if(bar.dataset.sync==='ready')hint.textContent=A.classService.getName(S.currentClassKey)+' · 반지 '+keys.map(k=>A.kinoCaps[k]+'칸').join(' + ')
+   if(bar.dataset.sync==='checking')hint.textContent=A.characterImport.request?.analysisQueued?'확인 후 자동으로 분석해요.':'반지와 아르카나를 확인하고 있어요.'
+ }
+ const update=A.app.updateRecommendationButtonState
+ A.app.updateRecommendationButtonState=function(...args){
+   update.apply(this,args);banner();action()
+ }
+ const run=id('RunSimulation')
+ function editing(){return A.tabs.media?.matches&&A.tabs.activeId==='arcanaAnalysisTab'&&S.recommendationGenerated&&!A.app.pendingUpdate()&&!A.app.activeVerification()}
+ function action(){
+   if(editing()){
+     run.textContent='목표 수정';run.setAttribute('aria-label','목표 수정');run.dataset.modify='yes'
+     id('ClearResult').textContent='초기화'
+   }else if(run.dataset.modify){
+     delete run.dataset.modify;id('ClearResult').textContent='결과 지우기';update.call(A.app);banner()
+   }
+ }
+ run.addEventListener('click',e=>{
+   if(!editing())return
+   e.stopImmediatePropagation()
+   A.tabs.showPanel('arcanaSkillsTab',false)
+   if(panel.classList.contains('is-saved'))A.panelLock.unlock('characterLevels',id('SaveCharacterLevels'))
+ },true)
+ const syncActions=A.tabs.syncResultActions
+ A.tabs.syncResultActions=function(){syncActions.call(this);action()}
+ const createRoutes=C.createRoutes
+ C.createRoutes=function(result){
+   const root=createRoutes.call(this,result)
+   for(const b of root.children){
+     const m=result.routes[+b.dataset.route].meta,rows=this.guideChanges(m)
+     const edits=(m.edits||[]).filter(e=>!S.arcanaTypes.includes(e.part))
+     const parts=new Set(edits.map(x=>x.part)),rc=[...parts].filter(x=>x.startsWith('반지 ')).length
+     const nc=new Set(rows.map(r=>r.part)).size,other=parts.size-rc
+     const count=edits.length+rows.filter(x=>x.status!=='유지'&&!(x.status==='자유 선택'&&x.from.endsWith('· —'))).length
+     const setOnly=[...new Set(rows.map(r=>r.part))].filter(t=>rows.filter(r=>r.part===t).every(r=>r.status==='유지')).length
+     const label=[rc?'반지 '+rc+'개 변경':'현재 반지 유지',nc?'아르카나 '+nc+'개 제작':'',other?'장비 '+other+'개':''].filter(Boolean)
+     b.children[1].textContent=label.join(' · ')
+     b.lastChild.textContent=count+setOnly?(count+setOnly)+'곳':'유지'
+     if(m.rows.some(x=>!x.achieved))b.children[1].append(node('small','kj-short',m.summary))
+   }
+   return root
+ }
+ function resultHeader(){
+   const m=S.recommendationMeta,root=id('AnalysisSummary')
+   if(!S.recommendationGenerated||!m)return
+   const top=node('div','kj-total')
+   top.append(node('b','',A.classService.getName(S.currentClassKey)+' · 목표 달성 예상'),node('strong','',m.rows.filter(x=>x.achieved).length+' / '+m.rows.length+'개'))
+   const count=Object.values(O.draft).filter(slots=>slots.some(s=>s.skill)).length
+   root.replaceChildren(top,node('small','','액티브 '+S.selectedTargetSkills.length+'개　패시브 '+(S.passiveTargets?.length||0)+'개　아르카나 '+count+'개 보유'))
+ }
+ const summaryUI=A.ui.renderSummary
+ A.ui.renderSummary=function(){summaryUI.call(this);resultHeader()}
+
  const guide=C.guideChanges
  C.guideChanges=function(meta){
    const rows=guide.call(this,meta),ref=this.rankedSet()
@@ -597,20 +719,22 @@ document.addEventListener('DOMContentLoaded',()=>{
    const root=build.call(this),body=root.querySelector('.arcana-guide-body'),meta=S.recommendationMeta
    if(!meta||!body)return root
    const area=node('div','kj-guide'),ref=this.rankedSet(),rows=this.guideChanges(meta)
-   area.append(node('strong','','현재 → 추천'))
+   root.querySelector('.arcana-guide-tools').prepend(node('strong','','현재 → 추천'))
    for(const part of new Set([...(meta.edits||[]).map(x=>x.part).filter(t=>!S.arcanaTypes.includes(t)),...rows.map(x=>x.part)])){
      const isCard=S.arcanaTypes.includes(part),box=node('section','kj-block'),title=node('div','kj-title')
      const edits=isCard?rows.filter(x=>x.part===part):meta.edits.filter(x=>x.part===part)
      if(isCard){
        const item=this.showRecommendedItem(title,part,ref),keep=edits.filter(x=>x.status==='유지').length
-       if(item.changed)title.append(node('small','',equipped().cardNames[part]+' → '+item.name))
+       if(item.changed)title.append(node('small','','기존 '+currentName(part)))
        title.append(node('small','','새로 제작 · '+keep+'개 유지 · '+(4-keep)+'개 변경'))
      }else{
        const ring=A.slotItems?.['ring'+part.split(' ')[1]]
        if(part.startsWith('반지 ')&&ring){art(title,ring);title.append(node('b','',[part,ring.name].filter(Boolean).join(' · ')))}
        else title.textContent=part
      }
-     box.append(title)
+     const words=node('div','kj-words')
+     for(const el of [...title.childNodes])if(el.nodeName!=='IMG')words.append(el)
+     title.append(words);box.append(title)
      for(const edit of edits){
        const match=edit.from.match(/^(\d+번) · (.*)$/),same=edit.status==='유지',line=node('div','kj-diff'+(same?' same':''))
        line.append(node('small','',match?.[1]||''),node('span','',match?.[2]||edit.from),node('em','',isCard?(same?'유지':'변경'):'→'),node('b','',edit.to==='—'?'자유 선택':edit.to))
@@ -619,13 +743,53 @@ document.addEventListener('DOMContentLoaded',()=>{
      }
      area.append(box)
    }
-   if(area.childElementCount===1)area.firstChild.textContent='변경할 옵션이 없어요.'
+   if(!area.childElementCount)area.textContent='변경할 옵션이 없어요.'
    body.querySelector('.arcana-route-details')?.remove();body.prepend(area)
    return root
  }
+ const oldContent=C.createRecommendationContent
+ C.createRecommendationContent=function(){
+   const m=S.recommendationMeta
+   if(!m?.gearPlan||S.recommendationTab==='advice')return oldContent.call(this)
+   const root=node('div','kj-results')
+   if(S.recommendationTab==='cards'){
+     const ref=this.rankedSet()
+     for(const t of S.arcanaTypes){
+       const box=node('section','kj-block'),title=node('div','kj-title'),grid=node('div','kj-recs')
+       const slots=m.cardRows.filter(r=>r.part===t)
+       this.showRecommendedItem(title,t,ref)
+       const growth=slots.reduce((n,x)=>n+Math.max(0,(x.level||0)-1),0)
+       const words=node('div','kj-words')
+       for(const el of [...title.childNodes])if(el.nodeName!=='IMG')words.append(el)
+       words.append(node('small','','성장 포인트 '+growth+' / '+S.maxCardLevel))
+       title.append(words)
+       slots.forEach((r,i)=>{
+         const row=node('div')
+         row.append(node('small','',i+1),node('span','',r.status==='확인 필요'?r.from:r.to==='—'?'자유 선택':r.to))
+         grid.append(row)
+       })
+       box.append(title,grid);root.append(box)
+     }
+     if(ref)root.append(this.setNote(ref))
+   }else{
+     const box=node('section','kj-totals')
+     for(const r of m.rows){
+       const line=node('div','kj-lv'),before=profile?.rows.find(x=>x.name===r.skill)?.official
+       const info=node('div')
+       info.append(T.createIcon(r.skill),node('strong','',r.skill),node('span','',(before??'—')+' → '),node('b','',r.finalLevel))
+       const detail='기본 '+(r.current+r.bonus)+' + 장비 '+r.equipment+' + 아르카나 '+r.cardTotal
+       line.append(info,node('small','',detail+' · 목표 '+r.targetLevel))
+       if(!r.achieved)line.append(node('small','kj-warn',[r.shortage+' 부족',r.reason,r.tip].filter(Boolean).join(' · ')))
+       box.append(line)
+     }
+     root.append(box)
+   }
+   return root
+ }
+
  const render=C.renderRecommendationArea
  C.renderRecommendationArea=function(){
-   render.call(this)
+   render.call(this);resultHeader();action()
    const root=id('RecommendArea'),tabs=root.querySelector('.arcana-recommend-tabs')
    if(tabs){const [cards,analysis,advice]=tabs.children;cards.textContent='추천 아르카나';analysis.textContent='레벨 분석';advice.textContent='변경 가이드';tabs.prepend(advice)}
  }
