@@ -768,7 +768,7 @@ Object.assign(ArcanaApp.gearPlan, {
 
     const hint=document.getElementById('arcanaPassiveHint');
     hint.textContent='패시브 36·32 우선 → 액티브 16 확보 후 순위별 20 · 다시 누르면 해제';
-    for(const {skill,rank} of a.skillSelector.ranked(s.passiveSkills || [],true)){
+    for(const {skill,rank} of a.skillSelector.displayRanked(s.passiveSkills || [],true)){
       const row=s.importedCharacter?.rows.find(r=>r.name===skill && r.category==='Passive');
       const index=picked.indexOf(skill);
       const button=document.createElement('button');

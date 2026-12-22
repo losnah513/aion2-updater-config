@@ -35,6 +35,9 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic.js');
       detailRefresh:{refreshedAt:new Date().toISOString()},skillSources:{parts:Array(20).fill({}),boardCount:4,options:[],effects:[]}};
     const lookup={key:[],name:'고데기',server:'지켈'},r=x.request={token};
     x.dialog.showModal();x.preview(r,lookup,snapshot);await Promise.resolve();
+    if(button.textContent!=='분석 준비 중'||!button.classList.contains('sync-unknown'))throw Error('indeterminate');
+    x.syncStatus('checking',{done:13,total:20});
+    if(button.style.getPropertyValue('--sync-progress')!=='65%'||!x.summary.textContent.includes('65%'))throw Error('progress');
     button.click();
     if(runs||!r.preview||((mode!=='unsaved')!==(button.textContent==='대기 취소')))throw Error(mode+' initial state');
     if(mode==='cancel')button.click();
@@ -52,6 +55,9 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic.js');
       }
     }
     await Promise.resolve();
+    if(mode==='match' && (x.summary.dataset.sync!=='ready'||button.textContent!=='분석 시작'))throw Error('not ready');
+    if(['partial','failed'].includes(mode) && button.textContent!=='다시 시도')throw Error('missing retry');
+    if(mode==='declined' && button.textContent!=='최신 적용')throw Error('cannot apply after decline');
     result[mode]=runs;
   }
   return result;

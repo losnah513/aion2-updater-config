@@ -44,17 +44,19 @@ async function checkAlignment(page){
   }
   assert.equal(layout.slots.length,4);
   assert.equal(layout.tabs.length,6);
-  near(layout.sidebar.width * 2,layout.pane.width);
-  near(layout.sidebar.left+layout.sidebar.width,layout.pane.left);
-  for(const tab of layout.tabs)near(tab.left,layout.tabs[0].left);
-  for(let index=1;index<layout.tabs.length;index++)near(layout.tabs[index].top,layout.tabs[index-1].top+layout.tabs[index-1].height);
-  const firstSlot=layout.slots[0];
-  layout.slots.forEach((slot,index)=>{
-    near(slot.left,layout.pane.left);
-    near(slot.width,layout.pane.width-1);
-    near(slot.height,firstSlot.height);
-    if(index)near(slot.top,layout.slots[index-1].top+layout.slots[index-1].height);
-  });
+  near(layout.sidebar.width,layout.pane.width);
+  near(layout.sidebar.left,layout.pane.left);
+  near(layout.sidebar.top+layout.sidebar.height+8,layout.pane.top);
+  const checkGrid=(items,cols,gap,rowGap)=>{
+    items.forEach((item,i)=>{
+      near(item.left,layout.pane.left+(i%cols)*(item.width+gap));
+      near(item.width,(layout.pane.width-gap*(cols-1))/cols);
+      assert.ok(item.height>=44);
+      if(i>=cols)near(item.top,items[i-cols].top+items[i-cols].height+rowGap);
+    });
+  };
+  checkGrid(layout.tabs,page.viewportSize().width<=450?2:3,6,6);
+  checkGrid(layout.slots,layout.pane.width<=480?1:2,10,3);
 }
 
 async function checkLevelRow(dialog){
@@ -223,7 +225,7 @@ async function checkCharacterImport(page, root, mobile){
       assert.equal(controls.length,3);
       assert.ok(controls.every(b=>b.height===44 && Math.abs(b.width-controls[0].width)<1));
       assert.ok(Math.abs(controls[1].x+controls[1].width/2-width/2)<1);
-      assert.ok(layout.space>=80 && layout.overflow<=0 && layout.infoHeight<=36 && layout.infoBottom<=layout.tabsTop+1 && Math.abs(layout.dockBottom-layout.bgm)<=1,JSON.stringify({width,height,layout}));
+      assert.ok(layout.space>=80 && layout.overflow<=0 && layout.infoHeight<=70 && layout.infoBottom<=layout.tabsTop+1 && Math.abs(layout.dockBottom-layout.bgm)<=1,JSON.stringify({width,height,layout}));
     }
     assert.deepEqual(await page.locator('#arcanaMobileActions button').allTextContents(),['저장','분석 시작','초기화']);
   }
@@ -510,7 +512,7 @@ async function checkSegments(page){
         return Math.abs(box.top-previous.top)<1 ? Math.abs(box.left-previous.right-gap)<1 : Math.abs(box.top-previous.bottom-gap)<1;
       });
     };
-    return {colors,rings:tight('.arcana-ring-tabs',6),cards:tight('.arcana-owned-tabs')};
+    return {colors,rings:tight('.arcana-ring-tabs',6),cards:tight('.arcana-owned-tabs',6)};
   });
   assert.deepEqual(layout,{colors:Array(3).fill('rgb(255, 255, 255)'),rings:true,cards:true});
   const tab=page.locator('[data-ring-key="ring2"]');

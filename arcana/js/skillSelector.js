@@ -40,6 +40,33 @@ ArcanaApp.skillSelector = {
     }).sort((a,b) => (a.rank || Infinity) - (b.rank || Infinity));
   },
 
+  adoption(skill, passive) {
+    const key = ArcanaApp.state.currentClassKey;
+    const sample = (passive ? ArcanaApp.pveSample : ArcanaApp.activeAdoption)?.[key];
+    const normalize = name => name.normalize('NFKC').replace(/\s/g, '');
+    const name = normalize(skill);
+    let counts = sample?.counts?.[name];
+    if (passive) {
+      const entry = Object.entries(sample?.levels || {}).find(([k]) => normalize(k) === name)?.[1];
+      if (entry) counts = [entry.atLeast36, entry.atLeast32 - entry.atLeast36];
+    }
+    return { sample, counts };
+  },
+
+  // Display only. Keep the solver's existing order and the user's selection priority.
+  displayRanked(skills, passive = false) {
+    return this.ranked(skills, passive).map(({skill}) => {
+      const {sample, counts} = this.adoption(skill, passive);
+      if (!sample?.n || !counts?.every(Number.isInteger)) return {skill, group:3, score:0};
+      const [high, mid] = counts;
+      // A majority in a level band makes it primary; otherwise rank by combined use.
+      if (high * 2 >= sample.n) return {skill, group:0, score:high};
+      if (mid * 2 >= sample.n) return {skill, group:1, score:mid};
+      return {skill, group:2, score:high + mid};
+    }).sort((a,b) => a.group - b.group || b.score - a.score)
+      .map(({skill},i) => ({skill, rank:i+1}));
+  },
+
   populate(button, skill, rank, current, target, priority) {
     const position = document.createElement('span');
     position.className = 'rank-number';
@@ -58,20 +85,16 @@ ArcanaApp.skillSelector = {
     levels.append(actual, ' → ', goal);
     button.append(position, icon, label, levels);
     const passive = button.classList.contains('plan-passive');
-    const key = ArcanaApp.state.currentClassKey;
-    const sample = (passive ? ArcanaApp.pveSample : ArcanaApp.activeAdoption)?.[key];
-    const normalize = name => name.replace(/\s/g, '');
-    const name = normalize(skill);
-    let counts = sample?.counts?.[name];
-    if (passive) {
-      const entry = Object.entries(sample?.levels || {}).find(([k]) => normalize(k) === name)?.[1];
-      if (entry) counts = [entry.atLeast36, entry.atLeast32 - entry.atLeast36];
-    }
+    const {sample, counts} = this.adoption(skill,passive);
     const labels = passive ? ['36레벨 이상', '32~35레벨'] : ['20레벨 이상', '16~19레벨'];
     const descriptions = labels.map((range, i) => {
       const cell = document.createElement('span');
       const rate = sample?.n && Number.isInteger(counts?.[i]) ? 100 * counts[i] / sample.n : null;
       cell.className = 'rank-rate' + (rate >= 80 ? ' high' : rate >= 50 ? ' medium' : '');
+      if (rate > 0 && i === (counts[0] >= counts[1] ? 0 : 1)) {
+        cell.style.setProperty('--adoption', rate+'%');
+        cell.classList.add('leading');
+      }
       cell.textContent = rate == null ? '–' : Math.round(rate * 10) / 10 + '%';
       cell.title = range + (rate == null ? ' 미집계' : ' ' + sample.n + '명 중 ' + counts[i] + '명');
       button.append(cell);
@@ -98,7 +121,7 @@ ArcanaApp.skillSelector = {
     const locked = wrapper.closest('.is-saved, .is-saving');
     wrapper.replaceChildren();
 
-    for (const {skill,rank} of selector.ranked(selector.getActiveSkills())) {
+    for (const {skill,rank} of selector.displayRanked(selector.getActiveSkills())) {
       const level = Number(state.targetSkillLevels[skill] || 0);
       const current = state.importedCharacter ? state.importedCharacter.breakdown?.[skill]?.official : 14;
       const known = ArcanaApp.characterImport.canUseSkill(skill);

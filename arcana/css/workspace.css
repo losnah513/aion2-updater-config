@@ -842,3 +842,97 @@ html:has(:is(#arcanaMobileClassDialog, #arcanaImportDialog)[open]) { overflow: h
 .arcana-ranked-set div [data-item] {justify-content:flex-start}
 #arcanaRecommendArea .arcana-set-change {display:block;font-size:10px;color:#8d500b;background:#fff3df;white-space:nowrap;padding:1px 3px;font-weight:600}
 .arcana-recommend-card h4[data-item] {flex-wrap:wrap}
+
+/* Saved character preview remains editable during verification. */
+.arcana-character-entry:has(#arcanaImportSource:not([hidden])) #arcanaCharacterSummary[data-sync] {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;
+  gap:2px 10px;align-items:center;justify-items:start;position:relative;overflow:hidden;
+  flex:1 0 100%;width:100%;height:auto;min-height:58px;padding:8px 12px 10px;
+  background:#f2f7ff;border:1px solid #d2e5ff;border-radius:12px;color:#162d48;
+  text-align:left;line-height:1.4;font-size:14px;white-space:normal;
+}
+#arcanaCharacterSummary .sync-icon {grid-area:1/1/3/2;width:36px;height:36px;object-fit:contain;padding:4px;border-radius:50%;background:white;border:1px solid #dae7fa}
+#arcanaCharacterName {grid-area:1/2;max-width:100%;font-weight:700}
+#arcanaCharacterSummary .sync-hint {grid-area:2/2;white-space:normal;word-break:keep-all;color:#355579;font-size:12px;font-weight:400}
+#arcanaCharacterSummary[data-sync] > :last-child {grid-area:1/3/3/4;color:#075bc8;font-size:13px;white-space:nowrap}
+#arcanaCharacterSummary[data-sync=ready] > :last-child {color:#00765f}
+#arcanaCharacterSummary:is([data-sync=changed],[data-sync=failed],[data-sync=stored]) > :last-child {color:#95531a}
+#arcanaCharacterSummary[data-sync]::after {content:"";position:absolute;inset:auto auto 0 0;height:4px;width:var(--sync-progress);background:linear-gradient(90deg,#56bdff,#0964ef);transition:width .45s}
+#arcanaCharacterSummary[data-sync=checking] > :last-child::before {content:"";display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #add4ff;border-top-color:#0065ec;vertical-align:-3px;margin-right:6px;animation:syncRotate .95s linear infinite}
+body.arcana-kinojo-synced :is(#arcanaMobileActions,#arcanaDesktopActions) #arcanaRunSimulation[data-sync=checking] {
+  color:#124e90!important;background:linear-gradient(90deg,#cce3ff var(--sync-progress),#f1f7ff var(--sync-progress))!important;
+  border:1px solid #b3d6ff!important;opacity:1!important;position:relative;overflow:hidden;
+}
+#arcanaCharacterSummary[data-sync].sync-unknown::after,#arcanaRunSimulation[data-sync=checking].sync-unknown::after {
+  content:"";position:absolute;inset:auto auto 0 0;width:36%;height:4px;background:linear-gradient(90deg,#56bdff,#0964ef);animation:syncScan 1.55s ease-in-out infinite alternate;
+}
+@keyframes syncScan {from{transform:translateX(-10%)}to{transform:translateX(190%)}}
+@keyframes syncRotate {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce) {
+  #arcanaCharacterSummary[data-sync]::after,#arcanaCharacterSummary[data-sync] > :last-child::before,#arcanaRunSimulation[data-sync]::after {animation:none!important;transition:none!important}
+}
+@media(max-width:540px){
+  #arcanaCharacterSummary .sync-hint {grid-column:1/-1;font-size:11px}
+  #arcanaCharacterSummary .sync-icon {grid-row:1;width:24px;height:24px;padding:2px}
+  #arcanaCharacterSummary[data-sync] > :last-child {grid-row:1;font-size:11px}
+  .arcana-character-entry:has(#arcanaImportSource:not([hidden])) #arcanaCharacterSummary[data-sync] {padding:5px 7px 8px;gap:3px 5px;font-size:13px}
+}
+@media(min-width:1001px),(min-width:761px) and (pointer:fine){
+  #arcanaCharacterSummary[data-sync] > :last-child::after {content:' ▾'}
+  #arcanaCharacterSummary[data-sync][aria-expanded=true] > :last-child::after {content:' ▴'}
+  #arcanaCharacterSummary[data-sync][aria-expanded=false] + #arcanaCharacterDetails #arcanaImportSource {display:none}
+}
+#arcanaSkillsPanel .rank-rate.leading {
+  color:#0058c6;background:linear-gradient(90deg,#d9eaff var(--adoption),#f2f6fd var(--adoption));
+  font-weight:700;border-radius:5px;line-height:1.8;font-variant-numeric:tabular-nums;
+}
+#arcanaSkillsPanel .rank-source::after {content:' ↓';color:#0564db}
+#arcanaSkillsPanel .arcana-option-icon img {border-radius:4px}
+.arcana-workspace .arcana-owned-layout {grid-template-columns:minmax(0,1fr);row-gap:8px}
+.arcana-workspace .arcana-owned-layout .arcana-owned-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border:0}
+.arcana-workspace .arcana-owned-tabs .arcana-choice[data-arcana-type] {border:1px solid #dfe7f3;border-radius:8px;min-height:44px;padding:4px 6px;justify-content:flex-start}
+.arcana-workspace .arcana-owned-tabs .arcana-choice[data-arcana-type][aria-pressed=true] {border-color:#247cf0;color:#0564d5;background:#f1f7ff}
+.arcana-workspace .arcana-owned-tabs .arcana-choice[data-arcana-type]::after {display:none}
+.arcana-workspace .arcana-owned-tabs .arcana-choice[data-arcana-type] .arcana-segment-label {transform:none;justify-content:flex-start;white-space:normal;word-break:keep-all}
+.arcana-workspace .arcana-owned-pages {border:none;container-type:inline-size}
+.arcana-workspace .arcana-owned-slots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(44px,auto));gap:3px 10px}
+.arcana-workspace .arcana-owned-slots .arcana-choice {padding:5px;gap:4px;border-bottom:1px solid #e6edf7}
+.arcana-workspace .arcana-owned-slots .arcana-active-text {display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;width:100%;gap:6px}
+.arcana-owned-slots .arcana-option-icon img {width:22px;height:22px;border-radius:4px}
+.arcana-owned-slots .arcana-active-level {color:#0564d5}
+@container(max-width:480px){.arcana-workspace .arcana-owned-slots {grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(44px,auto))}}
+@media(max-width:450px){.arcana-workspace .arcana-owned-layout .arcana-owned-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}}
+#arcanaSetReference:not(:empty) {display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;border:1px solid #dce6f5;border-radius:13px;margin:12px 0;padding:12px}
+#arcanaSetReference h3 {margin:0 auto 0 0}
+#arcanaSetReference h3::before {content:'♕ ';color:#0964e7}
+#arcanaSetReference a {font-size:11px;text-decoration:none}
+#arcanaSetReference :is(details,p) {width:100%;border:none}
+#arcanaSetReference p {font-size:11px;margin:5px 0 0}
+#arcanaSetReference summary {position:relative;padding:5px 0 10px;min-height:46px}
+#arcanaSetReference summary::before {content:'';position:absolute;bottom:0;left:0;width:100%;height:6px;border-radius:5px;background:linear-gradient(90deg,#2379f9 var(--share),#edf3fd var(--share))}
+#arcanaSetReference summary strong {color:#0564d5;font-size:16px}
+#arcanaSetReference summary small {white-space:nowrap;color:#62738a;font-size:11px}
+#arcanaSetReference .set-combination {display:flex;gap:4px clamp(5px,2vw,22px);flex-wrap:wrap}
+#arcanaSetReference .set-combination>span {display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+
+/* Local overrides inside the shared surface layer. */
+@layer kinojo-shell-chrome {
+  #arcanaCharacterSummary[data-sync],#arcanaSetReference:not(:empty),#arcanaMobileTabs {border-radius:12px!important}
+  #arcanaCharacterSummary .sync-icon,#arcanaCharacterSummary[data-sync] > :last-child::before {border-radius:50%!important}
+  #arcanaSkillsPanel .rank-rate.leading,#arcanaSetReference summary::before,#arcanaSkillsPanel .arcana-option-icon img {border-radius:5px!important}
+  #arcanaMobileActions button,#arcanaDesktopActions button,.arcana-workspace .arcana-owned-tabs button,#arcanaMobileTabs button {border-radius:9px!important}
+}
+@media(max-width:760px),(max-width:1000px) and (pointer:coarse){
+  #arcanaMobileTabs {padding:4px;gap:4px;background:#eaf1fd}
+  #arcanaMobileTabs button {border:0;background:transparent}
+  #arcanaMobileTabs button[aria-selected=true] {background:white;color:#055cca}
+  #arcanaMobileTabs button::after {display:none}
+  #arcanaMobileActions button {white-space:nowrap}
+  #arcanaSkillsPanel #arcanaTargetSkillList {max-height:352px}
+}
+@container skills (min-width:500px) {
+  #arcanaSkillsPanel :is(.rank-heading,.arcana-choice) {--rate:84px;--gap:8px}
+  #arcanaSkillsPanel .arcana-skill-choices {grid-auto-rows:38px}
+  #arcanaSkillsPanel .arcana-choice {min-height:38px}
+  #arcanaSkillsPanel #arcanaTargetSkillList {max-height:304px}
+}

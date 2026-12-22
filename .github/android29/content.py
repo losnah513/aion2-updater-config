@@ -62,9 +62,9 @@ def merge(name, app, base, web):
     if web == base:
         return app
     # The APK keeps its own script order and worker tags. Replay version-only
-    # changes for shared scripts without replacing the Android HTML wrapper.
+    # changes for shared scripts and stylesheets without replacing the Android HTML wrapper.
     if name == "arcana/index.html":
-        pattern = rb'(<script src="js/[A-Za-z0-9_-]+[.]js[?]v=)([0-9]+)("></script>)'
+        pattern = rb'((?:<script src="js/[A-Za-z0-9_-]+[.]js|<link rel="stylesheet" href="css/[A-Za-z0-9_-]+[.]css)[?]v=)([0-9]+)(">(?:</script>)?)'
         old = {m[1]: m[2] for m in re.finditer(pattern, base)}
         for m in re.finditer(pattern, web):
             prefix, version, suffix = m.groups()

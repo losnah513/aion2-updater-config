@@ -30,6 +30,9 @@ function validate(route){
     assert.equal(row.current+row.bonus+row.equipment+total,row.finalLevel);
   }
 }
+const display = (passive=false)=>a.skillSelector.displayRanked(passive?s.passiveSkills:s.activeSkills,passive).map(r=>r.skill);
+assert.deepEqual(display().slice(4,8),['심판의 번개','재생의 빛','단죄','치유의 빛']);
+assert.deepEqual(display(true).slice(0,2),['찬란한 가호','대지의 은총']);
 const original=structuredClone(s.ownedCards);
 const plan=p.generate();
 plan.routes.forEach(validate);
@@ -47,6 +50,17 @@ s.ownedCards={};
 for(const {key} of a.classService.list){
   s.currentClassKey=key;
   a.classSelector.applyClassSkillData(key);
+  for(const passive of [true,false]){
+    const list=display(passive);
+    assert.equal(new Set(list).size,passive?s.passiveSkills.length:s.activeSkills.length);
+    const scores=list.map(skill=>{
+      const {sample,counts}=a.skillSelector.adoption(skill,passive);
+      if(!counts)return -1;
+      const [high,mid]=counts;
+      return high*2>=sample.n?4*sample.n+high:mid*2>=sample.n?2*sample.n+mid:high+mid;
+    });
+    assert.deepEqual(scores,[...scores].sort((a,b)=>b-a),key);
+  }
   const first=a.skillSelector.ranked(s.activeSkills)[0].skill;
   s.selectedTargetSkills=[first];
   s.targetSkillLevels={[first]:20};

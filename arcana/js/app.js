@@ -291,6 +291,7 @@ ArcanaApp.app = {
       const app = ArcanaApp.app;
       const apply = app.pendingUpdate();
       if (apply) return apply.click();
+      if (button.dataset.sync === 'failed') return ArcanaApp.characterImport.refresh.click();
       const lookup = app.activeVerification();
       if (lookup?.analysisQueued) {
         lookup.analysisQueued = false;
@@ -410,10 +411,20 @@ ArcanaApp.app = {
     const queued = !!pending?.analysisQueued;
     const readyToQueue = pending && !ArcanaApp.app.selectionBlockReason();
     button.hidden = false;
-    button.textContent = apply ? '최신 적용' : queued ? '대기 취소' : '분석 시작';
-    button.setAttribute('aria-disabled', String(!!reason && !apply && !readyToQueue && !queued));
-    button.setAttribute('aria-label', apply ? '최신 정보 적용 후 분석' : queued ? '자동 분석 대기 취소' :
-      readyToQueue ? '장비 확인 후 자동 분석' : '분석 시작');
+    const importer = ArcanaApp.characterImport;
+    const mode = ArcanaApp.state.importedCharacter && importer?.summary?.dataset.sync;
+    const retry = !apply && !pending && (mode === 'failed' || mode === 'changed');
+    button.dataset.sync = pending ? 'checking' : retry ? 'failed' : '';
+    const hint = importer?.summary?.querySelector('.sync-hint');
+    if (hint && mode === 'ready') hint.textContent = !reason ? '지금 분석할 수 있어요.' :
+      ArcanaApp.state.selectedTargetSkills.length ? '선택한 스킬을 저장하면 분석할 수 있어요.' : '목표 스킬을 선택해 주세요.';
+    if (hint && pending) hint.textContent = queued ? '확인이 끝나면 자동으로 분석해요.' :
+      readyToQueue ? '분석 준비 중 버튼을 누르면 자동 분석을 예약해요.' :
+      '스킬을 먼저 고르세요. 확인이 끝나면 분석할 수 있어요.';
+    button.textContent = retry ? '다시 시도' : apply ? '최신 적용' : queued ? '대기 취소' : pending ? '분석 준비 중' : '분석 시작';
+    button.setAttribute('aria-disabled', String(!!reason && !retry && !apply && !readyToQueue && !queued));
+    button.setAttribute('aria-label', retry ? '다시 시도' : apply ? '최신 정보 적용' : queued ? '자동 분석 대기 취소' :
+      readyToQueue ? '분석 준비 중 · 장비 확인 후 자동 분석 예약' : button.textContent);
     ArcanaApp.tabs.syncResultActions();
     ArcanaApp.ui.renderSummary();
 

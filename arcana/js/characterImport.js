@@ -54,7 +54,14 @@ ArcanaApp.characterImport = {
       if (event.target === importer.dialog) importer.dialog.close();
     });
     importer.dialog.addEventListener('close', () => {
-      if (!importer.dialog.open && !importer.request?.preview) importer.request = null;
+      if (!importer.dialog.open && !importer.request?.preview) {
+        importer.request = null;
+        // Dismissing a second lookup must not strand the previous preview.
+        if (importer.summary.dataset.sync === 'checking' && ArcanaApp.state.importedCharacter?.verification) {
+          importer.syncStatus('failed');
+          ArcanaApp.app.updateRecommendationButtonState();
+        }
+      }
     });
     if (ArcanaApp.characterCarousel?.preview) queueMicrotask(() => importer.open());
     const updateFade = () => importer.list.parentElement.toggleAttribute(
@@ -143,6 +150,49 @@ ArcanaApp.characterImport = {
     }
   },
 
+  syncStatus(mode, overall) {
+    const bar = this.summary;
+    if (!bar) return;
+    const run = document.getElementById('arcanaRunSimulation');
+    const busy = mode === 'checking';
+    const previous = bar.dataset.sync;
+    const measured = busy && overall?.total > 0 && Number.isFinite(overall.done);
+    const value = measured ? Math.max(0, Math.min(99, Math.floor(100*overall.done/overall.total))) : null;
+    const [label, text] = {
+      checking: ['최신 정보 확인 중', '스킬을 먼저 고르세요. 확인이 끝나면 분석할 수 있어요.'],
+      ready: ['✓ 최신 정보 적용 완료', '선택한 목표를 저장하면 분석할 수 있어요.'],
+      changed: ['새 정보 도착', '목표는 유지돼요. 최신 장비를 적용해 주세요.'],
+      stored: ['저장 정보 사용', '공식 정보를 확인하지 못했어요.'],
+      failed: ['확인 실패', '이전 정보예요. 다시 시도해 주세요.']
+    }[mode];
+    bar.dataset.sync = mode;
+    bar.lastElementChild.textContent = label + (measured ? ' '+value+'%' : '');
+    const name = bar.querySelector('#arcanaCharacterName');
+    if (name && (!busy || previous !== mode || !bar.querySelector('.sync-hint'))) {
+      let hint = bar.querySelector('.sync-hint');
+      if (!hint) {
+        const icon = document.createElement('img');
+        icon.alt = '';
+        icon.className = 'sync-icon';
+        icon.onerror = () => {icon.hidden = true;};
+        bar.prepend(icon);
+        hint = document.createElement('span');
+        hint.className = 'sync-hint';
+        hint.setAttribute('role','status');
+        name.after(hint);
+      }
+      const icon = bar.firstElementChild;
+      const url = ArcanaApp.classService.getIconUrl(ArcanaApp.state.currentClassKey);
+      if (url && icon.getAttribute('src') !== url) {icon.hidden=false; icon.src=url;}
+      hint.textContent = text;
+    }
+    for (const node of [bar,run]) {
+      if (!node) continue;
+      node.classList.toggle('sync-unknown',busy && !measured);
+      node.style.setProperty('--sync-progress', (value ?? (mode==='ready'?100:0))+'%');
+    }
+  },
+
   signature(data) {
     return JSON.stringify([data.profile.className, data.skills.map(s => [s.category,s.name,s.level]),
       data.skillSources.parts, data.skillSources.options, data.skillSources.effects]);
@@ -162,8 +212,8 @@ ArcanaApp.characterImport = {
       this.finish(request, lookup, snapshot, 'preview');
       request.preview = {signature, state:ArcanaApp.state.importedCharacter, source:this.source.textContent};
       request.preview.state.verification = '장비 옵션을 확인하고 있어요.';
+      this.syncStatus('checking', request.overall);
       ArcanaApp.app.updateRecommendationButtonState();
-      this.summary.lastElementChild.textContent = '저장본 · 확인 중';
       this.source.textContent = label + ' · 공식 확인 중 · ' + request.preview.source;
     };
     request.showMatch = snapshot => show(snapshot, '구성 일치 저장본', true);
@@ -193,10 +243,10 @@ ArcanaApp.characterImport = {
     if (this.isCurrent(request)) {
       request.preview.state.verification = message === '저장 정보 일치' || message.includes('공식 미확인') ? '' :
         message.startsWith('새 정보') ? '캐릭터 정보에서 최신 정보를 적용한 뒤 분석해 주세요.' : '확인에 실패했어요. 캐릭터를 다시 조회해 주세요.';
-      ArcanaApp.app.updateRecommendationButtonState();
       if (message === '저장 정보 일치') this.mark(request,'analysisInput');
-      this.summary.lastElementChild.textContent = message.startsWith('새 정보') ? '새 정보 적용 ▾' :
-        message === '저장 정보 일치' ? '캐릭터 정보' : '이전 저장본 ▾';
+      this.syncStatus(message.startsWith('새 정보') ? 'changed' :
+        message === '저장 정보 일치' ? 'ready' : message.includes('공식 미확인') ? 'stored' : 'failed');
+      ArcanaApp.app.updateRecommendationButtonState();
       this.source.textContent = message + ' · ' + request.preview.source;
       if (request.analysisQueued && message !== '저장 정보 일치') {
         if (message.startsWith('새 정보')) {
@@ -237,7 +287,6 @@ ArcanaApp.characterImport = {
                 '편집한 장비와 카드를 최신 정보로 교체하고 분석할까요?' :
                 '현재 편집 내용을 최신 정보로 교체할까요?')) {
               request.analysisQueued = false;
-              request.applyLatest = null;
               ArcanaApp.app.updateRecommendationButtonState();
               return;
             }
@@ -263,7 +312,7 @@ ArcanaApp.characterImport = {
             }
           };
           this.source.append(' ',apply);
-          if (request.analysisQueued && cached !== true) {
+          if (cached !== true) {
             request.applyLatest = apply;
             ArcanaApp.app.updateRecommendationButtonState();
           }
@@ -277,6 +326,11 @@ ArcanaApp.characterImport = {
       characterName:profile.characterName
     };
     this.apply(character, snapshot, request.token);
+    if (cached !== 'preview') {
+      this.syncStatus(cached === true || cached === 'previous' || request.partial ||
+        snapshot.detailRefresh?.status === 'partial_failed' ? 'stored' : 'ready');
+    }
+    if (cached !== 'preview') ArcanaApp.app.updateRecommendationButtonState();
     this.mark(request,'applied');
     if (cached !== 'preview' && !request.partial && snapshot.skillSources)
       this.mark(request,'analysisInput');
@@ -377,6 +431,8 @@ ArcanaApp.characterImport = {
           return;
         }
         if (result.state !== 'running') throw new Error(result.label || '공식 정보를 확인하지 못했어요.');
+        request.overall = result.progress?.overall;
+        if (request.preview) importer.syncStatus('checking',request.overall);
         importer.status.textContent = result.label + ' · ' + elapsed + '초 경과';
         start = false;
         await new Promise(resolve => setTimeout(resolve, 2000));
@@ -472,6 +528,8 @@ ArcanaApp.characterImport = {
         if (now >= deadline) throw new Error(timeoutMessage);
         const marker = JSON.stringify([job.id, job.phase, job.requestCount, job.progress, job.currentLabel]);
         if (marker !== previous) { previous = marker; changed = now; }
+        request.overall = job.progress?.overall;
+        if (request.preview) importer.syncStatus('checking',request.overall);
         if (request.plate && !request.preview) request.plate.update(job,Math.floor((now-started)/1000),Math.floor((now-changed)/1000));
         else importer.status.textContent = job.ahead ? '앞에 ' + job.ahead + '명 대기 중 · 자동으로 시작해요.' :
           importer.progressText(character.characterName, job,
@@ -493,7 +551,8 @@ ArcanaApp.characterImport = {
       }
       importer.mark(request,'serverComplete');
       request.partial = job.status === 'partial_failed';
-      if (!request.preview) request.plate?.update(job,0,0);
+      if (request.preview) importer.syncStatus('checking',job.progress?.overall);
+      else request.plate?.update(job,0,0);
       importer.status.textContent = '공식 스킬 정보를 시뮬레이터에 반영하고 있어요.';
       const completedId = job.completedJobId || job.id;
       const snapshot = await detail('overview');
