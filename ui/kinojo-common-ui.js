@@ -2211,6 +2211,7 @@
     if(body)body.innerHTML=data.html;
   }
   function openDrawerPagePanel(type){
+    if(embedded)return window.parent.KinojoCommonUI?.openDrawerPagePanel(type);
     const drawer=q('#sideDrawer');const panel=q('#drawerPagePanel');
     if(!drawer||!panel)return;
     drawer.classList.remove('standalone-open');
@@ -2221,6 +2222,7 @@
     panel.setAttribute('aria-hidden','false');
   }
   function openStandalonePagePanel(type){
+    if(embedded)return window.parent.KinojoCommonUI?.openStandalonePagePanel(type);
     const drawer=q('#sideDrawer');const panel=q('#drawerPagePanel');const btn=q('#drawerToggleBtn');
     if(!drawer||!panel)return;
     setGuideContent(type);
@@ -2235,6 +2237,7 @@
     panel.setAttribute('aria-hidden','false');
   }
   function closeDrawerPagePanel(){
+    if(embedded)return window.parent.KinojoCommonUI?.closeDrawerPagePanel();
     const drawer=q('#sideDrawer');const panel=q('#drawerPagePanel');
     if(panel){panel.classList.remove('open','standalone','from-menu');panel.setAttribute('aria-hidden','true');}
     if(drawer){drawer.classList.remove('standalone-open');if(!drawer.classList.contains('open'))drawer.setAttribute('aria-hidden','true');}

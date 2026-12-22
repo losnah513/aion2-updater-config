@@ -43,6 +43,13 @@ async function test(browser,width){
       await row.getByText('클래스 선택').click();
       await child.locator('#arcanaMobileClassDialog [data-class-key="cleric"]').click();
     }else await row.getByText('치유성').click();
+    assert.equal(await p.evaluate(()=>{
+      const child=document.querySelector('.kinojo-bgm-page').contentWindow;
+      let count=0;
+      child.addEventListener('kinojo:auth-changed',()=>count++);
+      window.dispatchEvent(new CustomEvent('kinojo:auth-changed',{detail:{loggedIn:false}}));
+      return count;
+    }),1);
     await menu('레기온 순위');
     await row.getByText('필터').click();
     await child.locator('.kinojo-page-filter-panel:visible').first().waitFor();
@@ -59,6 +66,18 @@ async function test(browser,width){
     await menu('명예의 전당');
     await p.waitForURL(start);
     await check();
+    await p.goto('https://kinojo.info/alert/');
+    await p.evaluate(()=>{
+      window.shellNodes=['.kinojo-topbar','[data-persistent-bar]','[data-home-bgm]','audio'].map(s=>document.querySelector(s));
+      scrollTo(0,document.body.scrollHeight);
+    });
+    await check();
+    await menu('명예의 전당');
+    await row.getByText('필터').waitFor();
+    await check();
+    await child.locator(".common-footer a").first().click();
+    await p.locator("#drawerPagePanel.open").waitFor();
+    await p.locator("#drawerPageCloseBtn").click();
     assert.deepEqual(errors,[]);
     console.log('PASS',width);
   }catch(e){

@@ -224,6 +224,25 @@
     }, { ...options, capture: true });
     doc.addEventListener('click', follow, options);
     const child = doc.defaultView;
+    // Storage updates refresh the account label, but page controllers listen for
+    // auth-changed. Re-read the receiving window's own session on either path.
+    if (shared && marker.parentNode) {
+      let syncing = false;
+      const syncAuth = target => {
+        if (syncing || frame.contentDocument !== doc || !target.KinojoAuth) return;
+        syncing = true;
+        try {
+          const auth = target.KinojoAuth;
+          auth.updateStatus();
+          target.KinojoCommonUI?.syncAuthRequiredUi?.();
+          target.dispatchEvent(new target.CustomEvent('kinojo:auth-changed', {
+            detail: {loggedIn: auth.isLoggedIn(), session: auth.getSession(), account: auth.getAccount()}
+          }));
+        } finally { syncing = false; }
+      };
+      window.addEventListener('kinojo:auth-changed', () => syncAuth(child), options);
+      child.addEventListener('kinojo:auth-changed', () => syncAuth(window), options);
+    }
     child.addEventListener('hashchange', reflectFrame, options);
     child.addEventListener('popstate', reflectFrame, options);
     child.navigation?.addEventListener('currententrychange', reflectFrame, options);
@@ -243,10 +262,11 @@
       frame.title = '키노조 페이지';
       frame.className = 'kinojo-bgm-page';
       frame.addEventListener('load', onFrameLoad);
-      if (shared) frame.setAttribute('data-kinojo-content','');
+      frame.toggleAttribute('data-kinojo-content',shared && routeKey(url)!=='admin');
       frame.src = url.href;
       document.body.append(frame);
     } else {
+      frame.toggleAttribute('data-kinojo-content',shared && routeKey(url)!=='admin');
       frame.hidden = false;
       frame.contentWindow.location.replace(url.href);
     }
