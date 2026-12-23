@@ -1260,7 +1260,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    }
    model=m;summary.replaceChildren()
    if(!m&&!brief.offsetWidth){
-     const status=['changed','failed'].includes(trigger.dataset.sync)?brief.querySelector('.kj-brief-note')?.textContent:failure
+     const status=trigger.dataset.sync==='changed'?'최신 정보를 적용한 뒤 분석해 주세요.':trigger.dataset.sync==='failed'?'확인에 실패했어요. 다시 조회해 주세요.':failure
      if(status)summary.append(node('div','mobileStatus',status))
    }
    if(m){
