@@ -2215,7 +2215,7 @@ async function referencePrepare(r, b, t) {
     },
   });
 }
-async function referenceComplete(r, b, t) {
+function completionTarget(r,b) {
   if (charAlias(b))
     return out(
       r,
@@ -2231,6 +2231,12 @@ async function referenceComplete(r, b, t) {
   const c = cid(b);
   if (c === null)
     return out(r, { ok: false, code: "CHARACTER_ID_REQUIRED" }, 400);
+  return c;
+}
+async function referenceComplete(r, b, t) {
+  const validated = completionTarget(r,b);
+  if (validated instanceof Response) return validated;
+  const c = validated;
   const rawSlot = txt(b.slot ?? b.referenceSlot ?? b.reference_slot, 40);
   if (!rawSlot)
     return out(
@@ -2429,21 +2435,9 @@ async function referenceComplete(r, b, t) {
   });
 }
 async function referenceReplaceComplete(r, b, t) {
-  if (charAlias(b))
-    return out(
-      r,
-      { ok: false, code: "CLIENT_CHARACTER_SELECTOR_FORBIDDEN" },
-      400,
-    );
-  if (compStorage(b))
-    return out(
-      r,
-      { ok: false, code: "CLIENT_STORAGE_SELECTOR_FORBIDDEN" },
-      400,
-    );
-  const c = cid(b);
-  if (c === null)
-    return out(r, { ok: false, code: "CHARACTER_ID_REQUIRED" }, 400);
+  const validated = completionTarget(r,b);
+  if (validated instanceof Response) return validated;
+  const c = validated;
   const rawSlot = txt(b.slot ?? b.referenceSlot ?? b.reference_slot, 40);
   if (!rawSlot)
     return out(
@@ -2809,21 +2803,9 @@ async function referenceDelete(r, b, t) {
   });
 }
 async function complete(r, b, t) {
-  if (charAlias(b))
-    return out(
-      r,
-      { ok: false, code: "CLIENT_CHARACTER_SELECTOR_FORBIDDEN" },
-      400,
-    );
-  if (compStorage(b))
-    return out(
-      r,
-      { ok: false, code: "CLIENT_STORAGE_SELECTOR_FORBIDDEN" },
-      400,
-    );
-  const c = cid(b);
-  if (c === null)
-    return out(r, { ok: false, code: "CHARACTER_ID_REQUIRED" }, 400);
+  const validated = completionTarget(r,b);
+  if (validated instanceof Response) return validated;
+  const c = validated;
   const f = file(b);
   if (!f.ok)
     return out(r, { ok: false, code: f.code, message: f.message }, 400);
@@ -2925,21 +2907,9 @@ async function complete(r, b, t) {
   });
 }
 async function replaceComplete(r, b, t) {
-  if (charAlias(b))
-    return out(
-      r,
-      { ok: false, code: "CLIENT_CHARACTER_SELECTOR_FORBIDDEN" },
-      400,
-    );
-  if (compStorage(b))
-    return out(
-      r,
-      { ok: false, code: "CLIENT_STORAGE_SELECTOR_FORBIDDEN" },
-      400,
-    );
-  const c = cid(b);
-  if (c === null)
-    return out(r, { ok: false, code: "CHARACTER_ID_REQUIRED" }, 400);
+  const validated = completionTarget(r,b);
+  if (validated instanceof Response) return validated;
+  const c = validated;
   const f = file(b);
   if (!f.ok)
     return out(r, { ok: false, code: f.code, message: f.message }, 400);
@@ -3327,3 +3297,4 @@ Deno.serve(async (r) => {
     );
   }
 });
+

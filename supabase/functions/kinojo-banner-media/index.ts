@@ -226,7 +226,7 @@ function out(r: Request, b: any, s = 200, extra: Record<string, string> = {}) {
   h["x-kinojo-request-id"] = crypto.randomUUID();
   return new Response(JSON.stringify(body), { status: s, headers: h });
 }
-async function rpc(n: string, b: any) {
+async function rpc(n: string, b: any): Promise<Record<string,any>> {
   const { url, key } = ctx(),
     x = await fetch(`${url}/rest/v1/rpc/${n}`, {
       method: "POST",
@@ -243,6 +243,13 @@ async function rpc(n: string, b: any) {
   try {
     d = raw ? JSON.parse(raw) : {};
   } catch {}
+  if (x.status===404 && n==="kj_banner_read" && d?.code==="PGRST202") {
+    // Retain the old protocol during REST schema propagation or SQL rollback.
+    const reconcile = await rpc("kinojo_banner_event_all_targets_reconcile_v471", {p_page_code:b.p_page_code});
+    if (reconcile.ok !== true) return reconcile;
+    const legacy = await rpc("kinojo_banner_manifest_v409", b);
+    return legacy;
+  }
   if (!x.ok) throw Error(`RPC_FAILED:${n}`);
   return rec(d) || {};
 }
@@ -1404,7 +1411,7 @@ function publicOverlay(v: any) {
     widthMode: "FULL",
   };
 }
-async function manifest(r: Request, b: any) {
+function manifestTarget(r: Request, b: any) {
   const page = txt(b.pageCode ?? b.page_code, 40).toUpperCase(),
     slot = txt(b.slotCode ?? b.slot_code, 20).toUpperCase();
   if (!page || !slot)
@@ -1428,12 +1435,13 @@ async function manifest(r: Request, b: any) {
       { ok: false, code: "PUBLIC_MANIFEST_SELECTOR_FORBIDDEN" },
       400,
     );
-  const reconcile = await rpc("kinojo_banner_event_all_targets_reconcile_v471", {
-    p_page_code: page,
-  });
-  if (reconcile.ok !== true)
-    return out(r, { ok: false, code: txt(reconcile.code, 80) }, stat(txt(reconcile.code, 80)));
-  const d = await rpc("kinojo_banner_manifest_v409", {
+  return {page,slot};
+}
+async function manifest(r: Request, b: any) {
+  const target=manifestTarget(r,b);
+  if(target instanceof Response)return target;
+  const {page,slot}=target;
+  const d = await rpc("kj_banner_read", {
     p_page_code: page,
     p_slot_code: slot,
   });
