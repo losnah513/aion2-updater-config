@@ -271,8 +271,8 @@ function officialUrl(path:string,params:Record<string,unknown>){
   return url.toString();
 }
 
-async function getJob(jobId:string){
-  const rows=await dbRows("character_detail_refresh_jobs",{select:"*",id:`eq.${jobId}`,limit:"1"});
+async function getJob(jobId:string,select='*'){
+  const rows=await dbRows("character_detail_refresh_jobs",{select,id:`eq.${jobId}`,limit:"1"});
   if(!rows[0])throw new DetailError("상세 갱신 작업을 찾지 못했습니다.","DETAIL_JOB_NOT_FOUND",404,{retryable:false});
   return rows[0];
 }
@@ -367,7 +367,7 @@ function layout(info:any,equipment:any){
 async function previousArcana(master:any,days=1){
   const id=characterIdFromDetailUrl(master.detail_url);
   if(!id)return null;
-  const jobs=await dbRows("character_detail_refresh_jobs",{select:"*",character_master_id:"eq."+master.id,
+  const jobs=await dbRows("character_detail_refresh_jobs",{select:"id,character_master_id,character_id,arcana_only,base_info_payload,base_equipment_payload,equipment_targets,summary,status,updated_at,completed_at,cooldown_until",character_master_id:"eq."+master.id,
     status:"eq.completed",...(days?{completed_at:"gte."+new Date(Date.now()-days*DAY).toISOString()}:{}),
     order:"completed_at.desc",limit:"1"});
   const job=jobs[0];
@@ -734,7 +734,7 @@ async function claimDetailBatch(jobId:string,workerId:string){
   try{return await claim();}catch{
     console.warn("DETAIL_CLAIM_RETRY",jobId);
   }
-  const expected=(await getJob(jobId)).updated_at;
+  const expected=(await getJob(jobId,"updated_at")).updated_at;
   for(const delay of [600,1500,3000]){
     await sleep(delay);
     try{
@@ -757,7 +757,7 @@ async function ahead(job:any){
   return rows.length;
 }
 async function runJob(jobId:string,incremental=false,base?:CheckedBase){
-  const initial=await getJob(jobId).catch(()=>null);
+  const initial=await getJob(jobId,"arcana_only,phase,status,created_at").catch(()=>null);
   if(initial&&await ahead(initial).catch(()=>0)){
     dispatchRun(jobId,3000,incremental);return {ok:true,waiting:true};
   }
@@ -811,7 +811,7 @@ async function scheduleRun(jobId:string,delayMs:number,incremental=false,base?:C
 
 function dispatchRun(jobId:string,delayMs=250,incremental=false,base?:CheckedBase){
   background((async()=>{
-    const before=await getJob(jobId);
+    const before=await getJob(jobId,"updated_at").catch(async()=>{await sleep(350);return getJob(jobId,"updated_at")});
     for(let attempt=0;attempt<3;attempt++){
       try{await scheduleRun(jobId,attempt===0?delayMs:500*attempt,incremental,base);return;}
       catch{if(attempt<2)continue;}
@@ -877,7 +877,7 @@ async function statusAction(body:Record<string,any>){
     if(body.wantBasic===true&&status.job?.status==="running"&&status.job.id)
       status.basic=await memberView(status.job.id,master).catch(()=>undefined);
     if(status.job?.status==="queued"&&status.job.id){
-      status.job.ahead=await getJob(status.job.id).then(ahead).catch(()=>0);
+      status.job.ahead=await getJob(status.job.id,"arcana_only,phase,status,created_at").then(ahead).catch(()=>0);
     }
   }
   return {...status,identity:{characterMasterId:master.id,serverId:master.server_id,characterId:characterIdFromDetailUrl(master.detail_url),characterName:master.character_name}};
