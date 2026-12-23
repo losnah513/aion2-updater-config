@@ -36,3 +36,12 @@ assert merge('arcana/index.html', android, css, css.replace(b'v=1',b'v=2')) == a
 shell = b'<script src="../ui/kinojo-common-ui.js?cache=1"></script>'
 for entry in ('arcana/index.html', 'm/sanctuary/index.html'):
     assert merge(entry, b'phone', shell, shell.replace(b'1"', b'1&amp;frame=2026122201"')) == b'phone'
+    guard = b'<script src="../core/kinojo-route-guard.js?cache=1"></script>'
+    updated = guard.replace(b'cache=1', b'cache=2') + shell.replace(b'1"', b'1&amp;frame=2&amp;menu=3"')
+    assert merge(entry, b'phone', guard + shell, updated) == b'phone'
+shell_base = b"menu\n    setTimeout(()=>loadSanctuaryAlert_(info,0),220);\n    // The shared header can execute\n"
+shell_app = b"menu\n    window.addEventListener('kinojo:auth-changed',syncAuthRequiredUi_);\n    // The shared header can execute\n"
+download = b'    <a href="/alert/">app</a>\n'
+board = b'    <a href="/daevanion/">board</a>\n'
+assert merge('ui/kinojo-common-ui.js', shell_app, shell_base + download,
+             shell_base.replace(b'menu', b'new menu') + board + download) == shell_app.replace(b'menu', b'new menu')

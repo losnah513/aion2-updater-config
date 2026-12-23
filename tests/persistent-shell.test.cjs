@@ -69,6 +69,12 @@ async function test(browser,width){
         await p.locator('#kinojoTopLegionToggle.active').waitFor();
         assert.equal(await links.nth(i).getAttribute('aria-current'),'page');
         assert.equal(await links.first().isVisible(),false);
+        if(i===1){
+          await child.locator('#legionTreeViewer').waitFor();
+          await toggle.click();
+          await p.mouse.click(300,350);
+          await links.first().waitFor({state:'hidden'});
+        }
         if(i===2){
           await p.locator('#kinojoTopNav').getByText('데바니온 보드').click();
           await p.waitForURL('**/daevanion/');

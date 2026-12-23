@@ -61,9 +61,32 @@ def merge(name, app, base, web):
         return web
     if web == base:
         return app
+    # The APK owns alerts. Keep its listener when adjacent web menu handlers change.
+    if name == 'ui/kinojo-common-ui.js':
+        start = b'    setTimeout(()=>loadSanctuaryAlert_(info,0),220);'
+        end = b'    // The shared header can execute'
+        listener = b"    window.addEventListener('kinojo:auth-changed',syncAuthRequiredUi_);\n"
+        if base.count(start) == base.count(end) == 1 and listener + end in app:
+            alerts = base[base.index(start):base.index(end)]
+            if alerts and web.count(alerts) == 1:
+                base = base.replace(alerts, listener)
+                web = web.replace(alerts, listener)
+        # The packaged drawer omits the app download and web-only board.
+        for href in (b'/alert/', b'/daevanion/'):
+            anchor = b'<a href="' + href + b'"'
+            if anchor not in app:
+                pattern = rb'(?m)^ +' + re.escape(anchor) + rb'[^\n]*</a>\n'
+                base = re.sub(pattern, b'', base)
+                web = re.sub(pattern, b'', web)
+        if b"href:'/daevanion/'" not in app:
+            web = re.sub(rb"(?m)^ +[{]key:'daevanion',label:'[^']+',href:'/daevanion/'[}],?\n", b'', web)
     # Web-only shell cache keys must not override packaged navigation or script order.
     if name in ('arcana/index.html', 'm/sanctuary/index.html'):
-        web = re.sub(rb'(/ui/kinojo-(?:common-ui|bgm-navigation)[.]js[?][^"]+?)&amp;frame=[0-9]+(?=")', rb'\1', web)
+        web = re.sub(rb'(/ui/kinojo-(?:common-ui|bgm-navigation)[.]js[?][^"]+?)(?:&amp;(?:frame|menu)=[0-9]+)+(?=")', rb'\1', web)
+        guard = rb'/core/kinojo-route-guard[.]js[?]cache=[0-9]+(?=")'
+        original_guard = re.search(guard, base)
+        if original_guard:
+            web = re.sub(guard, original_guard[0], web)
         if web == base:
             return app
     # The APK keeps its own script order and worker tags. Replay version-only
