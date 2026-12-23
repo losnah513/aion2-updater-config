@@ -35,13 +35,26 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(await page.locator('#points').inputValue(),'');
     assert(await page.locator('#points').isDisabled());
     assert(await page.locator('#mode').isHidden());
+    assert(await page.locator('#expand').isHidden());
     assert(await page.locator('#compare').isHidden());
   }
+  const sizes=[[1920,902],[1366,768],[1024,768],[768,920],[390,844],[320,800]];
+  const initial=new Map();
+  async function layout(width,height){
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(150);
+    return page.evaluate(()=>Object.fromEntries(['.settings section','#skills','.board','#grid','#unique','#common'].map(selector=>{
+      const {width,height,top}=document.querySelector(selector).getBoundingClientRect();
+      return [selector,[width,height,top]];
+    })));
+  }
+  for(const [w,h] of sizes) initial.set(w,await layout(w,h));
   await empty();
   await page.fill('#character','형식오류');
   await page.click('#submit');
   await empty();
   assert.equal(await page.locator('#sideDrawer a[href="/daevanion/"]').count(),1);
+  await page.fill('#character','');
   for(const w of [1360,390,768,320]){
     await page.setViewportSize({width:w,height:920});
     await page.waitForTimeout(200);
@@ -67,18 +80,41 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await page.locator('#grid image').count(),153);
   await page.waitForFunction(()=>document.querySelectorAll('#grid g.loaded').length===153,null,{timeout:15000});
   assert.equal(await page.textContent('#status'),'');
-  for(const [width,height] of [[1920,902],[1366,768],[390,844]]){
-    await page.setViewportSize({width,height});
-    await page.waitForTimeout(200);
-    const {top,bottom}=await page.locator('#grid').evaluate(el=>el.getBoundingClientRect().toJSON());
-    console.log('board',width,height,top,bottom);
-    assert(bottom<=height-47);
+  for(const [width,height] of sizes){
+    const actual=await layout(width,height);
+    const [w,h]=actual['#grid'];
+    const stage=await page.locator('.stage').boundingBox();
+    assert(Math.abs(w-stage.width)<1 && Math.abs(w-h)<1);
+    for(const [key,rect] of Object.entries(actual)){
+      assert(rect.every((x,i)=>Math.abs(x-initial.get(width)[key][i])<1),width+'px '+key+' moved: '+initial.get(width)[key]+' -> '+rect);
+    }
+    console.log(width,'stable panels, board width',w);
+    await page.click('#expand');
+    const modal=await page.locator('#viewer').boundingBox();
+    const grid=await page.locator('#grid').boundingBox();
+    assert(grid.width>w);
+    if(width<=768)assert.equal(modal.height,height);
+    assert(await page.evaluate(()=>document.querySelector('#viewer').scrollWidth<=document.querySelector('#viewer').clientWidth));
+    if(process.env.DV_SHOTS)await page.screenshot({path:'../dvmodal'+width+'.png'});
+    await page.click('#zoom');
+    assert(Math.abs((await page.locator('#grid').boundingBox()).width-grid.width*2)<1);
+    if(width>768)await page.keyboard.press('Escape');else await page.click('#collapse');
+    assert(await page.locator('#viewer').isHidden());
+    assert.equal(await page.getAttribute('#current','aria-pressed'),'true');
     if(process.env.DV_SHOTS)await page.screenshot({path:'../dvboard'+width+'.png'});
   }
+  await page.setViewportSize({width:1360,height:920});
   await page.locator('#points').fill('0');assert.equal(await page.locator('#grid .active').count(),1);
   await page.locator('#quick button').last().click();
   await page.selectOption('#mode','0');
   for(let b of await page.locator('#tabs button').all()){await b.click();assert.equal(await page.locator('#grid .active.Unique').count(),8)}
+  await page.check('#numbers');
+  await page.click('#expand');
+  await page.locator('#tabs button').first().click();
+  assert(await page.locator('#grid text').count()>0);
+  await page.click('#collapse');
+  assert(await page.isChecked('#numbers'));
+  assert.equal(await page.locator('#tabs button').first().getAttribute('aria-pressed'),'true');
   await page.click('#current');
   await page.click('#recommend');
   await page.fill('#character','');

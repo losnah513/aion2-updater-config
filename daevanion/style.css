@@ -44,9 +44,10 @@
 .dv #tabs{display:grid;grid-template-columns:repeat(5,1fr);margin:10px 0;gap:4px}
 .dv #tabs button{padding:5px 1px;font-weight:bold}
 .dv #tabs small{display:block;color:inherit;font-size:12px;font-weight:500}
-.dv .stage{padding:10px 12px 12px;background:linear-gradient(148deg,#172c48,#0a172b);color:white}
+.dv .stage{position:relative;padding:10px 0 12px;background:linear-gradient(148deg,#172c48,#0a172b);color:white}
+.dv .stage .line{padding-inline:8px}
 .dv .stage label{display:flex;align-items:center;font-size:13px;cursor:pointer}
-.dv #grid{display:block;width:100%;max-width:555px;margin:auto}
+.dv #grid{display:block;width:100%;height:auto;aspect-ratio:1}
 .dv #grid g{cursor:pointer;color:#c3d2e4}
 .dv #grid .Legend{color:#69acff}
 .dv #grid .Rare{color:#67dea6}
@@ -71,8 +72,7 @@
 .dv .board{padding:10px}
 .dv #tabs{margin:6px 0}
 .dv #tabs button{padding:2px 1px}
-.dv .stage{padding:4px 8px 6px}
-.dv #grid{max-width:clamp(300px,100dvh - 398px,555px)}
+.dv .stage{padding:4px 0 6px}
 }
 @media(max-width:930px){
 .dv #workspace{grid-template-columns:minmax(200px,1fr) minmax(330px,2fr)}
@@ -91,7 +91,7 @@
 .dv .lookup{order:-2}
 .dv section,.dv .help{padding:10px}
 .dv .board{padding:7px}
-.dv .stage{padding:5px 3px 9px}
+.dv .stage{padding:5px 0 9px}
 .dv .stage .line{padding-inline:6px}
 .dv .legend{gap:6px;font-size:11px}
 .dv #tabs button{font-size:13px}
@@ -103,8 +103,67 @@
 .dv #jobs button:disabled{cursor:default}
 .dv #jobs button[aria-pressed=false]{color:var(--muted)}
 .dv #jobs button[aria-pressed=false] img{opacity:.65}
-.dv .empty :is(.options,.stage,#info),.dv #workspace:not(.empty) .prompt{display:none}
+.dv .board>.line{min-height:35px}
 .dv .empty #points{background:#f5f7fa}
-.dv .empty section p{color:var(--muted);font-size:13px}
-.dv .prompt{display:grid;place-content:center;text-align:center;gap:8px;padding:24px;min-height:clamp(200px,30vw,380px);color:#c3d2e4;background:linear-gradient(148deg,#172c48,#0a172b)}
+.dv .empty .stage>:not(.prompt),.dv .empty .options>:is(input,select,#quick){visibility:hidden}
+.dv .empty .options{position:relative}
+.dv .empty .options::before,.dv .empty .modeLabel::after{content:"";position:absolute;left:0;right:0;border:1px solid var(--line);background:#f6f8fb}
+.dv .empty .options::before{top:7px;height:45px}
+.dv .empty .modeLabel::after{margin-top:27px;height:33px;top:0}
+.dv .empty .modeLabel{position:relative}
+.dv #modeHint{min-height:3em}
+.dv .empty #tabs span{height:45px;background:#f6f8fb;border:1px solid var(--line)}
+.dv #workspace:not(.empty) .prompt,.dv #viewer .prompt{display:none}
+.dv .prompt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;padding:24px;color:#c3d2e4}
 .dv .prompt b{color:white;font-size:16px}
+.dv .placeholder::before,.dv .placeholder::after{content:"";width:32%;height:8px;border-radius:2px;background:#edf1f6}
+.dv .placeholder::after{width:20%}
+.dv .placeholder:nth-child(even)::before{width:24%}
+/* Keep room for the longest class list and the collapsed details. */
+.dv .coreRows{min-height:calc(7 * 31px)}
+.dv .empty #skills::after,.dv .board:has(#sequence[hidden])::after{content:"";display:block;height:33px}
+@media(max-width:1180px){
+.dv #info{min-height:59px}
+}
+@media(max-width:640px){
+.dv .empty #tabs span{height:49.5px}
+}
+@media(max-width:370px){
+.dv #info{min-height:79px}
+}
+
+.dv .boardTools{display:flex;align-items:center;gap:6px}
+.dv .boardTools :is(#expand,#collapse){display:grid;place-items:center;padding:0;width:35px;height:35px;color:var(--blue)}
+.dv .boardTools #collapse{display:none;font-size:24px;line-height:1}
+.dv #viewer #collapse{display:grid}
+.dv #viewer #expand,.dv #viewer #sequence,.dv #viewer .board::after{display:none}
+html:has(#viewer[open]),body:has(#viewer[open]){overflow:hidden}
+.dv #viewer{padding:0;margin:auto;border:0;color:var(--ink);width:min(96vw,clamp(700px,100dvh - 220px,1200px));max-width:none;max-height:96dvh;overscroll-behavior:contain}
+.dv #viewer::backdrop{background:rgb(6 16 32 / 75%)}
+.dv #viewer .board{padding:0 10px 10px;border:none}
+.dv #viewer .board>.line{position:sticky;top:0;z-index:1;background:white;padding:8px 0}
+.dv #viewer #tabs{margin-top:0}
+.dv #viewer .viewport{overflow:auto;overscroll-behavior:contain}
+.dv #viewer.zoomed #grid{width:200%}
+.dv #viewer.zoomed .viewport{height:min(100vw,100dvh - 220px)}
+@media(max-width:768px),(max-height:520px) and (pointer:coarse){
+  .dv #viewer{width:100%;height:100dvh;max-height:100dvh;background:#0a172b}
+  .dv #viewer .board{padding:0}
+  .dv #viewer .board>.line,.dv #viewer #tabs{padding-inline:6px}
+  .dv #viewer .boardTools{gap:3px}
+  .dv #viewer .boardTools button{padding-inline:6px}
+  .dv #viewer .board h2{font-size:14px}
+  .dv #viewer .stage{display:flex;flex-direction:column;justify-content:space-between;min-height:calc(100dvh - 175px)}
+  .dv #viewer #info{background:#0a172b;color:#e2eaf5}
+  .dv #viewer .viewport{max-height:max(180px,100dvh - 230px)}
+}
+
+@media(min-width:769px) and (min-height:521px){
+  .dv #viewer{width:min(96vw,clamp(680px,96dvh - 144px,1200px))}
+  .dv #viewer .board{display:grid;grid-template-columns:1fr auto;column-gap:8px}
+  .dv #viewer .board>.line{grid-area:1/2}
+  .dv #viewer .board h2{display:none}
+  .dv #viewer #tabs{grid-area:1/1;margin:5px 0}
+  .dv #viewer .stage,.dv #viewer #info{grid-column:1/-1;min-width:0}
+  .dv #viewer #info{min-height:42px}
+}
