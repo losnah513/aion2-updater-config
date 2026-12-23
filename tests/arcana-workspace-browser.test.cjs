@@ -215,22 +215,23 @@ async function checkCharacterImport(page, root, mobile){
       await page.setViewportSize({width,height});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const layout=await page.evaluate(()=>{
-        const box=s=>document.querySelector(s)?.getBoundingClientRect();
-        return {space:box('#arcanaSkillsPanel').height, overflow:document.documentElement.scrollWidth-innerWidth,
+        const root=document.querySelector('#kjLoadout').shadowRoot;
+        const box=s=>(root.querySelector(s)||document.querySelector(s))?.getBoundingClientRect();
+        return {space:box('#skills').height, overflow:document.documentElement.scrollWidth-innerWidth,
           infoHeight:box('.arcana-character-entry').height, infoBottom:box('.arcana-character-entry').bottom,
-          tabsTop:box('#arcanaMobileTabs').top, dockBottom:box('.arcana-action-dock').bottom, bgm:box('[data-home-bgm]')?.top??innerHeight};
+          tabsTop:box('#mobileNav').top, dockBottom:box('#actions').bottom, bgm:box('[data-home-bgm]')?.top??innerHeight};
       });
-      const controls=await page.locator('#arcanaMobileActions button').evaluateAll(nodes=>
+      const controls=await page.locator('#kjLoadout #actions button').evaluateAll(nodes=>
         nodes.map(node=>{const {x,width,height}=node.getBoundingClientRect();return {x,width,height};}));
       assert.equal(controls.length,3);
       if(await page.locator('.kj-strip').count()){
         // Current responsive dock gives analysis a wider column and moves beside tabs in landscape.
-        const boxes=await page.evaluate(()=>['#arcanaMobileTabs','.arcana-action-dock','#arcanaSkillsPanel'].map(sel=>document.querySelector(sel).getBoundingClientRect().toJSON()));
+        const boxes=await page.evaluate(()=>['#mobileNav','#actions','#skills'].map(sel=>document.querySelector('#kjLoadout').shadowRoot.querySelector(sel).getBoundingClientRect().toJSON()));
         const [tabs,dock,panel]=boxes;
         const detail=JSON.stringify({width,height,controls,layout,boxes});
         assert.ok(controls.every((b,i)=>b.height===(height<=460?40:46)&&b.width>=44&&b.x>=0&&b.x+b.width<=width+1&&(!i||b.x>=controls[i-1].x+controls[i-1].width)),detail);
         assert.ok(Math.abs(controls[1].width/controls[0].width-1.54)<.02&&Math.abs(controls[2].width/controls[0].width-.8)<.02,detail);
-        assert.ok(layout.space>=80&&layout.overflow<=0&&dock.bottom<=height+1&&panel.bottom<=height+1,detail);
+        assert.ok(layout.space>=80&&layout.overflow<=0&&dock.bottom<=Math.min(height,layout.bgm)+1&&panel.bottom<=Math.min(height,layout.bgm)+1,detail);
         if(width>=560&&height<=480)assert.ok(tabs.right<=dock.left+1&&dock.bottom<=panel.top+1,detail);
         else assert.ok(tabs.bottom<=panel.top+1&&panel.bottom<=dock.top+1,detail);
         continue;
@@ -239,7 +240,7 @@ async function checkCharacterImport(page, root, mobile){
       assert.ok(Math.abs(controls[1].x+controls[1].width/2-width/2)<1);
       assert.ok(layout.space>=80 && layout.overflow<=0 && layout.infoHeight<=70 && layout.infoBottom<=layout.tabsTop+1 && Math.abs(layout.dockBottom-layout.bgm)<=1,JSON.stringify({width,height,layout}));
     }
-    assert.deepEqual(await page.locator('#arcanaMobileActions button').allTextContents(),['저장','분석 시작','초기화']);
+    assert.deepEqual(await page.locator('#kjLoadout #actions button').allTextContents(),['저장','분석 시작','초기화']);
   }
   if(await page.locator('.kj-strip').count()){
     const imported=await page.evaluate(()=>{const a=ArcanaApp;return [a.state.importedCharacter.breakdown['예리한 일격'].official,a.equipmentEditor.draft.ring1[0],a.ownedEditor.draft['성배'][0].level,a.state.targetSkillLevels['예리한 일격']]});

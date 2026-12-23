@@ -25,7 +25,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
    await cache.put(path,new Response(Uint8Array.from(atob(body),x=>x.charCodeAt(0)),{headers:{'Content-Type':type}}))
  }
  const panel=await fetch('/app/character-panel.json',{cache:'no-store'})
- if(!panel.ok || Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await panel.clone().arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('')!=='579e5911023793bcb61558d5e3345300e4ae6db6bbd5fe5db835923bb4fa2c74')throw Error('stale character panel')
+ if(!panel.ok || Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await panel.clone().arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('')!=='133a938bc7c3d2f7e326d9b2c47cd267e6ea82ac72c44cc864b2ad4975a2ff03')throw Error('stale character panel')
  for(const [path,[type,body]] of Object.entries(await panel.json())){
    await cache.put(path,new Response(Uint8Array.from(atob(body),x=>x.charCodeAt(0)),{headers:{'Content-Type':type}}))
  }
