@@ -878,4 +878,259 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    refresh.disabled=false
    return clearImport.apply(this,args)
  }
+ {
+ // Imported equipment is read-only. The existing manual editors remain available without a snapshot.
+ const layout=id('MainLayout'),host=node('div'),view=host.attachShadow({mode:'open'})
+ host.id='kjLoadout';host.hidden=true;layout.after(host)
+ const skin=node('style','',"*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#14263f;font:14px/1.45 \"Pretendard\",\"Malgun Gothic\",sans-serif;letter-spacing:-.045em;min-width:1050px;padding-bottom:90px}button{font:inherit;font-weight:700;letter-spacing:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:11px;transition:background .16s,box-shadow .16s,transform .16s}button:not(:disabled):hover{box-shadow:inset 0 0 0 1.5px #6898eb;transform:translateY(-1px)}button:focus-visible{outline:2px solid #40a2ff}button:disabled{opacity:.33;cursor:default}.wrap{width:min(1344px,96%);margin:auto}.row,header .wrap,nav,.heading,.equip,.skill,.seg,.rowtxt,.chip,.title span,.person,.level,.plate,.plans button,#actions,.bar,.meterline,.foot{display:flex;align-items:center;gap:8px}header{background:white;border-bottom:1px solid #e2e7ef}header .wrap{height:56px;justify-content:space-between}.logo{font-size:18px;letter-spacing:-.6px}.logo i{font-style:normal;font-weight:900;color:white;background:linear-gradient(140deg,#399bff,#164edd);padding:3px 8px;border-radius:9px;margin-right:5px}.logo span,nav b,.blue{color:#185bd4}nav{font-weight:700;color:#54657d;font-size:13px}nav b,.demo,.chip{background:#eaf1ff;border-radius:8px;padding:6px 11px}.demo{font-size:12px;font-weight:700;color:#536884;background:#f2f5fa}.title,.heading,.bar,.foot{justify-content:space-between}.title{height:68px}h1,h2,h3,p{margin:0}h1{font-size:24px;letter-spacing:-1.4px}.title span{font-weight:700}.title img{width:25px;height:25px;object-fit:contain}.bar{background:radial-gradient(ellipse at 88% 20%,#347ee799,transparent 60%),linear-gradient(110deg,#122e54,#1b52a9);color:white;border-radius:18px;padding:16px 22px;min-height:93px;gap:1.2vw;box-shadow:0 6px 18px #1734610c}.person{gap:13px}.avatar{width:46px;height:46px;padding:6px;border-radius:14px;border:1px solid #ffffff40;background:#ffffff13}.person b,.total strong{font-size:19px}.person small{color:#a8f1db;margin-left:7px}.person p,.total p{color:#d8eaff;font-size:13px;margin-top:3px}.total{padding-left:20px;border-left:1px solid #ffffff36;min-width:190px}.total b{font-size:21px;margin-left:7px;color:#a5fff1}.plans{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:48%}.plans button{border:1px solid #ffffff42;background:#ffffff0e;color:#e3efff;text-align:left;padding:10px 13px;gap:12px;line-height:1.6}.plans button.on{background:white;color:#124eb4;box-shadow:0 3px 10px #05173329}.plans i{font-style:normal;border-radius:8px;background:#ffffff1f;min-width:31px;text-align:center;padding:5px}.plans .on i{color:white;background:#215fed}.plans small{display:block;font-size:12px;opacity:.86}.columns{display:grid;grid-template-columns:1fr .98fr 1.17fr;gap:18px}.heading{min-height:65px}.heading h2{font-size:19px;letter-spacing:-1px}.heading span,.subtle{font-weight:600;color:#60738c;font-size:13px}.heading .chip,.chip{color:#195ace;background:#e5eeff;font-size:12px;font-weight:700;padding:5px 9px}.panel,.equip,.type{background:white;border:1px solid #e2e8f2;border-radius:17px;box-shadow:0 4px 12px #16335804}.meterline{padding:14px 15px 12px;justify-content:space-between;font-size:13px}.meter{height:5px;background:#e8eef7;border-radius:20px;margin:0 15px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,#60a5ff,#275fe6);border-radius:20px}.seg{gap:0;margin:6px 12px 0}.seg button{width:50%;height:42px;color:#697991;border-bottom:2px solid transparent;border-radius:0}.seg .on{border-color:#1f61d4;color:#185bca}.skill{display:grid;grid-template-columns:minmax(0,1fr) 36px 42px 40%;gap:4px;border-top:1px solid #eef1f6;min-height:60px;text-align:center;padding:5px 12px;font-size:14px;font-weight:700}.skill.top{font-size:12px;min-height:32px;background:#f8fafd;color:#65758d}.skill.top span:first-child{text-align:left}.rowtxt{text-align:left;gap:6px;word-break:keep-all;overflow-wrap:anywhere}.icon{flex:none;width:25px;height:25px;border-radius:7px;object-fit:cover}.level{background:#eff4fb;border-radius:11px;padding:3px;gap:3px}.level button{width:50%;line-height:1.25;padding:3px;border-radius:9px;color:#557092;font-size:15px}.level small{display:block;font-size:11px;font-weight:500}.level .on{background:#fff;box-shadow:0 1px 5px #1c417324;color:#165acf}.inc{color:#145be1;background:#e7f0ff;border-radius:7px;padding:4px 0}.muted{color:#73859d}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.equip{position:relative;gap:7px;padding:12px 8px;text-align:left;min-height:84px}.equip img{width:23%;max-width:46px}.equip small{display:block;color:#9d551c;margin-top:5px;font-size:12px;word-break:keep-all}.flag{font-size:11px;color:#fff;background:#2763de;padding:2px 6px;border-radius:6px;display:inline-block;white-space:nowrap}.equip .flag{margin-left:5px}.content{padding:14px}.plate{justify-content:space-between;padding:2px 2px 14px}.plate h3{font-size:16px}.plate small{font-weight:600;color:#687d99}.compare{display:grid;align-items:center;grid-template-columns:1fr 42px 1fr;gap:5px;text-align:center;min-height:62px;border-radius:11px;margin:5px 0;background:#f5f7fb;padding:7px 6px;position:relative;font-size:13px;font-weight:600;color:#53647b;word-break:keep-all}.compare.top{min-height:26px;background:none;font-size:12px;color:#74849c;padding:0;margin:0}.compare.diff{background:#eaf2ff;color:#435977}.compare.diff .to{color:#0d53c7;font-weight:800}.compare .tag{background:#e7ecf3;color:#64768c;padding:4px 0;border-radius:7px;font-size:11px}.diff .tag{color:white;background:#2463de}.compare strong{font-size:12px;color:#71829a}.option{display:flex;gap:5px;align-items:center;justify-content:center}.option .icon{width:21px;height:21px;border-radius:6px}.option em{font-style:normal;white-space:nowrap}.compare.single{grid-template-columns:24px 1fr 38px}.single .option{justify-content:start}.foot{border-top:1px solid #e7edf6;padding:14px 3px 0;margin-top:14px;font-size:13px;color:#60728b}.rail{display:grid;grid-template-columns:22% minmax(0,1fr);gap:10px}.type{width:100%;position:relative;display:flex;align-items:center;justify-content:center;gap:3px;padding:6px 2px;min-height:63px;font-size:13px;border-radius:12px}.type img{width:38px;height:44px;object-fit:contain}.type .dot{position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:#2367ec;box-shadow:0 0 0 2px white}.types{display:grid;gap:6px}.rail .content{display:flex;flex-direction:column;padding:14px 11px}.rail .foot{margin-top:auto}.rail .compare{flex:1}.sets{padding:15px 17px;margin-top:13px}.sets .row{margin-top:10px;gap:6px}.sets img{height:31px;max-width:28px;object-fit:contain}.sets b{margin-left:auto;color:#2051aa}.sets h3{font-size:14px}.sets span{font-weight:700;width:47px}.idle{color:#566984;background:#edf2fa}.good{color:#08725f;background:#dff6ed}.note{padding:14px 16px;margin-top:13px;font-size:13px;line-height:1.7;color:#506885}.note b{display:block;color:#183866;font-size:14px;margin-bottom:4px}footer{position:fixed;inset:auto 0 0;background:#fffffff5;backdrop-filter:blur(10px);border-top:1px solid #dfe6f1;z-index:3}#actions{justify-content:center;height:69px}#actions button{min-width:135px;height:44px;color:#2351a0;background:#eef4ff}#actions .primary{color:white;min-width:240px;background:radial-gradient(circle at 70% 15%,#fff8,transparent 2px),radial-gradient(circle at 14% 77%,#fff9,transparent 2px),linear-gradient(110deg,#1743ba,#007aff);box-shadow:0 4px 10px #1460cd20}#actions .plain{background:white;color:#53637c}#toast{position:fixed;bottom:83px;left:50%;transform:translateX(-50%);border-radius:12px;background:#102855;color:white;padding:11px 20px;display:none;z-index:5}section{min-width:0} @media(max-width:1250px){.columns{gap:10px}.type{flex-direction:column;gap:0}.type img{height:31px}.compare{font-size:12px;grid-template-columns:1fr 32px 1fr;gap:2px}.skill{font-size:12px;padding:5px 8px;grid-template-columns:1fr 28px 30px 38%}.bar{padding:12px;gap:9px}.plans button{font-size:12px;gap:6px;padding:8px}.total{padding-left:10px}.content{padding:10px}.equip .flag{font-size:10px}.avatar{display:none}.plans{width:45%}}\n#summary{position:sticky;top:0;z-index:2;background:#f4f6fb}\n@media(min-width:1251px) and (max-width:1380px){.compare{font-size:12px}.option{gap:3px}}\n@media(max-height:950px){.title{height:56px}.bar{padding:10px 18px;min-height:80px}.heading{min-height:53px}.skill{min-height:50px;padding-block:3px}.skill.top{min-height:30px}.type{min-height:57px}.compare{min-height:54px}.compare.top{min-height:25px}.equip{min-height:72px}.level button{padding:2px}#actions{height:60px}.sets{padding:10px 16px}.sets .row{margin-top:5px}}\n/* Connected tabs. The negative margin spans the gap and the panel border. */\n:host{\n --edge:#e2e8f2;\n --join:5px;\n --corner:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 0H.5Q.5 9.5 9.5 9.5H10V10H0Z' fill='white'/%3E%3Cpath d='M.5 0Q.5 9.5 9.5 9.5H10' fill='none' stroke='%23e2e8f2'/%3E%3C/svg%3E\");\n}\n.pair{margin-bottom:4px}\n.rail{column-gap:4px}\n.pair,.rail{isolation:isolate}\n.panel.content{border-color:var(--edge);border-radius:15px;box-shadow:none}\n#ring .content{padding-top:9px}\n.rail .content{padding-left:8px}\n.content .plate{padding-bottom:7px}\nbutton:is(.equip,.type){position:relative;transition:color .12s,background-color .12s}\nbutton:is(.equip,.type):hover{transform:none;box-shadow:none}\nbutton:is(.equip,.type):not(.on):hover{background:#f9fbff}\nbutton:is(.equip,.type).on{z-index:1;color:#1251bf;border-color:var(--edge);background:#fff;box-shadow:none}\n.pair .equip.on{margin-bottom:calc(-1 * var(--join));padding-bottom:calc(12px + var(--join));border-radius:15px 15px 0 0;border-bottom-color:white}\n.types{grid-template-columns:minmax(0,1fr)}\n.types .type.on{width:calc(100% + var(--join));margin-right:calc(-1 * var(--join));padding-right:calc(2px + var(--join));border-radius:15px 0 0 15px;border-right-color:white}\n.equip.on::after,.type.on:not(:first-child)::before,.type.on:not(:last-child)::after{\n content:\"\";position:absolute;width:10px;height:10px;pointer-events:none;background:var(--corner) center/100% 100% no-repeat;\n}\n.equip.on::after{bottom:-1px;left:100%}\n.equip.on:last-child::after{left:auto;right:100%;transform:scaleX(-1)}\n.type.on::before{right:-1px;bottom:100%;transform:scaleX(-1)}\n.type.on::after{right:-1px;top:100%;transform:rotate(180deg)}\n.pair:has(.on:first-child)+.content{border-top-left-radius:0}\n.pair:has(.on:last-child)+.content{border-top-right-radius:0}\n.types:has(.on:first-child)+.content{border-top-left-radius:0}\n.types:has(.on:last-child)+.content{border-bottom-left-radius:0}\n.type.on .dot{right:calc(5px + var(--join))}\nbutton:is(.type,.equip):focus-visible{outline-offset:-4px}\n#summary{z-index:3}footer{z-index:4}\n\n/* Keep slot indices independent of centered skill labels. */\n.compare:not(.single) > .option:first-child,\n.compare.top > span:first-child {padding-left:16px;min-width:0}\n.compare:not(.single) > .option:first-child > strong {\n position:absolute;left:6px;width:14px;text-align:center;font-variant-numeric:tabular-nums;\n}\n.compare.single{grid-template-columns:14px 1fr 24px}\n\n/* Keep both skill columns at the same distance from the status badge. */\n.panel.content{container-type:inline-size}\n.compare:not(.single){\n --space:clamp(5px,calc(18cqi - 48px),18px);\n grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);\n column-gap:var(--space);\n}\n.compare:not(.single) > .option:first-child{justify-content:flex-end}\n.compare .to{display:flex;justify-content:flex-start}\n.compare:not(.single) .option:has(> .icon){\n display:grid;grid-template-columns:21px minmax(0,1fr) max-content;\n width:min(100%,120px);text-align:left;gap:5px\n}\n.compare .option em{font-variant-numeric:tabular-nums}\n@container (max-width:340px){\n .compare:not(.single){grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);font-size:12px}\n .compare:not(.single) .option:has(> .icon){grid-template-columns:18px minmax(0,1fr) max-content;width:min(100%,108px);gap:3px}\n .compare .option .icon{width:18px;height:18px}\n}\n@container (max-width:295px){\n .compare:not(.single){font-size:11px;column-gap:3px;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)}\n .compare:not(.single) .option:has(> .icon){width:min(100%,97px);gap:2px}\n}\n\nbutton:is(.type,.equip):not(.on):not(:hover):not(:focus-visible){\n background:#f8f9fc;color:#64748b\n}\nbutton:is(.type,.equip):not(.on):not(:hover):not(:focus-visible) img{\n opacity:.62;filter:saturate(.62)\n}\nbutton.equip:not(.on):not(:hover):not(:focus-visible) small{color:#8a7161}\n\n/* Reserve the action bar and keep each column in the remaining viewport. */\nbody{display:grid;height:100vh;height:100dvh;min-height:490px;grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:0}\nmain.wrap{margin:0 auto;display:grid;grid-template-rows:auto auto minmax(0,1fr);padding-bottom:18px;min-height:0}\nfooter{position:relative;inset:auto}\n.columns{min-height:0;grid-template-rows:minmax(0,1fr)}\n#skills{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}\n#skills .panel{display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr);min-height:0;overflow:hidden}\n#skillList,#ring,#card{\n min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;\n --above:0px;--below:0px;scroll-padding-block:34px;\n}\n:is(#skillList,#ring,#card)::-webkit-scrollbar{display:none}\n:is(#skillList,#ring,#card).moreAbove{--above:32px}\n:is(#skillList,#ring,#card).moreBelow{--below:32px}\n:is(#skillList,#ring,#card):is(.moreAbove,.moreBelow){\n mask-image:linear-gradient(to bottom,transparent,#000 var(--above),#000 calc(100% - var(--below)),transparent)\n}\n#skillList:focus-visible{outline:2px solid #9fbaf4;outline-offset:-2px}\n@media(max-height:805px){\n header .wrap{height:42px}.title{height:44px}.heading{min-height:42px}\n .bar{min-height:68px;padding-block:5px}.meterline{padding-block:7px}\n .seg button{height:34px}#actions{height:54px}main.wrap{padding-bottom:12px}\n}\n\n/* Fit the three panels between the summary and the shared footer. */\n#ring,#card{display:flex;flex-direction:column}\n#ring>.heading,#card>.heading,#ring>.pair{flex:none}\n#ring>.content{flex:1 0 auto;display:flex;flex-direction:column}\n.slots{flex:1;display:grid;grid-template-rows:repeat(8,minmax(30px,1fr));gap:5px;margin:5px 0}\n#ring .slots .compare{min-height:0;margin:0;padding-block:3px}\n.unused{display:flex;align-items:center;gap:14px;padding-left:6px;border-radius:10px;color:#a2afc0;background:#f8f9fc}\n.unused strong{font-size:12px;text-align:center;width:14px}\n#ring .foot{margin-top:6px;padding-top:9px}\n#card .rail{flex:2 0 0;min-height:min-content}\n#card .types{grid-template-rows:repeat(6,minmax(0,1fr))}\n#card .type{min-height:0;padding-block:2px}\n#card .rail .compare.top{flex:none}\n#card .rail .compare:not(.top){min-height:40px;margin-block:4px}\n#card .sets{flex:1 0 0;min-height:min-content;display:flex;flex-direction:column;padding-block:10px}\n#card .sets .row{flex:1;margin:0;min-height:29px}\n#card .sets .row+.row{border-top:1px solid #eef2f7}\n#card .sets img{height:clamp(26px,3.7vh,40px);max-width:36px}\n@media(max-height:850px){\n #card .rail .content,#ring .content{padding-block:8px}\n #card .rail .compare:not(.top){margin-block:2px;min-height:34px;padding-block:4px}\n #card .foot,#ring .foot{padding-top:5px}\n #card .sets{margin-top:8px;padding-block:6px}\n #card .sets img{height:24px}\n #card .type img{height:32px}\n #ring .slots{gap:2px}\n}\n@media(max-height:805px){\n #ring .equip{min-height:58px;padding-top:5px;padding-bottom:5px}\n #ring .equip.on{padding-bottom:calc(5px + var(--join))}\n #card .type{flex-direction:row;font-size:12px}\n #card .type img{height:29px;width:28px}\n #card .rail .compare:not(.top){min-height:30px}\n}\n\n#ring .slots .compare:not(.single) .option:has(> .icon){\n grid-template-columns:auto minmax(0,1fr);width:min(100%,103px)\n}\n#card .rank{\n display:inline-grid;place-items:center;flex:none;width:21px;height:21px;border-radius:7px;\n font:750 12px/1 system-ui,sans-serif;letter-spacing:0;\n box-shadow:inset 0 0 0 1px #18386b0c;\n}\n.rank-1{background:#e1e6ef;color:#435570}\n.rank-2{background:#d2ece7;color:#19675e}\n.rank-3{background:#d2e3fd;color:#2354a0}\n.rank-4{background:#e5def9;color:#624599}\n#card .single .rank{margin-left:auto}\n@container (max-width:340px){\n #card .rank{width:18px;height:18px;border-radius:6px;font-size:11px}\n}\n\n#card .rail{flex:0 0 clamp(253px,calc(66.667% - 100px),408px);min-height:0}\n#card .types{gap:5px}\n#card .type{flex-direction:row;gap:4px;font-size:13px}\n#card .type img{height:clamp(28px,3.8vh,39px);width:32px}\n#card .rail .content{padding-block:10px}\n#card .rail .plate{padding:0 1px 4px;gap:3px}\n#card .rail .plate h3{font-size:15px;white-space:nowrap}\n#card .arrow{margin:0 7px;color:#8193aa}\n#card .rail .compare:not(.top){min-height:0;margin-block:3px;padding-block:3px}\n#card .rail .foot{padding-top:7px}\n.passivePanel{flex:1 1 0;min-height:0;margin-top:12px;padding:12px 14px;display:flex;flex-direction:column}\n.passivePanel .plate{padding:0 0 8px}\n.passivePanel h3{font-size:15px}\n.equipmentScroll{min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;--above:0px;--below:0px}\n.equipmentScroll::-webkit-scrollbar{display:none}\n.equipmentScroll.moreAbove{--above:22px}\n.equipmentScroll.moreBelow{--below:22px}\n.equipmentScroll:is(.moreAbove,.moreBelow){mask-image:linear-gradient(transparent,#000 var(--above),#000 calc(100% - var(--below)),transparent)}\n.equipmentScroll p{padding:16px 4px;color:#62728c;font-size:13px}\n.goal,.gearRow span{display:flex;align-items:center;gap:6px}\n.goal{border-radius:10px;background:#edf4ff;padding:9px 12px;font-weight:700;margin-bottom:5px}\n.goal span{margin-left:auto;font-variant-numeric:tabular-nums}\n.goal small{font-size:12px;color:#28578d;border-left:1px solid #cedaea;padding-left:9px;margin-left:4px}\n.gearRow{display:grid;align-items:center;grid-template-columns:18% 1fr 8% 1fr;font-size:13px;min-height:clamp(40px,5.7vh,58px);padding-inline:6px;font-weight:600}\n.gearRow+.gearRow{border-top:1px solid #edf1f7}\n.gearRow b{color:#576881}\n.gearRow i{color:#788ba4;font-style:normal}\n.gearRow .icon,.goal .icon{width:21px;height:21px}\n@media(max-width:1250px){\n #card .rail .plate h3{font-size:13px}\n #card .rail .plate small{font-size:10px}\n #card .arrow{margin:0 3px}\n #card .type{font-size:11px;gap:1px}\n #card .type img{width:25px}\n .gearRow,.goal{font-size:12px}\n .plans button{font-size:11px}\n}\n@media(max-height:805px){\n #card .rail .content{padding-block:6px}\n #card .rail .compare:not(.top){margin-block:2px}\n #card .rail .foot{padding-top:4px}\n .passivePanel{margin-top:8px;padding:7px 10px}\n .passivePanel .plate{padding-bottom:5px}\n .goal{padding-block:5px}\n .gearRow{min-height:35px}\n}\n@media(max-width:1250px){.plans small{font-size:11px}}\n.passivePanel.dense{padding:8px 12px;container-type:size}\n.dense .plate{padding:0 0 5px}\n.dense .plate .chip{padding:3px 9px}\n.goalPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:3px}\n.goalPair>span{display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:8px;background:#edf4ff;font-size:12px;font-weight:700}\n.goalPair b{margin-left:auto;white-space:nowrap}\n.goalPair img,.dense .gearRow img{height:18px;width:18px;border-radius:5px}\n.dense .equipmentScroll{flex:1;min-height:0}\n.dense .gearRow{min-height:clamp(28px,calc((100cqh - 61px) / 6 - .1px),44px);font-size:12px}\n.dense .equipmentScroll.moreAbove{--above:17px}\n.dense .equipmentScroll.moreBelow{--below:17px}\n@container (max-width:380px){\n .goalPair>span{font-size:11px;padding-inline:4px;gap:3px}\n .goalPair img{display:none}\n .dense .gearRow{font-size:11px;padding-inline:1px}\n}\n\n#skills .panel:has(.limits){grid-template-rows:auto auto auto auto auto minmax(0,1fr)}\n.limits,.why>div,.whyTitle,#reasonDialog .row{display:flex;align-items:center;gap:6px}\n.limits{font-size:12px;color:#50647c;justify-content:space-between;padding:5px 13px}\n.limits button{padding:5px 9px;color:#2158b3;background:#eff4ff;border-radius:7px}\n.why{padding:10px 12px;background:#fff8ec;border-radius:12px;margin:0 0 6px;font-size:13px;line-height:1.45;color:#25364c}\n.why .icon{width:21px;height:21px}\n.why strong{margin-left:auto;color:#935417}\n.why .math{font-weight:700;margin:7px 0 3px;color:#394e69}\n.why p,.equipmentScroll .why p{font-size:12px;color:#596273;padding:0;word-break:keep-all}\n.relax,#notice{background:#edf3ff;color:#2154ae;padding:9px;font-size:13px;width:100%;border-radius:10px}\n#mobileNav,#notice{display:none}\n#reasonDialog{border:0;color:#132842;border-radius:22px;padding:18px;width:min(420px,100%);max-width:100%}\n#reasonDialog::backdrop{background:#0a1f3d61;backdrop-filter:blur(3px)}\n#reasonDialog .row{justify-content:space-between;margin-bottom:12px}\n#reasonDialog h2{font-size:18px}\n#reasonDialog .row button{width:34px;height:34px;font-size:22px;color:#53647c;background:#f2f5f9}\n#reasonDialog form button{width:100%;padding:13px;background:#205de0;color:white;margin-top:9px}\n@media(max-width:1049px){\n body{min-width:0;min-height:510px}\n main.wrap{grid-template-rows:auto auto auto auto minmax(0,1fr);padding-bottom:9px}\n .wrap{width:min(96%,640px)}\n nav,.total p,.person small,.plans i,.plans small,.avatar,.title span img{display:none}\n header .wrap{height:40px}.logo{font-size:14px}.title{height:43px}.title h1{font-size:19px}\n .bar{display:grid;grid-template-columns:1fr auto;gap:5px;padding:9px 12px;min-height:60px;border-radius:14px}\n .person b,.total b,.total strong{font-size:15px}.person p,.total{font-size:11px}.total{min-width:0;padding-left:7px}\n .bar>.person:last-child,.plans{grid-column:1/-1;width:100%}\n .plans{gap:5px}.plans button{padding:6px 2px;justify-content:center;font-size:11px;word-break:keep-all}\n #mobileNav{display:flex;padding:3px;border-radius:12px;background:#e6edf9;margin-top:7px}\n #mobileNav button{flex:1;height:34px;color:#576883}\n #mobileNav [aria-pressed=true]{background:white;color:#1855b5}\n #notice:not([hidden]){display:block;background:#fff2dc;color:#8b4c0b;margin-top:6px;padding:8px 10px}\n .columns{grid-row:5;grid-template-columns:minmax(0,1fr)}\n #workspace[data-page=skills] :is(#ring,#card),#workspace[data-page=ring] :is(#skills,#card),#workspace[data-page=card] :is(#skills,#ring){display:none}\n .heading{min-height:39px}.heading h2{font-size:16px}.heading span{font-size:12px}\n .meterline{padding:7px 12px}.seg button{height:34px}\n .skill{padding:4px;grid-template-columns:minmax(0,1fr) 26px 27px 39%;font-size:12px;gap:2px}\n .skill.top{font-size:10px}.rowtxt{gap:4px}.rowtxt .icon{width:20px;height:20px}\n #actions{height:58px;gap:5px;padding:6px}\n #actions button,#actions .primary{min-width:0;flex:1;font-size:13px;padding:0}\n #actions .primary{flex:1.5}\n #card .rail{flex-basis:265px}\n #card .type{font-size:11px}.type img{max-width:30%}\n #card .rail .plate h3{font-size:12px;white-space:normal}\n #card .rail .plate small{white-space:nowrap}\n .passivePanel{flex:1 0 154px}\n #ring .slots{gap:3px}\n #reasonDialog{margin:auto auto 0;border-radius:22px 22px 0 0;padding-bottom:calc(17px + env(safe-area-inset-bottom))}\n #reasonDialog .why{padding:13px}#reasonDialog .why p{font-size:13px;line-height:1.6}\n #reasonDialog .relax{padding:13px}\n}\n@media(max-width:1049px){\n #card .why,#card .why+.relax{display:none}\n #card .passivePanel{min-height:0;flex:1 0 104px}\n .plans button{text-align:center;text-wrap:balance}\n}\n@media(max-width:380px){\n .plans button{font-size:10px;letter-spacing:-.055em}\n #card .rail .content{padding-inline:4px}\n #card .rail .compare:not(.top){padding-inline:2px}\n #card .rail .compare strong{left:0;width:10px;font-size:10px}\n #card .rail .compare>.option:first-child{padding-left:10px}\n #card .rail .compare:not(.single) .option:has(> .icon){grid-template-columns:15px minmax(0,1fr) 15px}\n #card .rail .option .icon,#card .rail .rank{width:15px;height:15px}\n #card .rail .compare:not(.top){font-size:10px}\n}\n@media(max-width:1049px){.equipmentScroll:has(.why):not(:has(.gearRow))::after{content:\"현재 조건에서 추가로 변경할 장비가 없어요.\";font-size:12px;color:#556982}}\n\n.order,#orderDialog a,#orderDialog button{color:#2258a9;background:#edf4ff;border-radius:8px;padding:6px 9px;font-weight:600;font-size:12px;text-decoration:none}\n#orderDialog{width:min(650px,95vw);max-height:80dvh;border:none;border-radius:18px;padding:20px;color:#192e4c;overflow:auto;scrollbar-width:none}\n#orderDialog::backdrop{background:#142a4959}\n#orderDialog .row,#orderDialog nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}\n#orderDialog h2{font-size:17px}\n#orderDialog p{color:#576881;font-size:13px;line-height:1.6}\n#orderDialog nav{justify-content:flex-start;margin:12px 0}\n#orderBody article{display:grid;grid-template-columns:55px 1fr;border-top:1px solid #eaeef4;padding:12px 0;font-size:13px}\n#orderBody article div{display:flex;flex-wrap:wrap;gap:8px 14px}\n#orderBody small{color:#576881}\n:host{display:flex;flex-direction:column;font:14px/1.45 Pretendard,system-ui,sans-serif;color:#14263f;letter-spacing:-.04em;min-width:0}\n:host([hidden]){display:none}\n#workspace{flex:1;min-height:0;grid-row:auto}\n#summary,#actions,#mobileNav{flex:none}\n#actions{margin-top:8px;height:54px;border-top:1px solid #e0e7f3;background:white}\n.bar{min-height:0;padding:5px 12px;border-radius:12px;margin-top:4px}\n.score{color:white;padding:4px}\n.plans{display:flex;width:auto;flex:1}\n.plans button{flex:1;padding:4px 8px}\n.prereq{width:100%;background:#fff2dd;color:#865015;padding:5px;font-size:12px}\n.icon img{width:100%;height:100%;border-radius:inherit;object-fit:cover}\n.option .icon{width:21px;height:21px;display:inline-flex}\ndialog{margin:auto;width:min(500px,94vw);max-height:80dvh;border:0;border-radius:18px;padding:18px;color:#14263f}\ndialog::backdrop{background:#0a1f3d61}pre{white-space:pre-wrap;font:inherit}\n.whyText{color:#825219;background:#fff6e7;font-size:12px;padding:6px}\nbutton:disabled{opacity:.5;cursor:default}\n@media(max-width:1049px){.bar{display:flex;padding:3px;gap:3px}.plans{gap:3px}.plans button{line-height:1.35;font-size:11px;padding:4px;display:flex}.plans i,.plans small{display:none}.score{font-size:11px;max-width:75px}.heading h2{font-size:16px}}\n.goal .icon{margin-left:0}.goal b{margin-left:auto}\n.compare.single .option{justify-content:flex-start}\n#ring .slots .compare .option:has(>.icon){width:min(100%,111px)}\n#ring .slots .compare .option:not(:has(.icon)){text-align:left}\n#ring .slots .compare>.option:first-child{justify-content:flex-start}\n#ring .slots .compare>.option>strong{flex:0 0 14px;text-align:center}\n#ring .slots .compare:not(.single){grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);column-gap:clamp(5px,3cqi,16px)}\n#card .rail .compare:not(.top){min-height:30px}\n#card .rail .foot{margin-top:2px}\ndialog table{width:100%;font-size:12px;text-align:center}\n#ring .pair .equip.on,#card .type.on{transform:none}\n@media(max-height:870px),(max-width:1049px){\n #ring .slots{grid-template-rows:repeat(8,minmax(26px,1fr));gap:2px}\n #ring .pair .equip{min-height:57px;padding-block:4px}\n #ring .content{padding-block:6px}\n #ring .foot{margin-top:3px;padding-top:5px}\n #ring .heading,#skills .heading,#card .heading{min-height:40px}\n}\n@media(max-width:1049px){#card .rail{flex-basis:268px}#card .rail .compare:not(.top){padding-block:3px;margin-block:2px}#card .rank{width:17px;height:18px}#card .option .icon{width:17px;height:17px}}\n#ring .slots .compare>.option:first-child{justify-content:flex-end}\n#ring .slots .compare>.option>.option,#ring .slots .compare>.to>.option{width:min(100%,116px);justify-content:start}\n#ring .slots .compare:not(.single) .option:has(>.icon){grid-template-columns:21px minmax(0,1fr)}\n@media(max-width:1049px){\n .prereq{font-size:11px;line-height:1.4;word-break:keep-all;padding:4px}\n #ring .slots .compare{padding:2px 4px;font-size:12px}\n #ring .slots .compare.single{grid-template-columns:14px 1fr 20px}\n #ring .slots .compare:not(.single){column-gap:5px;grid-template-columns:1fr 33px 1fr}\n #ring .slots .compare:not(.single) .option:has(>.icon){grid-template-columns:18px minmax(0,1fr);gap:3px}\n #ring .slots .compare .option .icon{width:18px;height:18px}\n #ring .slots{grid-template-rows:repeat(8,minmax(25px,1fr))}\n #ring .slots .compare:not(.single)>.option:first-child{padding-left:14px}\n #ring .slots .compare:not(.single)>.option:first-child>strong{left:2px}\n #ring .slots .compare .option{font-size:11px}\n #ring .plate{padding-block:4px}#ring .foot{font-size:12px}\n #card .rail .compare:not(.top){word-break:normal}\n #card .type img{object-fit:contain}\n #card .rail .compare .option>span:not(.icon){word-break:keep-all;overflow-wrap:anywhere}\n #card .rail .compare .option{min-width:0}\n}\n@media(max-width:380px){#card .rail .compare .option>span:not(.icon){word-break:normal}}\n@media(max-width:1049px){\n #actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.54fr) minmax(0,.8fr);padding:3px;gap:5px}\n #actions button{height:46px}\n}\n@media(max-width:1049px) and (max-height:460px){#actions button{height:40px}}\n@media(min-width:560px) and (max-width:1049px) and (max-height:480px){\n :host(#kjLoadout){display:grid;grid-template-columns:44% minmax(0,1fr);grid-template-rows:auto 50px minmax(0,1fr);column-gap:6px}\n #summary,#workspace{grid-column:1/-1}\n #summary{grid-row:1;display:flex;align-items:center}\n #summary .bar{flex:1;margin:0}#summary .prereq{width:auto;max-width:44%}\n #workspace{grid-row:3}\n #mobileNav,#actions{margin:0;align-self:center;height:46px;align-items:center}\n #mobileNav{grid-area:2/1}#actions{grid-area:2/2;background:none;border:none;padding:0}\n #skills,#skills .panel{display:flex;flex-direction:column}\n #skills .panel{flex:1}#skills .heading,#skills .meterline,#skills .meter{display:none}\n #skills .skill.top{height:23px;min-height:23px}\n #skillList{flex:1;min-height:0}\n}\n")
+ const globalSkin=node('style','',`
+ body #kjLoadout[hidden],body:has(#kjLoadout:not([hidden])) #arcanaMainLayout{display:none!important}
+ #kjLoadout{grid-column:1/-1!important;width:100%;min-width:0;position:relative;background:#f4f6fb}
+ body:has(#kjLoadout:not([hidden])) .arcana-page{background:#f4f6fb!important}
+ `)
+ document.head.append(globalSkin)
+ const inlinePlans=node('div','kj-inline-plans'),dock=inlinePlans.attachShadow({mode:'open'})
+ const brief=document.querySelector('.kj-analysis-brief')||node('div')
+ brief.append(inlinePlans)
+ globalSkin.textContent+=`
+ .kj-inline-plans{display:none}
+ @media(min-width:1050px){
+ html body .arcana-workspace-header .arcana-character-entry:has(#arcanaImportSource:not([hidden])):has(#arcanaCharacterSummary[data-sync]) .kj-analysis-brief[data-plans]{
+ max-width:calc(100% - 535px)!important;width:650px;margin-left:16px;pointer-events:auto}
+ .kj-analysis-brief[data-plans]>:not(.kj-inline-plans){display:none}
+ .kj-analysis-brief[data-plans]>.kj-inline-plans{display:block}
+ }
+ `
+ const box=(cls,...children)=>{const el=node('div',cls);el.append(...children);return el}
+ const btn=(text,fn,cls='',on=false)=>{const b=button(text,fn,on);b.className=cls+(on?' on':'');return b}
+ const part=(name,cls='')=>{const x=box(cls);x.id=name;return x}
+ const workspace=part('workspace','columns'),nav=part('mobileNav'),summary=part('summary'),actions=part('actions')
+ const left=part('skills'),middle=part('ring'),right=part('card'),dialogBox=node('dialog')
+ workspace.append(left,middle,right);view.append(skin,summary,nav,workspace,actions,dialogBox)
+ let failure='',page='skills',ri=0,ci=0,who=null,model=null,raf,offset=[0,0]
+ const feedback=A.panelLock.showMessage
+ A.panelLock.showMessage=function(key,text,...args){
+   const ret=feedback.call(this,key,text,...args)
+   if(key==='recommendArcanaCards'&&enabled()){
+     failure=result()||text==='분석을 시작할 준비가 되었어요.'?'':text||''
+     refreshView()
+   }
+   return ret
+ }
+ const enabled=()=>!!S.importedCharacter?.equipped
+ const result=()=>S.recommendationGenerated?S.recommendationMeta:null
+ 
+ function detail(title,body){
+   dialogBox.replaceChildren(box('heading',node('h2','',title),btn('닫기',()=>dialogBox.close(),'chip')),body)
+   dialogBox.showModal()
+ }
+ function switchPage(k){
+   page=workspace.dataset.page=k
+   ;[...nav.children].forEach((n,i)=>n.setAttribute('aria-pressed',String(['skills','ring','card'][i]===k)))
+   requestAnimationFrame(measure)
+ }
+ for(const [key,label] of [['skills','스킬'],['ring','반지'],['card','아르카나']])nav.append(btn(label,()=>switchPage(key)))
+ const fade=el=>{
+   el.classList.toggle('moreAbove',el.scrollTop>1)
+   el.classList.toggle('moreBelow',el.scrollTop+el.clientHeight<el.scrollHeight-1)
+ }
+ function scroller(el){
+   el.tabIndex=0;el.onscroll=()=>fade(el);return el
+ }
+ function measure(){
+   if(host.hidden)return
+   const top=host.getBoundingClientRect().top
+   let end=window.innerHeight
+   for(const e of document.querySelectorAll('[data-home-bgm],body footer,body nav,.kinojo-bgm-navigation,#kinojoBgmNavigation,[class*="bottom-nav"],[id*="BottomNav"],[class*="bgm-player"]')){
+     if(layout.contains(e))continue
+     const r=e.getBoundingClientRect()
+     if(r.height&&r.top>top&&r.bottom>=end-3&&(e.hasAttribute('data-home-bgm')||getComputedStyle(e).position==='fixed'))end=Math.min(end,r.top)
+   }
+   const height=Math.max(innerWidth>=560&&innerHeight<=480?135:275,Math.round(end-Math.max(0,top)-4))
+   if(host.style.height!==height+'px')host.style.height=height+'px'
+   for(const el of view.querySelectorAll('#skillList,#ring,#card,.equipmentScroll'))fade(el)
+ }
+ const desktop=matchMedia('(min-width:1050px)')
+ desktop.addEventListener('change',refreshView)
+ const ro=new ResizeObserver(measure)
+ for(const el of [id('CharacterSummary').parentElement,workspace,layout.parentElement.querySelector('header')])if(el)ro.observe(el)
+ window.addEventListener('resize',measure)
+ function refreshView(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint)}
+ function icon(skill){
+   const w=T.createIcon(skill);w.classList.add('icon');return w
+ }
+ const oldIcons=T.refreshIcons
+ T.refreshIcons=function(...args){oldIcons.apply(this,args);view.querySelectorAll('[data-icon-skill]').forEach(T.fillIcon)}
+ const heading=(name,info)=>box('heading',node('h2','',name),info)
+ const chip=t=>node('span','chip',t)
+ const metaRow=name=>result()?.rows.find(x=>x.skill===name)
+ function skillView(){
+   const active=S.targetSkillLevels||{},ps=selected(),count=x=>Object.keys(x).length
+   const {total,used,shared}=budget(active,ps,false),m=result()
+   const info=box('meterline',btn('목표 스킬 '+(count(active)+count(ps))+'개',()=>detail('기본 투자 스킬',id('SkillBasis').querySelector('.arcana-skill-basis-panel').cloneNode(true)),'basis'),node('span','subtle',m?'분석 결과':'목표 설정'))
+   const bar=node('i');bar.style.width=Math.min(100,(used+shared)*100/Math.max(1,total))+'%'
+   const seg=box('seg')
+   for(const p of [false,true])seg.append(btn((p?'패시브':'액티브')+' · '+count(p?ps:active),()=>{if(pass!==p){pass=p;T.render();skillView()}},'',pass===p))
+   const list=scroller(part('skillList'));list.setAttribute('aria-label',pass?'패시브 스킬':'액티브 스킬')
+   const kind=Number(pass);list.addEventListener('scroll',()=>offset[kind]=list.scrollTop)
+   for(const line of (pass?passList:document.getElementById('arcanaTargetSkillList')).querySelectorAll('.kj-line')){
+     const opts=[...line.querySelectorAll('button[data-skill]')];if(!opts.length)continue
+     const name=opts[0].dataset.skill,now=S.importedCharacter.rows.find(x=>x.name===name)?.official
+     const expected=metaRow(name)?.finalLevel
+     const values=box('level')
+     for(const orig of opts){
+       const n=+orig.dataset.level,b=btn(n,()=>{if(m)A.app.resetRecommendation();choose(name,n)},'',(pass?ps:active)[name]===n)
+       b.disabled=orig.disabled;b.setAttribute('aria-label',orig.getAttribute('aria-label'))
+       b.append(node('small','',orig.querySelector('small')?.textContent||'—'));values.append(b)
+     }
+     list.append(box('skill',box('rowtxt',icon(name),node('span','',name)),node('span','muted',now??'—'),node('span',expected>now?'inc':'',expected??'—'),values))
+   }
+   left.replaceChildren(heading('스킬 선택',node('span','', '사용 '+(used+shared)+'/'+total+'점 · 남은 '+(total-used-shared)+'점')),box('panel',info,box('meter',bar),seg,box('skill top',node('span','','스킬명'),'현재',node('span','','예상'),node('span','','목표 레벨 (채택률)')),list))
+   list.scrollTop=offset[kind];fade(list)
+ }
+ function option(str,ring){
+   const el=box('option'),match=String(str||'').match(/^(.+?)\s*\+(\d+)$/)
+   if(!match){el.textContent=str||'—';return el}
+   el.append(icon(match[1]),node('span','',match[1]))
+   if(!ring)el.append(node('em','rank rank-'+match[2],match[2]))
+   return el
+ }
+ const fmt=x=>x?.skill?x.skill+' +'+x.level:'—'
+ function rowsFor(ring,index){
+   const m=result(),key=ring?keys[index]:S.arcanaTypes[index],eq=equipped()
+   if(!ring){
+     if(m)return m.cardRows.filter(x=>x.part===key)
+     return Array.from({length:4},(_,i)=>({from:fmt(eq.cards[key]?.[i])}))
+   }
+   const item=A.slotItems?.[key]||eq.ringItems?.[key],slots=item?.options?.slice()||eq.rings[key].map(fmt)
+   if(m&&G.ringPlan(item,slots.length).capacity>slots.length)slots.push('확장 슬롯')
+   const edits=m?.edits.filter(x=>x.part==='반지 '+(index+1))||[]
+   return slots.map((from,j)=>{
+     const change=edits.find(x=>x.from.startsWith((j+1)+'번 · '))
+     return {from,to:change?.to||from,status:change?'변경':'유지'}
+   })
+ }
+ const refItem=k=>C.recommendedItem(k,C.rankedSet())
+ const changes=rows=>rows.filter(x=>x.status==='변경'||x.status==='자유 선택'&&x.from!=='—').length
+ function comparisons(isRing,index){
+   const m=result(),rows=rowsFor(isRing,index),type=S.arcanaTypes[index],title=node('h3','',isRing?'반지 '+(index+1):currentName(type))
+   const before=isRing?equipped().ringItems?.[keys[index]]?.capacity:0
+   if(!isRing&&m&&refItem(type).changed)title.append(node('span','arrow','›'),node('b','blue',refItem(type).name))
+   const caption=isRing?'각인 '+(before&&before<rows.length?before+' → ':'')+rows.length+'칸':'성장 포인트 '+rows.reduce((n,x)=>n+Math.max(0,Number((m?x.to:x.from)?.match(/\+(\d+)$/)?.[1]||0)-1),0)+' / 5'
+   const content=box('panel content',box('plate',title,node('small','',caption)))
+   if(m)content.append(box('compare top',node('span','','현재 옵션'),node('span'),node('span','','추천 옵션')))
+   const area=isRing?box('slots'):content
+   for(const [j,r] of rows.entries()){
+     const num=node('strong','',j+1),old=option(r.from,isRing)
+     if(!m){area.append(box('compare single',num,old,node('span')));continue}
+     const change=r.status==='변경'||r.status==='자유 선택'&&r.from!=='—'
+     area.append(box('compare'+(change?' diff':''),box('option',num,old),box('tag',change?'변경':r.status==='확인 필요'?'확인':'유지'),box('to',option(r.status==='자유 선택'?'자유 선택':r.to,isRing))))
+   }
+   if(isRing){
+     for(let i=rows.length;i<8;i++)area.append(box('unused',node('strong','',i+1),'—'))
+     content.append(area)
+   }
+   const n=changes(rows)
+   content.append(box('foot',node('b','',!m?'장착 중':!isRing&&refItem(type).changed?'세트 변경':n?isRing?'각인 변경':'새로 제작':'현재 구성 유지'),node('span',n?'blue':'',m?n+'개 변경':'보유 옵션 '+rows.filter(x=>x.from!=='—').length+' / '+rows.length)))
+   return content
+ }
+ function ringView(){
+   const pair=box('pair'),m=result()
+   for(const [i,k] of keys.entries()){
+     const item=equipped().ringItems?.[k],b=btn('',()=>{if(ri!==i){ri=i;ringView()}},'equip',ri===i),n=changes(rowsFor(true,i))
+     art(b,item);const desc=box('',node('b','','반지 '+(i+1)))
+     if(n)desc.append(node('span','flag',n+'곳 변경'))
+     desc.append(node('small','',item?.name||'장비 정보 없음'));b.append(desc);pair.append(b)
+   }
+   middle.replaceChildren(heading('반지 스킬 옵션',chip(!m?'현재 장비':m.expansion?'영혼각인 필수':m.changes.rings?m.changes.rings+'곳 변경':'모두 유지')),pair,comparisons(true,ri))
+   if(m?.expansion&&rowsFor(true,ri).some(x=>x.from==='확장 슬롯'))middle.querySelector('.foot b').textContent='확장 후 기준'
+   fade(middle)
+ }
+ function passiveBox(){
+   const m=result(),edits=m?.edits.filter(e=>Object.values(G.gearNames).includes(e.part))||[]
+   const items=scroller(box('equipmentScroll'))
+   if(!m)items.append(node('p','','분석 후 패시브 목표에 필요한 장비 변경을 확인할 수 있어요.'))
+   else{
+     for(const r of m.rows.filter(x=>x.targetLevel>=32)){
+       const goal=box('goal',icon(r.skill),r.skill,node('b','blue',S.importedCharacter.rows.find(x=>x.name===r.skill)?.official+' → '+r.finalLevel),node('small','',r.achieved?'목표 달성':r.shortage+'레벨 부족'))
+       items.append(goal)
+       if(!r.achieved)items.append(node('div','whyText',[r.reason,r.tip].filter(Boolean).join(' · ')))
+     }
+     for(const e of edits)items.append(box('gearRow',node('b','',e.part),node('span','',e.from),node('i','','→'),node('span','blue',e.to)))
+     if(!edits.length)items.append(node('p','','장비 옵션을 그대로 유지해요.'))
+   }
+   const panel=box('panel passivePanel',box('plate',node('h3','','패시브 장비 옵션'),chip(edits.length+'곳 변경')),items)
+   requestAnimationFrame(()=>fade(items));return panel
+ }
+ function cardView(){
+   const tabs=box('types'),m=result();let count=0
+   for(const [i,t] of S.arcanaTypes.entries()){
+     const b=btn('',()=>{if(ci!==i){ci=i;cardView()}},'type',i===ci)
+     O.showItem(b,t,currentName(t));b.querySelector('span').textContent=t
+     if(m&&(refItem(t).changed||changes(rowsFor(false,i)))){count++;b.append(node('i','dot'))}
+     tabs.append(b)
+   }
+   const rail=box('rail',tabs,comparisons(false,ci))
+   if(right.firstChild){right.children[1].replaceWith(rail)}
+   else right.append(heading('보유 아르카나',chip(m?count+'개 변경':'6개 보유')),rail,passiveBox())
+   fade(right)
+ }
+ function paint(){
+   host.hidden=!enabled()
+   if(host.hidden)layout.style.removeProperty('display');else layout.style.setProperty('display','none','important')
+   brief.removeAttribute('data-plans');dock.replaceChildren();if(host.hidden){failure='';who=null;return}
+   const m=result(),r=S.recommendationResult
+   if(who!==S.importedCharacter){who=S.importedCharacter;ri=ci=0;offset=[0,0];switchPage('skills')}
+   if(m&&model!==m){
+     ri=Math.max(0,keys.findIndex((_,i)=>changes(rowsFor(true,i))))
+     ci=Math.max(0,S.arcanaTypes.findIndex((t,i)=>changes(rowsFor(false,i))||refItem(t).changed))
+   }
+   model=m;summary.replaceChildren()
+   if(!m&&failure)summary.append(btn(failure,()=>detail('분석 안내',node('p','',failure)),'prereq'))
+   if(m){
+     const plans=box('plans')
+     for(const [i,route] of r.routes.entries()){
+       const data=route.meta
+       const label=[data.changes.rings?'반지 '+data.changes.rings+'곳':'반지 유지','아르카나 '+new Set(C.guideChanges(data).map(x=>x.part)).size+'개','장비 '+data.changes.gear+'곳'].join(' · ')
+       const pick=btn('',()=>{id('RecommendArea').querySelector('[data-route="'+i+'"]')?.click();refreshView()},'',i===(r.selectedRoute||0))
+       pick.append(node('i','',i+1),box('',node('b','',label),node('small','',data.summary)));plans.append(pick)
+     }
+     summary.append(box('bar',btn('목표 달성 예상　'+m.summary,()=>detail('레벨 분석',C.createRecommendationContentForLevels?C.createRecommendationContentForLevels():levels()),'score'),plans))
+     if(desktop.matches){
+       brief.dataset.plans=''
+       if(inlinePlans.offsetWidth){
+         dock.append(skin.cloneNode(true),node('style','',':host{display:block}.bar{background:none;padding:0;margin:0;box-shadow:none;gap:6px}.plans button{font-size:12px;line-height:1.35;padding:5px;gap:4px}.plans small{font-size:11px}.plans i{min-width:22px}.score{font-size:13px;max-width:108px;word-break:keep-all}'),summary.firstChild)
+       }
+     }
+     if(m.expansion||m.rows.some(x=>!x.achieved))summary.append(btn([m.expansion?.replace('선행 조건 · 반지 영혼각인 필수 — ','영혼각인 필수 · ').replaceAll('반지 ','반지'),m.rows.some(x=>!x.achieved)?'목표 미달 · 사유 보기 ›':''].filter(Boolean).join('　'),()=>detail('분석 가이드',guidePanel()),'prereq'))
+   }
+   skillView();ringView();right.replaceChildren();cardView()
+   nav.children[1].textContent='반지'+(m?.expansion?' · 확장':m?.changes.rings?' · 변경':'')
+   nav.children[2].textContent='아르카나'+(m?' · '+right.querySelectorAll('.dot').length:'')
+   const save=btn(m?'가이드 복사':'저장',()=>m?C.copyGuideText():id('SaveAll').click())
+   const analyze=btn(m?'목표 수정':run.textContent,()=>{if(m){A.app.resetRecommendation();switchPage('skills');refreshView()}else run.click()},'primary')
+   analyze.disabled=!m&&run.disabled
+   const last=btn(m?'상세 보기':'초기화',()=>m?detail('분석 가이드',guidePanel()):(targets({},{}),T.render(),A.app.resetRecommendation(),A.app.updateCharacterSaveButtonState()),'plain')
+   actions.replaceChildren(save,analyze,last)
+   measure()
+ }
+ function levels(){
+   const el=box('')
+   for(const r of result().rows)el.append(box('foot',r.skill,node('b','blue',r.finalLevel+' / '+r.targetLevel)))
+   return el
+ }
+ function guidePanel(){
+   return box('',btn('이미지 저장',()=>C.saveGuideImage(),'chip'),node('pre','',C.getGuideText()))
+ }
+ scroller(middle);scroller(right)
+ const show=A.tabs.showPanel,scroll=A.app.showDesktopResult
+ A.tabs.showPanel=function(k,...args){if(enabled()&&k==='arcanaAnalysisTab')return;return show.call(this,k,...args)}
+ A.app.showDesktopResult=function(...args){if(!enabled())return scroll.apply(this,args)}
+ for(const [obj,key] of [[A.app,'updateRecommendationButtonState'],[C,'renderRecommendationArea'],[T,'render'],[A.characterImport,'clear']]){
+   const fn=obj[key];obj[key]=function(...args){const ret=fn.apply(this,args);refreshView();return ret}
+ }
+ new MutationObserver(refreshView).observe(run,{childList:true,attributes:true,attributeFilter:['disabled','aria-disabled']})
+ refreshView()
+
+ }
 })
