@@ -1434,3 +1434,27 @@ html body.arcana-kinojo-synced #arcanaImportDialog.kj-refresh{border-radius:22px
 #arcanaImportDialog.kj-refresh .kj-refresh-track,#arcanaImportDialog.kj-refresh .kj-refresh-track span{border-radius:8px!important}
 #arcanaImportDialog.kj-refresh #arcanaImportClose{border-radius:50%!important;background:#f1f5fb!important}
 }
+
+.kj-analysis-brief{display:none}
+@layer phone {
+@media (min-width:1001px),(min-width:761px) and (pointer:fine){
+ html body.arcana-kinojo-synced .arcana-workspace-header .arcana-character-entry #arcanaCharacterSummary[data-sync]{padding-right:calc(50% + 54px)!important;box-sizing:border-box!important}
+ html body.arcana-kinojo-synced .arcana-workspace-header .arcana-character-entry:has(#arcanaImportSource:not([hidden])):has(#arcanaCharacterSummary[data-sync]) .kj-analysis-brief{
+  display:grid!important;grid-area:1/1!important;align-self:center;justify-self:center;position:relative;z-index:2;pointer-events:none;
+  max-width:min(246px,calc(100% - 285px));margin-left:155px;gap:3px;text-align:center;line-height:1.4;color:#e4f0ff;word-break:keep-all;overflow-wrap:anywhere
+ }
+ .kj-brief-metrics{display:flex;align-items:center;justify-content:center;gap:15px;font-size:13px;font-weight:500}
+ .kj-brief-metrics span+span{border-left:1px solid #ffffff40;padding-left:15px}
+ .kj-brief-metrics b{color:white;font-weight:750;margin-left:6px;font-variant-numeric:tabular-nums}
+ .kj-brief-note{color:#d3eaff;font-size:12px}
+ html body.arcana-kinojo-synced .arcana-page:has(.arcana-workspace-header #arcanaCharacterSummary[data-sync]):has(.arcana-workspace-header #arcanaImportSource:not([hidden])) #arcanaMainLayout .arcana-board:has(#arcanaAnalysisPanel.is-recommend-locked){
+   row-gap:0!important;grid-template-areas:"skills divider1 rings divider2 cards"!important
+ }
+ html body.arcana-kinojo-synced .arcana-page:has(.arcana-workspace-header #arcanaCharacterSummary[data-sync]):has(.arcana-workspace-header #arcanaImportSource:not([hidden])) #arcanaMainLayout #arcanaAnalysisPanel.is-recommend-locked{display:none!important}
+}
+}
+@layer kinojo-shell-chrome{
+ @media (min-width:1001px),(min-width:761px) and (pointer:fine){
+ html body.arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout) .arcana-workspace-header .arcana-character-entry #arcanaCharacterSummary[data-sync]{padding-right:calc(50% + 54px)!important;box-sizing:border-box!important}
+ }
+}
