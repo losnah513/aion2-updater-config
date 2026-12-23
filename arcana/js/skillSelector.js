@@ -456,19 +456,36 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
  function changed(k){
    E.saved.delete(k);syncRings();showRings();T.render();A.app.resetRecommendation()
  }
- function selectOption(k,j){
-   const r=rings[k],body=modal('반지 '+k.slice(-1)+' · '+(j+1)+'번 슬롯'),grid=node('div','kj-grid')
-   const options=A.slotItems[k].options
+ function selectOption(k,j,grid,pane){
+   const r=rings[k],options=A.slotItems[k].options
+   if(!options[j])return
+   r.slot=j
+   Array.from(grid.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===j)))
+   const title='반지 '+k.slice(-1)+' · '+(j+1)+'번 슬롯'
+   const list=node('div','kj-picks')
+   pane.replaceChildren(node('strong','', (j+1)+'번 슬롯 옵션'),list)
+   list.setAttribute('role','group')
+   list.setAttribute('aria-label',title+' 옵션')
    function add(label,value,skill){
-     const b=button(label,()=>{dialog.close();r.opts[j]=value;changed(k)},options[j]===value)
-     if(skill)b.prepend(T.createIcon(label))
-     b.disabled=value!=='빈 슬롯'&&options.some((x,i)=>x===value&&i!==j)
-     grid.append(b)
+     const current=options[j]===value
+     const used=value==='빈 슬롯'?-1:options.findIndex((x,i)=>x===value&&i!==j)
+     const b=button('',()=>{
+       if(current||used>=0)return
+       r.opts[j]=value
+       changed(k)
+       id('EquipmentEditor').querySelector('.kj-picks [aria-pressed=true]')?.focus({preventScroll:true})
+     },current)
+     if(skill)b.append(T.createIcon(label))
+     b.append(node('span','kj-opt-label',label))
+     b.disabled=used>=0&&!current
+     if(current||b.disabled)b.append(node('small','',current?'선택됨':(used+1)+'번 사용'))
+     list.append(b)
    }
    for(const {skill} of T.displayRanked(T.getActiveSkills()))add(skill,skill+' +1',true)
-   for(const stat of new Set(r.stats))add(stat,stat)
+   for(const stat of new Set(r.stats))if(stat&&stat!=='빈 슬롯')add(stat,stat)
    add('빈 슬롯','빈 슬롯')
-   body.append(grid)
+   const active=list.querySelector('[aria-pressed=true]')
+   if(active)list.scrollTop=Math.max(0,active.offsetTop-3*(active.offsetHeight+4))
  }
  function chooseRing(k){
    const r=rings[k],body=modal('반지 '+k.slice(-1)+' 변경')
@@ -512,15 +529,24 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
       changed(k)
    },x==='+1'?r.extra:r.base===x))
    const top=node('div','kj-flex');top.append(node('b','','각인 슬롯'),sizes)
+   const columns=node('div','kj-engrave'),pane=node('div','kj-options')
+   pane.id='arcanaRingOptions'
+   pane.append(node('p','','왼쪽 슬롯을 선택해 주세요.'))
    for(let i=0;i<7;i++){
      const opt=A.slotItems[k].options[i],skill=T.getActiveSkills().find(x=>x+' +1'===opt)
-     const b=button('',()=>selectOption(k,i))
+     const b=button('',()=>selectOption(k,i,grid,pane))
+     b.setAttribute('aria-controls',pane.id)
+     b.setAttribute('aria-label',(i+1)+'번 슬롯 '+(skill||opt||'비활성'))
      b.disabled=!opt;b.append(node('small','',i+1))
      if(skill)b.append(T.createIcon(skill))
-     b.append(node('span','',skill||opt||'—'));if(opt)b.append(node('i','','⌄'))
+     b.append(node('span','',skill||opt||'—'));if(opt)b.append(node('i','','›'))
      grid.append(b)
    }
-   box.append(top,grid);id('RingCount').textContent=''
+   columns.append(grid,pane)
+   box.append(top,columns)
+   if(A.slotItems[k].options[r.slot])selectOption(k,r.slot,grid,pane)
+   else r.slot=null
+   id('RingCount').textContent=''
    id('SaveEquipment').disabled=E.saved.has(k)
    id('ClearEquipment').disabled=!r.opts.some(Boolean)
  }
