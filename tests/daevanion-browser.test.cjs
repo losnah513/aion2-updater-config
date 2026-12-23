@@ -38,7 +38,7 @@ server.listen(0,'127.0.0.1',async()=>{
     assert(await page.locator('#expand').isHidden());
     assert(await page.locator('#compare').isHidden());
   }
-  const sizes=[[1920,902],[1366,768],[1024,768],[768,920],[390,844],[320,800]];
+  const sizes=[[1302,862],[375,667],[1920,902],[1366,768],[1024,768],[768,920],[390,844],[320,800]];
   const initial=new Map();
   async function layout(width,height){
     await page.setViewportSize({width,height});
@@ -124,18 +124,39 @@ server.listen(0,'127.0.0.1',async()=>{
     const actual=await layout(width,height);
     const [w,h]=actual['#grid'];
     const stage=await page.locator('.stage').boundingBox();
-    assert(Math.abs(w-stage.width)<1 && Math.abs(w-h)<1);
+    assert(w<=stage.width+1 && w>0 && Math.abs(w-h)<1);
+    assert(actual['#grid'][2]>=0 && actual['#grid'][2]+h<=height-56,'all 15 rows above the music bar');
+    if(width>640)assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
     for(const [key,rect] of Object.entries(actual)){
       assert(rect.every((x,i)=>Math.abs(x-initial.get(width)[key][i])<1),width+'px '+key+' moved: '+initial.get(width)[key]+' -> '+rect);
     }
     console.log(width,'stable panels, board width',w);
-    if(width>=1366)assert(w>940);
+
+    if(width===1302){
+      const motion=await page.evaluate(async()=>{
+        const section=id=>document.getElementById(id).closest('section');
+        const h=()=>section('settingsBody').offsetHeight;
+        const start=h();
+        section('unique').querySelector('button').click();
+        const animation=section('settingsBody').getAnimations()[0];
+        animation.pause();
+        animation.currentTime=110;
+        const mid=h();
+        animation.play();
+        await animation.finished;
+        return [start,mid,h()];
+      });
+      assert(motion[0]>motion[1] && motion[1]>motion[2]);
+      await page.click('[aria-controls="settingsBody"]');
+      await page.waitForFunction(()=>!document.querySelector('.panels').getAnimations({subtree:true}).length);
+    }
     if(width===1366 || width===390){
       for(const id of ['skills','common','helpBody','unique']){
         await page.click('[aria-controls="'+id+'"]');
         assert.equal(await page.locator('.panelToggle[aria-expanded=true]').count(),1);
         assert(await page.locator('#'+id).isVisible());
       }
+      await page.waitForFunction(()=>!document.querySelector('.panels').getAnimations({subtree:true}).length);
       const list=page.locator('#unique');
       assert(await list.evaluate(el=>el.scrollHeight>el.clientHeight && getComputedStyle(el).scrollbarWidth==='none'));
       const start=await page.locator('#grid').boundingBox();
@@ -143,6 +164,7 @@ server.listen(0,'127.0.0.1',async()=>{
       assert(await list.evaluate(el=>el.scrollTop>0));
       assert.deepEqual(await page.locator('#grid').boundingBox(),start);
       await page.click('[aria-controls="settingsBody"]');
+      await page.waitForFunction(()=>!document.querySelector('.panels').getAnimations({subtree:true}).length);
     }
     await tooltip(width<=768,1);
     await tooltip(width<=768,113);
@@ -150,13 +172,13 @@ server.listen(0,'127.0.0.1',async()=>{
     await page.click('#expand');
     const modal=await page.locator('#viewer').boundingBox();
     const grid=await page.locator('#grid').boundingBox();
-    assert(grid.width>w);
+    assert(grid.width>w && grid.y>=0 && grid.y+grid.height<=height+1);
     if(width<=768)assert.equal(modal.height,height);
     assert(await page.evaluate(()=>document.querySelector('#viewer').scrollWidth<=document.querySelector('#viewer').clientWidth));
     if(process.env.DV_SHOTS)await page.screenshot({path:'../dvmodal'+width+'.png'});
     await tooltip(width<=768,113);
     await page.click('#zoom');
-    assert(Math.abs((await page.locator('#grid').boundingBox()).width-grid.width*2)<1);
+    assert(Math.abs((await page.locator('#grid').boundingBox()).width-(await page.locator('.viewport').boundingBox()).width*2)<1);
     await tooltip(width<=768,113);
     if(width>768)await page.keyboard.press('Escape');else await page.click('#collapse');
     assert(await page.locator('#viewer').isHidden());
