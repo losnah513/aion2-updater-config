@@ -896,6 +896,19 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
  }
  `
  const controlsCSS=`
+ body:has(#kjLoadout:not([hidden])) .arcana-character-entry:has(#arcanaCharacterSummary[aria-expanded=true]){
+   position:relative!important;overflow:visible!important;z-index:105!important
+ }
+ body:has(#kjLoadout:not([hidden])) #arcanaCharacterSummary[aria-expanded=true] + #arcanaCharacterDetails{
+   position:absolute!important;inset:calc(100% + 5px) 0 auto!important;grid-area:auto!important;z-index:10!important;
+   box-sizing:border-box!important;width:100%!important;height:auto!important;margin:0!important;
+   max-height:var(--details-room,48dvh)!important;overflow:auto!important;scrollbar-width:none!important;overscroll-behavior:contain;
+   background:white!important;border:1px solid #d9e3f2!important;border-radius:16px!important;box-shadow:0 12px 32px #142d5526!important;
+   padding:13px!important;align-content:flex-start!important
+ }
+ #arcanaCharacterDetails::-webkit-scrollbar,#arcanaCharacterDetails .arcana-skill-basis-panel::-webkit-scrollbar{display:none}
+ #arcanaCharacterDetails .arcana-skill-basis-panel{scrollbar-width:none!important}
+
  #arcanaClassPicker .arcana-class-choice,#arcanaMainLayout .kj-strip button{
    background:transparent!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;transform:none!important;transition:color .18s ease!important
  }
@@ -1005,6 +1018,8 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
      if(r.height&&r.top>top&&r.bottom>=end-3&&(e.hasAttribute('data-home-bgm')||getComputedStyle(e).position==='fixed'))end=Math.min(end,r.top)
    }
    const height=Math.max(innerWidth>=560&&innerHeight<=480?135:275,Math.round(end-Math.max(0,top)-4))
+   const room=Math.max(94,Math.floor(end-id('CharacterSummary').parentElement.getBoundingClientRect().bottom-16))
+   id('CharacterDetails').style.setProperty('--details-room',room+'px')
    const fits=desktop.matches&&top+height<=end+1
    if(fits&&window.scrollY)window.scrollTo({top:0,behavior:'instant'})
    host.toggleAttribute('data-fits',fits)
@@ -1013,6 +1028,13 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
  }
  const desktop=matchMedia('(min-width:1050px)')
  desktop.addEventListener('change',refreshView)
+ const trigger=id('CharacterSummary'),details=id('CharacterDetails')
+ function closeOutside(event){
+   if(!enabled()||trigger.getAttribute('aria-expanded')!=='true'||document.querySelector('dialog[open]'))return
+   if(!event.composedPath().some(el=>el===trigger||el===details))trigger.setAttribute('aria-expanded','false')
+ }
+ document.addEventListener('pointerdown',closeOutside)
+ document.addEventListener('focusin',closeOutside)
  const ro=new ResizeObserver(measure)
  for(const el of [id('CharacterSummary').parentElement,workspace,layout.parentElement.querySelector('header')])if(el)ro.observe(el)
  window.addEventListener('resize',measure)
