@@ -1542,7 +1542,7 @@ function installLookup(container,controls,mine,form,board=false){
  globalSkin.textContent+=`
  html body .kj-welcome .kjWho{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  html body .kj-welcome button{flex:none}
- html body .kj-welcome button:disabled{opacity:.64}
+ html body .kj-welcome button:disabled{opacity:1!important;color:#d4e4f8!important;background:#ffffff0e!important}
  html body .kj-welcome{min-width:0;width:100%;position:relative}
  html body .arcana-character-entry[data-flow] #arcanaCharacterSummary{max-width:100%}
  html body .arcana-character-entry[data-flow] #arcanaCharacterSummary .sync-icon{max-height:29px!important}
@@ -1550,19 +1550,10 @@ function installLookup(container,controls,mine,form,board=false){
 
  `
 
- toolbar.append(welcome)
+ toolbar.append(welcome,entry)
+ KJLookup.header(toolbar,toolbar.querySelector('h1'),[welcome,entry],document.body.classList.contains('kinophone')||location.pathname.startsWith('/app/'))
  function placeEmpty(empty){
-   welcome.hidden=!empty;welcome.style.height=wideScreen.matches?'62px':'76px'
-   if(empty&&(!wideScreen.matches||document.body.classList.contains("kinophone"))){
-     important(toolbar,'display','grid')
-     important(toolbar,'grid-template-columns','minmax(0,1fr) auto')
-     important(toolbar,'max-width','none')
-     important(toolbar,'gap','8px 4px')
-     important(toolbar,'align-items','center')
-     important(welcome,'grid-column','1 / -1')
-     important(welcome,'grid-row','2')
-   }else for(const key of ['display','grid-template-columns','max-width','gap','align-items'])toolbar.style.removeProperty(key)
-
+   welcome.hidden=!empty
    const label=empty?'캐릭터 조회':'다른 캐릭터 조회'
    if(change.lastElementChild.textContent!==label)change.lastElementChild.textContent=label
    if(empty)entry.style.setProperty('display','none','important')
@@ -1619,10 +1610,10 @@ function installLookup(container,controls,mine,form,board=false){
    if(host.hidden)layout.style.removeProperty('display');else layout.style.setProperty('display','none','important')
    if(inlinePlans.parentElement!==entry)entry.insertBefore(inlinePlans,id('Refresh'))
    if(entry.hasAttribute('data-result')){
-     for(const prop of ['gap','grid-template-columns','height','min-height','grid-row','grid-column'])entry.style.removeProperty(prop)
-     entry.style.removeProperty('padding-inline')
+     for(const prop of ['gap','grid-template-columns'])entry.style.removeProperty(prop)
+     entry.style.removeProperty('--kj-inset')
      for(const prop of ['gap','flex-wrap','overflow'])trigger.style.removeProperty(prop)
-     for(const prop of ['min-width','font-size'])id('CharacterName').style.removeProperty(prop)
+     for(const prop of ['min-width','--kj-name'])id('CharacterName').style.removeProperty(prop)
      const icon=trigger.querySelector('.sync-icon')
      for(const prop of ['width','height','min-width','min-height'])important(icon,prop,'clamp(30px,9vw,39px)')
      entry.removeAttribute('data-result')
@@ -1649,9 +1640,9 @@ function installLookup(container,controls,mine,form,board=false){
      important(entry,'grid-template-columns','minmax(0,1fr) min('+size+'px, '+(total===1?35:total===2?49:61)+'%)'+(ref.hasAttribute('data-current')?'':' auto'))
      important(entry,'gap','5px')
      if(!desktop.matches&&!split.matches){
-       important(entry,'padding-inline','9px')
+       important(entry,'--kj-inset','9px')
        important(trigger,'gap','4px')
-       important(id('CharacterName'),'font-size',total===3?'16px':'18px')
+       important(id('CharacterName'),'--kj-name',total===3?'16px':'18px')
        const icon=trigger.querySelector('.sync-icon')
        for(const prop of ['width','height','min-width','min-height'])important(icon,prop,total===3?'22px':'27px')
      }
@@ -1674,10 +1665,6 @@ function installLookup(container,controls,mine,form,board=false){
        pick.append(node('b','','추천 '+(i+1)),node('small',active&&missing?'miss':'',tally))
        compact.append(pick)
      }
-     if(split.matches&&innerHeight<=480){
-       important(entry,'height','54px');important(entry,'min-height','54px')
-       important(entry,'grid-column','2/-1');important(entry,'grid-row','1')
-     }
      dock.append(skin.cloneNode(true),node('style','',`:host{display:block;min-width:0}
 .bar{background:none;padding:0;min-height:0;margin:0;box-shadow:none;display:block}
 .bar .plans{display:flex;width:100%;max-width:none;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -1687,6 +1674,7 @@ function installLookup(container,controls,mine,form,board=false){
 .bar .plans button.pick .miss{color:#93500b}
 @media(max-width:379px){.bar .plans button.pick small{font-size:10px}}
 @media(min-width:720px){.bar .plans button.pick{font-size:14px;min-height:46px}.bar .plans button.pick small{font-size:12px}}
+@media(max-height:550px) and (max-width:1049px){.bar .plans button.pick{min-height:32px;font-size:11px;padding:0;gap:0}.bar .plans button.pick small{font-size:10px}}
 `),box('bar',compact))
    }
    skillView();ringView();right.replaceChildren();cardView()

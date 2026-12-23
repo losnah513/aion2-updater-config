@@ -70,7 +70,7 @@ ArcanaApp.classSelector = {
     const entry = document.querySelector('.arcana-character-entry');
     const header = document.querySelector('.arcana-workspace-header');
     const loaded = !document.getElementById('arcanaImportSource').hidden;
-    if (header && loaded && !workspace.hidden && !ArcanaApp.tabs.media?.matches) {
+    if (header && (header.classList.contains('kjTopLayout') || (loaded && !workspace.hidden && !ArcanaApp.tabs.media?.matches))) {
       if (entry.parentElement !== header) header.append(entry);
     } else if (workspace.previousElementSibling !== entry) workspace.before(entry);
     ArcanaApp.characterImport?.updateRefresh?.();
