@@ -19,5 +19,13 @@ return [Math.round(r.top),Math.round(r.height),Math.round(rect(viewer).top-r.bot
 });
 console.log('CHECK',x,width,JSON.stringify(data));if(data[2]>1||data[3]>0||data[4].length)process.exitCode=1;
 }
+await p.setViewportSize({width:344,height:760});
 if(x==='ranking'){await p.locator('[data-mobile-mode=PVP]').evaluate(e=>e.click());console.log('MODE',await p.locator('#rankingBoard').getAttribute('data-mobile-mode'))}
+await p.evaluate(x=>{
+const host=document.createElement('header');host.dataset.persistentBar='';document.body.classList.add('kinojo-content-host');document.body.prepend(host);
+const frame=document.createElement('iframe');frame.setAttribute('data-kinojo-content','');frame.src='/m/'+x+'/';frame.width=344;document.body.append(frame);
+},x);
+const child=p.frameLocator('iframe[data-kinojo-content]').locator('.legion-bar');
+await child.waitFor({state:'attached',timeout:4000});
+console.log('EMBED',x,await child.evaluate(e=>[getComputedStyle(e).visibility,e.getBoundingClientRect().top,e.offsetHeight]));
 await p.close()}await b.close()})()
