@@ -1,0 +1,37 @@
+/* Match Arcana within the same important layer as the public shell reset.
+   These routes opt in via a stylesheet, without changing global chrome. */
+@layer kinojo-shell-chrome {
+  body:is(.kv3,[data-kinojo-layout="daevanion"]) {
+    --kj-control: 10px;
+    --kj-field: 12px;
+    --kj-panel: 16px;
+  }
+  body.kv3 :is(.legion-bar,.ranking-wrap,.legion-tree-wrap,.roster-wrap,.roster-subbar,.legion-tree-search-results) :is(button,summary,select,input:not([type=checkbox],[type=range])),
+  body :is(.dv-heading,.dv,#dvPicker) :is(button,select,input:not([type=checkbox],[type=range])),
+  body .kinojo-menu-toggle, body .kinojo-bgm-compact button {
+    border-radius:var(--kj-control)!important;
+  }
+  body.kv3 :is(.v3-search,.v3-seg,.kj-lookup,.legion-tree-role-plate,.legion-tree-affiliation-plate),
+  body :is(.dv-heading,.dv) :is(#dvMine,#search,.stage,#tabs button,#tabs span,.panelToggle,#nodeTip) {
+    border-radius:var(--kj-field)!important;
+  }
+  body.kv3 :is(.v3-thumb,.v3-go,.legion-bar .v3-chip),
+  body :is(.dv-heading,.dv) #submit {border-radius:9px!important}
+  body.kv3 :is(.roster-kind,.ranking-role,.legion-tree-kind,.v3-filter-count) {border-radius:6px!important}
+  body.kv3 .tree-zoom button {border-radius:0!important}
+  body.kv3 .tree-zoom #treeOut {border-radius:10px 0 0 10px!important}
+  body.kv3 .tree-zoom #treeIn {border-radius:0 10px 10px 0!important}
+  body.kv3 :is(.kinojo-page-filter-panel,.tree-detail,.roster-detail,.roster-subbar,.legion-tree-search-results,.v3-detail-inner),
+  body .dv :is(.panels section,.board), body :is(.dv dialog,#dvPicker) {
+    border-radius:var(--kj-panel)!important;
+  }
+  body.kv3 :is(.ranking-scroll-box,.roster-viewer,.legion-tree-viewer) {
+    border-radius:var(--kj-panel)!important;
+    overflow:clip;
+  }
+  body.kv3 .roster-columns {border-radius:16px 16px 0 0!important}
+  body .dv .panels .panelToggle {border-radius:15px!important}
+  body .dv .panels .panelToggle[aria-expanded=true] {border-radius:15px 15px 0 0!important}
+  body .dv .panelBody {border-radius:0 0 15px 15px!important}
+  body #dvPicker .picker-badge {border-radius:50%!important}
+}

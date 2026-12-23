@@ -14,6 +14,9 @@ for(const [id,v] of Object.entries(fill))if(document.getElementById(id))document
 for (const width of [320,344,355,365,370,375,360,390,430,600,690,760,768,808,850,884,960,1000,1024]){
 await p.setViewportSize({width,height:width===884?380:760});
 await p.waitForTimeout(150);
+const corners=await p.evaluate(()=>[...document.querySelectorAll('.legion-bar .v3-seg,.legion-bar summary,.legion-bar .v3-search,.legion-bar .v3-chip,.legion-tree-viewer,.roster-viewer,.legion-tree-viewer-nav,.roster-legion-nav,.ranking-scroll-box,.legion-bar .v3-thumb')].filter(e=>e.offsetWidth).map(e=>[e.className,parseFloat(getComputedStyle(e).borderTopLeftRadius)]));
+if(!corners.length||corners.some(v=>!v[1]))throw Error(JSON.stringify(corners));
+if(width===344) console.log('CORNERS',x,JSON.stringify(corners));
 const data=await p.evaluate(()=>{
 const q=s=>document.querySelector(s),bar=q('.legion-bar'),viewer=q('.ranking-workspace,.roster-viewer,.legion-tree-viewer');
 const rect=e=>e.getBoundingClientRect(), r=rect(bar);
@@ -35,4 +38,14 @@ const frame=document.createElement('iframe');frame.setAttribute('data-kinojo-con
 const child=p.frameLocator('iframe[data-kinojo-content]').locator('.legion-bar');
 await child.waitFor({state:'attached',timeout:4000});
 console.log('EMBED',x,await child.evaluate(e=>[getComputedStyle(e).visibility,e.getBoundingClientRect().top,e.offsetHeight]));
-await p.close()}await b.close()})()
+await p.close()}
+const d=await b.newPage({hasTouch:true,isMobile:true,viewport:{width:344,height:780}});
+await d.route('**/*',r=>{const u=new URL(r.request().url()),f='.'+u.pathname+(u.pathname.endsWith('/')?'index.html':'');return u.hostname==='localhost'&&fs.existsSync(f)?r.fulfill({path:f}):r.abort()});
+await require('./tests/helpers/visitor-traffic').isolatePlaywrightPage(d);
+await d.goto('http://localhost/daevanion/',{waitUntil:'domcontentloaded'});
+for(const width of [320,344,390,640,760,808,884,1024,1366]){
+ await d.setViewportSize({width,height:width===884?380:760});
+ const sizes=await d.evaluate(()=>['#dvMine','#search','#submit','.panels section','.panelToggle','.board','.stage','#mode','#points'].map(s=>parseFloat(getComputedStyle(document.querySelector(s)).borderTopLeftRadius)));
+ console.log('DAE',width,JSON.stringify(sizes));if(sizes.some(v=>!v))process.exitCode=1;
+}
+await b.close()})()
