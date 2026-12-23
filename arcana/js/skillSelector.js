@@ -575,7 +575,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    for(const k of held)pools[k]=[]
    const gear=eq?.gear||Object.fromEntries(Object.keys(G.gearNames).map(k=>[k,[]]))
    const targets=[...Object.entries(ps).map(([skill,goal])=>({skill,goal,passive:true,base:basis(skill,true)})),...Object.entries(active).map(([skill,goal])=>({skill,goal,base:basis(skill,false)}))]
-   const input={targets,types,pools,gear,stats:eq?.stats}
+   const input={targets,types,pools,gear,gearMeta:eq?.gearMeta,stats:eq?.stats}
    if(eq?.stats&&Object.keys(ps).length)input.allocation=G.gearAllocation({...input,policy:G.pvePolicy()})
    const total=caps[0]+caps[1]+9*types.filter(t=>!['종','거울'].includes(t)&&!held.includes(t)).length
    const used=targets.filter(t=>!t.passive).reduce((n,t)=>n+Math.max(0,t.goal-t.base),0)

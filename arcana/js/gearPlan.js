@@ -52,7 +52,7 @@ ArcanaApp.gearPlan = {
     const data = ArcanaApp.classSelector.resolveClassSkillData(classKey);
     const norm = value => value.normalize('NFKC').replace(/\s+/g,'');
     const names = new Map([...data.active,...data.passive].map(name => [norm(name),name]));
-    const ringItems = {}, rings = { ring1:[], ring2:[] }, cards = {}, gear = {}, stats = {};
+    const ringItems = {}, rings = { ring1:[], ring2:[] }, cards = {}, gear = {}, stats = {}, gearMeta = {};
     const types = ArcanaApp.state.arcanaTypes;
     const issues = [], heldCards = [], cardNames = {};
     const pool = ArcanaApp.classSelector.buildArcanaSkillRules(data.active,data.passive,classKey);
@@ -61,10 +61,11 @@ ArcanaApp.gearPlan = {
       const key = part.slot;
       const slots = (Array.isArray(part.skills) ? part.skills : []).map(s => {
         const name = String(s?.name || '').trim();
-        return {skill:names.get(norm(name)) || name, level:Number(s?.level),added:s?.added===true};
+        return {skill:names.get(norm(name)) || name, level:Number(s?.level),...(Object.hasOwn(this.gearNames,key)&&s?.added===true?{added:true}:{})};
       });
       if (Object.hasOwn(this.gearNames,key)) {
         gear[key] = slots;
+        gearMeta[key]={grade:part.grade,slots:slots.length+(part.engravingStats||part.stats||[]).length};
         stats[key] = part.engravingStats || part.stats || [];
         continue;
       }
@@ -113,7 +114,8 @@ ArcanaApp.gearPlan = {
       }
       else cards[type]=valid;
     }
-    return { rings, cards, gear, stats, issues, heldCards, cardNames, ringItems };
+    stats.slotLayout=gearMeta;
+    return { rings, cards, gear, stats, gearMeta, issues, heldCards, cardNames, ringItems };
   },
 
   // Use a class's own denominator. Ring and earring pairs count twice.
@@ -153,7 +155,7 @@ ArcanaApp.gearPlan = {
 
   // Keep one cheapest physical assignment for each pair of passive gains.
   // A slot can be spent once, and a passive cannot be duplicated on one item.
-  gearAllocation({gear,stats,targets,policy=this.pvePolicy()}) {
+  gearAllocation({gear,stats,gearMeta=stats?.slotLayout,targets,policy=this.pvePolicy()}) {
     const skills=targets.filter(t=>t.passive).sort((a,b)=>b.goal-a.goal).map(t=>t.skill);
     const protectedNames=new Set(targets.map(t=>t.skill));
     const worn=skills.map(()=>0);
@@ -166,10 +168,35 @@ ArcanaApp.gearPlan = {
         else missing.push(i);
       });
       if(!missing.length)continue;
+      // Partial input without a full equipment snapshot has no reliable slot layout.
+      if(!gearMeta?.[key]){
+      const utility=['비행력','정신력자연회복','생명력자연회복','치명타저항','치명타방어력','막기','방어력','생명력'];
+        for(const {skill,level} of gear[key]){
+          if(!skill || level!==1 || protectedNames.has(skill))continue;
+          const rate=policy?.passive(skill);
+          if(!rate)continue;
+          const label=rate.high?'주의 · 자주 쓰는 스킬':'목표 외 스킬';
+          // A higher tier outweighs all lower-tier differences over 20 edits.
+          options.push({from:skill+' +1 ('+label+' '+rate.count+'/'+rate.total+')',
+            cost:(rate.high?100000000:0)+rate.count*10, caution:rate.high});
+        }
+        for(const {name,value} of stats[key]||[]){
+          const index=utility.indexOf(String(name).replace(/\s/g,''));
+          if(index<0)continue;
+          const rate=policy?.stat(this.gearNames[key],name);
+          if(!rate || rate.high || (ArcanaApp.state.currentClassKey==='templar' && utility[index]==='막기'))continue;
+          const label=[name,value].filter(v=>v!=null).join(' ');
+          const tier=index<3?100000:3000000;
+          options.push({from:label+' (보조 옵션 '+rate.count+'/'+rate.total+')',
+            cost:tier+Math.round(rate.count/rate.total*1000)+index});
+        }
+        options.sort((a,b)=>a.cost-b.cost);
+      }else{
       const {keep,third}=this.priorities(key);
       const clean=x=>String(x||'').normalize('NFKC').replace(/\s/g,'');
       const core=keep.map(clean),attrs=stats?.[key]||[];
-      const totalSlots=attrs.length+gear[key].length;
+      const totalSlots=gearMeta[key].slots;
+      if(totalSlots!==attrs.length+gear[key].length)continue;
       const actualBase=totalSlots-attrs.concat(gear[key]).filter(x=>x.added).length;
       const maxBase=Math.max(0,actualBase-core.length);
       const baseUsed=gear[key].filter(x=>!x.added&&protectedNames.has(x.skill)).length;
@@ -192,6 +219,7 @@ ArcanaApp.gearPlan = {
       const regular=options.filter(o=>!o.added).sort((a,b)=>a.cost-b.cost).slice(0,Math.max(0,maxBase-baseUsed));
       const extra=options.filter(o=>o.added).sort((a,b)=>a.cost-b.cost);
       options.splice(0,options.length,...regular.concat(extra).slice(0,free));
+      }
       const next=new Map(plans);
       for(const plan of plans.values()){
         for(let mask=1;mask<(1<<missing.length);mask++){
