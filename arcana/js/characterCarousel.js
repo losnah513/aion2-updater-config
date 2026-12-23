@@ -155,7 +155,7 @@ ArcanaApp.characterCarousel = {
       if (icon) {
         const emblem = make('img','emblem');
         emblem.alt = c.className;
-        emblem.src = 'assets/emblems/' + icon.split('/').pop();
+        emblem.src = importer.emblemUrl ? importer.emblemUrl(icon) : 'assets/emblems/' + icon.split('/').pop();
         emblem.draggable = false;
         badge.append(emblem);
 
