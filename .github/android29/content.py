@@ -126,7 +126,7 @@ def validate(name, data):
 
 
 def prepare(apk):
-    check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33"), "Expected KINOJO 1.3.1 or 1.3.2. Review new APK before updating channel.")
+    check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33", "9bff893d2f214a96e920f1a97068130fb19d05d6c1fddbdc9b5513561629e82b"), "Expected KINOJO 1.3.1 through 1.3.3. Review new APK before updating channel.")
     old = decode(MANIFEST.read_bytes())
     initial = decode(git("show", f"{BASE}:{MANIFEST}"))
     check(old["rev"] >= initial["rev"], "Revision reduced")
@@ -151,6 +151,10 @@ def prepare(apk):
             if web == base and name not in initial["files"]:
                 continue
             original = z.read("assets/" + name)
+            # 31 embeds the phone theme offline. Retain the shared 29/30 channel baseline.
+            if path == "sanctuary/css/public.css":
+                check(sha(base)=="34910e67b47be4fa8fa54aadd23c0723830e6070c7da8ab22a0b5c2435ca6649","Unexpected CSS baseline")
+                original = base
             app = original
             if name in initial["files"]:
                 item = initial["files"][name]
