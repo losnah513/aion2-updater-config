@@ -1493,3 +1493,51 @@ html body.arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout):has(#arcanaCh
  html body.arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout):has(#arcanaCharacterSummary) #arcanaEquipmentEditor .kj-engrave .arcana-option-icon,#arcanaEquipmentEditor .kj-engrave i{display:none!important}
  }
 }
+
+/* Arcana selection rail and four options share the available panel width. */
+@layer phone {
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid{container:owned / inline-size}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-layout{
+ display:grid!important;grid-template-columns:clamp(96px,28%,178px) minmax(0,1fr)!important;gap:10px!important;align-items:stretch
+}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-tabs{
+ grid-template-columns:minmax(0,1fr)!important;grid-template-rows:repeat(6,minmax(52px,1fr))!important;gap:6px!important;align-self:stretch!important
+}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-tabs button[data-arcana-type]{padding:4px!important;min-height:0!important;width:100%!important}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-tabs button[aria-pressed=true]{outline:1.5px solid #3774de;outline-offset:-1.5px}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-tabs .arcana-segment-label{
+ flex-direction:row!important;gap:4px!important;justify-content:center!important;font-size:13px!important;line-height:1.2!important
+}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-tabs .arcana-segment-label img{width:34px!important;height:39px!important;flex:none}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-page{
+ margin:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;padding:12px!important;min-height:100%!important
+}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .kj-head{gap:6px!important;padding-bottom:10px!important;margin-bottom:10px!important}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .kj-head .kj-art{display:none!important}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .kj-head strong{font-size:15px!important;word-break:keep-all}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .kj-head button{padding:6px 9px!important;flex:none;min-height:40px!important}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-slots{
+ grid-template-columns:minmax(0,1fr)!important;grid-template-rows:repeat(4,minmax(52px,1fr))!important;flex:1!important;gap:7px!important
+}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-slots button{gap:6px!important;padding:7px 8px!important;min-width:0!important;min-height:48px!important;height:auto!important}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-active-text{gap:6px!important}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-active-level{flex:none;white-space:nowrap}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-skill-label{white-space:normal!important;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+#arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-slot-empty small{display:none}
+@container owned (max-width:365px){
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-layout{grid-template-columns:66px minmax(0,1fr)!important;gap:7px!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-tabs .arcana-segment-label{flex-direction:column!important;gap:1px!important;font-size:12px!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-tabs .arcana-segment-label img{height:32px!important;width:32px!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-page{padding:8px!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .kj-head strong{font-size:14px!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .kj-head button{font-size:12px!important;padding:5px 7px!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-slots button{padding:6px!important;gap:4px!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-skill-label{font-size:13px!important}
+}
+@container owned (max-width:280px){
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-layout{grid-template-columns:56px minmax(0,1fr)!important;gap:5px!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-slots button::after{display:none!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .arcana-owned-slots :is(.arcana-option-icon,img){width:18px!important;height:18px!important;flex:none!important}
+ #arcanaMainLayout #arcanaCardsPanel #arcanaOwnedCardGrid .kj-head{flex-wrap:wrap!important}
+}
+}
