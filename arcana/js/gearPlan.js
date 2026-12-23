@@ -155,8 +155,36 @@ ArcanaApp.gearPlan = {
 
   // Keep one cheapest physical assignment for each pair of passive gains.
   // A slot can be spent once, and a passive cannot be duplicated on one item.
-  gearAllocation({gear,stats,gearMeta=stats?.slotLayout,targets,policy=this.pvePolicy()}) {
+  gearAllocation({gear,stats,gearMeta=stats?.slotLayout,targets,collect,policy=this.pvePolicy()}) {
     const skills=targets.filter(t=>t.passive).sort((a,b)=>b.goal-a.goal).map(t=>t.skill);
+    // For several passives, reserve disjoint eligible options in target order.
+    // All assignments are subsets of the same per-item reservation. Do not
+    // enumerate the Cartesian product of 10 equipment counts per skill.
+    if(!collect&&skills.length>2){
+      const slots=skills.map(()=>[]);
+      const worn=skills.map(skill=>Object.keys(this.gearNames).filter(k=>gear[k]?.some(x=>x.skill===skill)).length);
+      const needs=skills.map((s,i)=>{const t=targets.find(t=>t.skill===s);return Math.max(0,t.goal-t.base-worn[i])});
+      const available=Object.entries(gear).filter(([k])=>this.gearNames[k]).map(([key,items])=>{
+        const options=[];
+        this.gearAllocation({gear:{[key]:items},stats,gearMeta,targets,policy,collect:options});
+        return {key,items,options};
+      });
+      for(const [i,skill] of skills.entries()){
+        const eligible=available.filter(p=>p.options.length&&!p.items.some(x=>x.skill===skill));
+        eligible.sort((a,b)=>a.options[0].cost-b.options[0].cost);
+        for(const {key,options} of eligible.slice(0,needs[i])){
+          const opt=options.shift();
+          slots[i].push({key,skill,cost:opt.cost+(opt.added?10000000:0)+1,from:opt.from+(opt.added?' (추가 슬롯)':''),caution:opt.caution});
+        }
+      }
+      const frontier=[Object.fromEntries(skills.map((s,i)=>[s,worn[i]+slots[i].length]))];
+      return {skills,frontier,plans:{get(key){
+        const counts=key.split(',').map(Number);
+        if(counts.some((n,i)=>n>slots[i].length))return;
+        const edits=counts.flatMap((n,i)=>slots[i].slice(0,n));
+        return {counts,edits,cost:edits.reduce((s,e)=>s+e.cost,0)};
+      }}};
+    }
     const protectedNames=new Set(targets.map(t=>t.skill));
     const worn=skills.map(()=>0);
     let plans=new Map([[worn.join(','),{counts:worn.slice(),cost:0,edits:[]}]]);
@@ -220,6 +248,7 @@ ArcanaApp.gearPlan = {
       const extra=options.filter(o=>o.added).sort((a,b)=>a.cost-b.cost);
       options.splice(0,options.length,...regular.concat(extra).slice(0,free));
       }
+      if(collect){collect.push(...options);continue}
       const next=new Map(plans);
       for(const plan of plans.values()){
         for(let mask=1;mask<(1<<missing.length);mask++){
@@ -1092,7 +1121,7 @@ Object.assign(ArcanaApp.gearPlan, {
       if (held.length) route.meta.advice.unshift(held.join(', ')+' 변경 제외 · 확인된 옵션만 계산했어요.');
       if (profile?.equipped?.issues?.length) route.meta.advice.unshift(...profile.equipped.issues);
       if(s.passiveTargets?.length) {
-        route.meta.advice.unshift(...route.meta.rows.filter(row => row.targetLevel>20).map(row =>
+        route.meta.advice.unshift(...route.meta.rows.filter(row => s.passiveTargets.includes(row.skill)).map(row =>
           row.skill+' · 기준 '+(row.current+row.bonus)+' + 장비 '+row.equipment+' + 카드 '+row.cardTotal+' = '+row.finalLevel));
       }
       if(!profile)route.meta.advice.push('직접 입력은 장비 10부위를 가정해요. 두 반지가 모두 비어 있을 때만 기본안에서 각 6칸을 가정해요.');
