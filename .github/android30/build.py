@@ -1,0 +1,30 @@
+"""Rebuild the pinned 1.3.2 package from the official 1.3.1 archive."""
+import base64, hashlib, json, subprocess, sys, tempfile
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo
+
+folder = Path(__file__).parent
+src = Path(sys.argv[1])
+if hashlib.sha256(src.read_bytes()).hexdigest() != 'c399cd9003ddf4ccda9135cfd1741c9fd172b32400289a075d8eb024d6467e3c':
+    raise ValueError('Unexpected base APK')
+delta = json.loads((folder/'delta.json').read_text())
+assert set(delta) == {'AndroidManifest.xml','classes.dex','classes3.dex','assets/index.html'}
+with tempfile.TemporaryDirectory() as tmp, ZipFile(src) as old, ZipFile('aligned.apk','w') as out:
+    for item in old.infolist():
+        name = item.filename
+        if name.startswith('META-INF/'):
+            continue
+        data = old.read(item)
+        if name in delta:
+            a,b,d = (Path(tmp)/n for n in ('old','new','diff'))
+            a.write_bytes(data)
+            d.write_bytes(base64.b64decode(delta.pop(name),validate=True))
+            subprocess.run(['bspatch',a,b,d],check=True)
+            data = b.read_bytes()
+        info = ZipInfo(name)
+        info.compress_type = item.compress_type
+        if not info.compress_type:
+            offset = out.fp.tell()+30+len(name.encode())
+            info.extra = bytes((-offset)%4)
+        out.writestr(info,data)
+assert not delta
