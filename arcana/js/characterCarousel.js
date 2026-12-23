@@ -152,10 +152,17 @@ ArcanaApp.characterCarousel = {
       identity.classList.remove('picker-pending');
       identity.removeAttribute('role');
       const badge = make('span','badge');
-      if (icon) {
+      if (icon && importer.emblemUrl) {
+        const image = new Image();
+        image.className = 'picker-emblem';
+        image.alt = c.className;
+        image.draggable = false;
+        image.src = importer.emblemUrl(icon);
+        badge.append(image);
+      } else if (icon) {
         const emblem = make('img','emblem');
         emblem.alt = c.className;
-        emblem.src = importer.emblemUrl ? importer.emblemUrl(icon) : 'assets/emblems/' + icon.split('/').pop();
+        emblem.src = 'assets/emblems/' + icon.split('/').pop();
         emblem.draggable = false;
         badge.append(emblem);
 

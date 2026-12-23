@@ -504,7 +504,6 @@ function installLookup(container,controls,mine,form,board=false){
   const token=()=>window.KinojoAuth?.getToken?.()||''
   let activeList
   const adapter={
-    // ClassService already supplies a root URL on web and an embedded PNG in the offline board.
     emblemUrl:icon=>icon,
     dialog:picker,status:$('arcanaImportStatus'),list:$('arcanaImportList'),
     getToken:token,
