@@ -347,3 +347,20 @@ html body .dv-heading h1{font-size:clamp(18px,5.3vw,23px);font-weight:800;letter
  .dv-heading #character{font-size:16px;padding-inline:6px}
  .dv-heading #submit{width:44px;font-size:14px}
 }
+
+/* Reserve the wrapped search header before a character is selected. */
+@media(max-width:960px){
+ .dv-heading #info:empty{display:block}
+ .dv-heading #info{min-height:34px}
+}
+@media(max-width:640px){
+ .dv #workspace #grid{max-width:max(140px,calc(100dvh - var(--kinojo-shell-top,56px) - var(--kinojo-shell-bottom,56px) - 318px))}
+ html.kinojo-content-only .dv #workspace #grid{max-width:max(140px,calc(100dvh - 318px))}
+}
+@media(min-width:641px) and (max-width:960px){
+ .dv #workspace{--head:98px;--side-top:calc(var(--kinojo-shell-top,56px) + var(--head))}
+ html.kinojo-content-only .dv #workspace{--side-top:var(--head);--available:calc(100dvh - var(--head) - 4px)}
+}
+@media(min-width:641px) and (max-width:760px){
+ .dv #workspace{--head:151px}
+}

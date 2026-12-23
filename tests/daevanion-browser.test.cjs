@@ -78,7 +78,7 @@ server.listen(0,'127.0.0.1',async()=>{
   for(const w of [1360,390,768,320]){
     await page.setViewportSize({width:w,height:920});
     await page.waitForTimeout(200);
-    const field=await page.locator('#character').boundingBox();
+    const field=await page.locator('#search').boundingBox();
     const action=await page.locator('#submit').boundingBox();
     assert.equal(await page.textContent('#submit'),'조회');
     assert(action.x>field.x && action.x+action.width<field.x+field.width && action.y>=field.y && action.y+action.height<=field.y+field.height);
@@ -158,7 +158,9 @@ server.listen(0,'127.0.0.1',async()=>{
     const summaryBox=await page.locator('#info').boundingBox();
     assert(searchBox.x+searchBox.width>=heading.x+heading.width-14);
     if(width>=931){
-      assert(Math.abs(summaryBox.x+summaryBox.width/2-heading.x-heading.width/2)<1);
+      const title=await page.locator('.dv-heading h1').boundingBox();
+      const lookup=await page.locator('.dv-heading .lookup').boundingBox();
+      assert(Math.abs(summaryBox.x+summaryBox.width/2-(title.x+title.width+lookup.x)/2)<1);
       assert(summaryBox.x+summaryBox.width<=searchBox.x);
       assert(Math.abs(actual['.board'][1]+actual['.board'][2]-(height-60))<1);
     }
