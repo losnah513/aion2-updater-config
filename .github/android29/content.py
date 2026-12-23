@@ -82,7 +82,7 @@ def merge(name, app, base, web):
             web = re.sub(rb"(?m)^ +[{]key:'daevanion',label:'[^']+',href:'/daevanion/'[}],?\n", b'', web)
     # Web-only shell cache keys must not override packaged navigation or script order.
     if name in ('arcana/index.html', 'm/sanctuary/index.html'):
-        web = re.sub(rb'(/ui/kinojo-(?:common-ui|bgm-navigation)[.]js[?][^"]+?)(?:&amp;(?:frame|menu)=[0-9]+)+(?=")', rb'\1', web)
+        web = re.sub(rb'(/ui/kinojo-(?:common-ui|bgm-navigation)[.]js[?][^"]+?)(?:&amp;(?:frame|menu|arcana)=[0-9]+)+(?=")', rb'\1', web)
         if name == 'm/sanctuary/index.html':
             # Web lookup cache keys do not change the packaged file paths.
             web = re.sub(rb'((?:kinojo-common-ui[.]css|sanctuary-management-(?:draft|inline-slot)[.]js)[?][^"]+?)&amp;lookup=[0-9]+(?=")', rb'\1', web)
@@ -152,9 +152,9 @@ def validate(name, data):
 
 
 def prepare(apk):
-    check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33", "9bff893d2f214a96e920f1a97068130fb19d05d6c1fddbdc9b5513561629e82b"), "Expected KINOJO 1.3.1 through 1.3.3. Review new APK before updating channel.")
+    check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33", "9bff893d2f214a96e920f1a97068130fb19d05d6c1fddbdc9b5513561629e82b", "1ce17d4051e5b1fb7b14d83d6f164cf73fac7eff8e6ef3d1b2f75ff238a90d07"), "Expected KINOJO 1.3.1 through 1.3.4. Review new APK before updating channel.")
     old = decode(MANIFEST.read_bytes())
-    initial = decode(git("show", f"{BASE}:{MANIFEST}"))
+    initial = decode(git("show", f"{BASE}:{MANIFEST.as_posix()}"))
     check(old["rev"] >= initial["rev"], "Revision reduced")
     for path, item in old["files"].items():
         check(re.fullmatch("[0-9a-f]{64}", item["sha256"]), "Invalid hash")
