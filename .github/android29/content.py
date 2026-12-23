@@ -63,7 +63,11 @@ def merge(name, app, base, web):
         return app
     # Web-only shell cache keys must not override packaged navigation or script order.
     if name in ('arcana/index.html', 'm/sanctuary/index.html'):
-        web = re.sub(rb'(/ui/kinojo-(?:common-ui|bgm-navigation)[.]js[?][^"]+?)&amp;frame=[0-9]+(?=")', rb'\1', web)
+        web = re.sub(rb'(/ui/kinojo-(?:common-ui|bgm-navigation)[.]js[?][^"]+?)(?:&amp;(?:frame|menu)=[0-9]+)+(?=")', rb'\1', web)
+        guard = rb'/core/kinojo-route-guard[.]js[?]cache=[0-9]+(?=")'
+        original_guard = re.search(guard, base)
+        if original_guard:
+            web = re.sub(guard, original_guard[0], web)
         if web == base:
             return app
     # The APK keeps its own script order and worker tags. Replay version-only

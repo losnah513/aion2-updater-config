@@ -36,3 +36,6 @@ assert merge('arcana/index.html', android, css, css.replace(b'v=1',b'v=2')) == a
 shell = b'<script src="../ui/kinojo-common-ui.js?cache=1"></script>'
 for entry in ('arcana/index.html', 'm/sanctuary/index.html'):
     assert merge(entry, b'phone', shell, shell.replace(b'1"', b'1&amp;frame=2026122201"')) == b'phone'
+    guard = b'<script src="../core/kinojo-route-guard.js?cache=1"></script>'
+    updated = guard.replace(b'cache=1', b'cache=2') + shell.replace(b'1"', b'1&amp;frame=2&amp;menu=3"')
+    assert merge(entry, b'phone', guard + shell, updated) == b'phone'
