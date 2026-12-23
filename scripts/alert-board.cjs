@@ -58,7 +58,7 @@ function android(src){
 if(process.argv[2]==='android'){
   fs.writeFileSync(process.argv[3],android(fs.readFileSync(process.argv[3],'utf8')));
 }else{
-  let index=read('app/index.html');
+  let index=require('./alert-shell.cjs')(read('app/index.html'),true);fs.writeFileSync('app/index.html',index);
   if(!index.includes("navs=['알림','성역','아르카나','데바니온']")){
     index=tabs(index).replaceAll('1.0.29','1.0.30');
     index=replace(index,'[0,1,2].includes(v.page)','[0,1,2,3].includes(v.page)');
@@ -73,7 +73,7 @@ if(process.argv[2]==='android'){
   files['/app/']=hash(index);
   files['/app/board/']=hash(html);
   const rev=hash(JSON.stringify(files)).slice(0,15);
-  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.30',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.32',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
   if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
   fs.writeFileSync('app/sw.js',sw);
 }

@@ -1,0 +1,15 @@
+#app>header{height:52px;padding:0 clamp(6px,3vw,20px);gap:4px;background:white;white-space:nowrap;border-bottom:1px solid #e7ecf3}
+#app>header :is(.row,.right),#kjTools{display:flex;align-items:center;gap:6px}
+#kjTools{font-weight:700;font-size:14px}
+#kjLogin{height:34px;min-width:62px;font-size:14px;color:white;border-radius:10px;padding:0 10px}
+#stage{align-items:start}
+@container device (width < 380px){
+ #app>header{padding:0 6px}
+ #app>header :is(.row,.right),#kjTools{gap:3px}
+ #app>header .logo{font-size:16px}
+ #app>header .logo :is(svg,img){width:20px;height:20px}
+ #app>header .badge{font-size:10px;padding:3px}
+ #app>header .server{font-size:13px}
+ #kjLogin{min-width:54px;padding:0 7px;font-size:13px}
+}
+@container device (width < 330px){#app>header .logo{font-size:14px}#app>header .ico{min-width:28px}}

@@ -171,7 +171,37 @@ html body.kinophone.san-v3 #phoneHero:before{line-height:1.32;word-break:keep-al
 }
 }
 </style>
-<body><div id="stage"><div id="app"><header></header><main></main><div id="dock" hidden></div><nav></nav><div id="shade" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div><div id="toast" role="status"></div></div></div>
+<style>/* shell */
+#app>header{height:52px;padding:0 clamp(6px,3vw,20px);gap:4px;background:white;white-space:nowrap;border-bottom:1px solid #e7ecf3}
+#app>header :is(.row,.right),#kjTools{display:flex;align-items:center;gap:6px}
+#kjTools{font-weight:700;font-size:14px}
+#kjLogin{height:34px;min-width:62px;font-size:14px;color:white;border-radius:10px;padding:0 10px}
+#stage{align-items:start}
+@container device (width < 380px){
+ #app>header{padding:0 6px}
+ #app>header :is(.row,.right),#kjTools{gap:3px}
+ #app>header .logo{font-size:16px}
+ #app>header .logo :is(svg,img){width:20px;height:20px}
+ #app>header .badge{font-size:10px;padding:3px}
+ #app>header .server{font-size:13px}
+ #kjLogin{min-width:54px;padding:0 7px;font-size:13px}
+}
+@container device (width < 330px){#app>header .logo{font-size:14px}#app>header .ico{min-width:28px}}
+@property --kj-sky-x{syntax:"<length>";inherits:false;initial-value:0px}
+@property --kj-glint{syntax:"<percentage>";inherits:false;initial-value:0%}
+@keyframes kj-stars{to{--kj-sky-x:-198px}}
+@keyframes kj-twinkle{to{--kj-glint:85%}}
+#kjLogin{background-color:#1852c8!important;color:#fff!important;
+ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjk1Ij48Y2lyY2xlIGN4PSI0IiBjeT0iMyIgcj0iMC41IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSIyNSIgcj0iMC44NSIgb3BhY2l0eT0iMC4zOCIvPjxjaXJjbGUgY3g9IjExOCIgY3k9IjI1IiByPSIwLjY1IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iMTc1IiBjeT0iMyIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxNSIgcj0iMC44NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iNSIgcj0iMC42NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjI5IiByPSIwLjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIyMyIgY3k9IjMxIiByPSIwLjg1IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iODAiIGN5PSIxMSIgcj0iMC42NSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjEzNyIgY3k9IjI1IiByPSIwLjUiIG9wYWNpdHk9IjAuNzciLz48Y2lyY2xlIGN4PSI0IiBjeT0iMTciIHI9IjAuODUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSI2MSIgY3k9IjQzIiByPSIwLjY1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMTE4IiBjeT0iNDciIHI9IjAuNSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjE3NSIgY3k9IjI5IiByPSIwLjg1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSI0NSIgcj0iMC42NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMzkiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjExIiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMjMiIGN5PSIxNyIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNTciIHI9IjAuNSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjEzNyIgY3k9IjE5IiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iNCIgY3k9IjE1IiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI0NSIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMTgpIj48YW5pbWF0ZSBhdHRyaWJ1dGVOYW1lPSJvcGFjaXR5IiB2YWx1ZXM9IjAuMzY7MTswLjM2IiBkdXI9IjMuNXMiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PGNpcmNsZSByPSI2IiBvcGFjaXR5PSIuMDYiLz48Y2lyY2xlIHI9IjMiIG9wYWNpdHk9Ii4xNyIvPjxwYXRoIGQ9Ik0wIC00IFEuMyAtLjMgNCAwIFEuMyAuMyAwIDQgUS0uMyAuMyAtNCAwIFEtLjMgLS4zIDAgLTQiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTU3IDQ0KSI+PGFuaW1hdGUgYXR0cmlidXRlTmFtZT0ib3BhY2l0eSIgdmFsdWVzPSIwLjM2OzE7MC4zNiIgZHVyPSIyLjg1cyIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiLz48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IiNiNmZhZmYiIG9wYWNpdHk9IjAuNjUiPjxjaXJjbGUgY3g9IjIzIiBjeT0iMjIiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNDQiIHI9IjAuODUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSI0NCIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjQiIGN5PSIyMiIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSIzNCIgcj0iMC44NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjExOCIgY3k9IjI0IiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iMTc1IiBjeT0iNDgiIHI9IjAuNSIgb3BhY2l0eT0iMC4zOCIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iNTAiIHI9IjAuODUiIG9wYWNpdHk9IjAuNTEiLz48Y2lyY2xlIGN4PSI5OSIgY3k9IjMwIiByPSIwLjY1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iMTU2IiBjeT0iNDQiIHI9IjAuNSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjIzIiBjeT0iMzYiIHI9IjAuODUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSI4MCIgY3k9IjYiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSIxMCIgcj0iMC41IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iNCIgY3k9IjQ4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI4IiByPSIwLjY1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTE4IiBjeT0iNTgiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE3NSIgY3k9IjMwIiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIzNiIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMjAiIHI9IjAuNSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjM4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMjMiIGN5PSIzNCIgcj0iMC42NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iOCIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMjMpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTcgMjUpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),radial-gradient(ellipse at var(--kj-glint) 115%,#55e9ff80,transparent 56%),linear-gradient(111deg,#143ca8,#235bf0 49%,#1a72df 83%,#174dbd)!important;
+ background-size:198px 62px,198px 62px,100% 100%,100% 100%!important;
+ background-position:var(--kj-sky-x) center,calc(var(--kj-sky-x) * 2 + 55px) center,center,center!important;
+ box-shadow:none!important;
+ text-shadow:0 1px 3px #12338fb0!important
+;border-color:#2563eb;font-weight:700;transition:filter .16s,box-shadow .16s}
+
+@media(prefers-reduced-motion:no-preference){#kjLogin{animation:kj-stars 19s linear infinite,kj-twinkle 3.7s ease-in-out alternate infinite}}
+@media(hover:hover){#kjLogin:hover{filter:brightness(1.07)}}
+#kjLogin:active{filter:brightness(.92) saturate(1.15)}/* end shell */</style><body><div id="stage"><div id="app"><header></header><main></main><div id="dock" hidden></div><nav></nav><div id="shade" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div><div id="toast" role="status"></div></div></div>
 <script>
 const $=q=>document.querySelector(q),app=$('#app'),main=$('main'),shade=$('#shade'),sheet=$('#sheet');
 const paths={
@@ -196,7 +226,7 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const B=(s,a,c='',extra='')=>`<button class="${c}" data-a="${a}" ${extra}>${s}</button>`,icon=(n,a,l)=>B(I(n),a,'ico','aria-label="'+l+'"'),sw=(a,on,l)=>B('',a,'toggle '+(on?'on':''),'role="switch" aria-checked="'+on+'" aria-label="'+l+'"');
 const bar=(h,a='')=>`<div class="bar"><h2>${h}</h2>${a}</div>`,pill=t=>'<span class="pill">'+t+'</span>',txt=(h,b='')=>`<span class="grow"><strong>${h}</strong>${b?'<small>'+b+'</small>':''}</span>`;
 const initial={"groups": [["네자칸", "카이시넬", "유스티엘", "루미엘", "프레기온", "파프니르", "나니아", "하달", "페르노스", "무닌", "바카르마", "이스할겐", "티아마트", "마르쿠탄"], ["트리니엘", "에레슈키갈", "아리엘", "지켈", "메스람타에다", "브리트라", "루드라", "오다르", "다미누", "콰이링", "챈가룽", "크로메데", "인드나흐", "울고른"], ["시엘", "이스라펠", "바이젤", "네몬", "아스펠", "젠카카", "히타니에", "루터스", "타하바타", "포에타", "카사카", "바바룽", "코치룽", "이슈타르"]], "rows": [{"days": [3, 6], "times": [-1], "desc": "수·토", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 점령전에 참여할 준비를 해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 0, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [30, 90, 150, 210, 270, 330, 390, 450, 510, 570, 630, 690, 750, 810, 870, 930, 990, 1050, 1110, 1170, 1230, 1290, 1350, 1410], "desc": "매시 30분", "lines": [["기본", "{이벤트} 발생 가능 시각 {남은시간}입니다."], ["짧게", "{이벤트} 발생 가능 시각, {남은시간}."], ["맞춤 안내", "{이벤트} 발생 가능 시각 {남은시간}입니다. 침공 여부를 확인해 주세요."], ["다정하게", "데바님, {이벤트} 발생 가능 시각 {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} 발생 가능 시각 {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} 발생 가능 시각 {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} 발생 가능 시각 {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} 발생 가능 시각 {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} 발생 가능 시각 {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} 발생 가능 시각 {남은시간}이야. 같이 갈까?"]], "id": 1, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [670, 700, 730, 760, 790, 820, 1210, 1240, 1270, 1300, 1330, 1360, 1390, 1420], "desc": "매일 11:10~13:40 · 20:10~23:40", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 아웃랜드로 이동할 준비를 해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 2, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380], "desc": "매시 정각", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "슈고 페스타 {남은시간}이에요. 데바님, 슈고랑 놀 준비 됐냥?"], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 3, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [120, 300, 480, 660, 840, 1020, 1200, 1380], "desc": "매일 02시부터 3시간마다", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 균열 입구를 확인해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 4, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 5], "times": [-1], "desc": "금·일", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 포스원들과 집결해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 5, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [540, 1260], "desc": "매일 09:00 · 21:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 아그로 공략을 준비해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 6, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [60, 540, 780, 1260], "desc": "매일 01:00 · 09:00 · 13:00 · 21:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 카이라 공략을 준비해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 7, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [2, 4], "times": [1320], "desc": "화·목 22:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 파티원들을 모아 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 8, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}], "match": [1320, 1350, 1380], "label": "26.12.16 일정 · 26.12.12 매칭표", "ui": {"schema": 1, "accent": "#245ee7", "radius": 20, "gap": 6, "icon": 40, "motion": 230, "next": "다음 이벤트"}, "rev": 9},pushKey="BD1j_42rS6l7JRAUAc-KcDNxMcwS9GRLhj3HPIbM_sO1fmkhvEmP8_tQJPGRjezyLKPzni7t6H9rIuEv2hCRAds";
-const PWA_VERSION='1.0.31',API='https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-push-subscription';
+const PWA_VERSION='1.0.32',API='https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-push-subscription';
 const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const supports=()=>standalone()&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const getSaved=(k,d)=>{try{return JSON.parse(localStorage.getItem('kj:'+k))??d}catch{return d}};
@@ -241,16 +271,21 @@ const Kino={
   if(!n)return;
   if(!navigator.serviceWorker?.controller){toast('화면을 준비하고 있어요. 잠시 후 다시 시도해 주세요.');return}
   if(!frames[n]){
-   const f=document.createElement('iframe');f.title=navs[n];f.className='feature';f.allow='clipboard-write';
+   const f=document.createElement('iframe');f.title=navs[n]||'계정';f.className='feature';f.allow='clipboard-write';
    f.addEventListener('load',()=>{
     f.edited=false;
     const d=f.contentDocument;if(!d)return;
+    mountFeature(f.contentWindow,n===4,v=>window.kjStatus(v));
+    d.addEventListener('focusin',()=>{if(!f.hidden)holdLayout()});
+    d.addEventListener('focusout',releaseLayout);
     d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('nav,[role=tablist]'))return;if(/^(초기화|취소|저장)$/.test(b.textContent.trim()))return;if(b.closest('form,[role=dialog],.skill-row')||b.hasAttribute('aria-pressed'))f.edited=true},true);
     for(const k of ['input','change','submit'])d.addEventListener(k,()=>{f.edited=true},{capture:true,once:true})
    });
-   f.src=['','./m/sanctuary/','./arcana/','./board/'][n];frames[n]=f;app.append(f)
+   f.src=['','./m/sanctuary/','./arcana/','./board/','./arcana/'][n];frames[n]=f;app.append(f)
   }else frames[n].contentWindow?.kinoRefreshSession?.()
-  frames[n].style.setProperty('--fh',($('nav').getBoundingClientRect().top-parseFloat(getComputedStyle(app).paddingTop))+'px')
+  const top=$('header').offsetTop+$('header').offsetHeight;
+  frames[n].style.top=top+'px';
+  frames[n].style.setProperty('--fh',($('nav').offsetTop-top)+'px')
  },
  async permit(){
   if(!supports())return guide();
@@ -468,7 +503,7 @@ theme();
 
 function openNotes(auto=false){
  if(document.querySelector('#patch'))return;
- const version=Kino.platform==='ios'?'1.0.31':'1.1.2',ios=Kino.platform==='ios';
+ const version=Kino.platform==='ios'?'1.0.32':'1.1.2',ios=Kino.platform==='ios';
  const changes=ios?[
  ['자동 업데이트','다른 앱에서 돌아오면 최신 정보를 반영해요.'],
  ['아르카나 정보 확인','최신 정보 확인 중에도 스킬을 선택할 수 있어요. 상단과 분석 버튼에서 진행 상태를 확인하세요.'],
@@ -505,16 +540,108 @@ function openNotes(auto=false){
 }
 
 
+// shell
+function mountFeature(w,account,notify){
+  const d=w.document,auth=w.KinojoAuth;
+  if(!auth||w.kjMounted)return;
+  w.kjMounted=true;
+  const css=d.createElement('style');
+  css.textContent='html body.kinojo-shell-page{padding-top:0!important;--kinojo-topbar-height:0px}html body .kinojo-topbar{display:none!important}html body input[type=text],html body input[type=search],html body input:not([type]){font-size:16px!important}';
+  d.head.append(css);
+  d.body.style.setProperty('padding-top','0px','important');
+  d.body.style.setProperty('--kinojo-topbar-height','0px','important');
+  d.querySelector('.arcana-workspace-header')?.style.setProperty('top','0px','important');
+  const status=()=>notify(auth.isLoggedIn()?'signed':'guest');
+  w.addEventListener('kinojo:auth-changed',status);
+  status();
+  if(!account)return;
+  css.textContent+='body>*:not(#kjAccount,#kinojoLoginModal,script,style,link){display:none!important}#kjAccount{display:grid;justify-items:center;gap:16px;padding:30px 8px}#kjAccount button{padding:10px 18px;border-radius:10px;background:#edf4ff;color:#1549ae}';
+  const box=d.createElement('div');
+  box.id='kjAccount';
+  d.body.append(box);
+  const refresh=w.kinoRefreshSession;
+  function render(){
+    const logged=auth.isLoggedIn();
+    box.replaceChildren();
+    const title=d.createElement('strong'),button=d.createElement('button');
+    title.textContent=logged?(auth.getAccount()?.mainCharacter||'내 계정'):'KINOJO';
+    button.textContent=logged?'로그아웃':'로그인';
+    button.onclick=()=>logged?d.getElementById('kinojoLogoutBtn')?.click():auth.openLoginModal();
+    box.append(title,button);
+  }
+  w.addEventListener('kinojo:auth-changed',render);
+  let pending=false;
+  w.kinoRefreshSession=()=>{
+    refresh?.();
+    render();
+    if(!auth.isLoggedIn()){
+      auth.openLoginModal();
+      const modal=d.getElementById('kinojoLoginModal');
+      if(modal&&!pending){
+        pending=true;
+        const observer=new w.MutationObserver(()=>{
+          if(modal.classList.contains('open'))return;
+          observer.disconnect();pending=false;notify('close');
+        });
+        observer.observe(modal,{attributes:true,attributeFilter:['class']});
+      }
+    }
+  };
+  w.kinoRefreshSession();
+}
+
+let accountOpen=false,signed=false;
+function updateLogin(){
+  const btn=$('#kjLogin');
+  if(btn)btn.textContent=accountOpen?'닫기':signed?'내 정보':'로그인';
+}
+window.kjStatus=value=>{
+  if(value==='close'){
+    if(!accountOpen)return;
+    accountOpen=false;
+    panelLayout();
+  }else signed=value==='signed';
+  updateLogin();
+};
 function panelLayout(){
  const area=$('nav').getBoundingClientRect().top/innerHeight;
- Kino.panel(shade.hidden?page:0,Math.min(1,Math.max(0,area)));
+ Kino.panel(shade.hidden?(accountOpen?4:page):0,Math.min(1,Math.max(0,area)));
 }
+function renderHeader(brand,tools){
+ const head=$('header');
+ if(!head.children.length)head.innerHTML=brand+'<div class="right"><div id="kjTools"></div><button type="button" id="kjLogin"></button></div>';
+ const badge=head.querySelector('.badge');
+ if(badge&&Kino.ready())badge.textContent='업데이트';
+ const info=$('#kjTools');
+ if(page)info.textContent=navs[page];
+ else info.innerHTML=tools;
+ $('#kjLogin').onclick=()=>{
+   accountOpen=!accountOpen;
+   updateLogin();
+   panelLayout();
+ };
+ updateLogin();
+}
+
+// end shell
+let heldWidth,releaseTimer;
+function holdLayout(){
+ clearTimeout(releaseTimer);
+ if(heldWidth)return;
+ heldWidth=innerWidth;
+ app.style.height=app.offsetHeight+'px';
+}
+function releaseLayout(){
+ clearTimeout(releaseTimer);
+ releaseTimer=setTimeout(()=>{heldWidth=0;app.style.height='';panelLayout()},350);
+}
+window.addEventListener('resize',()=>{if(heldWidth&&Math.abs(innerWidth-heldWidth)>40)releaseLayout()});
 new ResizeObserver(panelLayout).observe($('nav'));
 window.addEventListener('resize',panelLayout);
 new MutationObserver(panelLayout).observe(shade,{attributes:true,attributeFilter:['hidden']});
 function show(reset=false){
  let sc=[main.scrollTop,...[...main.children].map(o=>o.scrollTop)];
- $('header').innerHTML='<div class="row">'+B('<svg viewBox="0 0 28 28"><path fill="none" stroke="#225fec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M6 6V22M21 6L12 14L21 22"/></svg>KINOJO','device','logo row')+B(Kino.ready()?'업데이트':'1.0.31','update','badge')+'</div><div class="right">'+B(state.server+I('down'),'server','row server')+icon('settings','prefs','알림 환경')+'</div>';
+ renderHeader('<div class="row">'+B('<svg viewBox="0 0 28 28"><path fill="none" stroke="#225fec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M6 6V22M21 6L12 14L21 22"/></svg>KINOJO','device','logo row')+B(Kino.ready()?'업데이트':'1.0.32','update','badge')+'</div>',B(state.server+I('down'),'server','row server')+icon('settings','prefs','알림 환경'));
  $('nav').innerHTML=navs.map((s,i)=>B(I(['bell','team','gem','board'][i])+s,'page:'+i,i===page?'on':'','aria-pressed="'+(i===page)+'"')).join('');
  main.innerHTML=(page?[]:alarms()).map((s,j)=>'<section class="pane '+(reset&&j?'enter':'')+'">'+s+'</section>').join('');
  const dock=$('#dock'),actions=main.querySelector('.actions.stick');
@@ -546,7 +673,7 @@ function act(a){
  if(k==='install')return Kino.install();
  if(k==='server')return choose();
  if(k==='choose'){state.server=x;close();store();show(true);return toast(x+' · 점령전 '+fmt(matchTime()))}
- if(k==='page'){page=i;if(!page)applyContent();return show(true)}
+ if(k==='page'){if(accountOpen){accountOpen=false;updateLogin();panelLayout()}page=i;if(!page)applyContent();return show(true)}
  if(k==='tab'){let prev=tab;tab=i;return slide(i-prev)}
  if(k==='filter'){filter=!filter;return show()}
  if(k==='period')return modal('이벤트 시간표','<p class="muted">'+state.server+' · 한국 시간 · '+esc(data.label)+'<br>이벤트를 누르면 다음 회차가 있는 날의 전체 시간을 볼 수 있어요.</p><div id="period">'+timetable()+'</div>');
