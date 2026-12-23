@@ -229,6 +229,12 @@ async function checkCharacterImport(page, root, mobile){
     }
     assert.deepEqual(await page.locator('#arcanaMobileActions button').allTextContents(),['저장','분석 시작','초기화']);
   }
+  if(await page.locator('.kj-strip').count()){
+    const imported=await page.evaluate(()=>{const a=ArcanaApp;return [a.state.importedCharacter.breakdown['예리한 일격'].official,a.equipmentEditor.draft.ring1[0],a.ownedEditor.draft['성배'][0].level,a.state.targetSkillLevels['예리한 일격']]});
+    assert.deepEqual(imported,[18,'예리한 일격',3,16]);
+    assert.equal(await page.locator('#arcanaTargetSkillList [data-skill="예리한 일격"][data-level="16"]').getAttribute('aria-pressed'),'true');
+    return;
+  }
   const skill=page.locator('.arcana-active-choice[data-skill="예리한 일격"]');
   assert.match(await skill.textContent(),/18 → –/);
   assert.deepEqual(await page.evaluate(()=>[ArcanaApp.equipmentEditor.draft.ring1[0],ArcanaApp.ownedEditor.draft['성배'][0].level]),['예리한 일격',3]);
@@ -530,6 +536,73 @@ async function checkSegments(page){
   await page.mouse.move(0,0);
 }
 
+async function checkLevelButtons(page,mobile){
+  const entries=page.locator('#arcanaTargetSkillList .kj-line');
+  const passives=page.locator('#arcanaPassives .kj-line');
+  const checkRows=async (rows,n,levels)=>{
+    assert.equal(await rows.count(),n);
+    const all=await rows.evaluateAll(lines=>lines.map(line=>Array.from(line.querySelectorAll('button'),b=>[b.dataset.skill,Number(b.dataset.level)])));
+    assert.equal(new Set(all.map(pair=>pair[0][0])).size,n);
+    for(const pair of all){
+      assert.deepEqual(pair.map(x=>x[1]),levels);
+      assert.equal(pair[0][0],pair[1][0]);
+    }
+  };
+  await checkRows(entries,12,[16,20]);
+  assert.equal(await entries.locator('img').count(),12);
+  const first=entries.first();
+  for(const goal of [16,20,20]){
+    const b=first.locator('[data-level="'+goal+'"]');
+    const was=await b.getAttribute('aria-pressed');
+    await b.click();
+    assert.equal(await b.getAttribute('aria-pressed'),was==='true'?'false':'true');
+    assert.equal(await first.locator('[aria-pressed=true]').count(),was==='true'?0:1);
+  }
+  await first.locator('[data-level="20"]').click();
+  const name=await first.locator('button').first().getAttribute('data-skill');
+  await page.locator('.kj-strip button').last().click();
+  await checkRows(passives,10,[32,36]);
+  const selected=[];
+  for(const goal of [36,32]){
+    const b=passives.filter({hasNot:page.locator('[aria-pressed=true]')}).locator('[data-level="'+goal+'"]:enabled').first();
+    const skill=await b.getAttribute('data-skill');
+    await b.click();
+    selected.push([skill,goal]);
+    assert.equal(await passives.locator('[data-level="'+goal+'"][aria-pressed=true]').count(),1);
+  }
+  assert.equal(new Set(selected.map(x=>x[0])).size,2);
+  await page.locator('.kj-strip button').first().click();
+  assert.equal(await first.locator('[data-level="20"]').getAttribute('aria-pressed'),'true');
+  if(!mobile){
+    const sizes=page.locator('#arcanaEquipmentEditor .kj-sizes button');
+    const slots=page.locator('#arcanaEquipmentEditor .kj-grid button');
+    for(const [key,n] of [['4',4],['5',5],['6',6],['+1',7],['+1',6]]){
+      await page.locator('#arcanaEquipmentEditor .kj-sizes').getByText(key,{exact:true}).first().click();
+      assert.equal(await slots.evaluateAll(nodes=>nodes.filter(x=>!x.disabled).length),n);
+    }
+    await slots.first().click();
+    const options=page.locator('dialog.kj-modal[open] .kj-grid button');
+    assert.equal(await options.count(),13);
+    await options.first().click();
+    await slots.nth(1).click();
+    assert.equal(await options.first().isDisabled(),true);
+    await page.keyboard.press('Escape');
+    await slots.first().click();
+    await options.last().click();
+    assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.draft.ring1.length),0);
+    await page.locator('.kj-ring').last().locator('button').first().click();
+    assert.equal(await page.evaluate(()=>ArcanaApp.equipmentEditor.activeKey),'ring2');
+  }
+  await page.locator(mobile?'#arcanaSaveCharacterLevels':'#arcanaSaveAll').click();
+  await page.waitForFunction(()=>ArcanaApp.state.characterSkillsSaved);
+  await page.locator('#arcanaRunSimulation').click();
+  await page.waitForFunction(()=>ArcanaApp.state.recommendationMeta?.rows?.length);
+  const rows=await page.evaluate(()=>ArcanaApp.state.recommendationMeta.rows.map(r=>[r.skill,r.finalLevel]));
+  for(const [k,v] of [...selected,[name,20]])assert.equal(new Map(rows).get(k),v,k);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  console.log('Verified skill rows, two level choices, passive goals, save and analysis',mobile,rows);
+}
+
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const root='http://127.0.0.1:'+server.address().port;
@@ -556,6 +629,17 @@ async function main(){
     assert.equal(await page.locator('#arcanaMainLayout').isVisible(),false);
     assert.equal(await page.locator('#arcanaClassEntryGate').count(),0);
     await page.locator('[data-class-key="brawler"]').click();
+    const mobile=await setup(await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36'}));
+    const paired=await page.locator('#arcanaTargetSkillList .kj-line').count()>0;
+    if(paired){
+      await checkLevelButtons(page,false);
+      await mobile.goto(root+'/m/arcana/',{waitUntil:'domcontentloaded'});
+      await mobile.waitForURL('**/arcana/?view=mobile');
+      await mobile.locator('#arcanaMobileClassButton').click();
+      assert.equal(await mobile.locator('#arcanaMobileClassDialog [data-class-key]:visible').count(),9);
+      await mobile.locator('[data-class-key="brawler"]:visible').click();
+      await checkLevelButtons(mobile,true);
+    }else{
     const active=page.locator('#arcanaTargetSkillList button');
     const passive=page.locator('#arcanaPassives button');
     assert.equal(await active.count(),12);
@@ -735,7 +819,7 @@ async function main(){
     assert.deepEqual(reset,{classKey:'gladiator',skills:[],rings:{ring1:[],ring2:[]},
       cards:{},generated:false,stored:[null,null]});
 
-    const mobile=await setup(await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36'}));
+
     await mobile.goto(root+'/m/arcana/',{waitUntil:'domcontentloaded'});
     await mobile.waitForURL('**/arcana/?view=mobile');
     const mobileClassButton=mobile.locator('#arcanaMobileClassButton');
@@ -786,6 +870,7 @@ async function main(){
     assert.ok(smallPopup.y>=0 && smallAnchor.height>0);
     await mobileDialog.locator('.arcana-slot-skill-row > button').first().click();
     await checkLevelRow(mobileDialog);
+    }
     await checkCharacterImport(page,root,false);
     for (const client of [page,mobile]) {
       await client.goto(root+'/arcana/'+(client===mobile?'?view=mobile':''),{waitUntil:'domcontentloaded'});
