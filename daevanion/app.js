@@ -496,6 +496,7 @@ function installLookup(container,controls,mine,form,board=false){
     `
   }
   if(mobileBoard)css.textContent+='@media(max-height:265px) and (min-width:460px){html body .dv #workspace{padding-block:2px;row-gap:3px}#kjTop{padding-block:0}#kjTop #dvHero{height:34px}}'
+  KJLookup.header(top,top.querySelector('.kjHeading strong'),[$('dvHero')],mobileBoard)
   const picker=$('dvPicker')
   picker.id='arcanaImportDialog'
   picker.className='arcana-class-dialog arcana-import-dialog'

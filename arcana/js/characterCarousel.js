@@ -286,6 +286,46 @@ ArcanaApp.characterCarousel = {
 window.KJLookup=(()=>{
  const css=document.createElement('style')
  css.textContent=`
+ .kjTopLayout{
+   --kj-bar:66px;--kj-lookup:38px;--kj-refresh:39px;--kj-action:13px;--kj-min-button:88px;
+   --kj-name:clamp(19px,5.7vw,23px);--kj-heading:23px;--kj-inset:16px;
+   --kj-columns:minmax(0,1fr) auto;--kj-rows:var(--kj-lookup) var(--kj-bar);--kj-area:2/1/3/-1;
+   --kj-pad:13px 0 5px;--kj-gap:6px;--kj-col-gap:6px
+ }
+ .kjSimulation{--kj-page-width:min(1280px,100vw - 2 * var(--kinojo-gutter,24px) - 16px)}
+ @media(max-width:1000px){
+   .kjTopLayout{--kj-heading:clamp(16px,5.1vw,22px);--kj-lookup:34px;--kj-pad:17px 0 9px;--kj-gap:9px}
+ }
+ body.kinophone .kjSimulation,.kjSimulation:has(.kjAppTop){--kj-page-width:calc(100vw - 20px)}
+ body.kinophone .kjTopLayout,.kjAppTop{--kj-pad:9px 0 1px;--kj-gap:9px}
+ @media(max-height:550px) and (max-width:1049px){
+   .kjTopLayout{--kj-bar:42px;--kj-action:11px;--kj-min-button:0px;--kj-refresh:32px;--kj-name:16px;--kj-gap:10px;--kj-inset:8px}
+   .kjTopLayout :is(#dvIdentity,.sync-icon){max-height:26px!important}
+   .kjTopLayout [data-flow]>:is(#dvIdentity,#arcanaCharacterSummary,.kjWho){transform:translateY(-7px)}
+   .kjTopLayout .kjFlow>b{bottom:1px}
+ }
+ @media(min-width:460px) and (max-width:1049px) and (max-height:550px){
+   .kjTopLayout{--kj-rows:var(--kj-bar);--kj-columns:minmax(0,1fr) auto minmax(0,calc(50% - 5px));--kj-area:1/3/2/4;--kj-col-gap:10px;--kj-heading:clamp(12px,2.3vw,15px)}
+   .kjTopLayout #kjSwitch svg{display:none!important}
+   html body .kjTopLayout button#kjSwitch{font-size:11px!important;padding:0 5px!important}
+   .kjTopLayout .kjHeading{justify-content:space-between}
+ }
+ @media(max-height:265px) and (min-width:460px){
+   body.kinophone .kjTopLayout,.kjAppTop{--kj-bar:34px;--kj-pad:2px 0 0px}
+ }
+ @media(max-height:550px) and (max-width:1049px){
+   body.kinophone .kjTopLayout{--kj-gap:10px}
+ }
+ @media(min-width:460px) and (max-width:1049px) and (max-height:550px){
+   #kjTop.kjTopLayout{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ }
+ @media(min-width:460px) and (max-width:539px) and (max-height:550px){
+   .kjTopLayout{--kj-heading:11px;--kj-col-gap:4px;--kj-columns:minmax(0,1fr) auto minmax(0,calc(50% - 2px))}
+   html body .kjTopLayout button#kjSwitch{font-size:10px!important;padding:0 2px!important}
+ }
+ @media(max-height:550px) and (max-width:1049px){
+   html body .kjTopLayout .arcana-character-entry>.kj-analysis-brief{display:none!important}
+ }
  @keyframes kjStarlight{to{background-position:188px 0,254px -58px,158px 0,158px 0}}
  :is(.arcana-character-entry,.kj-welcome,#dvHero){position:relative;isolation:isolate}
  :is(.arcana-character-entry,.kj-welcome,#dvHero):not([data-flow])::after{
@@ -370,5 +410,29 @@ window.KJLookup=(()=>{
    })
    watch.observe(document.body,{childList:true,subtree:true})
  }
- return {mine,round,flow}
+ // Keep the lookup row and identity bar on the same tracks throughout an import.
+ function header(top,title,identity,compactApp=false){
+   const set=(el,props)=>{for(const [k,v] of Object.entries(props))el.style.setProperty(k,v,'important')}
+   top.classList.add('kjTopLayout')
+   if(compactApp)top.classList.add('kjAppTop')
+   const arc=top.classList.contains('arcana-workspace-header')
+   if(arc){
+     const page=top.parentElement
+     page.classList.add('kjSimulation')
+     set(page,{'grid-template-columns':'minmax(0,1fr)','grid-template-rows':'auto minmax(0,1fr)','row-gap':'0','width':'var(--kj-page-width)','margin-inline':'auto'})
+     set(top,{'grid-template-columns':'var(--kj-columns)','grid-column':'1/-1','grid-row':'1','padding':'var(--kj-pad)','flex':'none','height':'auto','min-height':'0','max-height':'none','width':'100%','box-sizing':'border-box','display':'grid','align-items':'center'})
+     set(top.querySelector('#kjSwitch'),{'grid-column':'2','grid-row':'1','justify-self':'end'})
+   }
+   set(top,{'max-width':'none','row-gap':'var(--kj-gap)','column-gap':'var(--kj-col-gap)','grid-template-rows':'var(--kj-rows)'})
+   set(title,{display:'block',margin:'0',padding:'0','line-height':'1.3','font-size':'var(--kj-heading)','font-weight':'800','letter-spacing':'-.06em','white-space':'nowrap','min-width':'0'})
+   set(top.querySelector('#kjSwitch'),{height:'var(--kj-lookup)','min-height':'0','align-self':'center'})
+   for(const bar of identity){
+     set(bar,{height:'var(--kj-bar)','min-height':'var(--kj-bar)','max-height':'var(--kj-bar)','box-sizing':'border-box','padding-block':'0','padding-inline':'var(--kj-inset)',margin:'0','border-radius':'17px','grid-area':arc?'var(--kj-area)':'auto','width':'100%','max-width':'none','background':'linear-gradient(108deg,#172f55,#225ab1)'})
+     const name=bar.querySelector('#dvIdentity,.kjWho,#arcanaCharacterName')
+     set(name,{'font-size':'var(--kj-name)','font-weight':'800','line-height':'1.3','letter-spacing':'-.05em'})
+     const refresh=bar.querySelector('#dvSync,#arcanaRefresh,.kjRetry')
+     set(refresh,{height:'var(--kj-refresh)','min-height':'0','min-width':'var(--kj-min-button)','font-size':'var(--kj-action)','font-weight':'700','padding':'0 11px','line-height':'1.3','border-radius':'11px'})
+   }
+ }
+ return {mine,round,flow,header}
 })()
