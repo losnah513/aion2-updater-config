@@ -105,6 +105,37 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await page.locator('#grid image').count(),153);
   await page.waitForFunction(()=>document.querySelectorAll('#grid g.loaded').length===153,null,{timeout:15000});
   assert.equal(await page.textContent('#status'),'');
+  async function gestures(){
+    const grid=page.locator('#grid');
+    const rect=await grid.boundingBox(), x=rect.x+rect.width*.6, y=rect.y+rect.height*.5;
+    const view=()=>grid.evaluate(g=>{const {x,y,width}=g.viewBox.baseVal;return {x,y,width}});
+    await page.mouse.move(x,y);
+    await page.mouse.wheel(0,-350);
+    await page.waitForFunction(()=>document.querySelector('#grid').viewBox.baseVal.width<510);
+    const zoom=await view();
+    assert(Math.abs(zoom.x+zoom.width*.6-306)<.1);
+    await page.mouse.down();
+    await page.mouse.move(x+40,y+30,{steps:5});
+    await page.mouse.up();
+    assert((await view()).x<zoom.x);
+    assert(await page.locator('#nodeTip').isHidden());
+    await page.mouse.wheel(0,-3000);
+    await page.waitForFunction(()=>document.querySelector('#grid').viewBox.baseVal.width===127.5);
+    await page.mouse.wheel(0,3000);
+    await page.waitForFunction(()=>document.querySelector('#grid').viewBox.baseVal.width===510);
+    await page.mouse.dblclick(x,y);
+    assert.equal((await view()).width,255);
+    await page.click('#zoom');
+    assert.deepEqual(await view(),{x:0,y:0,width:510});
+    const session=await page.context().newCDPSession(page);
+    const touch=(type,d)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:x-d,y,id:1},{x:x+d,y,id:2}]:[]});
+    await touch('touchStart',30);
+    await touch('touchMove',65);
+    await touch('touchEnd');
+    await page.waitForFunction(()=>document.querySelector('#grid').viewBox.baseVal.width<270);
+    await page.click('#zoom');
+    await session.detach();
+  }
   async function tooltip(touch,position){
     const node=page.locator('#grid [data-cell="'+position+'"]'), tip=page.locator('#nodeTip');
     const summary=await page.textContent('#info');
@@ -186,6 +217,7 @@ server.listen(0,'127.0.0.1',async()=>{
       await page.click('[aria-controls="settingsBody"]');
       await page.waitForFunction(()=>!document.querySelector('.panels').getAnimations({subtree:true}).length);
     }
+    if(width===1366)await gestures();
     await tooltip(width<=768,1);
     await tooltip(width<=768,113);
     await tooltip(width<=768,225);
@@ -195,10 +227,11 @@ server.listen(0,'127.0.0.1',async()=>{
     assert(grid.width>w && grid.y>=0 && grid.y+grid.height<=height+1);
     if(width<=768)assert.equal(modal.height,height);
     assert(await page.evaluate(()=>document.querySelector('#viewer').scrollWidth<=document.querySelector('#viewer').clientWidth));
+    if(width===1366)await gestures();
     if(process.env.DV_SHOTS)await page.screenshot({path:'../dvmodal'+width+'.png'});
     await tooltip(width<=768,113);
     await page.click('#zoom');
-    assert(Math.abs((await page.locator('#grid').boundingBox()).width-(await page.locator('.viewport').boundingBox()).width*2)<1);
+    assert.equal(await page.locator('#grid').evaluate(g=>g.viewBox.baseVal.width),255);
     await tooltip(width<=768,113);
     if(width>768)await page.keyboard.press('Escape');else await page.click('#collapse');
     assert(await page.locator('#viewer').isHidden());
