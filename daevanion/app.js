@@ -9,6 +9,10 @@
   }, true);
   let epoch = 0, boards, profile, data, tab = 0, current = false;
   function load(key) {
+    if(window.KinojoBoardData){
+      if(!cache.has(key))cache.set(key,JSON.parse(window.KinojoBoardData[key]));
+      return cache.get(key);
+    }
     if (!cache.has(key)) {
       const request = fetch('./data/' + key + '.json?v=2026122301').then(response => {
         if (!response.ok) throw Error('데이터를 불러오지 못했습니다.');
@@ -107,7 +111,7 @@
     button.onclick=()=>openPanel(button.getAttribute('aria-expanded')==='true' ? null : button.getAttribute('aria-controls'),true);
   }
   function reset() {
-    hideTip();
+    resetView();
     ++epoch;
     busy(false);
     profile = data = boards = null;
@@ -248,7 +252,7 @@
       svg+='<g class="'+q.grade+(on?' active':'')+'" data-cell="'+p+'" tabindex="0" role="button" aria-label="'+text+'" transform="translate('+xy(p)+')">'+
         '<circle r="16" fill="transparent"/>'+(core?'<circle r="15" fill="none" stroke="currentColor"/>':'')+
         '<circle class="dot" r="'+(q.grade==='Common'?8:12)+'"/>'+
-        '<image href="'+iconBase+icon+'.png" x="-16" y="-16" width="32" height="32"/>'+
+        '<image href="'+(window.KinojoBoardIcons?.[icon] || iconBase+icon+'.png')+'" x="-16" y="-16" width="32" height="32"/>'+
         (diff?'<path d="M7 -14h8v8z" fill="'+(suggested.includes(p)?'#76f0cd':'#ff8989')+'"/>':'')+
         (number?'<text y="13">'+number+'</text>':'')+'</g>';
     }
@@ -259,6 +263,8 @@
     $('stepList').innerHTML=current?'':list.map(p=>'<li>'+info[p]+'</li>').join('');
   }
   const viewer=$('viewer'), boardPanel=document.querySelector('.dv .board');
+  // Keep the reference while the panel is detached from the document.
+  const boardInfo=$('info');
   const spacer=document.createElement('div');
   spacer.className='board';
   spacer.setAttribute('aria-hidden','true');
@@ -335,20 +341,13 @@
     },{once:true});
   }
   document.addEventListener('DOMContentLoaded',mountHeading,{once:true});
-  function zoom(enabled) {
-    hideTip();
-    viewer.classList.toggle('zoomed',enabled);
-    $('zoom').setAttribute('aria-pressed',String(enabled));
-    const area=$('grid').parentElement;
-    area.scrollTo((area.scrollWidth-area.clientWidth)/2,(area.scrollHeight-area.clientHeight)/2);
-  }
-  $('zoom').onclick=()=>zoom(!viewer.classList.contains('zoomed'));
   $('expand').onclick=()=>{
     if (!profile || viewer.open) return;
+    lastTap=null;
     hideTip();
     spacer.style.height=boardPanel.getBoundingClientRect().height+'px';
     boardPanel.replaceWith(spacer);
-    boardPanel.append($('info'));
+    boardPanel.append(boardInfo);
     viewer.append(boardPanel);
     // Persistent music navigation reserves space outside its content frame.
     if(frame?.classList.contains('kinojo-bgm-page')){
@@ -365,10 +364,10 @@
   };
   function closeViewer(){
     if(!viewer.open)return;
-    zoom(false);
+    resetView();
     viewer.close();
     spacer.replaceWith(boardPanel);
-    lookup.before($('info'));
+    lookup.before(boardInfo);
     $('zoom').hidden=true;
     restoreFrame?.();
     restoreFrame=null;
@@ -380,6 +379,91 @@
   window.addEventListener('pagehide',closeViewer);
   const grid=$('grid'), tip=$('nodeTip');
   let inspected=null, anchor;
+  // Keep the SVG layout fixed. Pan in board coordinates so rotation preserves focus.
+  const pointers=new Map();
+  const size=grid.viewBox.baseVal.width;
+  let scale=1, cx=size/2, cy=size/2, gesture, moved=false, lastTap;
+  function setView(next,x,y){
+    lastTap=null;
+    hideTip();
+    scale=next;
+    const edge=size/scale, half=edge/2;
+    const limit=v=>Math.max(half,Math.min(size-half,v));
+    cx=limit(x);
+    cy=limit(y);
+    grid.setAttribute('viewBox',[cx-half,cy-half,edge,edge].join(' '));
+    grid.classList.toggle('pannable',scale>1);
+    $('zoom').hidden=!viewer.open && scale===1;
+    $('zoom').textContent=scale>1?'원위치':'2배';
+    $('zoom').setAttribute('aria-pressed',String(scale>1));
+  }
+  function resetView(){
+    pointers.clear();
+    grid.classList.remove('dragging');
+    lastTap=null;
+    setView(1,size/2,size/2);
+  }
+  function point(e){
+    const r=grid.getBoundingClientRect(), unit=size/Math.min(r.width,r.height);
+    return {x:(e.clientX-r.left-r.width/2)*unit,y:(e.clientY-r.top-r.height/2)*unit};
+  }
+  function toggleView(p){
+    if(scale>1)resetView();
+    else setView(2,cx+p.x/2,cy+p.y/2);
+  }
+  $('zoom').onclick=()=>toggleView({x:0,y:0});
+  grid.addEventListener('wheel',e=>{
+    if(!profile || !e.deltaY)return;
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?grid.clientHeight:1);
+    const next=Math.max(1,Math.min(4,scale*Math.exp(-delta*.002)));
+    if(scale===1 && next===1 && !viewer.open)return;
+    e.preventDefault();
+    const p=point(e), factor=1/scale-1/next;
+    setView(next,cx+p.x*factor,cy+p.y*factor);
+  },{passive:false});
+  function measure(){
+    const [a,b=a]=pointers.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(b.x-a.x,b.y-a.y)||1};
+  }
+  function rebase(){
+    if(pointers.size)gesture={...measure(),cx,cy,scale};
+  }
+  grid.addEventListener('pointerdown',e=>{
+    if(!profile || e.button!==0 || pointers.size>=2)return;
+    if(!pointers.size)moved=false;
+    else {moved=true;lastTap=null;hideTip()}
+    pointers.set(e.pointerId,point(e));
+    e.target.setPointerCapture(e.pointerId);
+    rebase();
+  });
+  grid.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,point(e));
+    const p=measure(),g=gesture;
+    if(!moved && Math.hypot(p.x-g.x,p.y-g.y)<5)return;
+    moved=true;
+    lastTap=null;
+    const next=Math.max(1,Math.min(4,g.scale*p.d/g.d));
+    grid.classList.toggle('dragging',next>1);
+    setView(next,g.cx+g.x/g.scale-p.x/next,g.cy+g.y/g.scale-p.y/next);
+  });
+  function release(e){
+    if(!pointers.delete(e.pointerId))return;
+    if(pointers.size)rebase();
+    else grid.classList.remove('dragging');
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(event,release);
+  grid.addEventListener('click',e=>{
+    if(!e.detail || !profile)return;
+    if(moved){e.stopImmediatePropagation();return}
+    const time=performance.now();
+    if(lastTap && lastTap.cell===cell(e) && time-lastTap.time<350 && Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<18){
+      e.stopImmediatePropagation();
+      lastTap=null;
+      toggleView(point(e));
+    }else lastTap={time,x:e.clientX,y:e.clientY,cell:cell(e)};
+  },true);
+
   function hideTip(){
     if(!inspected)return;
     inspected.removeAttribute('aria-describedby');
@@ -400,7 +484,7 @@
     const margin=8, width=tip.offsetWidth, height=tip.offsetHeight;
     const right=document.documentElement.clientWidth-margin;
     // Keep the card clear of the fixed site header and music player.
-    const inset=viewer.open || frame?.classList.contains('kinojo-bgm-page') ? margin : 64;
+    const inset=viewer.open || window.KinojoBoardData || frame?.classList.contains('kinojo-bgm-page') ? margin : 64;
     const top=Math.max(inset,area.top), bottom=Math.min(window.innerHeight-inset,area.bottom);
     let x=rect.right+margin, y=(rect.top+rect.bottom-height)/2;
     if(x+width>right){
@@ -415,7 +499,7 @@
   }
   const cell=e=>e.target.closest('g[data-cell]');
   grid.addEventListener('pointerover',e=>{
-    if(e.pointerType!=='touch')showTip(cell(e));
+    if(!pointers.size && e.pointerType!=='touch')showTip(cell(e));
   });
   grid.addEventListener('pointerout',e=>{
     if(e.pointerType!=='touch' && inspected && !inspected.contains(e.relatedTarget))hideTip();

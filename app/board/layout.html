@@ -1,0 +1,77 @@
+<main class="dv">
+
+  <div id="workspace" class="empty">
+    <aside class="settings">
+      <div class="lookup">
+        <form id="search" class="kj-lookup" novalidate role="search">
+          <input id="character" aria-label="캐릭터명[서버]" placeholder="캐릭터명[서버]" maxlength="40" required autocomplete="off" type="search">
+          <button id="submit" class="primary">조회</button>
+        </form>
+
+      </div>
+      <div class="panels">
+        <section>
+          <h2><button class="panelToggle" type="button" aria-controls="settingsBody" aria-expanded="true">포인트 설정<span id="classLabel">미선택</span></button></h2>
+          <div class="panelBody" id="settingsBody" role="region" aria-label="포인트 설정" tabindex="0">
+        <div class="line"><label for="points">보유 포인트</label><div><input id="points" type="number" min="0" max="837" disabled placeholder="—" step="1"> P</div></div>
+        <div class="options">
+        <input id="slider" aria-label="보유 포인트 조절" type="range" min="0" max="837" value="0">
+        <div id="quick"></div>
+        <small>조회 시 공용 5개 보드에 사용한 포인트가 입력됩니다. 미사용분은 직접 더해 주세요.</small>
+        <label for="mode" class="modeLabel">추천 기준</label>
+        <select id="mode"><option value="1">추가 스킬 포함</option><option value="0">핵심 스킬 + 유일</option></select>
+        <p id="modeHint"></p>
+        </div>
+          </div>
+        </section>
+        <section>
+          <h2><button class="panelToggle" type="button" aria-controls="skills" aria-expanded="false">핵심 스킬<span id="skillCount"></span></button></h2>
+          <div class="panelBody" id="skills" role="region" aria-label="핵심 스킬" tabindex="0" hidden></div>
+        </section>
+        <section>
+          <h2><button class="panelToggle" type="button" aria-controls="unique" aria-expanded="false">유일 능력치<span id="uniqueCount"></span></button></h2>
+          <div class="panelBody" id="unique" role="region" aria-label="유일 능력치" tabindex="0" hidden></div>
+        </section>
+        <section>
+          <h2><button class="panelToggle" type="button" aria-controls="common" aria-expanded="false">일반 능력치</button></h2>
+          <div class="panelBody" id="common" role="region" aria-label="일반 능력치" tabindex="0" hidden></div>
+        </section>
+        <section id="sequence" hidden>
+          <h2><button class="panelToggle" type="button" aria-controls="steps" aria-expanded="false">활성화 순서</button></h2>
+          <div class="panelBody" id="steps" role="region" aria-label="활성화 순서" tabindex="0" hidden><ol id="stepList"></ol></div>
+        </section>
+        <section>
+          <h2><button class="panelToggle" type="button" aria-controls="helpBody" aria-expanded="false">추천 기준과 포인트 계산 방법</button></h2>
+          <div class="panelBody" id="helpBody" role="region" aria-label="추천 기준과 포인트 계산 방법" tabindex="0" hidden>
+    <p>2026년 12월 PvE 랭커 245명의 스킬 레벨과 노드 선택을 참고했습니다. 핵심 스킬의 총 활성 칸 수와 전원이 선택한 유일 22칸을 차례로 우선합니다. 남은 포인트는 클래스별 선택률과 연결 비용을 고려해 일반 능력치까지 배분합니다.</p>
+    <p>시작점은 무료이며 일반 1P, 희귀 2P, 전승 3P, 유일 4P입니다. 아리엘·아스펠·마르쿠탄·유스티엘은 제외합니다. 공식 프로필에는 미사용 포인트가 표시되지 않습니다.</p>
+    <p>추천은 초기화 후 다시 찍는 기준입니다. 예산을 바꾸면 기존 경로도 바뀔 수 있습니다. 검색어를 지우면 조회 결과와 포인트 설정이 초기화됩니다. 실제 게임 설정은 변경되지 않습니다.</p>
+          </div>
+        </section>
+      </div>
+    </aside>
+    <section class="board">
+      <div class="line"><h2>데바니온 보드</h2><div class="boardTools"><div id="compare" hidden><button id="recommend" aria-pressed="true">추천</button><button id="current" aria-pressed="false">현재</button></div>
+        <button id="zoom" hidden aria-pressed="false">2배</button>
+        <button id="expand" hidden aria-label="보드 크게 보기" title="보드 크게 보기" aria-haspopup="dialog" aria-controls="viewer"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button>
+        <button id="collapse" aria-label="큰 화면 닫기" title="닫기">×</button>
+      </div></div>
+      <div id="tabs" role="group" aria-label="보드 선택"></div>
+      <div class="stage">
+        <div class="prompt"><b>조회한 캐릭터가 없습니다</b><span>캐릭터를 조회하면 현재 보드와 추천 배치를 비교할 수 있습니다.</span></div>
+        <div class="line"><b id="summary"></b><label><input id="numbers" type="checkbox"> 순서 표시</label></div>
+        <div class="viewport"><svg id="grid" viewBox="0 0 510 510" role="group" aria-label="데바니온 노드"></svg></div>
+        <div class="legend"><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_common_open.png">일반</span><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_rare_open.png">희귀</span><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_legend_open.png">전승</span><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_unique_open.png">유일</span><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_common.png">비활성</span><span>◎ 핵심</span></div>
+      </div>
+      <div id="nodeTip" role="tooltip" hidden><strong></strong><span></span></div>
+      <div id="info" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <dialog id="lookupNotice" aria-labelledby="noticeTitle" aria-describedby="status">
+    <h2 id="noticeTitle"></h2>
+    <p id="status" role="status"></p>
+    <button type="button" class="primary" id="noticeClose">확인</button>
+  </dialog>
+  <dialog id="viewer" aria-label="데바니온 보드 크게 보기"></dialog>
+</main>

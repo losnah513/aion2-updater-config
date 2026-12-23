@@ -82,6 +82,10 @@ html:has(#lookupNotice[open]){overscroll-behavior:none}
 .dv .stage .line{padding-inline:8px}
 .dv .stage label{display:flex;align-items:center;font-size:13px;cursor:pointer}
 .dv #grid{display:block;width:100%;height:auto;aspect-ratio:1}
+.dv #grid{touch-action:none;user-select:none;-webkit-user-select:none}
+.dv #grid.pannable,.dv #grid.pannable g{cursor:grab}
+.dv #grid.dragging,.dv #grid.dragging g{cursor:grabbing}
+.dv #workspace .board>.line:has(#zoom:not([hidden])) h2{display:none}
 .dv #grid g{cursor:pointer;color:#c3d2e4}
 .dv #grid .Legend{color:#69acff}
 .dv #grid .Rare{color:#67dea6}
@@ -162,9 +166,7 @@ html:has(#viewer[open]),body:has(#viewer[open]){overflow:hidden}
 .dv #viewer .board{padding:0 10px 10px;border:none}
 .dv #viewer .board>.line{position:sticky;top:0;z-index:1;background:white;padding:8px 0}
 .dv #viewer #tabs{margin-top:0}
-.dv #viewer .viewport{overflow:auto;overscroll-behavior:contain}
-.dv #viewer.zoomed #grid{width:200%}
-.dv #viewer.zoomed .viewport{height:min(100vw,100dvh - 220px)}
+.dv #viewer .viewport{overflow:hidden;overscroll-behavior:contain}
 @media(max-width:768px),(max-height:520px) and (pointer:coarse){
   .dv #viewer{width:100%;height:100dvh;max-height:100dvh;background:#0a172b}
   .dv #viewer .board{padding:0}
@@ -201,20 +203,20 @@ html:has(#viewer[open]),body:has(#viewer[open]){overflow:hidden}
     display:grid;grid-template-rows:auto auto minmax(0,1fr);
     height:max(320px,var(--available));min-height:0;padding:8px
   }
-  .dv #workspace .stage,.dv #viewer:not(.zoomed) .stage{
+  .dv #workspace .stage,.dv #viewer .stage{
     display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;gap:2px
   }
-  .dv #workspace .viewport,.dv #viewer:not(.zoomed) .viewport{
+  .dv #workspace .viewport,.dv #viewer .viewport{
     container-type:size;display:grid;place-items:center;min-height:0;overflow:hidden
   }
-  .dv #workspace #grid,.dv #viewer:not(.zoomed) #grid{
+  .dv #workspace #grid,.dv #viewer #grid{
     width:min(100cqw,100cqh);height:min(100cqw,100cqh)
   }
 
   .dv #workspace .legend{gap:6px;font-size:11px}
-  .dv #viewer:not(.zoomed) .board{display:grid;height:96dvh;grid-template-rows:auto auto minmax(0,1fr) auto}
-  .dv #viewer:not(.zoomed) .stage{min-height:0}
-  .dv #viewer:not(.zoomed) .viewport{max-height:none}
+  .dv #viewer .board{display:grid;height:96dvh;grid-template-rows:auto auto minmax(0,1fr) auto}
+  .dv #viewer .stage{min-height:0}
+  .dv #viewer .viewport{max-height:none}
 }
 
 @media(min-width:931px){
@@ -226,12 +228,12 @@ html:has(#viewer[open]),body:has(#viewer[open]){overflow:hidden}
   .dv #workspace .stage{grid-column:1/-1}
 }
 @media(min-width:769px) and (min-height:521px){
-  .dv #viewer:not(.zoomed) .board{grid-template-rows:auto minmax(0,1fr) auto}
+  .dv #viewer .board{grid-template-rows:auto minmax(0,1fr) auto}
 }
 
 /* Move controls into the side margins only when they fit beside the square. */
 @media(min-width:641px){
-  .dv #workspace .stage,.dv #viewer:not(.zoomed) .stage{container:board-stage / size;grid-template-columns:1fr}
+  .dv #workspace .stage,.dv #viewer .stage{container:board-stage / size;grid-template-columns:1fr}
   @container board-stage (min-aspect-ratio:7/5) and (min-width:680px){
     .dv .stage .viewport{grid-area:1/1/-1/-1}
     .dv .stage>.line{position:absolute;inset:6px 2px auto;z-index:1;pointer-events:none}
@@ -344,4 +346,21 @@ html body .dv-heading h1{font-size:clamp(18px,5.3vw,23px);font-weight:800;letter
  .dv-heading #dvMine{font-size:13px}
  .dv-heading #character{font-size:16px;padding-inline:6px}
  .dv-heading #submit{width:44px;font-size:14px}
+}
+
+/* Reserve the wrapped search header before a character is selected. */
+@media(max-width:960px){
+ .dv-heading #info:empty{display:block}
+ .dv-heading #info{min-height:34px}
+}
+@media(max-width:640px){
+ .dv #workspace #grid{max-width:max(140px,calc(100dvh - var(--kinojo-shell-top,56px) - var(--kinojo-shell-bottom,56px) - 318px))}
+ html.kinojo-content-only .dv #workspace #grid{max-width:max(140px,calc(100dvh - 318px))}
+}
+@media(min-width:641px) and (max-width:960px){
+ .dv #workspace{--head:98px;--side-top:calc(var(--kinojo-shell-top,56px) + var(--head))}
+ html.kinojo-content-only .dv #workspace{--side-top:var(--head);--available:calc(100dvh - var(--head) - 4px)}
+}
+@media(min-width:641px) and (max-width:760px){
+ .dv #workspace{--head:151px}
 }

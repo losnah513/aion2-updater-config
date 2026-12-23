@@ -1,0 +1,74 @@
+html,body{margin:0;height:100%;background:#f3f6fc;font:14px system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body .dv{width:100%;padding:0;--blue:#2059c9;--ink:#162a4d;--line:#dbe4f1}
+.dv #workspace{margin:0;padding:6px;gap:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;align-items:stretch}
+.dv #workspace .settings{display:contents}
+.dv .lookup{grid-row:1}
+.dv #search{display:flex;flex:1;gap:3px;padding:3px;background:white;border:1px solid #c5d4ef;border-radius:12px;min-width:0}
+.dv #character{flex:1;border:0;min-width:0;font-size:16px;padding:4px 8px}
+.dv #submit{border-radius:9px;padding-inline:16px}
+.dv .panels{grid-row:3;gap:5px}
+.dv .panels section{border-radius:12px;overflow:hidden}
+.dv .panelBody{max-height:46vh}
+.dv #workspace>.board,.dv #viewer .board{padding:0;order:0;display:flex;flex-direction:column;gap:4px;min-width:0;height:auto;background:white;border-radius:12px;overflow:hidden}
+.dv .board>.line,.dv #viewer .board>.line{margin:0;padding:4px 6px 0;min-height:40px}
+.dv .board h2{margin:0;font-size:14px}
+.dv .boardTools{gap:4px}
+.dv .boardTools button,.dv #tabs button{border-radius:8px;font-weight:650}
+.dv #tabs,.dv #viewer #tabs{margin:0;padding:0 4px;gap:3px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.dv #tabs button,.dv .empty #tabs span{height:44px;padding:0;font-size:13px;line-height:1.32;border-radius:8px}
+.dv #tabs small{font-size:11px}
+.dv #workspace .board .stage,.dv #viewer .board .stage{display:flex;flex-direction:column;min-height:0;padding:0;gap:0;flex:1}
+.dv .stage>.line{margin:0;height:30px;flex:none;font-size:13px}
+.dv .legend{font-size:11px;gap:6px;min-height:26px;flex:none}
+.dv .legend img{width:12px;height:12px}
+.dv #info{display:none}
+.dv .viewport{position:relative;overflow:hidden;min-height:0;touch-action:pan-y}
+.dv #workspace .viewport{height:min(calc(100vw - 14px),max(160px,100vh - 225px))}
+.dv #workspace .viewport #grid,.dv #viewer .viewport #grid{width:100%;height:100%;transform-origin:center}
+.dv #viewer{width:100%;height:100%;max-height:none;max-width:none;padding:0;border:0;margin:0;background:#0a172b}
+.dv #viewer .board{height:100%;border:none;border-radius:0}
+.dv #viewer .board h2{display:none}
+.dv #viewer .boardTools{width:100%;justify-content:space-between}
+.dv #viewer .board .viewport{flex:1;max-height:none;touch-action:none;overflow:hidden}
+.dv #viewer .board .legend{display:none}
+.dv #viewer #zoom{min-width:64px}
+.dv #viewer #collapse{display:grid}
+.dv #lookupNotice{max-width:92vw}
+@media(max-width:370px){
+ .dv .board h2{font-size:13px}
+ .dv .boardTools button{padding-inline:7px}
+ .dv #tabs button{font-size:12px}
+ .dv .legend{gap:4px;font-size:10px}
+}
+@media(min-width:600px) and (min-aspect-ratio:9/10),(min-width:760px),(min-width:500px) and (max-height:470px){
+ .dv #workspace{height:100%;grid-template-columns:clamp(180px,30%,292px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .dv .lookup{grid-column:1}
+ .dv #submit{padding-inline:10px}
+ .dv .panels{grid-area:2/1;overflow:auto;scrollbar-width:none}
+ .dv .panels::-webkit-scrollbar{display:none}
+ .dv .panels section{flex:none}
+ .dv #workspace>.board{grid-area:1/2/3/3;min-height:0}
+ .dv #workspace .viewport{height:auto;flex:1}
+ .dv #workspace .board h2{display:none}
+ .dv #workspace .boardTools{width:100%;justify-content:space-between}
+}
+@media(max-height:470px) and (min-width:460px){
+ .dv #workspace>.board,.dv #viewer .board{display:grid;grid-template-columns:minmax(0,1fr) 108px;grid-template-rows:auto 1fr;gap:2px}
+ .dv .board>.line,.dv #viewer .board>.line{grid-area:1/2;padding:2px;min-height:0}
+ .dv .board .boardTools{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+ .dv #compare{grid-column:1/-1;display:flex}
+ .dv #compare button{flex:1;padding:0;font-size:12px}
+ .dv .boardTools #expand{width:100%;grid-column:1/-1}
+ .dv #tabs,.dv #viewer #tabs{grid-area:2/2;grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));padding:2px;gap:2px}
+ .dv #tabs button,.dv .empty #tabs span{height:100%;min-height:0;font-size:12px}
+ .dv #tabs small{display:inline;margin-left:4px}
+ .dv .board .stage{grid-area:1/1/3/2;min-width:0}
+ .dv .stage .legend{display:none}
+ .dv .stage>.line,.dv .stage label{font-size:11px}
+ .dv #viewer #zoom{min-width:0;padding:0}
+}
+@media(max-height:265px){.dv .stage>.line{height:24px}}
+body .dv{height:100%}.dv #workspace .board .viewport #grid{position:absolute;inset:0;aspect-ratio:auto}.dv #viewer .viewport #grid{aspect-ratio:auto}
+
+.dv #workspace .viewport{touch-action:none}
+.dv #workspace .boardTools #zoom:not([hidden]){min-width:56px}

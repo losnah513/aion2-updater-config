@@ -1,0 +1,79 @@
+// Run from the repository root. Android and the home-screen app use the same panel.
+const fs=require('node:fs'),crypto=require('node:crypto');
+const read=p=>fs.readFileSync(p,'utf8').replace(/\r\n/g,'\n');
+const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
+function replace(s,from,to){
+  if(s.split(from).length!==2)throw Error('Expected one '+from);
+  return s.replace(from,()=>to);
+}
+function panel(){
+  const icons={};
+  for(const file of fs.readdirSync('app/board/icons').sort()){
+    if(file.endsWith('.png'))icons[file.slice(11,-4)]='data:image/png;base64,'+fs.readFileSync('app/board/icons/'+file).toString('base64');
+  }
+  if(Object.keys(icons).length!==17)throw Error('Missing board icons');
+  const body=read('app/board/layout.html')
+    .replace(/https:\/\/assets\.playnccdn\.com\/[^"]+?board_icon_(\w+)\.png/g,(_,k)=>icons[k]);
+  const css=read('app/board/layout.css');
+  const data={};
+  for(const f of fs.readdirSync('daevanion/data').sort()){
+    if(f.endsWith('.json'))data[f.slice(0,-5)]=read('daevanion/data/'+f);
+  }
+  const {url,publishableKey}=JSON.parse(read('config.json')).supabase;
+  const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
+  // Keep the class plans as strings until a character selects one.
+  // The app owns its search header and has no website login picker.
+  const app=read('daevanion/app.js').replace(/  const picker=.+?[\s\S]*?(?=  function mountHeading)/,'')
+    .replace(/    for\(const el of \[\$\('dvMine'\).*\n    picker\.style.*\n/,'');
+  const desktop=app.match(/function openPanel\(id,[\s\S]*?(?=function reset\(\))/)[0];
+  const mobile=replace(app,desktop,read('app/board/drawer.js')+'\n')
+    .replaceAll("openPanel('settingsBody')","openPanel(null)")
+    .replace("if(current && !$('steps').hidden)openPanel(null);","if(current)$('steps').closest('details').open=false;");
+  const js=[
+    'window.KinojoBoardIcons='+json(icons)+';',
+    // Reuse one short object URL per icon across the SVG nodes.
+    'for(const [k,url] of Object.entries(KinojoBoardIcons)){const bytes=Uint8Array.from(atob(url.split(",")[1]),c=>c.charCodeAt(0));KinojoBoardIcons[k]=URL.createObjectURL(new Blob([bytes],{type:"image/png"}))}',
+    'window.KINOJO_SUPABASE_CONFIG='+json({enabled:true,url,publishableKey})+';',
+    'window.KinojoBoardData='+json(data)+';',
+    replace(read('core/kinojo-supabase-client.js'),'let remoteConfigLoaded = false;', 'let remoteConfigLoaded = true;'),read('arcana/js/classService.js'),
+    mobile,read('app/board/phone.js')
+  ].join('\n;\n');
+  return '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>데바니온</title><style>'+
+    [css,...['phone','drawer','accent','flat'].map(k=>read('app/board/'+k+'.css'))].join('\n')+'</style><body>'+body+'<script>'+js+'</script></body></html>\n';
+}
+function tabs(s){
+  s=replace(s,"navs=['알림','성역','아르카나']","navs=['알림','성역','아르카나','데바니온']");
+  s=replace(s,"['bell','team','gem']","['bell','team','gem','board']");
+  return replace(s,"gem:'M12","board:'M12 3l9 9-9 9-9-9zM12 8l4 4-4 4-4-4zM3 3h2v2H3zM19 3h2v2h-2zM3 19h2v2H3zM19 19h2v2h-2z',\ngem:'M12");
+}
+function android(src){
+  let s=tabs(src);
+  const split=s.indexOf('let promptedBuild=0;');
+  if(split<0)throw Error('Unknown version block');
+  s=s.slice(0,split)+s.slice(split).replaceAll('1.3.3','1.3.4');
+  s=replace(s,'function panelLayout(){',read('app/board/android.js')+'\nfunction panelLayout(){');
+  s=replace(s,'Kino.panel(shade.hidden?page:0,','boardLayout(page===3 && shade.hidden);\n Kino.panel(shade.hidden && page!==3?page:0,');
+  return replace(s,'__BOARD_BASE64__',Buffer.from(panel()).toString('base64'));
+}
+if(process.argv[2]==='android'){
+  fs.writeFileSync(process.argv[3],android(fs.readFileSync(process.argv[3],'utf8')));
+}else{
+  let index=read('app/index.html');
+  if(!index.includes("navs=['알림','성역','아르카나','데바니온']")){
+    index=tabs(index).replaceAll('1.0.29','1.0.30');
+    index=replace(index,'[0,1,2].includes(v.page)','[0,1,2,3].includes(v.page)');
+    index=replace(index,"f.title=n===1?'성역':'아르카나'","f.title=navs[n]");
+    index=replace(index,"f.src=n===1?'./m/sanctuary/':'./arcana/'","f.src=['','./m/sanctuary/','./arcana/','./board/'][n]");
+    fs.writeFileSync('app/index.html',index);
+  }
+  const html=panel();
+  fs.writeFileSync('app/board/index.html',html);
+  let sw=read('app/sw.js');
+  const files=JSON.parse(sw.match(/FILES=(.*?),ROUTES/)[1]);
+  files['/app/']=hash(index);
+  files['/app/board/']=hash(html);
+  const rev=hash(JSON.stringify(files)).slice(0,15);
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.30',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
+  fs.writeFileSync('app/sw.js',sw);
+}
