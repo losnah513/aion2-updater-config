@@ -86,6 +86,9 @@ main{min-height:0;min-width:0;flex:1 1 0;scroll-padding-top:54px}
 #patch ul{font-size:14px;padding-left:17px;color:#344969;line-height:1.55;margin:0;word-break:keep-all}
 #patch li+li{margin-top:6px}#patch li::marker{color:#7ba4f8}
 #app{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);height:100dvh}#app nav{padding-bottom:max(6px,env(safe-area-inset-bottom));height:auto}iframe.feature{position:absolute;top:env(safe-area-inset-top);left:env(safe-area-inset-left);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:var(--fh);background:white;border:0;z-index:4}#sheet input,#sheet textarea,#sheet select{font-size:16px}#sheet .listen{grid-template-columns:1fr}#sheet .listen button{width:100%}#mins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#mins button{padding:0;font-size:12px;min-height:42px}#toast{z-index:22}#shade{padding-top:env(safe-area-inset-top)}
+#appProgress[open]{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#f5f9ff;color:#132d53;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;font:inherit;text-align:center;padding:20px;box-sizing:border-box}
+#appProgress img{border-radius:17px}#appProgress strong{font-size:clamp(17px,5vw,21px)}#appProgress span{color:#516784;font-size:14px}
+#appProgress progress{width:min(74%,270px);height:7px;border-radius:8px;overflow:hidden;accent-color:#225fec}
 </style>
 <body><div id="stage"><div id="app"><header></header><main></main><div id="dock" hidden></div><nav></nav><div id="shade" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div><div id="toast" role="status"></div></div></div>
 <script>
@@ -111,7 +114,7 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const B=(s,a,c='',extra='')=>`<button class="${c}" data-a="${a}" ${extra}>${s}</button>`,icon=(n,a,l)=>B(I(n),a,'ico','aria-label="'+l+'"'),sw=(a,on,l)=>B('',a,'toggle '+(on?'on':''),'role="switch" aria-checked="'+on+'" aria-label="'+l+'"');
 const bar=(h,a='')=>`<div class="bar"><h2>${h}</h2>${a}</div>`,pill=t=>'<span class="pill">'+t+'</span>',txt=(h,b='')=>`<span class="grow"><strong>${h}</strong>${b?'<small>'+b+'</small>':''}</span>`;
 const initial={"groups": [["네자칸", "카이시넬", "유스티엘", "루미엘", "프레기온", "파프니르", "나니아", "하달", "페르노스", "무닌", "바카르마", "이스할겐", "티아마트", "마르쿠탄"], ["트리니엘", "에레슈키갈", "아리엘", "지켈", "메스람타에다", "브리트라", "루드라", "오다르", "다미누", "콰이링", "챈가룽", "크로메데", "인드나흐", "울고른"], ["시엘", "이스라펠", "바이젤", "네몬", "아스펠", "젠카카", "히타니에", "루터스", "타하바타", "포에타", "카사카", "바바룽", "코치룽", "이슈타르"]], "rows": [{"days": [3, 6], "times": [-1], "desc": "수·토", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 점령전에 참여할 준비를 해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 0, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [30, 90, 150, 210, 270, 330, 390, 450, 510, 570, 630, 690, 750, 810, 870, 930, 990, 1050, 1110, 1170, 1230, 1290, 1350, 1410], "desc": "매시 30분", "lines": [["기본", "{이벤트} 발생 가능 시각 {남은시간}입니다."], ["짧게", "{이벤트} 발생 가능 시각, {남은시간}."], ["맞춤 안내", "{이벤트} 발생 가능 시각 {남은시간}입니다. 침공 여부를 확인해 주세요."], ["다정하게", "데바님, {이벤트} 발생 가능 시각 {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} 발생 가능 시각 {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} 발생 가능 시각 {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} 발생 가능 시각 {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} 발생 가능 시각 {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} 발생 가능 시각 {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} 발생 가능 시각 {남은시간}이야. 같이 갈까?"]], "id": 1, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [670, 700, 730, 760, 790, 820, 1210, 1240, 1270, 1300, 1330, 1360, 1390, 1420], "desc": "매일 11:10~13:40 · 20:10~23:40", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 아웃랜드로 이동할 준비를 해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 2, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380], "desc": "매시 정각", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "슈고 페스타 {남은시간}이에요. 데바님, 슈고랑 놀 준비 됐냥?"], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 3, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [120, 300, 480, 660, 840, 1020, 1200, 1380], "desc": "매일 02시부터 3시간마다", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 균열 입구를 확인해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 4, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 5], "times": [-1], "desc": "금·일", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 포스원들과 집결해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 5, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [540, 1260], "desc": "매일 09:00 · 21:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 아그로 공략을 준비해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 6, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [60, 540, 780, 1260], "desc": "매일 01:00 · 09:00 · 13:00 · 21:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 카이라 공략을 준비해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 7, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [2, 4], "times": [1320], "desc": "화·목 22:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 파티원들을 모아 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 8, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}], "match": [1320, 1350, 1380], "label": "26.12.16 일정 · 26.12.12 매칭표", "ui": {"schema": 1, "accent": "#245ee7", "radius": 20, "gap": 6, "icon": 40, "motion": 230, "next": "다음 이벤트"}, "rev": 9},pushKey="BD1j_42rS6l7JRAUAc-KcDNxMcwS9GRLhj3HPIbM_sO1fmkhvEmP8_tQJPGRjezyLKPzni7t6H9rIuEv2hCRAds";
-const PWA_VERSION='1.0.15',API='https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-push-subscription';
+const PWA_VERSION='1.0.16',API='https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-push-subscription';
 const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const supports=()=>standalone()&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const getSaved=(k,d)=>{try{return JSON.parse(localStorage.getItem('kj:'+k))??d}catch{return d}};
@@ -157,6 +160,12 @@ const Kino={
   if(!navigator.serviceWorker?.controller){toast('화면을 준비하고 있어요. 잠시 후 다시 시도해 주세요.');return}
   if(!frames[n]){
    const f=document.createElement('iframe');f.title=n===1?'성역':'아르카나';f.className='feature';f.allow='clipboard-write';
+   f.addEventListener('load',()=>{
+    f.edited=false;
+    const d=f.contentDocument;if(!d)return;
+    d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('nav,[role=tablist]'))return;if(/^(초기화|취소|저장)$/.test(b.textContent.trim()))return;if(b.closest('form,[role=dialog],.skill-row')||b.hasAttribute('aria-pressed'))f.edited=true},true);
+    for(const k of ['input','change','submit'])d.addEventListener(k,()=>{f.edited=true},{capture:true,once:true})
+   });
    f.src=n===1?'./m/sanctuary/':'./arcana/';frames[n]=f;app.append(f)
   }else frames[n].contentWindow?.kinoRefreshSession?.()
   frames[n].style.setProperty('--fh',($('nav').getBoundingClientRect().top-parseFloat(getComputedStyle(app).paddingTop))+'px')
@@ -171,7 +180,7 @@ const Kino={
   }catch{toast('알림 권한과 네트워크를 확인해 주세요.')}
  },
  async check(){try{await reg?.update();await calendar();updateInfo()}catch{toast('업데이트 확인을 다시 시도해 주세요.')}},
- install(){if(!pending)return;navigator.serviceWorker.controller.postMessage({type:'approve'})}
+ install(){if(!pending)return;Object.values(frames).forEach(f=>f.edited=false);sessionStorage.removeItem('attempt');close();resumeUpdate()}
 };
 async function post(op,sub=subscription){
  const prefs={server:state.server,pause:!!state.pause,events:{}};
@@ -203,13 +212,70 @@ function guide(){
  modal('키노조 알림',(!standalone()?'<p>Safari에서 공유 버튼을 누르고 <b>홈 화면에 추가</b>를 선택해 주세요. 홈 화면의 키노조 아이콘으로 열면 알림을 켤 수 있어요.</p>':!supports()?'<p>iOS 16.4 이상에서 홈 화면 웹 앱 알림을 지원해요.</p>':denied?'<p>iPhone 설정 › 알림 › 키노조에서 알림을 허용해 주세요.</p>':'<p>선택한 서버와 알림 시각, 알림 문구, 이 기기의 푸시 구독 정보를 발송 서버에 저장해요. 알림 연결을 해제하면 삭제돼요.</p>'+B('이 기기에서 알림 허용','grant','primary wide'))+B('나중에','close','btn wide'))
 }
 function updateInfo(){
- modal('앱 업데이트','<h3>키노조 iOS '+PWA_VERSION+'</h3><p class="hint">'+(Kino.ready()?'새 버전을 적용하면 화면을 다시 열어요. 편집 중인 내용을 먼저 저장해 주세요.':reg?.installing?'새 화면을 준비하고 있어요.':'시간표와 매칭표는 자동으로 갱신돼요.')+'</p>'+(Kino.ready()?B('업데이트 적용','install','primary wide'):'')+B('지금 확인','refresh','btn wide')+B('업데이트 내역','history','btn wide'))
+ modal('앱 업데이트','<h3>키노조 iOS '+PWA_VERSION+'</h3><p class="hint">'+(Kino.ready()?'편집한 화면은 그대로 두었어요. 저장 후 적용하면 앱 화면이 새로 열려요.':reg?.installing?'새 화면을 준비하고 있어요.':'앱으로 돌아오면 최신 정보를 자동으로 반영해요.')+'</p>'+(Kino.ready()?B('업데이트 적용','install','primary wide'):'')+B('지금 확인','refresh','btn wide')+B('업데이트 내역','history','btn wide'))
 }
 function deepLink(i){if(!Number.isInteger(i)||i<0||i>8)return;page=0;show();editEvent(i)}
+let refreshScreen,screenTimer;
+function progress(label){
+ clearTimeout(screenTimer);
+ if(!refreshScreen){
+  refreshScreen=document.createElement('dialog');
+  refreshScreen.id='appProgress';
+  refreshScreen.setAttribute('aria-labelledby','progressLabel');
+  refreshScreen.innerHTML='<img width="68" height="68" alt="" src="./icon192.png"><strong id="progressLabel" role="status"></strong><progress aria-labelledby="progressLabel"></progress><span>끝나면 보던 화면으로 돌아가요.</span>';
+  refreshScreen.addEventListener('cancel',e=>e.preventDefault());
+  document.body.append(refreshScreen);
+ }
+ refreshScreen.querySelector('strong').textContent=label;
+ if(!refreshScreen.open)refreshScreen.showModal();
+ screenTimer=setTimeout(()=>finishProgress('반영이 늦어져요. 다음에 다시 확인할게요.'),12000)
+}
+function finishProgress(error){
+ clearTimeout(screenTimer);refreshScreen?.close();if(error)toast(error)
+}
+function announceCalendar(){
+ if(refreshScreen?.open||document.hidden)return;
+ progress('최신 시간표를 반영하고 있어요');
+ clearTimeout(screenTimer);screenTimer=setTimeout(finishProgress,650)
+}
+let targetVersion='',applying=false,refreshTask;
+function resumeUpdate(){
+ if(!pending||applying||document.hidden||!shade.hidden||!navigator.serviceWorker?.controller)return;
+ if(Object.values(frames).some(f=>f.edited||f.contentDocument?.querySelector('dialog[open],input:focus,textarea:focus,[contenteditable]:focus')))return;
+ try{
+  if(sessionStorage.getItem('attempt')===targetVersion)return;
+  sessionStorage.setItem('attempt',targetVersion);
+  sessionStorage.setItem('returnView',JSON.stringify({page,tab,filter,scroll:[main,...main.children].map(n=>n.scrollTop)}))
+ }catch{return}
+ applying=true;
+ progress('최신 정보를 반영하고 있어요');
+ clearTimeout(screenTimer);
+ screenTimer=setTimeout(()=>{applying=false;sessionStorage.removeItem('attempt');finishProgress('다음에 다시 확인할게요.')},10000);
+ navigator.serviceWorker.controller.postMessage({type:'approve',version:targetVersion})
+}
+function resumeCheck(){
+ if(document.hidden)return;
+ resumeUpdate();
+ if(!refreshTask)refreshTask=Promise.allSettled([calendar(),reg?.update()]).finally(()=>refreshTask=null)
+}
+function returnView(){
+ try{
+  const v=JSON.parse(sessionStorage.getItem('returnView'));
+  sessionStorage.removeItem('returnView');
+  if(sessionStorage.getItem('attempt')===PWA_VERSION)sessionStorage.removeItem('attempt');
+  if(!v||![0,1,2].includes(v.page))return;
+  page=v.page;tab=v.tab;filter=v.filter;show();
+  [main,...main.children].forEach((n,i)=>n.scrollTop=v.scroll[i]||0)
+ }catch{}
+}
+new MutationObserver(()=>{if(shade.hidden)resumeUpdate()}).observe(shade,{attributes:true,attributeFilter:['hidden']});
+window.addEventListener('pageshow',e=>{if(e.persisted)resumeCheck()});
 async function boot(){
  if(!('serviceWorker' in navigator))return;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(needsReload)location.reload();else {navigator.serviceWorker.controller?.postMessage({type:'version'});panelLayout()}});
- navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='approved'){putSaved('approved',e.data.version);location.reload()}if(e.data?.type==='version'){pending=e.data.pending;show();if(!shade.hidden&&sheet.getAttribute('aria-label')==='앱 업데이트')updateInfo()}if(e.data?.type==='open')deepLink(e.data.event)});
+ navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='approved'){if(applying&&e.data.version===targetVersion){
+  clearTimeout(screenTimer);setTimeout(()=>location.reload(),550)
+ }}if(e.data?.type==='version'){targetVersion=e.data.version;pending=e.data.pending||targetVersion!==PWA_VERSION;show();resumeUpdate();if(!shade.hidden&&sheet.getAttribute('aria-label')==='앱 업데이트')updateInfo()}if(e.data?.type==='open'){if(applying)sessionStorage.setItem('eventAfterUpdate',e.data.event);else deepLink(e.data.event)}});
  try{
   reg=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
   const monitor=()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'||w.state==='activated'){show();if(!shade.hidden&&sheet.getAttribute('aria-label')==='앱 업데이트')updateInfo()}})};
@@ -221,7 +287,7 @@ async function boot(){
  }catch{toast('설치 파일을 확인하지 못했어요. 다시 열어 주세요.')}
 }
 window.addEventListener('online',()=>{calendar().catch(()=>{});if(subscription)syncPush()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){calendar().catch(()=>{});reg?.update().catch(()=>{});show()}});
+document.addEventListener('visibilitychange',()=>{resumeCheck()});
 
 let data=JSON.parse(Kino.feed()),groups=data.groups,navs=['알림','성역','아르카나'];
 let state={server:'지켈',pause:false,vol:80,rate:1,quiet:true,ev:{}},page=0,tab=0,arc=0,pass=0,filter=false,undo,focus,opening=0;
@@ -311,7 +377,8 @@ function theme(){
  css.textContent=rules;if(!css.isConnected)document.head.append(css)
 }
 function applyContent(next=JSON.parse(Kino.feed())){
- if(next.rev<=data.rev||!shade.hidden||page)return;
+ if(next.rev<=data.rev||!shade.hidden)return;
+ if(!page)announceCalendar();
  data=next;groups=next.groups;theme();show()
 }
 theme();
@@ -319,8 +386,9 @@ theme();
 
 function openNotes(auto=false){
  if(document.querySelector('#patch'))return;
- const version=Kino.platform==='ios'?'1.0.15':'1.1.2',ios=Kino.platform==='ios';
+ const version=Kino.platform==='ios'?'1.0.16':'1.1.2',ios=Kino.platform==='ios';
  const changes=ios?[
+ ['자동 업데이트','다른 앱에서 돌아오면 최신 정보를 반영해요.'],
  ['아르카나 정보 확인','최신 정보 확인 중에도 스킬을 선택할 수 있어요. 상단과 분석 버튼에서 진행 상태를 확인하세요.'],
  ['스킬과 카드','주력 레벨대의 채택률순으로 스킬을 정렬하고 랭커 세트 비율을 막대로 표시해요.'],
  ['아르카나 전체 슬롯','카드 6장 각각의 네 칸을 현재 옵션과 나란히 확인할 수 있어요.'],
@@ -364,7 +432,7 @@ window.addEventListener('resize',panelLayout);
 new MutationObserver(panelLayout).observe(shade,{attributes:true,attributeFilter:['hidden']});
 function show(reset=false){
  let sc=[main.scrollTop,...[...main.children].map(o=>o.scrollTop)];
- $('header').innerHTML='<div class="row">'+B('<svg viewBox="0 0 28 28"><path fill="none" stroke="#225fec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M6 6V22M21 6L12 14L21 22"/></svg>KINOJO','device','logo row')+B(Kino.ready()?'업데이트':'1.0.15','update','badge')+'</div><div class="right">'+B(state.server+I('down'),'server','row server')+icon('settings','prefs','알림 환경')+'</div>';
+ $('header').innerHTML='<div class="row">'+B('<svg viewBox="0 0 28 28"><path fill="none" stroke="#225fec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M6 6V22M21 6L12 14L21 22"/></svg>KINOJO','device','logo row')+B(Kino.ready()?'업데이트':'1.0.16','update','badge')+'</div><div class="right">'+B(state.server+I('down'),'server','row server')+icon('settings','prefs','알림 환경')+'</div>';
  $('nav').innerHTML=navs.map((s,i)=>B(I(['bell','team','gem'][i])+s,'page:'+i,i===page?'on':'','aria-pressed="'+(i===page)+'"')).join('');
  main.innerHTML=(page?[]:alarms()).map((s,j)=>'<section class="pane '+(reset&&j?'enter':'')+'">'+s+'</section>').join('');
  const dock=$('#dock'),actions=main.querySelector('.actions.stick');
@@ -419,7 +487,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!shade.hidden)close
 let pt;main.addEventListener('touchstart',e=>{pt=e.touches.length===1?e.touches[0]:null},{passive:true});
 main.addEventListener('touchend',e=>{if(!pt||!shade.hidden)return;let t=e.changedTouches[0],x=pt.clientX-t.clientX,y=t.clientY-pt.clientY;pt=null;if(Math.abs(x)<54||Math.abs(x)<Math.abs(y)*1.6)return;let dir=Math.sign(x);if(!page)act('tab:'+Math.max(0,Math.min(1,tab+dir)));},{passive:true});
 show(true)
-if(Kino.pendingNotes())openNotes(true);
+returnView();
+try{const e=sessionStorage.getItem('eventAfterUpdate');if(e!==null){sessionStorage.removeItem('eventAfterUpdate');deepLink(+e)}}catch{}
 boot();calendar().catch(()=>{});
 const launchParam=new URL(location.href).searchParams.get('event');
 if(launchParam!==null){history.replaceState({},'',location.pathname);deepLink(+launchParam)}
