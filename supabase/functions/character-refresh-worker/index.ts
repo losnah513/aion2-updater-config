@@ -331,17 +331,19 @@ async function resolveStoredDetailTarget(sessionId,sessionToken,target,context,c
   return{found:true,candidate,identityRecovery,identityTransition:identityRecovery?.transition||null,characterName:candidate.characterName,serverId:candidate.serverId,expectedKey,prefetchedInfoPayload:infoPayload,lookupMethod:"stored_detail"};
 }
 // Dispatch after the original power/gear pipeline commits. A detail error must never replay a power write.
-async function automaticArcana(snapshot){
+async function automaticArcana(snapshot,hint){
   try{
     const sid=positiveInt(snapshot.serverId), name=clean(snapshot.characterName,160);
     const official=decodeId(String(snapshot.detailUrl||"").split("/").pop()||"");
     if(!sid||!name||!official)return;
-    const mid=positiveInt(await rpc("kj_arcana_tier",{p_sid:sid,p_name:name,p_key:snapshot.charKey||null,p_official:official,p_mark:null}));
+    const matched=hint&&hint.sid===sid&&hint.name===name&&hint.key&&hint.key===String(snapshot.charKey)&&Number.isSafeInteger(hint.mid)&&hint.mid>=0;
+    const mid=positiveInt(matched?hint.mid:await rpc("kj_arcana_tier",{p_sid:sid,p_name:name,p_key:snapshot.charKey||null,p_official:official,p_mark:null}));
     if(!mid)return;
     const fresh=!snapshot.officialApiSource?.reused;
-    await callEdge("character-detail-refresh",{action:"automaticArcana",masterId:mid,serverId:sid,characterId:official,
+    const outcome=await callEdge("character-detail-refresh",{action:"automaticArcana",masterId:mid,serverId:sid,characterId:official,
       ...(fresh?{info:snapshot.officialRaw?.info,equipment:snapshot.officialRaw?.equipment,at:Date.parse(snapshot.officialApiSource?.fetchedAt)}:{})});
-  }catch{console.warn("ARCANA_AUTO_DISPATCH_FAILED");}
+    console.info("ARCANA_AUTO_"+(outcome.reused?"REUSED":outcome.accepted?"QUEUED":outcome.busy?"BUSY":outcome.cooldown?"COOLDOWN":"SKIPPED"));
+  }catch(error){console.warn("ARCANA_AUTO_DISPATCH_FAILED",Number(error?.httpStatus)||0);}
 }
 function parserSource(infoPayload,equipmentPayload){
   const info=object(infoPayload),profile=object(info.profile),stat=object(info.stat),title=object(info.title);
@@ -529,7 +531,7 @@ async function processTarget(sessionId,sessionToken,target,providedContext=null)
     const submitted=await rpc("kinojo_snapshot_submit",{p_session_id:sessionId,p_session_token:sessionToken,p_snapshot:snapshot,p_lookup_order:lookupOrder},deadline);
     if(submitted.ok!==true)throw new WorkerError(clean(submitted.message||submitted.code||"재사용 Snapshot 저장 실패",1000),clean(submitted.code||"SNAPSHOT_REUSE_FAILED",120),submitted.retryable!==false);
     const finalized=await timedWorkerStage("target_finalize",targetId,()=>finalizeTarget(sessionId,sessionToken,targetId,submitted,deadline));
-    background(automaticArcana(snapshot));
+    background(automaticArcana(snapshot,reuse.arcanaTier));
     return{ok:true,targetId,lookupOrder,cached:true,cacheAgeSeconds:Number(reuse.ageSeconds||0),sourceSnapshotId:reuse.snapshotId,identityRecovered:false,character:{characterName,serverId,serverName:snapshot.serverName,className:snapshot.className,profileImageUrl:clean(snapshot.profileImageUrl,1600)},previous:context.previous||null,official:{reused:true},submitted,finalized};
   }
   const resolved=await timedWorkerStage("identity_resolve",targetId,()=>resolveOfficialTarget(sessionId,sessionToken,{...target,targetId},context,deadline));
@@ -568,7 +570,7 @@ async function processTarget(sessionId,sessionToken,target,providedContext=null)
   const submitted=await timedWorkerStage("snapshot_submit",targetId,()=>rpc("kinojo_snapshot_submit",{p_session_id:sessionId,p_session_token:sessionToken,p_snapshot:official.snapshot,p_lookup_order:lookupOrder},deadline));
   if(submitted.ok!==true)throw new WorkerError(clean(submitted.message||submitted.code||"Snapshot 저장 실패",1000),clean(submitted.code||"SNAPSHOT_SUBMIT_FAILED",120),submitted.retryable!==false);
   const finalized=await timedWorkerStage("target_finalize",targetId,()=>finalizeTarget(sessionId,sessionToken,targetId,submitted,deadline));
-  background(automaticArcana(official.snapshot));
+  background(automaticArcana(official.snapshot,reuse.arcanaTier));
   return{ok:true,targetId,lookupOrder,identityRecovered:resolved.identityRecovery?.recovered===true,identityTransition:resolved.identityTransition||null,serverTransferred:resolved.identityTransition?.serverTransferred===true,legionCleared:resolved.identityTransition?.legionCleared===true,character:{characterName:official.officialName,serverId,serverName:official.officialServerName,className:clean(adapted.profile.className,80),profileImageUrl:official.profileImageUrl},previous:context.previous||null,official:{itemLevel:adapted.itemLevel,combatPower:adapted.combatPower,precheck:checked},submitted,finalized};
 }
 async function recordTargetFailure(sessionId,sessionToken,target,error){
