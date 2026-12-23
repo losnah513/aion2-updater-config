@@ -652,6 +652,23 @@ async function main(){
       }
       return page;
     };
+    // A normal page load does not exercise the persistent player and its projected toolbar.
+    const host=await setup(await browser.newContext({viewport:{width:1440,height:900}}));
+    await host.route('**/ui/kinojo-home-bgm.js*',route=>route.fulfill({
+      contentType:'text/javascript',body:'if(self===top){const player=document.createElement("div");player.dataset.homeBgm="";player.style="position:fixed;bottom:0;height:56px";document.body.append(player)}'
+    }));
+    await host.goto(root+'/daevanion/',{waitUntil:'domcontentloaded'});
+    await host.locator('#dvMine').waitFor();
+    assert.ok(await host.evaluate(()=>window.KinojoBgmNavigation.navigate('/arcana/')));
+    const embedded=host.frameLocator('iframe[data-kinojo-content]');
+    const input=embedded.locator('.arcana-workspace-header #arcanaPublicName');
+    await input.fill('테스트[지켈]',{timeout:8000});
+    assert.equal(await input.inputValue(),'테스트[지켈]');
+    assert.equal(await embedded.locator('#arcanaImportOpen').isVisible(),true);
+    assert.equal(await host.locator('#kinojoFrameRow').isVisible(),false);
+    await host.goBack();
+    await host.locator('#dvMine').waitFor();
+    await host.close();
     const page=await setup(await browser.newContext({viewport:{width:1440,height:900}}));
     await page.goto(root+'/arcana/',{waitUntil:'domcontentloaded'});
     await page.locator('[data-class-key="gladiator"]').waitFor({state:"attached"});

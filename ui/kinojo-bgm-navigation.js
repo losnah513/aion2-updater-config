@@ -24,7 +24,20 @@
       html.kinojo-content-only body.arcana-kinojo-synced {--arcana-dock-bottom:0px}
     `;
     document.documentElement.classList.add('kinojo-content-only');
-    if (bar) bar.dataset.shellSource = '';
+    // Arcana's live search form and character summary must stay in the frame.
+    // Use the child document here so already-open music hosts work too.
+    const frame = window.frameElement;
+    const hostBar = frame.ownerDocument.querySelector('body.kinojo-content-host > [data-persistent-bar]');
+    if (hostBar && bar?.matches('.arcana-workspace-header')) {
+      const visibility = hostBar.style.visibility;
+      const start = frame.style.getPropertyValue('--frame-start');
+      hostBar.style.visibility = 'hidden';
+      frame.style.setProperty('--frame-start','var(--kinojo-shell-top)');
+      window.addEventListener('pagehide', () => {
+        hostBar.style.visibility = visibility;
+        frame.style.setProperty('--frame-start',start);
+      }, {once:true});
+    } else if (bar) bar.dataset.shellSource = '';
     document.head.append(style);
     return;
   }
