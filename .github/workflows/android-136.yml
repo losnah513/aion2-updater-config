@@ -18,6 +18,7 @@ jobs:
       - name: Reconstruct pinned release
         run: |
           sudo apt-get update -qq && sudo apt-get install -y bsdiff
+          test "$(git hash-object app/board/index.html)" = "931d433665c6063fad24b8e95f1f8976a6052308"
           node scripts/alert-board.cjs
           git diff --exit-code -- app/board/index.html app/index.html app/sw.js
           curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
