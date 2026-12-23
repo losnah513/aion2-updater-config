@@ -324,7 +324,7 @@ window.KJLookup=(()=>{
    html body .kjTopLayout button#kjSwitch{font-size:10px!important;padding:0 2px!important}
  }
  @media(max-height:550px) and (max-width:1049px){
-   html body.arcana-kinojo-synced .arcana-workspace-header.kjTopLayout .arcana-character-entry:has(#arcanaImportSource:not([hidden])):has(#arcanaCharacterSummary[data-sync])>.kj-analysis-brief{display:none!important}
+   .kjTopLayout .arcana-character-entry>.kj-analysis-brief{max-height:0;overflow:hidden;visibility:hidden}
  }
  @keyframes kjStarlight{to{background-position:188px 0,254px -58px,158px 0,158px 0}}
  :is(.arcana-character-entry,.kj-welcome,#dvHero){position:relative;isolation:isolate}
