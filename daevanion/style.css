@@ -167,3 +167,8 @@ html:has(#viewer[open]),body:has(#viewer[open]){overflow:hidden}
   .dv #viewer .stage,.dv #viewer #info{grid-column:1/-1;min-width:0}
   .dv #viewer #info{min-height:42px}
 }
+
+.dv #nodeTip{position:fixed;z-index:2147483646;pointer-events:none;width:max-content;max-width:min(240px,calc(100vw - 16px));padding:9px 12px;border:1px solid #7188a6;border-radius:6px;background:#0d1b30;color:#d4e2f4;box-shadow:0 4px 16px #020c1f55;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.dv #nodeTip strong{display:block;color:#fff;font-size:14px;margin-bottom:2px}
+.dv #grid g[aria-describedby] .dot{stroke:white;stroke-width:2;opacity:1}
+.dv #grid g[aria-describedby] image{opacity:1}
