@@ -662,6 +662,14 @@ async function main(){
     assert.ok(await host.evaluate(()=>window.KinojoBgmNavigation.navigate('/arcana/')));
     const embedded=host.frameLocator('iframe[data-kinojo-content]');
     const input=embedded.locator('.arcana-workspace-header #arcanaPublicName');
+    await embedded.locator('#kjLoadout[data-empty]').waitFor();
+    for(const selector of ['#skills','#ring','#card','#actions']){
+      assert.ok(await embedded.locator('#kjLoadout '+selector).isVisible());
+    }
+    assert.equal(await embedded.locator('#kjLoadout .slots .compare').count(),8);
+    assert.equal(await embedded.locator('#kjLoadout .types .type').count(),6);
+    assert.equal(await embedded.locator('#kjLoadout #actions button:disabled').count(),3);
+    assert.equal(await embedded.locator('#kjLoadout [data-skill]').count(),0);
     await input.fill('테스트[지켈]',{timeout:8000});
     assert.equal(await input.inputValue(),'테스트[지켈]');
     assert.equal(await embedded.locator('#arcanaImportOpen').isVisible(),true);
