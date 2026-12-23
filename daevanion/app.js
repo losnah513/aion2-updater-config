@@ -73,6 +73,19 @@
     return used === result.points;
   }
 
+  const panelButtons=document.querySelectorAll('.dv .panelToggle');
+  function openPanel(id) {
+    for(const button of panelButtons){
+      const body=$(button.getAttribute('aria-controls'));
+      const open=body.id===id;
+      button.setAttribute('aria-expanded',String(open));
+      body.hidden=!open;
+      if(open)body.scrollTop=0;
+    }
+  }
+  for(const button of panelButtons){
+    button.onclick=()=>openPanel(button.getAttribute('aria-expanded')==='true' ? null : button.getAttribute('aria-controls'));
+  }
   function reset() {
     hideTip();
     ++epoch;
@@ -82,16 +95,16 @@
     tab = 0;
     $('workspace').classList.add('empty');
     $('classLabel').textContent = '미선택';
-    for (const b of $('jobs').children) b.setAttribute('aria-pressed','false');
     $('points').value = '';
     $('points').disabled = true;
     $('slider').value = 0;
     $('mode').selectedIndex = 0;
-    $('numbers').checked = $('sequence').open = false;
+    $('numbers').checked = false;
+    openPanel('settingsBody');
     $('expand').hidden = $('compare').hidden = $('sequence').hidden = true;
-    for (const id of ['tabs','grid','steps','info','summary','modeHint']) $(id).replaceChildren();
-    for (const [id,title,count] of [['skills','핵심 스킬',7],['unique','유일 능력치',14],['common','일반 능력치',6]]) {
-      $(id).innerHTML = '<h2>'+title+'</h2><div aria-hidden="true">'+
+    for (const id of ['tabs','grid','stepList','skillCount','uniqueCount','info','summary','modeHint']) $(id).replaceChildren();
+    for (const [id,count] of [['skills',7],['unique',14],['common',6]]) {
+      $(id).innerHTML = '<div aria-hidden="true">'+
         '<div class="line placeholder"></div>'.repeat(count)+'</div>';
     }
     for (let i=0;i<5;i++) {
@@ -114,7 +127,6 @@
       $('points').disabled = false;
       $('expand').hidden = $('compare').hidden = false;
       $('classLabel').textContent = job.name;
-      for (const b of $('jobs').children) b.setAttribute('aria-pressed', String(b.dataset.job === job.key));
       message('');
       $('character').value = profile.name+'['+profile.server+']';
       points(profile.points, true);
@@ -179,13 +191,16 @@
     $('current').setAttribute('aria-pressed',String(current));
     $('recommend').setAttribute('aria-pressed',String(!current));
     $('sequence').hidden=current;
+    if(current && !$('steps').hidden)openPanel('settingsBody');
     $('numbers').disabled=current;
-    $('skills').innerHTML='<h2>핵심 스킬 <span>'+data.core.reduce((s,k)=>s+skills[k],0)+' / '+data.core.length*4+'</span></h2>'+
+    $('skillCount').textContent=data.core.reduce((s,k)=>s+skills[k],0)+' / '+data.core.length*4;
+    $('skills').innerHTML=
       '<div class="coreRows">'+data.core.map(k=>progress(k,skills[k],4)).join('')+'</div>'+
       '<details><summary>그 외 스킬</summary>'+Object.keys(skills).filter(k=>!data.core.includes(k)).map(k=>progress(k,skills[k],4)).join('')+'</details>';
-    $('unique').innerHTML='<h2>유일 능력치 <span>'+Object.values(stats).reduce((s,k)=>s+k.count,0)+' / 40</span></h2>'+
+    $('uniqueCount').textContent=Object.values(stats).reduce((s,k)=>s+k.count,0)+' / 40';
+    $('unique').innerHTML=
       Object.entries(stats).map(([k,v])=>progress(k,v.count,v.max)).join('');
-    $('common').innerHTML='<h2>일반 능력치</h2>'+data.stats.map(k=>{
+    $('common').innerHTML=data.stats.map(k=>{
       const [name,unit]=k.split(' +');
       return '<div class="line"><span>'+name+' <small>'+other[k]+'칸</small></span><b>+'+(other[k]*Number(unit)).toLocaleString('ko-KR')+'</b></div>';
     }).join('');
@@ -221,7 +236,7 @@
     const add=suggested.filter(p=>!profile?.active[tab].includes(p)).length;
     const drop=profile?.active[tab].filter(p=>!suggested.includes(p)).length;
     $('info').textContent=board.name+' · '+list.length+'칸'+(profile?' · 초록 표시 추가 '+add+'칸 / 빨강 표시 해제 '+drop+'칸':'')+' · 노드에 마우스를 올리거나 터치해 보세요.';
-    $('steps').innerHTML=current?'':list.map(p=>'<li>'+info[p]+'</li>').join('');
+    $('stepList').innerHTML=current?'':list.map(p=>'<li>'+info[p]+'</li>').join('');
   }
   const viewer=$('viewer'), boardPanel=document.querySelector('.dv .board');
   const spacer=document.createElement('div');
@@ -328,12 +343,6 @@
     if(rect.top!==anchor.top || rect.left!==anchor.left)hideTip();
   },true);
   window.addEventListener('resize',hideTip);
-  for (const job of jobs) {
-    const b=button($('jobs'),job.name,null,false);
-    b.disabled = true;
-    b.dataset.job=job.key;
-    const img=document.createElement('img');img.src=job.icon;img.alt='';b.prepend(img);
-  }
   for(const p of [200,400,600,837])button($('quick'),p+'P',()=>points(p));
   $('points').oninput=()=>{if($('points').value!=='')points($('points').value)};
   $('points').onchange=()=>points($('points').value);

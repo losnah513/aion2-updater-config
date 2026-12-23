@@ -30,8 +30,8 @@ server.listen(0,'127.0.0.1',async()=>{
   await page.waitForSelector('#workspace:visible');
   async function empty(){
     assert(await page.locator('.prompt').isVisible());
-    assert.equal(await page.locator('#jobs button:disabled').count(),9);
-    assert.equal(await page.locator('#jobs [aria-pressed=true],#tabs button,#grid g').count(),0);
+    assert.equal(await page.locator('#jobs').count(),0);
+    assert.equal(await page.locator('#tabs button,#grid g').count(),0);
     assert.equal(await page.locator('#points').inputValue(),'');
     assert(await page.locator('#points').isDisabled());
     assert(await page.locator('#mode').isHidden());
@@ -43,7 +43,7 @@ server.listen(0,'127.0.0.1',async()=>{
   async function layout(width,height){
     await page.setViewportSize({width,height});
     await page.waitForTimeout(150);
-    return page.evaluate(()=>Object.fromEntries(['.settings section','#skills','.board','#grid','#unique','#common'].map(selector=>{
+    return page.evaluate(()=>Object.fromEntries(['.settings section','.panels','.board','#grid'].map(selector=>{
       const {width,height,top}=document.querySelector(selector).getBoundingClientRect();
       return [selector,[width,height,top]];
     })));
@@ -82,7 +82,7 @@ server.listen(0,'127.0.0.1',async()=>{
     const action=await page.locator('#submit').boundingBox();
     assert.equal(await page.textContent('#submit'),'조회');
     assert(action.x>field.x && action.x+action.width<field.x+field.width && action.y>=field.y && action.y+action.height<=field.y+field.height);
-    const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('.prompt').getBoundingClientRect().width,document.querySelector('#jobs').getBoundingClientRect().top]);
+    const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('.prompt').getBoundingClientRect().width,document.querySelector('#workspace').getBoundingClientRect().top]);
     console.log(w,size);
     if(process.env.DV_SHOTS)await page.screenshot({path:'../dv'+w+'.png'});
     assert(size[0]<=w+1&&size[1]>220);
@@ -94,7 +94,7 @@ server.listen(0,'127.0.0.1',async()=>{
   assert(await page.locator('#lookupNotice').isHidden());
   assert(await page.locator('#compare').isVisible(),await page.locator('#status').textContent());
   assert.equal(await page.getAttribute('#current','aria-pressed'),'true');
-  assert.equal(await page.locator('#jobs [aria-pressed=true]').count(),1);
+  assert.equal(await page.locator('.panelToggle[aria-expanded=true]').getAttribute('aria-controls'),'settingsBody');
   if(!process.env.DV_LIVE) {
     assert.equal(await page.textContent('#classLabel'),'권성');
     assert.equal(await page.locator('#grid .active[data-cell="98"]').count(),1);
@@ -129,6 +129,21 @@ server.listen(0,'127.0.0.1',async()=>{
       assert(rect.every((x,i)=>Math.abs(x-initial.get(width)[key][i])<1),width+'px '+key+' moved: '+initial.get(width)[key]+' -> '+rect);
     }
     console.log(width,'stable panels, board width',w);
+    if(width>=1366)assert(w>940);
+    if(width===1366 || width===390){
+      for(const id of ['skills','common','helpBody','unique']){
+        await page.click('[aria-controls="'+id+'"]');
+        assert.equal(await page.locator('.panelToggle[aria-expanded=true]').count(),1);
+        assert(await page.locator('#'+id).isVisible());
+      }
+      const list=page.locator('#unique');
+      assert(await list.evaluate(el=>el.scrollHeight>el.clientHeight && getComputedStyle(el).scrollbarWidth==='none'));
+      const start=await page.locator('#grid').boundingBox();
+      await list.evaluate(el=>el.scrollTop=el.scrollHeight);
+      assert(await list.evaluate(el=>el.scrollTop>0));
+      assert.deepEqual(await page.locator('#grid').boundingBox(),start);
+      await page.click('[aria-controls="settingsBody"]');
+    }
     await tooltip(width<=768,1);
     await tooltip(width<=768,113);
     await tooltip(width<=768,225);
