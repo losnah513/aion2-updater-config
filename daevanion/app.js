@@ -72,10 +72,16 @@
     $('slider').value = 0;
     $('mode').selectedIndex = 0;
     $('numbers').checked = $('sequence').open = false;
-    $('compare').hidden = $('sequence').hidden = true;
+    $('expand').hidden = $('compare').hidden = $('sequence').hidden = true;
     for (const id of ['tabs','grid','steps','info','summary','modeHint']) $(id).replaceChildren();
-    for (const [id,title] of [['skills','핵심 스킬'],['unique','유일 능력치'],['common','일반 능력치']]) {
-      $(id).innerHTML = '<h2>'+title+'</h2><p>캐릭터 조회 후 표시됩니다.</p>';
+    for (const [id,title,count] of [['skills','핵심 스킬',7],['unique','유일 능력치',14],['common','일반 능력치',6]]) {
+      $(id).innerHTML = '<h2>'+title+'</h2><div aria-hidden="true">'+
+        '<div class="line placeholder"></div>'.repeat(count)+'</div>';
+    }
+    for (let i=0;i<5;i++) {
+      const tabSlot=document.createElement('span');
+      tabSlot.setAttribute('aria-hidden','true');
+      $('tabs').append(tabSlot);
     }
     message('');
   }
@@ -90,7 +96,7 @@
       tab = 0;
       $('workspace').classList.remove('empty');
       $('points').disabled = false;
-      $('compare').hidden = !profile;
+      $('expand').hidden = $('compare').hidden = false;
       $('classLabel').textContent = job.name;
       for (const b of $('jobs').children) b.setAttribute('aria-pressed', String(b.dataset.job === job.key));
       message('');
@@ -159,7 +165,7 @@
     $('sequence').hidden=current;
     $('numbers').disabled=current;
     $('skills').innerHTML='<h2>핵심 스킬 <span>'+data.core.reduce((s,k)=>s+skills[k],0)+' / '+data.core.length*4+'</span></h2>'+
-      data.core.map(k=>progress(k,skills[k],4)).join('')+
+      '<div class="coreRows">'+data.core.map(k=>progress(k,skills[k],4)).join('')+'</div>'+
       '<details><summary>그 외 스킬</summary>'+Object.keys(skills).filter(k=>!data.core.includes(k)).map(k=>progress(k,skills[k],4)).join('')+'</details>';
     $('unique').innerHTML='<h2>유일 능력치 <span>'+Object.values(stats).reduce((s,k)=>s+k.count,0)+' / 40</span></h2>'+
       Object.entries(stats).map(([k,v])=>progress(k,v.count,v.max)).join('');
@@ -200,6 +206,51 @@
     $('info').textContent=board.name+' · '+list.length+'칸'+(profile?' · 초록 표시 추가 '+add+'칸 / 빨강 표시 해제 '+drop+'칸':'')+' · 노드를 선택해 효과를 확인하세요.';
     $('steps').innerHTML=current?'':list.map(p=>'<li>'+info[p]+'</li>').join('');
   }
+  const viewer=$('viewer'), boardPanel=document.querySelector('.dv .board');
+  const spacer=document.createElement('div');
+  spacer.className='board';
+  spacer.setAttribute('aria-hidden','true');
+  const frame=window.frameElement;
+  let restoreFrame;
+  function zoom(enabled) {
+    viewer.classList.toggle('zoomed',enabled);
+    $('zoom').setAttribute('aria-pressed',String(enabled));
+    const area=$('grid').parentElement;
+    area.scrollTo((area.scrollWidth-area.clientWidth)/2,(area.scrollHeight-area.clientHeight)/2);
+  }
+  $('zoom').onclick=()=>zoom(!viewer.classList.contains('zoomed'));
+  $('expand').onclick=()=>{
+    if (!profile || viewer.open) return;
+    spacer.style.height=boardPanel.getBoundingClientRect().height+'px';
+    boardPanel.replaceWith(spacer);
+    viewer.append(boardPanel);
+    // Persistent music navigation reserves space outside its content frame.
+    if(frame?.classList.contains('kinojo-bgm-page')){
+      const previous=frame.getAttribute('style');
+      restoreFrame=()=>previous===null?frame.removeAttribute('style'):frame.setAttribute('style',previous);
+      frame.style.setProperty('top','0','important');
+      frame.style.setProperty('height','100dvh','important');
+      frame.style.setProperty('z-index','2147483647','important');
+    }
+    $('zoom').hidden=false;
+    viewer.showModal();
+    viewer.scrollTop=0;
+    $('collapse').focus({preventScroll:true});
+  };
+  function closeViewer(){
+    if(!viewer.open)return;
+    zoom(false);
+    viewer.close();
+    spacer.replaceWith(boardPanel);
+    $('zoom').hidden=true;
+    restoreFrame?.();
+    restoreFrame=null;
+    $('expand').focus({preventScroll:true});
+  }
+  $('collapse').onclick=closeViewer;
+  viewer.oncancel=e=>{e.preventDefault();closeViewer()};
+  viewer.onclick=e=>{if(e.target===viewer)closeViewer()};
+  window.addEventListener('pagehide',closeViewer);
   function inspect(event) {
     const node=event.target.closest('g[data-cell]');
     if(node) $('info').textContent=node.getAttribute('aria-label');
