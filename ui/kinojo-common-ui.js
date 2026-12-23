@@ -533,6 +533,7 @@
       });
     });
     document.addEventListener('click',closeMenu);
+    window.addEventListener('kinojo:bgm-frame-activation',closeMenu);
     document.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&openToggle){
         openToggle.focus();
