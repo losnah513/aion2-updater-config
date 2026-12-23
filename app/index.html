@@ -281,7 +281,7 @@ const Kino={
     d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('nav,[role=tablist]'))return;if(/^(초기화|취소|저장)$/.test(b.textContent.trim()))return;if(b.closest('form,[role=dialog],.skill-row')||b.hasAttribute('aria-pressed'))f.edited=true},true);
     for(const k of ['input','change','submit'])d.addEventListener(k,()=>{f.edited=true},{capture:true,once:true})
    });
-   f.src=['','./m/sanctuary/','./arcana/','./board/','./arcana/'][n];frames[n]=f;app.append(f)
+   f.src=['','./m/sanctuary/','./arcana/','./board/','./arcana/?account=1'][n];frames[n]=f;app.append(f)
   }else frames[n].contentWindow?.kinoRefreshSession?.()
   const top=$('header').offsetTop+$('header').offsetHeight;
   frames[n].style.top=top+'px';
