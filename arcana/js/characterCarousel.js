@@ -131,7 +131,7 @@ ArcanaApp.characterCarousel = {
         return;
       }
       if (request.plate) return;
-      request.plate = ArcanaApp.cardProgress.mount(importer,request,make);
+      request.plate = null;
       importer.loadCharacter(request,characters[index]);
     });
     const pending = request.pending;
@@ -272,3 +272,84 @@ ArcanaApp.characterCarousel = {
     select.focus({preventScroll:true,focusVisible:false});
   }
 };
+
+;
+
+// Single interaction layer shared by the simulator and both board builds.
+window.KJLookup=(()=>{
+ const css=document.createElement('style')
+ css.textContent=`
+ @keyframes kjDrift{to{background-position:130px -26px,220px 17px,316px -12px}}
+ .kjFlow{position:absolute!important;inset:0!important;overflow:hidden;isolation:isolate;pointer-events:none;z-index:0;background:#152749;border-radius:inherit!important}
+ .kjFlow>i{position:absolute;inset:0 auto 0 0;width:var(--done);background:linear-gradient(112deg,#1c3969,#2057ac 64%,#248ae1);transition:width .42s;overflow:hidden}
+ .kjFlow>i:before{content:"";position:absolute;inset:-20px;background-image:radial-gradient(circle,#ebffff 0 1px,transparent 1.6px),radial-gradient(circle,#9cddff 0 1px,#61bbff66 2px,transparent 4px),radial-gradient(ellipse,#fff 0 1px,#91dbff7a 2px,transparent 6px);background-size:65px 26px,110px 51px,158px 36px;animation:kjDrift 9s linear infinite;opacity:.75}
+ .kjFlow>i:after{content:"";position:absolute;right:0;height:100%;box-shadow:0 0 18px 3px #6fdcff}
+ .kjFlow>b{position:absolute;bottom:6px;left:16px;right:8px;color:white;font:600 12px/16px system-ui;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:left;text-shadow:0 1px 4px #124077}
+ [data-flow]{position:relative!important;isolation:isolate}
+ [data-flow]>:not(.kjFlow){position:relative;z-index:1}
+ [data-flow] :is(#info,.kj-analysis-brief){visibility:hidden}
+ [data-flow]>:is(#dvIdentity,#arcanaCharacterSummary,.kjWho){transform:translateY(-8px)}
+ @media(max-height:550px){.kjFlow>b{bottom:2px;font-size:11px;line-height:13px;left:9px;right:88px}}
+ @media(prefers-reduced-motion:reduce){.kjFlow>i:before{animation:none}}
+ #kjExit{box-sizing:border-box;width:min(340px,calc(100% - 20px));padding:22px;background:white;border:0;box-shadow:0 18px 60px #102b5733;color:#122748;text-align:left;max-height:90dvh}
+ #kjExit::backdrop{background:#12284966;backdrop-filter:blur(5px)}
+ #kjExit strong{font-size:19px}#kjExit p{margin:12px 0 22px;font-size:14px;overflow-wrap:anywhere}
+ #kjExit div{display:flex;gap:8px}#kjExit button{height:44px;flex:1;border:0;background:#edf3ff;color:#1850a3;font-size:14px;font-weight:700}
+ #kjExit button:last-child{background:linear-gradient(115deg,#2048ba,#087df6);color:white}
+ `
+ document.head.append(css)
+ function round(el,n){el.style.setProperty('border-radius',n+'px','important')}
+ function flow(el,text,percent){
+   let bar=el.querySelector(':scope>.kjFlow')
+   if(!text){bar?.remove();el.removeAttribute('data-flow');return}
+   if(!bar){
+     bar=document.createElement('div');bar.className='kjFlow';bar.innerHTML='<i></i><b role="status"></b>'
+     el.setAttribute('data-flow','');round(bar,parseFloat(getComputedStyle(el).borderRadius)||17);el.append(bar)
+   }
+   bar.lastChild.textContent=text
+   bar.style.setProperty('--done',Math.min(100,Math.max(12,percent||12))+'%')
+ }
+ let waiting=false
+ function mine(run){
+   if(window.KinojoAuth?.getToken?.())return run()
+   if(waiting)return
+   waiting=true
+   const auth=window.KinojoAuth
+   auth.openLoginModal()
+   const modal=document.getElementById('kinojoLoginModal')
+   const stop=()=>{waiting=false;observer.disconnect();window.removeEventListener('kinojo:auth-changed',next)}
+   function next(){
+     if(!waiting)return
+     if(auth.getToken()){stop();setTimeout(()=>{if(auth.getToken())run()},120)}
+     else if(!modal?.classList.contains('open'))stop()
+   }
+   const observer=new MutationObserver(()=>setTimeout(next,0))
+   if(modal)observer.observe(modal,{attributes:true,attributeFilter:['class']})
+   window.addEventListener('kinojo:auth-changed',next)
+ }
+ function exit(back){
+   if(document.getElementById('kjExit'))return
+   const d=document.createElement('dialog');d.id='kjExit';d.setAttribute('aria-label','로그아웃')
+   d.innerHTML='<strong>로그아웃</strong><p></p><div><button>취소</button><button>로그아웃하기</button></div>'
+   d.querySelector('p').textContent=(window.KinojoAuth.getAccount()?.mainCharacter||'현재')+' 계정에서 로그아웃할까요?'
+   round(d,20);const [cancel,yes]=d.querySelectorAll('button');round(cancel,12);round(yes,12)
+   cancel.onclick=()=>d.close()
+   yes.onclick=()=>{window.KinojoAuth.clearSession();d.close()}
+   d.onclose=()=>{d.remove();back?.()}
+   document.body.append(d);d.showModal();d.style.setProperty('display','block','important')
+ }
+ document.addEventListener('click',e=>{
+   if(e.target.closest('#kinojoLogoutBtn')){e.preventDefault();e.stopImmediatePropagation();exit()}
+ },true)
+ if(new URLSearchParams(location.search).has('account')){
+   const back=()=>{if(parent!==window)parent.kjStatus?.('close');else location.href='kinojo-ui://close'}
+   const watch=new MutationObserver(()=>{
+     const box=document.getElementById('kjAccount')
+     if(!box?.querySelector('button'))return
+     box.style.setProperty('display','none','important')
+     if(window.KinojoAuth?.isLoggedIn()&&!document.querySelector('#kinojoLoginModal.open'))exit(back)
+   })
+   watch.observe(document.body,{childList:true,subtree:true})
+ }
+ return {mine,round,flow}
+})()

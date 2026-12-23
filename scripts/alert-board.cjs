@@ -35,12 +35,13 @@ function panel(){
     'window.KINOJO_SUPABASE_CONFIG='+json({enabled:true,url,publishableKey})+';',
     'window.KinojoBoardData='+json(data)+';',
     replace(read('core/kinojo-supabase-client.js'),'let remoteConfigLoaded = false;', 'let remoteConfigLoaded = true;'),read('arcana/js/classService.js'),
-    read('core/kinojo-auth-session.js'),
+    ...['supabase-rpc','supabase-features','auth-session','auth-service'].map(k=>read('core/kinojo-'+k+'.js').replace(/^\s*\/\*[\s\S]*?\*\//,'')),
+    read('app/board/auth-ui.js'),read('arcana/js/characterCarousel.js'),
     ...fs.readdirSync('assets/images/classes').filter(n=>/^class_icon_.*[.]png$/.test(n)).map(n=>"for(const job of ArcanaApp.classService.list)if(job.icon.endsWith("+json(n)+"))job.icon="+json('data:image/png;base64,'+fs.readFileSync('assets/images/classes/'+n).toString('base64'))+';'),
     mobile,read('app/board/phone.js')
   ].join('\n;\n');
   return '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>데바니온</title><style>'+
-    [css,...['phone','drawer','accent','flat'].map(k=>read('app/board/'+k+'.css'))].join('\n')+'</style><body>'+body+'<script>'+js+'</script></body></html>\n';
+    [css,read('arcana/css/characterCarousel.css'),read('app/board/login.css'),...['phone','drawer','accent','flat'].map(k=>read('app/board/'+k+'.css'))].join('\n')+'</style><body>'+body+'<script>'+js+'</script></body></html>\n';
 }
 function tabs(s){
   s=replace(s,"navs=['알림','성역','아르카나']","navs=['알림','성역','아르카나','데바니온']");
@@ -74,7 +75,7 @@ if(process.argv[2]==='android'){
   files['/app/']=hash(index);
   files['/app/board/']=hash(html);
   const rev=hash(JSON.stringify(files)).slice(0,15);
-  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.34',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.35',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
   if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
   fs.writeFileSync('app/sw.js',sw);
 }

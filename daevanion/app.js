@@ -112,7 +112,7 @@
   }
   function reset() {
     resetView();
-    ++epoch;
+    ++epoch;failed=false;KJLookup.flow($('dvHero'),'');
     busy(false);
     profile = data = boards = null;identity();
     current = false;
@@ -136,13 +136,15 @@
       tabSlot.setAttribute('aria-hidden','true');
       $('tabs').append(tabSlot);
     }
-    message('');
+    message('');stage('');
   }
   async function select(job, result, request) {
     try {
       const [maps, plan] = await Promise.all([load('boards'), load(job.key === 'brawler' ? 'fighter' : job.key)]);
       if (request !== epoch) return;
       if (job.name !== plan.className || !valid(result,maps)) throw Error('invalid board');
+      const keep=profile && profile.name===result.name && profile.server===result.server && profile.className===result.className && !current
+      const draft=+ $('slider').value
       boards = maps;
       data = {...plan, icon:job.key === 'brawler' ? 'fighter' : job.key};
       profile = result;expires=Date.now()+86400000;identity();setTimeout(age,86400001);
@@ -153,32 +155,65 @@
       $('classLabel').textContent = job.name;
       message('');
       $('character').value = profile.name+'['+profile.server+']';
-      points(profile.points, true);
+      points(keep?draft:profile.points,!keep);
     } catch {
-      if (request === epoch) message('보드 데이터를 확인하지 못했습니다. 새로고침 후 다시 시도해 주세요.',true);
+      if(request===epoch)throw Error('invalid board');
     }
   }
+  const saved=new Map()
+  let lastQuery=null,failed=false
+  function stage(text,pct){
+    KJLookup.flow($('dvHero'),text,pct)
+    const prompt=document.querySelector('.prompt')
+    if(prompt)prompt.style.visibility=text?'hidden':''
+    if(text){refresh.disabled=true;refresh.textContent='확인 중'}
+  }
   $('search').onsubmit = async event => {
-    event.preventDefault();
-    const m = $('character').value.trim().match(/^([가-힣a-zA-Z0-9]{1,20})\s*\[([가-힣]{1,12})\]$/);
-    if (!m) return message('캐릭터명[서버] 형식으로 입력해 주세요. 예) 키노조[지켈]',true);
-    reset();
-    const request = ++epoch;
-    busy(true);
-    message('공식 캐릭터 정보와 공용 보드 5개를 확인하고 있습니다.');
-    try {
-      const result = await window.KinojoSupabaseClientCore.invokeEdgeFunction('daevanion-lookup',
-        {name:m[1],server:m[2]}, {timeoutMs:60000});
-      if (request !== epoch) return;
-      const job = jobs.find(t=>t.name===result.className);
-      if (!job) throw Error('unknown class');
-      await select(job,result,request);
-    } catch (e) {
-      if (request === epoch) message((e.data?.message || '조회하지 못했습니다. 잠시 후 다시 시도해 주세요.'),true);
-    } finally {
-      if (request === epoch) busy(false);
+    event.preventDefault()
+    const m=$('character').value.trim().match(/^([가-힣a-zA-Z0-9]{1,20})\s*\[([가-힣]{1,12})\]$/)
+    if(!m)return message('캐릭터명[서버] 형식으로 입력해 주세요.',true)
+    const key=m[1]+'['+m[2]+']'
+    if(lastQuery===key && $('submit').disabled)return
+    const same=profile && lastQuery===key
+    if(!same)reset()
+    lastQuery=key;failed=false
+    const request=++epoch
+    busy(true)
+    if(!same)$('dvIdentity').textContent=m[1]
+    stage('캐릭터 정보 확인 중',15)
+    try{
+      if(!same&&saved.has(key)){
+        const previous=saved.get(key)
+        await select(jobs.find(t=>t.name===previous.className),previous,request)
+        if(request!==epoch)return
+      }
+      stage('공식 보드 5개 확인 중',36)
+      const result=await window.KinojoSupabaseClientCore.invokeEdgeFunction('daevanion-lookup',
+        {name:m[1],server:m[2]},{timeoutMs:60000})
+      if(request!==epoch)return
+      const job=jobs.find(t=>t.name===result.className)
+      if(!job)throw Error('unknown class')
+      stage('투자 포인트와 스킬 확인 중',73)
+      await select(job,result,request)
+      if(request!==epoch)return
+      saved.set(key,result)
+      if(saved.size>12)saved.delete(saved.keys().next().value)
+      stage('추천 배치 반영 중',100)
+      await new Promise(resolve=>setTimeout(resolve,360))
+    }catch(e){
+      if(request===epoch){
+        failed=true
+        if(!profile)$('dvIdentity').textContent=m[1]+' · 조회 실패'
+        message(e.data?.message||'공식 정보를 확인하지 못했어요. 다시 시도해 주세요.',true)
+      }
+    }finally{
+      if(request===epoch){
+        busy(false);stage('')
+        if(profile)identity()
+        age()
+      }
     }
-  };
+  }
   function progress(name,k,n) {
     return '<div class="line"><span>'+name+'</span><b>'+Array.from({length:n},(_,i)=>'<i class="'+(k>i?'lit':'')+'"></i>').join('')+' '+k+'/'+n+'</b></div>';
   }
@@ -387,11 +422,14 @@ function installLookup(container,controls,mine,form,board=false){
   }
   let expires=0
   function age(){
-    if(!inMaintenance && profile && Date.now()>=expires){refresh.disabled=false;refresh.textContent='↻ 최신화'}
+    if(inMaintenance){refresh.disabled=true;refresh.textContent='점검 중';return}
+    if($('submit').disabled){refresh.disabled=true;refresh.textContent='확인 중';return}
+    if(failed){refresh.disabled=false;refresh.textContent='↻ 재시도';return}
+    if(profile && Date.now()>=expires){refresh.disabled=false;refresh.textContent='↻ 최신화'}
   }
   document.addEventListener('visibilitychange',age)
   window.addEventListener('pageshow',age)
-  refresh.onclick=()=>{if(profile&&!refresh.disabled){$('character').value=profile.name+'['+profile.server+']';$('search').requestSubmit()}}
+  refresh.onclick=()=>{if(lastQuery&&!refresh.disabled){$('character').value=lastQuery;$('search').requestSubmit()}}
   const css=document.createElement('style')
   css.textContent=`
    #kjTop{display:grid;gap:9px;padding:9px 0;box-sizing:border-box;grid-column:1/-1;min-width:0}
@@ -412,6 +450,15 @@ function installLookup(container,controls,mine,form,board=false){
    @media(max-height:550px){#kjTop{grid-template-columns:1fr 1fr;gap:10px}#kjTop #dvHero{height:42px}#dvIdentity{font-size:16px}#dvIdentity img{width:24px;height:24px}#dvHero #dvSync{min-width:0;height:30px;font-size:11px}}
    @media(max-height:550px) and (min-width:600px){html body .dv #workspace{grid-template-rows:auto minmax(0,1fr)}}
    `:'')
+  css.textContent+=`
+    #arcanaImportDialog.is-carousel{margin:auto!important;padding:0!important;background:transparent!important;border:none!important;overflow:visible!important}
+    #arcanaImportDialog.is-carousel section{display:block!important}
+    #arcanaImportDialog.is-carousel #arcanaImportList{display:grid!important;padding:0!important;gap:0!important}
+    #arcanaImportDialog.is-carousel .picker-photo{object-fit:cover!important}
+    #dvHero[data-flow] .kjFlow>b{right:95px}
+    #dvIdentity{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #dvSync{flex:none}
+    `
   document.head.append(css)
   if(mobileBoard)$('workspace').prepend(top)
   $('dvClose').setAttribute('aria-label','닫기')
@@ -449,55 +496,44 @@ function installLookup(container,controls,mine,form,board=false){
     `
   }
   if(mobileBoard)css.textContent+='@media(max-height:265px) and (min-width:460px){html body .dv #workspace{padding-block:2px;row-gap:3px}#kjTop{padding-block:0}#kjTop #dvHero{height:34px}}'
-  const picker=$('dvPicker'), members=$('dvMembers');
-  let listRequest=0;
-  const token=()=>window.KinojoAuth?.getToken?.() || window.KinojoAuthSessionCore?.getToken?.() || '';
-  $('dvClose').onclick=()=>picker.close();
-  picker.onclose=()=>{ ++listRequest; members.replaceChildren(); };
-  window.addEventListener('kinojo:auth-changed',()=>picker.close());
-  $('dvMine').onclick=async()=>{
-    const sessionToken=token();
-    if(!sessionToken){
-      if(!window.KinojoAuth?.openLoginModal){members.textContent='상단 로그인 버튼에서 로그인한 뒤 다시 조회해 주세요.';picker.showModal();return}
-      window.KinojoAuth.openLoginModal('로그인하면 내 캐릭터를 선택할 수 있어요.');
-      return;
+  const picker=$('dvPicker')
+  picker.id='arcanaImportDialog'
+  picker.className='arcana-class-dialog arcana-import-dialog'
+  picker.setAttribute('aria-labelledby','arcanaImportTitle')
+  picker.innerHTML='<section><header><h2 id="arcanaImportTitle">내 캐릭터 선택</h2><button type="button" id="arcanaImportClose" aria-label="닫기">×</button></header><p id="arcanaImportStatus" role="status"></p><div class="arcana-import-list-wrap"><div id="arcanaImportList" class="arcana-import-list"></div></div></section>'
+  const token=()=>window.KinojoAuth?.getToken?.()||''
+  let activeList
+  const adapter={
+    dialog:picker,status:$('arcanaImportStatus'),list:$('arcanaImportList'),
+    getToken:token,
+    invoke:(name,payload)=>window.KinojoSupabaseClientCore.invokeEdgeFunction(name,payload,{timeoutMs:20000}),
+    isCurrent:r=>r===activeList&&picker.open&&r.token===token(),
+    loadCharacter(r,c){
+      if(!adapter.isCurrent(r))return
+      picker.close()
+      $('character').value=c.characterName+'['+c.serverName+']'
+      $('search').requestSubmit()
     }
-    const request=++listRequest;
-    const current=()=>request===listRequest && picker.open && sessionToken===token();
-    members.textContent='캐릭터 목록을 불러오는 중입니다.';
-    picker.showModal();
+  }
+  $('arcanaImportClose').onclick=()=>picker.close()
+  picker.onclick=e=>{if(e.target===picker)picker.close()}
+  window.addEventListener('kinojo:auth-changed',()=>{picker.close();if(!token()){saved.clear();lastQuery=null;reset()}})
+  $('dvMine').onclick=()=>KJLookup.mine(async()=>{
+    const request=activeList={token:token()},carousel=ArcanaApp.characterCarousel
+    carousel.beginList(adapter,request)
+    picker.showModal()
     try{
-      const result=await window.KinojoSupabaseClientCore.invokeEdgeFunction('kinojo-member-profile',
-        {action:'characters',sessionToken},{timeoutMs:20000});
-      if(!current())return;
-      if(!result?.ok || !Array.isArray(result.characters))throw new Error();
-      const rows=result.characters.filter(c=>c.characterName && c.serverName)
-        .sort((a,b)=>(Number(b.displayCombatPower)||0)-(Number(a.displayCombatPower)||0));
-      members.textContent=rows.length?'':'등록된 캐릭터가 없습니다.';
-      for(const c of rows){
-        const button=document.createElement('button');
-        button.type='button';
-        const name=c.characterName+'['+c.serverName+']';
-        const job=jobs.find(j=>j.name===c.className);
-        if(job){
-          const icon=new Image(21,21);
-          icon.alt=job.name;
-          icon.src=job.icon;
-          button.append(icon);
-        }
-        button.append(name);
-        button.onclick=()=>{
-          if(!current())return;
-          picker.close();
-          $('character').value=name;
-          $('search').requestSubmit();
-        };
-        members.append(button);
-      }
+      const rows=(await carousel.members(adapter,request.token)).filter(c=>c.characterName&&c.serverName)
+      if(!adapter.isCurrent(request))return
+      if(rows.length)return carousel.show(adapter,request,rows)
+      carousel.endList(adapter,request)
+      adapter.status.textContent='연결된 캐릭터가 없어요.'
     }catch{
-      if(current())members.textContent='캐릭터 목록을 불러오지 못했어요. 잠시 후 다시 조회해 주세요.';
+      if(!adapter.isCurrent(request))return
+      carousel.endList(adapter,request)
+      adapter.status.textContent='목록을 불러오지 못했어요. 다시 시도해 주세요.'
     }
-  };
+  })
   function mountHeading(){
     const heading=document.querySelector('.kinojo-page-heading');
     if(!heading)return;
