@@ -83,6 +83,9 @@ def merge(name, app, base, web):
     # Web-only shell cache keys must not override packaged navigation or script order.
     if name in ('arcana/index.html', 'm/sanctuary/index.html'):
         web = re.sub(rb'(/ui/kinojo-(?:common-ui|bgm-navigation)[.]js[?][^"]+?)(?:&amp;(?:frame|menu)=[0-9]+)+(?=")', rb'\1', web)
+        if name == 'm/sanctuary/index.html':
+            # Web lookup cache keys do not change the packaged file paths.
+            web = re.sub(rb'((?:kinojo-common-ui[.]css|sanctuary-management-(?:draft|inline-slot)[.]js)[?][^"]+?)&amp;lookup=[0-9]+(?=")', rb'\1', web)
         guard = rb'/core/kinojo-route-guard[.]js[?]cache=[0-9]+(?=")'
         original_guard = re.search(guard, base)
         if original_guard:
