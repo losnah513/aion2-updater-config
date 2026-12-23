@@ -45,3 +45,7 @@ download = b'    <a href="/alert/">app</a>\n'
 board = b'    <a href="/daevanion/">board</a>\n'
 assert merge('ui/kinojo-common-ui.js', shell_app, shell_base + download,
              shell_base.replace(b'menu', b'new menu') + board + download) == shell_app.replace(b'menu', b'new menu')
+for asset in (b'kinojo-common-ui.css',b'sanctuary-management-draft.js',b'sanctuary-management-inline-slot.js'):
+    base_lookup = b'src="' + asset + b'?cache=10"'
+    web_lookup = base_lookup.replace(b'10"',b'10&amp;lookup=2026122301"')
+    assert merge('m/sanctuary/index.html', b'phone', base_lookup, web_lookup) == b'phone'
