@@ -286,6 +286,18 @@ ArcanaApp.characterCarousel = {
 window.KJLookup=(()=>{
  const css=document.createElement('style')
  css.textContent=`
+ @keyframes kjStarlight{to{background-position:188px 0,254px -58px,158px 0,158px 0}}
+ :is(.arcana-character-entry,.kj-welcome,#dvHero){position:relative;isolation:isolate}
+ :is(.arcana-character-entry,.kj-welcome,#dvHero):not([data-flow])::after{
+   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit!important;
+   background-image:radial-gradient(circle at 28% 24%,#fff 0 .8px,#a8eaff77 1.1px,transparent 2px),
+    radial-gradient(circle at 70% 65%,#e6ffff 0 1px,#8adcff88 1.6px,transparent 4px),
+    radial-gradient(ellipse 1.5px 6px at 53% 43%,white,transparent),
+    radial-gradient(ellipse 5px 1.6px at 53% 43%,white,transparent);
+   background-size:94px 36px,127px 58px,158px 79px,158px 79px;
+   opacity:.66;animation:kjStarlight 12s linear infinite
+ }
+ @media(prefers-reduced-motion:reduce){:is(.arcana-character-entry,.kj-welcome,#dvHero):not([data-flow])::after{animation:none}}
  @keyframes kjDrift{to{background-position:130px -26px,220px 17px,316px -12px}}
  .kjFlow{position:absolute!important;inset:0!important;overflow:hidden;isolation:isolate;pointer-events:none;z-index:0;background:#152749;border-radius:inherit!important}
  .kjFlow>i{position:absolute;inset:0 auto 0 0;width:var(--done);background:linear-gradient(112deg,#1c3969,#2057ac 64%,#248ae1);transition:width .42s;overflow:hidden}
