@@ -1236,8 +1236,12 @@ function installLookup(container,controls,mine,form,board=false){
    ref.toggleAttribute('data-current',ready&&!inMaintenance)
    if(ready&&!inMaintenance)important(ref,'display','none');else ref.style.removeProperty('display')
    important(trigger,'display','flex')
+   important(trigger,'padding','0')
+   important(trigger,'border','0')
+   important(trigger,'margin','0')
+   important(trigger,'gap','8px')
    const icon=trigger.querySelector('.sync-icon')
-   for(const prop of ['width','height','min-width','min-height'])important(icon,prop,'clamp(30px,9vw,39px)')
+   for(const prop of ['width','height','min-width','min-height'])important(icon,prop,'var(--kj-icon)')
    if(inMaintenance){ref.disabled=true;ref.title='게임 서버 점검 중';ref.textContent='점검 중';ref.setAttribute('aria-label',ref.title);return}
    ref.disabled=ready||state==='checking'
    ref.title=ready?'최신 상태':state==='checking'?'확인 중':state==='changed'?'새 정보 적용':'공식 정보 다시 확인'
@@ -1257,7 +1261,7 @@ function installLookup(container,controls,mine,form,board=false){
  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-width:0!important;padding:0!important;min-height:42px!important}
  html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync]::before,html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync]::after,html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] span:not(#arcanaCharacterName){display:none!important;content:none!important}
  html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] #arcanaCharacterName{font-size:clamp(19px,5.7vw,23px)!important;font-weight:800!important;line-height:1.3!important;letter-spacing:-.05em!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
- html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] img.sync-icon:not([hidden]){width:clamp(30px,9vw,39px)!important;height:clamp(30px,9vw,39px)!important;flex:none!important}
+ html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] img.sync-icon:not([hidden]){width:var(--kj-icon)!important;height:var(--kj-icon)!important;flex:none!important}
  html body #arcanaRefresh#arcanaRefresh#arcanaRefresh:not([hidden]){border-radius:11px!important;height:39px!important;min-height:0!important;width:auto!important;min-width:88px!important;padding:0 11px!important;font-size:13px!important;white-space:nowrap!important}
  html body #arcanaRefresh#arcanaRefresh#arcanaRefresh:disabled{opacity:1!important;background:#ffffff0e!important;border:1px solid #ffffff38!important;color:#d4e4f8!important;animation:none!important;cursor:default!important;box-shadow:none!important}
  html body #arcanaRefresh#arcanaRefresh:disabled:before,html body #arcanaRefresh#arcanaRefresh:disabled:after{display:none!important}
@@ -1611,11 +1615,8 @@ function installLookup(container,controls,mine,form,board=false){
    if(inlinePlans.parentElement!==entry)entry.insertBefore(inlinePlans,id('Refresh'))
    if(entry.hasAttribute('data-result')){
      for(const prop of ['gap','grid-template-columns'])entry.style.removeProperty(prop)
-     entry.style.removeProperty('--kj-inset')
-     for(const prop of ['gap','flex-wrap','overflow'])trigger.style.removeProperty(prop)
-     for(const prop of ['min-width','--kj-name'])id('CharacterName').style.removeProperty(prop)
-     const icon=trigger.querySelector('.sync-icon')
-     for(const prop of ['width','height','min-width','min-height'])important(icon,prop,'clamp(30px,9vw,39px)')
+     for(const prop of ['flex-wrap','overflow'])trigger.style.removeProperty(prop)
+     id('CharacterName').style.removeProperty('min-width')
      entry.removeAttribute('data-result')
    }
    brief.style.removeProperty('display')
@@ -1636,16 +1637,10 @@ function installLookup(container,controls,mine,form,board=false){
      entry.dataset.result=''
      important(brief,'display','none')
      const total=Math.min(3,r.routes.length)
-     const size=(desktop.matches||split.matches)?total*111:total===1?108:total===2?160:204
-     important(entry,'grid-template-columns','minmax(0,1fr) min('+size+'px, '+(total===1?35:total===2?49:61)+'%)'+(ref.hasAttribute('data-current')?'':' auto'))
+     // Reserve the natural identity width before distributing room among the plans.
+     important(entry,'grid-template-columns','minmax(0,max-content) minmax(0,1fr)'+(ref.hasAttribute('data-current')?'':' auto'))
      important(entry,'gap','5px')
-     if(!desktop.matches&&!split.matches){
-       important(entry,'--kj-inset','9px')
-       important(trigger,'gap','4px')
-       important(id('CharacterName'),'--kj-name',total===3?'16px':'18px')
-       const icon=trigger.querySelector('.sync-icon')
-       for(const prop of ['width','height','min-width','min-height'])important(icon,prop,total===3?'22px':'27px')
-     }
+     important(inlinePlans,'max-width',(total*111)+'px')
      important(trigger,'flex-wrap','nowrap')
      important(trigger,'overflow','hidden')
      important(id('CharacterName'),'min-width','0')
@@ -1662,19 +1657,28 @@ function installLookup(container,controls,mine,form,board=false){
        },'pick',active)
        pick.title='반지 '+data.changes.rings+'곳 · 아르카나 '+new Set(C.guideChanges(data).map(x=>x.part)).size+'개 · 장비 '+data.changes.gear+'곳'
        pick.setAttribute('aria-label','추천 '+(i+1)+' '+tally+' '+pick.title+(active&&missing?' · 미달 사유 보기':''))
-       pick.append(node('b','','추천 '+(i+1)),node('small',active&&missing?'miss':'',tally))
+       const count=node('small',active&&missing?'miss':'',hits+'/'+data.rows.length)
+       count.append(node('span','suffix',' 달성'))
+       pick.append(node('b','','추천 '+(i+1)),count)
        compact.append(pick)
      }
      dock.append(skin.cloneNode(true),node('style','',`:host{display:block;min-width:0}
 .bar{background:none;padding:0;min-height:0;margin:0;box-shadow:none;display:block}
-.bar .plans{display:flex;width:100%;max-width:none;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-.bar .plans button.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:10px;min-width:0;flex:1 0 calc((100% - 8px)/3);min-height:44px;padding:3px 0;text-align:center;line-height:1.3;font-size:12px;white-space:nowrap;scroll-snap-align:start}
+.bar .plans{container-type:inline-size;display:flex;width:100%;max-width:none;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.bar .plans button.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:10px;min-width:32px;flex:1 0 calc((100% - 8px)/3);min-height:44px;padding:3px 0;text-align:center;line-height:1.3;font-size:12px;white-space:nowrap;scroll-snap-align:start}
 .bar .plans button.pick small{display:block;font-size:11px;font-weight:600;line-height:1.3;opacity:1;padding:0;white-space:nowrap}
 .bar .plans button.pick b{display:block;font-size:inherit}
 .bar .plans button.pick .miss{color:#93500b}
 @media(max-width:379px){.bar .plans button.pick small{font-size:10px}}
 @media(min-width:720px){.bar .plans button.pick{font-size:14px;min-height:46px}.bar .plans button.pick small{font-size:12px}}
 @media(max-height:550px) and (max-width:1049px){.bar .plans button.pick{min-height:32px;font-size:11px;padding:0;gap:0}.bar .plans button.pick small{font-size:10px}}
+@container (max-width:202px){
+ .plans:has(button:nth-child(3)) .suffix{display:none}
+ .bar .plans:has(button:nth-child(3)) button.pick{font-size:11px;min-height:40px;letter-spacing:-.04em}
+ .bar .plans:has(button:nth-child(3)) button.pick small{font-size:10px}
+}
+@container (max-width:127px){.bar .plans:has(button:nth-child(3)) button.pick{font-size:10px}}
+@container (max-width:132px){.plans:has(button:nth-child(2)) .suffix{display:none}}
 `),box('bar',compact))
    }
    skillView();ringView();right.replaceChildren();cardView()
