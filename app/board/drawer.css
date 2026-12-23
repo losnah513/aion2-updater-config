@@ -56,7 +56,7 @@ html,body{overflow:hidden}
  }
  .dv #workspace .boardDock button:after{margin:0;transform:rotate(-45deg)}
  .dv #workspace .boardDock button[aria-expanded=true]:after{transform:rotate(135deg)}
- .dv #workspace .drawerShade,.dv #workspace .panels{grid-area:2/1;inset:0;border-radius:12px}
+ .dv #workspace .drawerShade,.dv #workspace .panels{grid-area:2/1/3/2;inset:0;border-radius:12px}
  .dv #workspace .panels{
   left:auto;width:min(395px,100%);transform:translateX(110%);max-height:100%;
   display:flex;flex-direction:column;border:1px solid #d7e2f1
