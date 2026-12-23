@@ -835,6 +835,26 @@
     select(target);
     if (continuePlaying) void start();
   }
+  async function playlist(client,config) {
+    const key = 'kj:playlist:1:' + config.url;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+      const age = Date.now() - cached?.time;
+      if (age >= 0 && age < 30000 && cached?.data?.ok === true && Array.isArray(cached.data.tracks)) return cached.data;
+      if (age >= 0 && age < 15000 && cached?.denied) throw new Error('playlist-denied');
+    } catch (e) { if (e?.message === 'playlist-denied') throw e; }
+      const response = await fetch(config.url + '/functions/v1/kinojo-home-bgm?action=playlist', {
+        headers: client.headers(config), signal: AbortSignal.timeout(12000), cache: 'no-store'
+      });
+      if (response.status === 403) {
+        try { sessionStorage.setItem(key, JSON.stringify({ time: Date.now(), denied: true })); } catch {}
+        throw new Error('playlist-denied');
+      }
+      const result = await response.json();
+      if (!response.ok || result.ok !== true || !Array.isArray(result.tracks)) throw new Error('playlist');
+      try { sessionStorage.setItem(key, JSON.stringify({ time: Date.now(), data: result })); } catch {}
+      return result;
+  }
   async function load() {
     if (loading) return;
     loading = true;
@@ -844,11 +864,7 @@
     try {
       client = window.KinojoSupabaseClientCore;
       config = await client.ensureConfig();
-      const response = await fetch(config.url + '/functions/v1/kinojo-home-bgm?action=playlist', {
-        headers: client.headers(config), signal: AbortSignal.timeout(12000), cache: 'no-store'
-      });
-      const result = await response.json();
-      if (!response.ok || result.ok !== true || !Array.isArray(result.tracks)) throw new Error('playlist');
+      const result = await playlist(client,config);
       catalog = result.tracks.filter(t => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t.id) &&
         ['mp3', 'm4a', 'ogg'].includes(t.extension) && typeof t.title === 'string').map(t => ({
         id: t.id,
