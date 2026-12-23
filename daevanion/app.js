@@ -59,6 +59,7 @@
   }
 
   function reset() {
+    hideTip();
     ++epoch;
     busy(false);
     profile = data = boards = null;
@@ -176,6 +177,7 @@
     draw(boards[tab], selected[tab],suggested[tab]);
   }
   function draw(board, list, suggested) {
+    hideTip();
     const seq = new Map(list.map((p,i)=>[p,i+1])), open=p=>p===113||seq.has(p);
     const xy=p=>[((p-1)%15)*34+17,Math.floor((p-1)/15)*34+17];
     const info={};
@@ -203,7 +205,7 @@
     $('grid').innerHTML=svg;
     const add=suggested.filter(p=>!profile?.active[tab].includes(p)).length;
     const drop=profile?.active[tab].filter(p=>!suggested.includes(p)).length;
-    $('info').textContent=board.name+' · '+list.length+'칸'+(profile?' · 초록 표시 추가 '+add+'칸 / 빨강 표시 해제 '+drop+'칸':'')+' · 노드를 선택해 효과를 확인하세요.';
+    $('info').textContent=board.name+' · '+list.length+'칸'+(profile?' · 초록 표시 추가 '+add+'칸 / 빨강 표시 해제 '+drop+'칸':'')+' · 노드에 마우스를 올리거나 터치해 보세요.';
     $('steps').innerHTML=current?'':list.map(p=>'<li>'+info[p]+'</li>').join('');
   }
   const viewer=$('viewer'), boardPanel=document.querySelector('.dv .board');
@@ -213,6 +215,7 @@
   const frame=window.frameElement;
   let restoreFrame;
   function zoom(enabled) {
+    hideTip();
     viewer.classList.toggle('zoomed',enabled);
     $('zoom').setAttribute('aria-pressed',String(enabled));
     const area=$('grid').parentElement;
@@ -221,6 +224,7 @@
   $('zoom').onclick=()=>zoom(!viewer.classList.contains('zoomed'));
   $('expand').onclick=()=>{
     if (!profile || viewer.open) return;
+    hideTip();
     spacer.style.height=boardPanel.getBoundingClientRect().height+'px';
     boardPanel.replaceWith(spacer);
     viewer.append(boardPanel);
@@ -251,12 +255,64 @@
   viewer.oncancel=e=>{e.preventDefault();closeViewer()};
   viewer.onclick=e=>{if(e.target===viewer)closeViewer()};
   window.addEventListener('pagehide',closeViewer);
-  function inspect(event) {
-    const node=event.target.closest('g[data-cell]');
-    if(node) $('info').textContent=node.getAttribute('aria-label');
+  const grid=$('grid'), tip=$('nodeTip');
+  let inspected=null, anchor;
+  function hideTip(){
+    if(!inspected)return;
+    inspected.removeAttribute('aria-describedby');
+    inspected=null;
+    tip.hidden=true;
   }
-  for (const name of ['click','pointerover','focusin']) $('grid').addEventListener(name,inspect);
-  $('grid').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect(e)}};
+  function showTip(node){
+    if(!node || node===inspected)return;
+    hideTip();
+    inspected=node;
+    const [title,...details]=node.getAttribute('aria-label').split(' · ');
+    tip.firstElementChild.textContent=title;
+    tip.lastElementChild.textContent=details.join(' · ');
+    node.setAttribute('aria-describedby',tip.id);
+    tip.hidden=false;
+    const rect=node.getBoundingClientRect(), area=grid.parentElement.getBoundingClientRect();
+    anchor=rect;
+    const margin=8, width=tip.offsetWidth, height=tip.offsetHeight;
+    const right=document.documentElement.clientWidth-margin;
+    // Keep the card clear of the fixed site header and music player.
+    const inset=viewer.open || frame?.classList.contains('kinojo-bgm-page') ? margin : 64;
+    const top=Math.max(inset,area.top), bottom=Math.min(window.innerHeight-inset,area.bottom);
+    let x=rect.right+margin, y=(rect.top+rect.bottom-height)/2;
+    if(x+width>right){
+      x=rect.left-margin-width;
+      if(x<margin){
+        x=(rect.left+rect.right-width)/2;
+        y=rect.top-margin-height>=top?rect.top-margin-height:rect.bottom+margin;
+      }
+    }
+    tip.style.left=Math.max(margin,Math.min(x,right-width))+'px';
+    tip.style.top=Math.max(top,Math.min(y,bottom-height))+'px';
+  }
+  const cell=e=>e.target.closest('g[data-cell]');
+  grid.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='touch')showTip(cell(e));
+  });
+  grid.addEventListener('pointerout',e=>{
+    if(e.pointerType!=='touch' && inspected && !inspected.contains(e.relatedTarget))hideTip();
+  });
+  grid.addEventListener('click',e=>showTip(cell(e)));
+  grid.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))showTip(cell(e))});
+  grid.addEventListener('focusout',hideTip);
+  grid.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();showTip(cell(e))}
+  });
+  document.addEventListener('pointerdown',e=>{if(inspected && !inspected.contains(e.target))hideTip()},true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && inspected){e.preventDefault();hideTip()}
+  });
+  document.addEventListener('scroll',()=>{
+    if(!inspected)return;
+    const rect=inspected.getBoundingClientRect();
+    if(rect.top!==anchor.top || rect.left!==anchor.left)hideTip();
+  },true);
+  window.addEventListener('resize',hideTip);
   for (const job of jobs) {
     const b=button($('jobs'),job.name,null,false);
     b.disabled = true;
