@@ -264,6 +264,27 @@
   spacer.setAttribute('aria-hidden','true');
   const frame=window.frameElement;
   let restoreFrame;
+  const lookup=$('search').parentElement;
+  function mountHeading(){
+    const heading=document.querySelector('.kinojo-page-heading');
+    if(!heading)return;
+    heading.classList.add('dv-heading');
+    heading.append($('info'),lookup);
+    // The shared music shell normally mirrors text and buttons only. Keep the
+    // real input in this document so Enter, validation and focus still work.
+    if(!frame?.hasAttribute('data-kinojo-content'))return;
+    const hostBar=frame.ownerDocument.querySelector('body.kinojo-content-host > [data-persistent-bar]');
+    if(!hostBar)return;
+    heading.removeAttribute('data-shell-source');
+    const visibility=hostBar.style.visibility;
+    hostBar.style.visibility='hidden';
+    frame.style.setProperty('--frame-start','var(--kinojo-shell-top)');
+    window.addEventListener('pagehide',()=>{
+      hostBar.style.visibility=visibility;
+      frame.style.removeProperty('--frame-start');
+    },{once:true});
+  }
+  document.addEventListener('DOMContentLoaded',mountHeading,{once:true});
   function zoom(enabled) {
     hideTip();
     viewer.classList.toggle('zoomed',enabled);
@@ -277,6 +298,7 @@
     hideTip();
     spacer.style.height=boardPanel.getBoundingClientRect().height+'px';
     boardPanel.replaceWith(spacer);
+    boardPanel.append($('info'));
     viewer.append(boardPanel);
     // Persistent music navigation reserves space outside its content frame.
     if(frame?.classList.contains('kinojo-bgm-page')){
@@ -296,6 +318,7 @@
     zoom(false);
     viewer.close();
     spacer.replaceWith(boardPanel);
+    lookup.before($('info'));
     $('zoom').hidden=true;
     restoreFrame?.();
     restoreFrame=null;

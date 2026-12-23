@@ -122,6 +122,15 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   for(const [width,height] of sizes){
     const actual=await layout(width,height);
+    const heading=await page.locator('.dv-heading').boundingBox();
+    const searchBox=await page.locator('#search').boundingBox();
+    const summaryBox=await page.locator('#info').boundingBox();
+    assert(searchBox.x+searchBox.width>=heading.x+heading.width-14);
+    if(width>=931){
+      assert(Math.abs(summaryBox.x+summaryBox.width/2-heading.x-heading.width/2)<1);
+      assert(summaryBox.x+summaryBox.width<=searchBox.x);
+      assert(Math.abs(actual['.board'][1]+actual['.board'][2]-(height-60))<1);
+    }
     const [w,h]=actual['#grid'];
     const stage=await page.locator('.stage').boundingBox();
     assert(w<=stage.width+1 && w>0 && Math.abs(w-h)<1);
