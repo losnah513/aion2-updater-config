@@ -74,17 +74,37 @@
   }
 
   const panelButtons=document.querySelectorAll('.dv .panelToggle');
-  function openPanel(id) {
-    for(const button of panelButtons){
-      const body=$(button.getAttribute('aria-controls'));
-      const open=body.id===id;
-      button.setAttribute('aria-expanded',String(open));
-      body.hidden=!open;
-      if(open)body.scrollTop=0;
+  const panels=Array.from(panelButtons,button=>({
+    button,section:button.closest('section'),body:$(button.getAttribute('aria-controls'))
+  }));
+  function openPanel(id, animate=false) {
+    const smooth=animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Measure both layouts before starting either transition, including interrupted clicks.
+    const starts=panels.map(p=>p.section.getBoundingClientRect().height);
+    for(const p of panels){
+      p.motion?.cancel();
+      p.motion=null;
+      const open=p.body.id===id;
+      p.button.setAttribute('aria-expanded',String(open));
+      p.body.hidden=p.body.inert=!open;
+      if(open)p.body.scrollTop=0;
     }
+    if(!smooth)return;
+    const ends=panels.map(p=>p.section.getBoundingClientRect().height);
+    panels.forEach((p,i)=>{
+      if(Math.abs(starts[i]-ends[i])<1)return;
+      p.body.hidden=false;
+      const frames=[starts[i],ends[i]].map(h=>({height:h+'px',flexShrink:0,overflow:'hidden'}));
+      const motion=p.motion=p.section.animate(frames,{duration:290,easing:'cubic-bezier(.25,.8,.25,1)'});
+      motion.onfinish=()=>{
+        if(p.motion!==motion)return;
+        p.body.hidden=p.body.inert;
+        p.motion=null;
+      };
+    });
   }
   for(const button of panelButtons){
-    button.onclick=()=>openPanel(button.getAttribute('aria-expanded')==='true' ? null : button.getAttribute('aria-controls'));
+    button.onclick=()=>openPanel(button.getAttribute('aria-expanded')==='true' ? null : button.getAttribute('aria-controls'),true);
   }
   function reset() {
     hideTip();
