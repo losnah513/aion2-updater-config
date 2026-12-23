@@ -502,3 +502,86 @@
 .san-entry td b{color:#245bd4}
 
 .san-v3 .sg-panel .sg-seats button{min-height:32px;height:32px}
+
+/* KJ_PHONE_V1 */
+@property --kj-sky-x{syntax:"<length>";inherits:false;initial-value:0px}
+@property --kj-glint{syntax:"<percentage>";inherits:false;initial-value:0%}
+@keyframes kj-stars{to{--kj-sky-x:-198px}}
+@keyframes kj-twinkle{to{--kj-glint:85%}}
+@layer phone {
+#app :is(.btn,.link,.tag,.hint,.chip,.badge,.ico,.server,.bell,.tabs button,.toggle.on,.primary,.tones button,nav button.on):enabled,
+html body.kinophone.san-v3 :is(#kSchedule button,#kSchedule summary,#kTeams button,#phoneHero button,#sanctuaryManagementAccessAction,#sanctuaryManagementContent button,#sanTeamSwitch button,.kinojo-btn,#kinojoLoginBtn):not(:disabled):not([aria-disabled=true]){
+ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IiM1MDhjZjkiIG9wYWNpdHk9IjAuMjQiPjxjaXJjbGUgY3g9IjExIiBjeT0iMTAiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjY4IiBjeT0iMzIiIHI9IjAuODUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMjUiIGN5PSIzMiIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjE4MiIgY3k9IjEwIiByPSIwLjUiIG9wYWNpdHk9IjAuNjQiLz48Y2lyY2xlIGN4PSI0OSIgY3k9IjIyIiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTA2IiBjeT0iMTIiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSIxNjMiIGN5PSIzNiIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMzAiIGN5PSIzOCIgcj0iMC44NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijg3IiBjeT0iMTgiIHI9IjAuNjUiIG9wYWNpdHk9IjAuNjQiLz48Y2lyY2xlIGN4PSIxNDQiIGN5PSIzMiIgcj0iMC41IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTEiIGN5PSIyNCIgcj0iMC44NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjY4IiBjeT0iNTAiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMjUiIGN5PSI1NCIgcj0iMC41IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iMTgyIiBjeT0iMzYiIHI9IjAuODUiIG9wYWNpdHk9IjAuNjQiLz48Y2lyY2xlIGN4PSI0OSIgY3k9IjUyIiByPSIwLjY1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTA2IiBjeT0iNDYiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE2MyIgY3k9IjE4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMzAiIGN5PSIyNCIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijg3IiBjeT0iOCIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iMTQ0IiBjeT0iMjYiIHI9IjAuODUiIG9wYWNpdHk9IjAuNzciLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjIyIiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iNjgiIGN5PSI1MiIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMjUpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTcgMzcpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),linear-gradient(123deg,#ffffff23,transparent 45%,#6798ff1c)!important;
+ background-size:198px 62px,cover!important;background-position:var(--kj-sky-x) center,center!important;
+ box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 0 #29599c12,0 2px 6px #173d8508!important
+}
+#app :is(.primary,.tag,.chip.on,.toggle.on,.tones button.on,.bell.on,[data-a="install"]):enabled,
+html body.kinophone.san-v3 :is(#sanctuaryManagementAddTeam,#kTeams button,#sanScope button[aria-pressed=true],#sanWeekToggle[aria-expanded=true],#sanTeamSwitch button[aria-pressed=true],#sanctuaryManagementAccessAction,#sanEntry,.kinojo-btn:not(.secondary):not(.danger)):enabled:not([aria-disabled=true]){
+ background-color:#1d54cf!important;color:white!important;
+ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IiNiNmZhZmYiIG9wYWNpdHk9IjAuNjUiPjxjaXJjbGUgY3g9IjIzIiBjeT0iMjIiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNDQiIHI9IjAuODUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSI0NCIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjQiIGN5PSIyMiIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSIzNCIgcj0iMC44NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjExOCIgY3k9IjI0IiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iMTc1IiBjeT0iNDgiIHI9IjAuNSIgb3BhY2l0eT0iMC4zOCIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iNTAiIHI9IjAuODUiIG9wYWNpdHk9IjAuNTEiLz48Y2lyY2xlIGN4PSI5OSIgY3k9IjMwIiByPSIwLjY1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iMTU2IiBjeT0iNDQiIHI9IjAuNSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjIzIiBjeT0iMzYiIHI9IjAuODUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSI4MCIgY3k9IjYiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSIxMCIgcj0iMC41IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iNCIgY3k9IjQ4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI4IiByPSIwLjY1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTE4IiBjeT0iNTgiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE3NSIgY3k9IjMwIiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIzNiIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMjAiIHI9IjAuNSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjM4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMjMiIGN5PSIzNCIgcj0iMC42NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iOCIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMjMpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTcgMjUpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),linear-gradient(111deg,#143ca8,#235bf0 49%,#1a72df)!important;
+ background-size:198px 62px,cover!important;
+ box-shadow:inset 0 1px 2px #b4e2ffad,inset 0 -1px 1px #10359170,0 3px 8px #1e58cc20!important;
+ text-shadow:0 1px 3px #12338fb0!important
+}
+@media(prefers-reduced-motion:no-preference){
+#app :is(.primary,.tag,.chip.on,.tones button.on,[data-a="install"]):enabled,
+html body.kinophone.san-v3 :is(#sanctuaryManagementAddTeam,#kTeams button,#sanScope button[aria-pressed=true],#sanWeekToggle[aria-expanded=true],#sanTeamSwitch button[aria-pressed=true],#sanctuaryManagementAccessAction,#sanEntry,.kinojo-btn:not(.secondary):not(.danger)):enabled:not([aria-disabled=true]){
+ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjk1Ij48Y2lyY2xlIGN4PSI0IiBjeT0iMyIgcj0iMC41IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSIyNSIgcj0iMC44NSIgb3BhY2l0eT0iMC4zOCIvPjxjaXJjbGUgY3g9IjExOCIgY3k9IjI1IiByPSIwLjY1IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iMTc1IiBjeT0iMyIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxNSIgcj0iMC44NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iNSIgcj0iMC42NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjI5IiByPSIwLjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIyMyIgY3k9IjMxIiByPSIwLjg1IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iODAiIGN5PSIxMSIgcj0iMC42NSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjEzNyIgY3k9IjI1IiByPSIwLjUiIG9wYWNpdHk9IjAuNzciLz48Y2lyY2xlIGN4PSI0IiBjeT0iMTciIHI9IjAuODUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSI2MSIgY3k9IjQzIiByPSIwLjY1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMTE4IiBjeT0iNDciIHI9IjAuNSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjE3NSIgY3k9IjI5IiByPSIwLjg1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSI0NSIgcj0iMC42NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMzkiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjExIiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMjMiIGN5PSIxNyIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNTciIHI9IjAuNSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjEzNyIgY3k9IjE5IiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iNCIgY3k9IjE1IiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI0NSIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMTgpIj48YW5pbWF0ZSBhdHRyaWJ1dGVOYW1lPSJvcGFjaXR5IiB2YWx1ZXM9IjAuMzY7MTswLjM2IiBkdXI9IjMuNXMiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PGNpcmNsZSByPSI2IiBvcGFjaXR5PSIuMDYiLz48Y2lyY2xlIHI9IjMiIG9wYWNpdHk9Ii4xNyIvPjxwYXRoIGQ9Ik0wIC00IFEuMyAtLjMgNCAwIFEuMyAuMyAwIDQgUS0uMyAuMyAtNCAwIFEtLjMgLS4zIDAgLTQiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTU3IDQ0KSI+PGFuaW1hdGUgYXR0cmlidXRlTmFtZT0ib3BhY2l0eSIgdmFsdWVzPSIwLjM2OzE7MC4zNiIgZHVyPSIyLjg1cyIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiLz48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IiNiNmZhZmYiIG9wYWNpdHk9IjAuNjUiPjxjaXJjbGUgY3g9IjIzIiBjeT0iMjIiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNDQiIHI9IjAuODUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSI0NCIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjQiIGN5PSIyMiIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSIzNCIgcj0iMC44NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjExOCIgY3k9IjI0IiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iMTc1IiBjeT0iNDgiIHI9IjAuNSIgb3BhY2l0eT0iMC4zOCIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iNTAiIHI9IjAuODUiIG9wYWNpdHk9IjAuNTEiLz48Y2lyY2xlIGN4PSI5OSIgY3k9IjMwIiByPSIwLjY1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iMTU2IiBjeT0iNDQiIHI9IjAuNSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjIzIiBjeT0iMzYiIHI9IjAuODUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSI4MCIgY3k9IjYiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSIxMCIgcj0iMC41IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iNCIgY3k9IjQ4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI4IiByPSIwLjY1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTE4IiBjeT0iNTgiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE3NSIgY3k9IjMwIiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIzNiIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMjAiIHI9IjAuNSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjM4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMjMiIGN5PSIzNCIgcj0iMC42NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iOCIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMjMpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTcgMjUpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),radial-gradient(ellipse at var(--kj-glint) 115%,#55e9ff80,transparent 56%),linear-gradient(111deg,#143ca8,#235bf0 49%,#1a72df 83%,#174dbd)!important;
+ background-size:198px 62px,198px 62px,100% 100%,100% 100%!important;
+ background-position:var(--kj-sky-x) center,calc(var(--kj-sky-x) * 2 + 55px) center,center,center!important;
+ animation:kj-stars 19s linear infinite,kj-twinkle 3.7s ease-in-out alternate infinite!important
+}
+}
+#app .hero button.tag{min-height:40px!important;padding-inline:14px!important;border-radius:24px!important}
+#app .pane .tabs{gap:5px!important;padding-block:4px!important;align-items:center}
+#app .tabs button{border-radius:12px!important;min-height:40px;padding:0 9px!important}
+#app .tabs button.on{background-color:#fff!important}
+#app .tabs button.on:after{display:none!important}
+#app .bell,#app .ico{border-radius:50%!important}
+#app .listrow button.row.grow{min-width:0;min-height:50px}
+#app .listrow .grow{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+#app .pane{min-width:0}
+#app .listrow{scroll-margin-block:50px 8px}
+@container device (width < 365px){
+ #app .tabs button{padding:0 5px!important;font-size:13px!important}
+ #app .listrow .row{gap:6px!important}
+ #app .listrow strong{font-size:14px}
+ #app .server{font-size:13px}
+}
+@container device (width >= 640px){
+ #app main{grid-template-columns:minmax(278px,39%) minmax(0,1fr)!important}
+ #app main .pane{overscroll-behavior:contain;padding-inline:clamp(12px,2vw,24px)!important;padding-top:12px!important;scroll-padding-bottom:20px}
+ #app .hero{min-height:clamp(155px,33dvh,232px)!important}
+}
+@container device (height < 490px){
+ #app main .pane{padding-top:5px!important}
+ #app .hero{min-height:120px!important;padding:11px 14px!important}
+ #app .hero b{font-size:26px!important}
+ #app .hero h1{font-size:17px!important;margin:4px 0!important}
+ #app .hero button.tag{min-height:36px!important}
+ #app #sheet{max-height:96dvh!important;padding-block:10px!important;overflow:auto!important}
+}
+html body.kinophone.san-v3 #kSchedule{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(50px,.7fr)!important;gap:6px!important}
+html body.kinophone.san-v3 #kSchedule #sanScope:not(:empty){display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;width:100%!important}
+html body.kinophone.san-v3 #kSchedule :is(button,summary){min-width:0!important;white-space:normal!important;word-break:keep-all!important;padding-inline:3px!important}
+html body.kinophone.san-v3 #kTeams{gap:8px!important;min-width:0!important}
+html body.kinophone.san-v3 #kTeams button{min-height:42px!important}
+html body.kinophone.san-v3 #phoneHero:before{line-height:1.32;word-break:keep-all}
+@media(max-width:365px){
+ html body.kinophone.san-v3 #kSchedule :is(button,summary){font-size:12px!important;letter-spacing:-.04em!important}
+ html body.kinophone.san-v3 #phoneHero:before{font-size:16px!important}
+ html body.kinophone.san-v3 #phoneHero{padding-inline:10px!important}
+}
+@media(min-width:640px){
+ html body.kinophone.san-v3 .kinojo-page-heading:has(#phoneHero){display:grid!important;grid-template-columns:minmax(200px,36%) minmax(0,1fr)!important;align-items:stretch!important;gap:10px!important}
+ html body.kinophone.san-v3 #kSchedule{margin:0!important;align-content:center!important;min-width:0!important}
+ html body.kinophone.san-v3 #phoneHero{min-height:88px!important;margin:0!important;flex-wrap:wrap;align-content:center}
+ html body.kinophone.san-v3 #phoneHero:before{font-size:17px!important}
+ html body.kinophone.san-v3 #kTeams{margin:8px 0!important;padding:10px 14px!important}
+}
+@media(max-height:470px){
+ html body.kinophone.san-v3 #phoneHero{min-height:56px!important;padding-block:4px!important}
+ html body.kinophone.san-v3 #kTeams{padding:6px 10px!important;margin:5px 0!important}
+ html body.kinophone.san-v3 #kSchedule :is(button,summary){min-height:38px!important}
+}
+}
