@@ -57,7 +57,7 @@
     }
     return used === result.points;
   }
-  const initialStatus = $('status').textContent;
+
   function reset() {
     ++epoch;
     busy(false);
@@ -72,12 +72,12 @@
     $('slider').value = 0;
     $('mode').selectedIndex = 0;
     $('numbers').checked = $('sequence').open = false;
-    $('clear').hidden = $('compare').hidden = $('sequence').hidden = true;
+    $('compare').hidden = $('sequence').hidden = true;
     for (const id of ['tabs','grid','steps','info','summary','modeHint']) $(id).replaceChildren();
     for (const [id,title] of [['skills','핵심 스킬'],['unique','유일 능력치'],['common','일반 능력치']]) {
       $(id).innerHTML = '<h2>'+title+'</h2><p>캐릭터 조회 후 표시됩니다.</p>';
     }
-    message(initialStatus);
+    message('');
   }
   async function select(job, result, request) {
     try {
@@ -90,10 +90,10 @@
       tab = 0;
       $('workspace').classList.remove('empty');
       $('points').disabled = false;
-      $('clear').hidden = $('compare').hidden = !profile;
+      $('compare').hidden = !profile;
       $('classLabel').textContent = job.name;
       for (const b of $('jobs').children) b.setAttribute('aria-pressed', String(b.dataset.job === job.key));
-      message(profile.name+'['+profile.server+'] · '+job.name+' · 사용 '+profile.points+'P');
+      message('');
       $('character').value = profile.name+'['+profile.server+']';
       points(profile.points, true);
     } catch {
@@ -222,8 +222,7 @@
   $('current').onclick=()=>{current=true;render()};
   $('character').oninput=()=>{
     if(profile || $('submit').disabled) reset();
-    else if($('status').classList.contains('error')) message(initialStatus);
+    else if($('status').classList.contains('error')) message('');
   };
-  $('clear').onclick=()=>{$('character').value='';reset();$('character').focus()};
   reset();
 })();

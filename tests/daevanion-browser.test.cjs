@@ -66,13 +66,22 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await page.locator('#grid g').count(),153);
   assert.equal(await page.locator('#grid image').count(),153);
   await page.waitForFunction(()=>document.querySelectorAll('#grid g.loaded').length===153,null,{timeout:15000});
+  assert.equal(await page.textContent('#status'),'');
+  for(const [width,height] of [[1920,902],[1366,768],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(200);
+    const {top,bottom}=await page.locator('#grid').evaluate(el=>el.getBoundingClientRect().toJSON());
+    console.log('board',width,height,top,bottom);
+    assert(bottom<=height-47);
+    if(process.env.DV_SHOTS)await page.screenshot({path:'../dvboard'+width+'.png'});
+  }
   await page.locator('#points').fill('0');assert.equal(await page.locator('#grid .active').count(),1);
   await page.locator('#quick button').last().click();
   await page.selectOption('#mode','0');
   for(let b of await page.locator('#tabs button').all()){await b.click();assert.equal(await page.locator('#grid .active.Unique').count(),8)}
   await page.click('#current');
   await page.click('#recommend');
-  await page.click('#clear');
+  await page.fill('#character','');
   await empty();
   assert.equal(await page.inputValue('#character'),'');
   if(!process.env.DV_LIVE){
