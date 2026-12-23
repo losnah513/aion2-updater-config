@@ -795,4 +795,20 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  const ui=A.ui.renderRecommendationResult
  A.ui.renderRecommendationResult=function(...args){ui.apply(this,args);A.tabs.setRecommendTab('advice')}
+ // Reset the rendered sync state along with the imported profile.
+ const clearImport=A.characterImport.clear
+ A.characterImport.clear=function(...args){
+   const {summary,refresh}=A.characterImport
+   delete summary.dataset.sync
+   summary.querySelectorAll('.sync-icon,.sync-hint').forEach(el=>el.remove())
+   id('CharacterName').textContent=''
+   summary.lastElementChild.textContent='캐릭터 정보'
+   summary.parentElement.style.removeProperty('--kj-progress')
+   for(const el of [summary,id('RunSimulation')]){
+     el?.classList.remove('sync-unknown')
+     el?.style.removeProperty('--sync-progress')
+   }
+   refresh.disabled=false
+   return clearImport.apply(this,args)
+ }
 })
