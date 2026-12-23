@@ -600,11 +600,12 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    const fit=G.fit(input,caps,{left:900000})
    return fit.targets.every(t=>t.goal===t.requested)
  }
- function choose(k,v){
-   const a={...S.targetSkillLevels},p=selected(),map=pass?p:a
+ function choose(k,v,passive=pass){
+   const a={...S.targetSkillLevels},p=selected(),map=passive?p:a
    if(map[k]===v)delete map[k];else map[k]=v
    targets(a,p);T.render();A.app.resetRecommendation();A.app.updateCharacterSaveButtonState()
  }
+ const split=matchMedia('(min-width:720px) and (max-width:1049px)')
  T.render=function(){
    setup();syncRings()
    const a=S.targetSkillLevels||{},p=selected(),has=S.hasSelectedClass
@@ -620,6 +621,8 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    list.replaceChildren();passList.replaceChildren()
    list.hidden=pass;id('PassivePanel').hidden=!pass
    if(!has)return
+   for(const passive of (split.matches&&profile?[false,true]:[pass]))renderGroup(passive)
+   function renderGroup(pass){
    const host=pass?passList:list,lock=panel.matches('.is-saved,.is-saving')
    const sample=pass&&usageFor()
    if(sample){
@@ -638,7 +641,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
      const choices=pass?levelChoices(skill):[16,20].map((n,i)=>({n,count:active.counts?.[1-i]}))
      const total=pass?sample?.n:active.sample?.n
      for(const {n:v,count} of choices){
-       const on=current===v,b=button(v,()=>choose(skill,v),on)
+       const on=current===v,b=button(v,()=>choose(skill,v,pass),on)
        b.dataset.skill=skill;b.dataset.level=v;b.dataset.editorInput=''
        const pct=total&&Number.isFinite(count)?usageRate(count,total):'—'
        b.title=skill+' '+v+'레벨'+(pass?' · '+count+' / '+total+'명 · 채택률 '+pct:'')
@@ -650,6 +653,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
      }
      if(!choices.length)buttons.append(node('small','','표본 없음'))
      line.append(label,node('span','',profile?row?.official??'—':14),buttons);host.append(line)
+   }
    }
  }
  const unlock=A.panelLock.unlock
@@ -1098,7 +1102,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    if(fits&&window.scrollY)window.scrollTo({top:0,behavior:'instant'})
    host.toggleAttribute('data-fits',fits)
    if(host.style.height!==height+'px')host.style.height=height+'px'
-   for(const el of view.querySelectorAll('#skillList,#ring,#card,.equipmentScroll'))fade(el)
+   for(const el of view.querySelectorAll('#skillList,#passiveList,#ring,#card,.equipmentScroll'))fade(el)
  }
  const desktop=matchMedia('(min-width:1050px)')
  desktop.addEventListener('change',refreshView)
@@ -1278,7 +1282,7 @@ function installLookup(container,controls,mine,form,board=false){
  }
  document.addEventListener('pointerdown',closeOutside)
  document.addEventListener('focusin',closeOutside)
- const ro=new ResizeObserver(measure)
+ let measureFrame;const ro=new ResizeObserver(()=>{cancelAnimationFrame(measureFrame);measureFrame=requestAnimationFrame(measure)})
  for(const el of [id('CharacterSummary').parentElement,workspace,layout.parentElement.querySelector('header')])if(el)ro.observe(el)
  window.addEventListener('resize',measure)
  function refreshView(){cancelAnimationFrame(raf);raf=requestAnimationFrame(paint)}
@@ -1301,7 +1305,11 @@ function installLookup(container,controls,mine,form,board=false){
    const seg=box('seg')
    for(const p of [false,true])seg.append(btn((p?'패시브':'액티브')+' · '+count(p?ps:active),()=>{if(pass!==p){pass=p;T.render();skillView()}},'',pass===p))
    decorateLabels(seg)
-   const list=scroller(part('skillList'));list.setAttribute('aria-label',pass?'패시브 스킬':'액티브 스킬')
+   const cols=box('skillCols')
+   const head=heading('스킬 선택',node('span','', '사용 '+(used+shared)+'/'+total+'점 · 남은 '+(total-used-shared)+'점'))
+   for(const kind of split.matches?[false,true]:[pass])renderSkills(kind)
+   function renderSkills(pass){
+   const list=scroller(part(pass&&split.matches?'passiveList':'skillList'));list.setAttribute('aria-label',pass?'패시브 스킬':'액티브 스킬')
    const kind=Number(pass);list.addEventListener('scroll',()=>offset[kind]=list.scrollTop)
    const lines=[...(pass?passList:document.getElementById('arcanaTargetSkillList')).querySelectorAll('.kj-line')]
    const policy=pass&&usageFor(),rates=new Map()
@@ -1339,7 +1347,7 @@ function installLookup(container,controls,mine,form,board=false){
        label.title='PvE 장비 채용률 '+rate.count+' / '+rate.total+'부위 · 2026.12.23'
      }
      for(const orig of opts){
-       const n=+orig.dataset.level,b=btn(n,()=>{if(m)A.app.resetRecommendation();choose(name,n)},'',(pass?ps:active)[name]===n)
+       const n=+orig.dataset.level,b=btn(n,()=>{if(m)A.app.resetRecommendation();choose(name,n,pass)},'',(pass?ps:active)[name]===n)
        b.disabled=orig.disabled;b.setAttribute('aria-label',orig.getAttribute('aria-label'));b.title=orig.title
        b.dataset.level=n;b.dataset.skill=name
        if(opts.length===1)b.style.width='100%'
@@ -1347,8 +1355,18 @@ function installLookup(container,controls,mine,form,board=false){
      }
      list.append(box('skill',label,node('span','muted',now??'—'),node('span',expected>now?'inc':'',expected??'—'),values))
    }
-   left.replaceChildren(heading('스킬 선택',node('span','', '사용 '+(used+shared)+'/'+total+'점 · 남은 '+(total-used-shared)+'점')),box('panel',info,box('meter',bar),seg,box('skill top',node('span','',policy?'스킬명 · 장비 채용률':'스킬명'),'현재',node('span','','예상'),node('span','',pass?'레벨 · 채택률':'목표 레벨 (채택률)')),list))
-   list.scrollTop=offset[kind];fade(list)
+   const column=box('skillCol',box('skill top',node('span','',policy?'스킬명 · 장비 채용률':'스킬명'),'현재',node('span','','예상'),node('span','',pass?'레벨 · 채택률':'목표 레벨 (채택률)')),list)
+   cols.append(column)
+   requestAnimationFrame(()=>{list.scrollTop=offset[kind];fade(list)})
+   }
+   layoutSkills(head,info,box('meter',bar),seg,cols)
+ }
+ function layoutSkills(head,info,meter,seg,cols){
+   if(split.matches){
+     Array.from(seg.children).forEach((b,i)=>cols.children[i].prepend(node('b','groupName',b.textContent)))
+     left.replaceChildren(head,box('panel dualSkills',info,meter,cols))
+   }else left.replaceChildren(head,box('panel',info,meter,seg,...cols.firstChild.children))
+
  }
  function option(str,ring){
    const el=box('option'),match=String(str||'').match(/^(.+?)\s*\+(\d+)$/)
@@ -1404,8 +1422,24 @@ function installLookup(container,controls,mine,form,board=false){
      if(n)desc.append(node('span','flag',n+'곳 변경'))
      desc.append(node('small','',item?.name||'장비 정보 없음'));b.append(desc);pair.append(b)
    }
-   middle.replaceChildren(heading('반지 스킬 옵션',m?.expansion?btn('영혼각인 필수 ›',()=>detail('분석 가이드',guidePanel()),'chip'):chip(!m?'현재 장비':m.changes.rings?m.changes.rings+'곳 변경':'모두 유지')),pair,comparisons(true,ri))
-   if(m?.expansion&&rowsFor(true,ri).some(x=>x.from==='확장 슬롯'))middle.querySelector('.foot b').textContent='확장 후 기준'
+   const title=heading('반지 스킬 옵션',m?.expansion?btn('영혼각인 필수 ›',()=>detail('분석 가이드',guidePanel()),'chip'):chip(!m?'현재 장비':m.changes.rings?m.changes.rings+'곳 변경':'모두 유지'))
+   layoutRings(title,pair,i=>comparisons(true,i),m)
+ }
+ function layoutRings(title,pair,make,m){
+   const build=i=>{
+     const content=make(i)
+     if(m?.expansion&&rowsFor(true,i).some(x=>x.from==='확장 슬롯'))content.querySelector('.foot b').textContent='확장 후 기준'
+     return content
+   }
+   if(split.matches){
+     const columns=box('ringCols')
+     Array.from(pair.children).forEach((b,i)=>{
+       const label=box('ringLabel',...b.childNodes)
+       const content=build(i);label.append(node('small','cap',content.querySelector('.plate small')?.textContent||''))
+       columns.append(box('ringSide',label,content))
+     })
+     middle.replaceChildren(title,columns)
+   }else middle.replaceChildren(title,pair,build(ri))
    fade(middle)
  }
  function passiveBox(){
@@ -1437,6 +1471,81 @@ function installLookup(container,controls,mine,form,board=false){
    else right.append(heading('보유 아르카나',chip(m?count+'개 변경':'6개 보유')),rail,passiveBox())
    fade(right)
  }
+ matchMedia('(max-height:480px)').addEventListener('change',refreshView)
+ split.addEventListener('change',()=>{if(enabled())T.render();refreshView()})
+ skin.textContent+=`@media(min-width:720px) and (max-width:1049px){
+ #workspace[data-page=skills] #skills{display:grid;grid-template-rows:auto minmax(0,1fr)}
+ #skills .dualSkills{display:flex;flex-direction:column;min-height:0}
+ .skillCols,.ringCols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;flex:1}
+ .skillCol{display:flex;flex-direction:column;min-height:0;min-width:0}
+ .skillCol+.skillCol{border-left:1px solid #e5ebf4}
+ .groupName{padding:7px;text-align:center;color:#1557b4;font-size:14px}
+ .skillCol :is(#skillList,#passiveList){flex:1;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+ #passiveList .rate{display:block;color:#58708d;font-size:11px;line-height:1.3;font-weight:500}
+ #skills .skill{grid-template-columns:minmax(0,1fr) 32px 32px 40%;font-size:13px;padding-inline:7px}
+ #skills .skill.top{font-size:11px}
+ .ringCols{gap:12px}
+ .ringSide{min-width:0;display:flex;flex-direction:column}
+ .ringLabel{display:flex;align-items:center;gap:8px;background:white;border:1px solid #e2e8f2;border-radius:14px 14px 0 0;padding:8px 12px;color:#164c9c}
+ .ringLabel img{width:34px;height:34px;object-fit:contain}
+ .ringLabel small{margin-left:9px;color:#89532c}
+ .ringLabel .flag{margin-left:6px}
+ #ring .ringSide .content{flex:1;border-radius:0 0 14px 14px;margin:0;padding:6px 9px}
+ .ringSide .plate{justify-content:end;min-height:18px}
+ .ringSide .plate h3{display:none}
+ #ring .ringSide .slots{grid-template-rows:repeat(8,minmax(33px,1fr));gap:2px}
+ #ring .ringSide .compare:not(.single){grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:5px;padding-inline:5px}
+ #ring .ringSide .slots .compare:not(.single)>.to{padding-left:4px}
+ #ring .ringSide .option,#ring .ringSide .option span{overflow:visible;white-space:normal;word-break:keep-all;line-height:1.3;font-size:12px}
+ #ring .ringSide .option{gap:4px}
+ #ring .ringSide .option img{flex:none;width:18px;height:18px}
+ #workspace[data-page=card] #card{display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);grid-template-rows:auto minmax(260px,1fr);column-gap:12px;row-gap:0}
+ #card>.heading{grid-column:1/-1}
+ #card .rail,#card .passivePanel{min-height:0;min-width:0;height:auto;margin:0;grid-row:2}
+ #card .rail{grid-template-columns:19% minmax(0,1fr)}
+ #card .passivePanel{display:flex;flex-direction:column}
+ #card .equipmentScroll{flex:1;overflow:auto;min-height:0;max-height:none}
+ #card .rail .compare:not(.single){grid-template-columns:1fr 32px 1fr;font-size:12px;gap:2px}
+ #card .rail .type{min-height:0}
+}
+@media(min-width:720px) and (max-width:1049px){
+ #ring .ringSide .slots .compare{min-height:0;height:auto;margin:0;padding-block:2px}
+ #ring .ringSide .slots .compare>.option>.option{margin:0;justify-content:start}
+ #ring .ringSide .slots .compare .to>.option{justify-content:start}
+ #ring .ringSide .slots .compare .option{justify-content:start}
+ #ring .ringSide .slots .compare strong{min-width:12px}
+ #ring .ringSide .plate{display:none}
+ #ring .ringSide .slots{grid-template-rows:repeat(8,minmax(24px,1fr))}
+ #ring .ringSide .foot{min-height:23px;margin:4px 0 0;padding:4px 0}
+ #ring .ringSide .compare.top{min-height:21px;margin:0}
+ .ringLabel{padding:5px 10px}
+ .ringLabel img{height:30px;width:30px}
+ .ringLabel .cap{margin-left:auto;white-space:nowrap;color:#68809c;font-size:11px}
+}
+`
+ globalSkin.textContent+=`@media(max-width:1049px){
+ html body .arcana-character-entry[data-result]:has(#arcanaCharacterSummary){
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,2.5fr) auto!important;align-items:center!important;gap:8px!important}
+ html body .arcana-character-entry[data-result] #arcanaCharacterSummary{grid-area:1/1!important;min-width:0!important;width:100%!important;overflow:hidden}
+ html body .arcana-character-entry[data-result] #arcanaRefresh{grid-area:1/3!important}
+ html body .arcana-character-entry[data-result]>.kj-inline-plans{display:block!important;grid-area:1/2;min-width:0;pointer-events:auto;position:relative;z-index:2}
+ html body .arcana-character-entry[data-result]>.kj-analysis-brief{display:none!important}
+}
+@media(max-width:719px){
+ html body .arcana-character-entry[data-result]:has(#arcanaCharacterSummary){
+ grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:32px auto!important;gap:4px!important;height:auto!important;padding:6px 10px!important}
+ html body .arcana-character-entry[data-result] #arcanaRefresh{grid-area:1/2!important;height:30px!important;min-height:0!important}
+ html body .arcana-character-entry[data-result]>.kj-inline-plans{grid-area:2/1/3/3}
+}
+@media(max-width:1049px){
+ html body .arcana-character-entry[data-result] #arcanaCharacterSummary#arcanaCharacterSummary[data-sync]{flex-wrap:nowrap!important;min-height:0!important;max-width:100%!important}
+ html body .arcana-character-entry[data-result] #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] #arcanaCharacterName{font-size:clamp(17px,2.45vw,23px)!important;min-width:0!important}
+ html body .arcana-character-entry[data-result] #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] img.sync-icon:not([hidden]){width:30px!important;height:30px!important}
+}
+@media(min-width:720px) and (max-width:1049px) and (max-height:480px){
+ html body .arcana-character-entry[data-result] #arcanaRefresh{max-width:80px!important;padding:3px!important;font-size:11px!important}
+}
+`
  const welcome=node('div','kj-welcome')
  const pendingName=node('span','kjWho','캐릭터 미선택');welcome.append(pendingName)
  welcome.hidden=true
@@ -1488,6 +1597,11 @@ function installLookup(container,controls,mine,form,board=false){
      box('meterline',node('b','','목표 스킬'),node('span','subtle','목표 설정')),box('meter',node('i')),
      box('seg',emptyButton('액티브','',true),emptyButton('패시브','')),
      box('skill top',node('span','','스킬명'),'현재',node('span','','예상'),node('span','','목표 레벨 (채택률)')),list))
+   if(split.matches){
+     const panel=left.lastChild,group=box('skillCol',panel.querySelector('.skill.top'),list)
+     layoutSkills(left.firstChild,panel.children[0],panel.children[1],panel.children[2],box('skillCols',group,group.cloneNode(true)))
+     left.querySelectorAll('#skillList')[1].id='passiveList'
+   }
    const pair=box('pair'),slots=box('slots'),tabs=box('types')
    for(let i=1;i<=2;i++){
      const b=emptyButton('','equip',i===1)
@@ -1497,6 +1611,10 @@ function installLookup(container,controls,mine,form,board=false){
    for(let i=1;i<=8;i++)slots.append(line(i))
    const foot=()=>box('foot',node('span','','\u00a0'))
    middle.replaceChildren(heading('반지 스킬 옵션',node('span')),pair,box('panel content',box('plate',node('h3','','반지 1')),slots,foot()))
+   if(split.matches){
+     const content=middle.lastChild
+     layoutRings(middle.firstChild,pair,i=>{const c=content.cloneNode(true);c.querySelector('h3').textContent='반지 '+(i+1);return c})
+   }
    for(let i=1;i<=6;i++){
      const b=emptyButton('','type',i===1);b.setAttribute('aria-label','아르카나 '+i);b.append(tile());tabs.append(b)
    }
@@ -1514,6 +1632,13 @@ function installLookup(container,controls,mine,form,board=false){
    placeEmpty(empty)
    host.hidden=!enabled()&&!empty
    if(host.hidden)layout.style.removeProperty('display');else layout.style.setProperty('display','none','important')
+   if(!desktop.matches){
+     if(inlinePlans.parentElement!==entry)entry.insertBefore(inlinePlans,id('Refresh'))
+   }else if(inlinePlans.parentElement!==brief)brief.append(inlinePlans)
+   if(entry.hasAttribute('data-result')){
+     for(const prop of ['grid-template-columns','height','min-height','grid-row','grid-column'])entry.style.removeProperty(prop)
+     entry.removeAttribute('data-result')
+   }
    brief.removeAttribute('data-plans');dock.replaceChildren();if(host.hidden){failure='';who=null;return}
    if(empty){placeholders();return}
    const m=result(),r=S.recommendationResult
@@ -1541,7 +1666,26 @@ function installLookup(container,controls,mine,form,board=false){
        }else plans.append(pick)
      }
      summary.append(box('bar',btn('목표 달성 예상\n'+m.summary,()=>detail('레벨 분석',C.createRecommendationContentForLevels?C.createRecommendationContentForLevels():levels()),'score'),plans))
-     if(desktop.matches){
+     if(!desktop.matches){
+       entry.dataset.result=''
+       important(entry,'grid-template-columns',split.matches?'minmax(0,1fr) minmax(0,2.2fr) auto':'minmax(0,1fr) auto')
+       if(split.matches&&innerHeight<=480){
+         important(entry,'height','54px');important(entry,'min-height','54px')
+         important(entry,'grid-column','2/-1');important(entry,'grid-row','1')
+       }
+       dock.append(skin.cloneNode(true),node('style','',`:host{display:block}
+.bar{background:none;padding:0;gap:6px;min-height:0;margin:0;box-shadow:none;align-items:center}
+.bar .score{padding:0;flex:none;font-size:12px;white-space:pre-line;line-height:1.4;width:auto;min-width:80px;max-width:none}
+.bar .plans{display:flex;gap:4px;min-width:0;flex:1;overflow:auto;scrollbar-width:none}
+.bar .plans>*{flex:1 0 135px}
+.bar .plans button:not(.reasonLink){display:flex;justify-content:center;text-align:center;align-items:center;min-height:38px;padding:4px;gap:3px;font-size:12px;line-height:1.4;white-space:normal}
+.bar .plans button b{display:block;white-space:normal;word-break:keep-all;line-height:1.4}
+.bar .plans i,.bar .plans small{display:none}
+.bar .plans .withReason button:not(.reasonLink){min-height:0;padding:0}
+.bar .plans .withReason .reasonLink{display:block;position:static;padding:1px 3px}
+@media(max-width:719px){.bar .score{font-size:11px;min-width:70px}.bar .plans button:not(.reasonLink){min-height:32px;font-size:11px}.bar .plans>*{flex-basis:105px}}
+`),summary.firstChild)
+     }else{
        brief.dataset.plans=''
        if(inlinePlans.offsetWidth){
          dock.append(skin.cloneNode(true),node('style','',':host{display:block}.bar{background:none;padding:0;margin:0;box-shadow:none;gap:6px}.plans button{font-size:12px;line-height:1.35;padding:5px;gap:4px}.plans small{font-size:11px}.plans i{min-width:22px}.score{font-size:13px;max-width:108px;word-break:keep-all}'),summary.firstChild)
