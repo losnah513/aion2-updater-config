@@ -574,10 +574,28 @@ async function checkLevelButtons(page,mobile){
   await first.locator('[data-level="20"]').click();
   const name=await first.locator('button').first().getAttribute('data-skill');
   await page.locator('.kj-strip button').last().click();
-  await checkRows(passives,10,[32,36]);
+  const usage=await passives.evaluateAll(lines=>lines.map(line=>Array.from(line.querySelectorAll('button'),b=>({
+    skill:b.dataset.skill,level:Number(b.dataset.level),pct:b.querySelector('small').textContent,title:b.title
+  }))));
+  assert.equal(usage.length,10);
+  assert.equal(new Set(usage.map(row=>row[0].skill)).size,10);
+  for(const row of usage){
+    assert.ok(row.length===1||row.length===2);
+    assert.equal(new Set(row.map(x=>x.level)).size,row.length);
+    for(const [i,o] of row.entries()){
+      const match=o.title.match(/(\d+) \/ (\d+)명/);
+      assert.ok(match&&o.skill===row[0].skill&&o.level>=1&&o.level<=36);
+      assert.equal(o.pct,Number((100*Number(match[1])/Number(match[2])).toFixed(1))+'%');
+      if(i)assert.ok(parseFloat(o.pct)>=5&&parseFloat(o.pct)<=parseFloat(row[0].pct));
+    }
+  }
   const selected=[];
-  for(const goal of [36,32]){
-    const b=passives.filter({hasNot:page.locator('[aria-pressed=true]')}).locator('[data-level="'+goal+'"]:enabled').first();
+  const choices=name=>usage.find(row=>row[0].skill===name);
+  assert.deepEqual(choices('위세').map(o=>[o.level,o.pct]),[[36,'75%'],[35,'15.6%']]);
+  assert.deepEqual(choices('폭주 증폭').map(o=>[o.level,o.pct]),[[31,'21.9%'],[33,'20.3%']]);
+  const goals=[choices('위세')[0],choices('폭주 증폭')[1]];
+  for(const {level:goal,skill:target} of goals){
+    const b=passives.locator('[data-skill="'+target+'"][data-level="'+goal+'"]:enabled');
     const skill=await b.getAttribute('data-skill');
     await b.click();
     selected.push([skill,goal]);
@@ -613,7 +631,7 @@ async function checkLevelButtons(page,mobile){
   const rows=await page.evaluate(()=>ArcanaApp.state.recommendationMeta.rows.map(r=>[r.skill,r.finalLevel]));
   for(const [k,v] of [...selected,[name,20]])assert.equal(new Map(rows).get(k),v,k);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  console.log('Verified skill rows, two level choices, passive goals, save and analysis',mobile,rows);
+  console.log('Verified skill rows, ranked exact levels and rates, passive goals, save and analysis',mobile,rows);
 }
 
 async function main(){
