@@ -120,11 +120,11 @@
     },
     {
       "path": "supabase/functions/character-refresh-worker/index.ts",
-      "sha256": "c7478ea9e849ec05d7cec963c1932f93b619bad8ff7c140f8f8d84ad2b07e58b"
+      "sha256": "bfb864237640a30224f06b65a64310bacf8118d9ff866e87a74c6ad3d9cd8979"
     },
     {
       "path": "supabase/functions/character-detail-refresh/index.ts",
-      "sha256": "09a0acdc0cfbf63754f399ca552f46c523ce6cb5d852da220058e4600300da92"
+      "sha256": "69704fdfc69e014ef2912e64d2218c119c851fb28c02affce96d2a9c871f25c1"
     },
     {
       "path": "apps-script/list-master/BRIDGE.gs",
