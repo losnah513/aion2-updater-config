@@ -156,7 +156,7 @@
     },
     {
       "path": "supabase/config.toml",
-      "sha256": "16d450aa2808adb64ffab9c6958e79ae484506deb098416ce37c39449be0cb94"
+      "sha256": "9e764b98824e6bf35b870b35e9bcfc7f48e6c42343b8257c05bcedf0fcd78dbb"
     },
     {
       "path": "supabase/migrations/20260909082438_character_activity_lifecycle.sql",
@@ -256,6 +256,14 @@
       "previousSha256": "c71b5743f07bc257ab4d856c3e850aa20870dc9c5c778996a89b5561a79cadde",
       "sha256": "deb1088d759b6de9edc1f5d650607effb9c19d2e90196c4ce081723a2e0c5acd",
       "validation": "Restoring the previous loader cache value reproduced the frozen hash. Migration list and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-23",
+      "scope": "PR #657 adds only the daevanion-lookup function configuration",
+      "path": "supabase/config.toml",
+      "previousSha256": "16d450aa2808adb64ffab9c6958e79ae484506deb098416ce37c39449be0cb94",
+      "sha256": "9e764b98824e6bf35b870b35e9bcfc7f48e6c42343b8257c05bcedf0fcd78dbb",
+      "validation": "Removing the appended section reproduces the frozen hash. Character refresh migrations and deployment authorization are unchanged."
     }
   ]
 }
