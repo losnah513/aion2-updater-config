@@ -638,6 +638,57 @@ html,body{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.dv #workspace .panels,.dv .drawerShade{transition:none}}
 
+/* Keep the comparison switch after the expand control. */
+@media(max-width:599px){.dv #workspace .board>.line .boardTools{margin-left:auto;justify-content:flex-end}}
+.dv #workspace .boardTools #compare{order:1}
+@media(min-width:600px){
+ html body .dv #workspace:has(.boardDock){
+  --bar:0px;grid-template-columns:minmax(0,1fr) clamp(106px,14vw,136px);
+  grid-template-rows:auto minmax(0,1fr)
+ }
+ html body .dv #workspace:has(.boardDock)>.board{grid-area:2/1}
+ html body .dv #workspace:has(.boardDock) .boardDock{
+  grid-area:2/2;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:6px
+ }
+ .dv #workspace .boardDock button{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  min-height:0;padding:4px;gap:8px;font-size:14px;line-height:1.35;white-space:nowrap
+ }
+ .dv #workspace .boardDock button:after{margin:0;transform:rotate(-45deg)}
+ .dv #workspace .boardDock button[aria-expanded=true]:after{transform:rotate(135deg)}
+ .dv #workspace .drawerShade,.dv #workspace .panels{grid-area:2/1;inset:0;border-radius:12px}
+ .dv #workspace .panels{
+  left:auto;width:min(395px,100%);transform:translateX(110%);max-height:100%;
+  display:flex;flex-direction:column;border:1px solid #d7e2f1
+ }
+ .dv #workspace.showPanel .panels{transform:none}
+ .dv #workspace .panels>section:not([hidden]){display:flex;flex-direction:column;min-height:0;max-height:100%}
+ .dv #workspace .panels .panelBody{min-height:0;max-height:none;overflow:auto}
+ .dv #workspace .panels h2:before{display:none}
+ .dv #workspace .panels .panelToggle{padding-top:12px}
+}
+@media(min-width:600px) and (min-height:390px){
+ .dv #workspace>.board,.dv #viewer .board{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:52px minmax(0,1fr);gap:0
+ }
+ .dv #workspace .board>.line,.dv #viewer .board>.line{
+  grid-area:1/2;padding:4px 6px 4px 0;min-height:0;margin:0;align-items:center
+ }
+ .dv #workspace .board .boardTools,.dv #viewer .board .boardTools{
+  display:flex;align-items:center;justify-content:flex-end;width:auto;gap:4px
+ }
+ .dv .boardTools #compare:not([hidden]){width:auto;min-width:92px}
+ .dv #workspace .boardTools #expand{width:35px}
+ .dv #workspace #tabs,.dv #viewer #tabs{
+  grid-area:1/1;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:1fr;
+  padding:4px;gap:4px;min-width:0;margin:0
+ }
+ .dv #workspace #tabs button,.dv #viewer #tabs button{min-width:0;height:44px;font-size:13px;line-height:1.32;white-space:nowrap}
+ .dv .board #tabs small{display:block;margin:0;font-size:11px}
+ .dv #workspace .board .stage,.dv #viewer .board .stage{grid-area:2/1/3/-1;min-width:0}
+}
+
 @property --kj-sky-x{syntax:"<length>";inherits:false;initial-value:0px}
 @property --kj-glint{syntax:"<percentage>";inherits:false;initial-value:0%}
 @keyframes kj-stars{to{--kj-sky-x:-198px}}
@@ -4985,7 +5036,7 @@ ArcanaApp.characterCarousel = {
       if (icon) {
         const emblem = make('img','emblem');
         emblem.alt = c.className;
-        emblem.src = 'assets/emblems/' + icon.split('/').pop();
+        emblem.src = importer.emblemUrl ? importer.emblemUrl(icon) : 'assets/emblems/' + icon.split('/').pop();
         emblem.draggable = false;
         badge.append(emblem);
 
@@ -5733,6 +5784,8 @@ function installLookup(container,controls,mine,form,board=false){
   const token=()=>window.KinojoAuth?.getToken?.()||''
   let activeList
   const adapter={
+    // ClassService already supplies a root URL on web and an embedded PNG in the offline board.
+    emblemUrl:icon=>icon,
     dialog:picker,status:$('arcanaImportStatus'),list:$('arcanaImportList'),
     getToken:token,
     invoke:(name,payload)=>window.KinojoSupabaseClientCore.invokeEdgeFunction(name,payload,{timeoutMs:20000}),
