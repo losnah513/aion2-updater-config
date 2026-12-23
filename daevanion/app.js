@@ -27,13 +27,28 @@
     parent.append(b);
     return b;
   }
+  const notice=$('lookupNotice');
+  function dismissNotice(){
+    if ($('submit').disabled) reset();
+    else message('');
+    $('character').focus({preventScroll:true});
+  }
+  $('noticeClose').onclick=dismissNotice;
+  notice.oncancel=event=>{event.preventDefault();dismissNotice()};
   function message(text, error = false) {
     $('status').textContent = text;
-    $('status').classList.toggle('error', error);
+    if (!text) {
+      if (notice.open) notice.close();
+      return;
+    }
+    $('noticeTitle').textContent=error?'조회 안내':'캐릭터 조회 중';
+    $('noticeClose').textContent=error?'확인':'취소';
+    if(!notice.open) notice.showModal();
+    $('noticeClose').focus({preventScroll:true});
   }
   function busy(flag) {
     $('submit').disabled = flag;
-    $('submit').textContent = flag ? '조회 중…' : '캐릭터 조회';
+    $('submit').setAttribute('aria-busy',String(flag));
     $('workspace').setAttribute('aria-busy', String(flag));
   }
   function points(value, showCurrent = false) {
@@ -329,7 +344,7 @@
   $('current').onclick=()=>{current=true;render()};
   $('character').oninput=()=>{
     if(profile || $('submit').disabled) reset();
-    else if($('status').classList.contains('error')) message('');
+    else if(notice.open) message('');
   };
   reset();
 })();

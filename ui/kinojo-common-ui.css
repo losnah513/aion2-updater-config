@@ -957,3 +957,39 @@ KINOJO Common Footer 20260719
   .common-footer .footer-links a,.common-footer .footer-links button{font-size:11px;}
   .common-footer .footer-powered{font-size:10px;}
 }
+
+/* Keep lookup actions in the same field, including dynamically rendered editors. */
+:is(.kj-lookup,.kinojo-code-request-row,.kinojo-account-create-row:has(>#adminAccountLookupBtn),
+    .roster-link-search>div,.legion-tree-editor-member-search label>div:has(>[data-editor-member-search]),
+    .bew-character-search-row,.bal-character-search,[data-operator-search],
+    .sanctuary-management-character-search,.sanctuary-management-main-search,
+    div:has(>#sanctuaryRosterMainSearch),div:has(>#sanctuaryRosterOfficialName)){
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;min-width:0;
+  &>input,&>label,&>button{grid-area:1/1!important;box-sizing:border-box}
+  &>input,&>label>input{
+    width:100%!important;min-width:0!important;min-height:36px!important;
+    padding-inline-end:55px!important;box-sizing:border-box;margin:0!important
+  }
+  &>button{
+    position:relative!important;inset:auto!important;place-self:end!important;z-index:1;
+    min-width:0!important;width:46px!important;min-height:0!important;height:28px!important;
+    margin:0 4px 4px 0!important;padding:0!important;white-space:nowrap;
+    background:#174ea6!important;color:white!important;border:0!important;border-radius:3px!important;
+    font-weight:600;font-size:13px;line-height:1.2;cursor:pointer
+  }
+  &>input~button{align-self:center!important;margin-block:0!important}
+  &>button:disabled{opacity:.55;cursor:default}
+  &>button:hover:not(:disabled){background:#113d87!important}
+  &>button:focus-visible{outline:2px solid #458af0;outline-offset:1px}
+}
+.roster-subbar .roster-subbar-inner{grid-template-columns:minmax(0,650px) minmax(0,1fr)}
+.ranking-search-controls:has(>.kj-lookup),.sanctuary-inline-search:has(>.kj-lookup),
+.sanctuary-quick-row[data-quick-row="name"]:has(>.kj-lookup){grid-template-columns:minmax(0,1fr) auto}
+.sanctuary-roster-search-controls:has(>.kj-lookup){grid-template-columns:minmax(0,1fr) 120px}
+.visitor-member-query{display:grid;min-width:0;gap:6px}
+@media(min-width:901px){.admin-visitor-filters:has(.visitor-member-query){grid-template-columns:repeat(2,minmax(120px,1fr)) minmax(160px,1.3fr) repeat(2,minmax(120px,1fr))}}
+@media(max-width:760px){
+  .roster-subbar .roster-subbar-inner,.sanctuary-roster-search-controls:has(>.kj-lookup){grid-template-columns:minmax(0,1fr)}
+  .roster-subbar .legion-tree-subbar-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+}
+@media(max-width:420px){.roster-subbar .legion-tree-subbar-fields{grid-template-columns:minmax(0,1fr)}}

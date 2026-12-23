@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "8ed109dea7ebe15a90df3434a585e4bba826ab614eb2b81d2bd244cce14fc1d4"
+      "sha256": "335c249b967135a874ba43d1ccbc4caa2d00b9c0add406889ded6b9232aaae6b"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "8c6dfad589ce9ffdfd7909004b66d5ae94d954add89c838634060eb69ee48f3a"
+      "sha256": "d4d86d3c780151d867e355d278b08d706c29b7cb45b02f100d3ffdb71033968a"
     },
     {
       "path": "supabase/config.toml",
@@ -280,6 +280,22 @@
       "previousSha256": "cef3b667b630022cb26ca8beba779d45e590dc31c8dcce76c7e1dad03b1ea422",
       "sha256": "8c6dfad589ce9ffdfd7909004b66d5ae94d954add89c838634060eb69ee48f3a",
       "validation": "Restoring the previous loader URLs reproduces the frozen hash. Migrations and deployment authorization are unchanged."
+    },
+    {
+      "date": "2026-12-23",
+      "scope": "Inline visitor lookup and stylesheet/admin module cache update",
+      "path": "admin/index.html",
+      "previousSha256": "8ed109dea7ebe15a90df3434a585e4bba826ab614eb2b81d2bd244cce14fc1d4",
+      "sha256": "335c249b967135a874ba43d1ccbc4caa2d00b9c0add406889ded6b9232aaae6b",
+      "validation": "Verified parent hash. Character refresh scripts, migrations and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-23",
+      "scope": "Inline visitor lookup and stylesheet/admin module cache update",
+      "path": "m/admin/index.html",
+      "previousSha256": "8c6dfad589ce9ffdfd7909004b66d5ae94d954add89c838634060eb69ee48f3a",
+      "sha256": "d4d86d3c780151d867e355d278b08d706c29b7cb45b02f100d3ffdb71033968a",
+      "validation": "Verified parent hash. Character refresh scripts, migrations and deployment authorization unchanged."
     }
   ]
 }

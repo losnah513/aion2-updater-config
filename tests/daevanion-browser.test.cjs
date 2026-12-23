@@ -50,14 +50,38 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   for(const [w,h] of sizes) initial.set(w,await layout(w,h));
   await empty();
+  const before=await page.locator('.settings section').first().boundingBox();
   await page.fill('#character','형식오류');
   await page.click('#submit');
   await empty();
+  assert(await page.locator('#lookupNotice').isVisible());
+  assert.deepEqual(await page.locator('.settings section').first().boundingBox(),before);
+  await page.click('#noticeClose');
+  assert(await page.locator('#lookupNotice').isHidden());
+  if(!process.env.DV_LIVE){
+    await page.route('**/functions/v1/daevanion-lookup',async route=>{
+      await new Promise(resolve=>setTimeout(resolve,500));
+      await route.fulfill({json:{ok:false,message:'해당 서버에 일치하는 캐릭터가 없습니다.'}});
+    },{times:1});
+    await page.fill('#character','테스트[지켈]');
+    await page.press('#character','Enter');
+    await page.waitForSelector('#lookupNotice[open]');
+    assert.deepEqual(await page.locator('.settings section').first().boundingBox(),before);
+    await page.waitForFunction(()=>!document.querySelector('#submit').disabled);
+    assert(await page.locator('#lookupNotice').isVisible());
+    assert.deepEqual(await page.locator('.settings section').first().boundingBox(),before);
+    await page.keyboard.press('Escape');
+    await empty();
+  }
   assert.equal(await page.locator('#sideDrawer a[href="/daevanion/"]').count(),1);
   await page.fill('#character','');
   for(const w of [1360,390,768,320]){
     await page.setViewportSize({width:w,height:920});
     await page.waitForTimeout(200);
+    const field=await page.locator('#character').boundingBox();
+    const action=await page.locator('#submit').boundingBox();
+    assert.equal(await page.textContent('#submit'),'조회');
+    assert(action.x>field.x && action.x+action.width<field.x+field.width && action.y>=field.y && action.y+action.height<=field.y+field.height);
     const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('.prompt').getBoundingClientRect().width,document.querySelector('#jobs').getBoundingClientRect().top]);
     console.log(w,size);
     if(process.env.DV_SHOTS)await page.screenshot({path:'../dv'+w+'.png'});
@@ -67,6 +91,7 @@ server.listen(0,'127.0.0.1',async()=>{
   await page.locator('#character').fill(process.env.DV_LIVE||'테스트[지켈]');
   await page.locator('#submit').click();
   await page.waitForFunction(()=>!document.querySelector('#submit').disabled,null,{timeout:45000});
+  assert(await page.locator('#lookupNotice').isHidden());
   assert(await page.locator('#compare').isVisible(),await page.locator('#status').textContent());
   assert.equal(await page.getAttribute('#current','aria-pressed'),'true');
   assert.equal(await page.locator('#jobs [aria-pressed=true]').count(),1);
