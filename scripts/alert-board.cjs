@@ -12,9 +12,9 @@ function panel(){
     if(file.endsWith('.png'))icons[file.slice(11,-4)]='data:image/png;base64,'+fs.readFileSync('app/board/icons/'+file).toString('base64');
   }
   if(Object.keys(icons).length!==17)throw Error('Missing board icons');
-  const body=read('daevanion/index.html').match(/<main class="dv">[\s\S]*?<\/main>/)[0]
+  const body=read('app/board/layout.html')
     .replace(/https:\/\/assets\.playnccdn\.com\/[^"]+?board_icon_(\w+)\.png/g,(_,k)=>icons[k]);
-  const css=read('daevanion/style.css').split('@media(min-width:641px){\n  .dv #workspace>.board')[0];
+  const css=read('app/board/layout.css');
   const data={};
   for(const f of fs.readdirSync('daevanion/data').sort()){
     if(f.endsWith('.json'))data[f.slice(0,-5)]=read('daevanion/data/'+f);
@@ -22,7 +22,9 @@ function panel(){
   const {url,publishableKey}=JSON.parse(read('config.json')).supabase;
   const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
   // Keep the class plans as strings until a character selects one.
-  const app=read('daevanion/app.js');
+  // The app owns its search header and has no website login picker.
+  const app=read('daevanion/app.js').replace(/  const picker=.+?[\s\S]*?(?=  function mountHeading)/,'')
+    .replace(/    for\(const el of \[\$\('dvMine'\).*\n    picker\.style.*\n/,'');
   const desktop=app.match(/function openPanel\(id,[\s\S]*?(?=function reset\(\))/)[0];
   const mobile=replace(app,desktop,read('app/board/drawer.js')+'\n')
     .replaceAll("openPanel('settingsBody')","openPanel(null)")
@@ -58,7 +60,7 @@ if(process.argv[2]==='android'){
 }else{
   let index=read('app/index.html');
   if(!index.includes("navs=['알림','성역','아르카나','데바니온']")){
-    index=tabs(index).replaceAll('1.0.28','1.0.29');
+    index=tabs(index).replaceAll('1.0.29','1.0.30');
     index=replace(index,'[0,1,2].includes(v.page)','[0,1,2,3].includes(v.page)');
     index=replace(index,"f.title=n===1?'성역':'아르카나'","f.title=navs[n]");
     index=replace(index,"f.src=n===1?'./m/sanctuary/':'./arcana/'","f.src=['','./m/sanctuary/','./arcana/','./board/'][n]");
@@ -71,7 +73,7 @@ if(process.argv[2]==='android'){
   files['/app/']=hash(index);
   files['/app/board/']=hash(html);
   const rev=hash(JSON.stringify(files)).slice(0,15);
-  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.29',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.30',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
   if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
   fs.writeFileSync('app/sw.js',sw);
 }

@@ -654,21 +654,25 @@ async function main(){
     };
     const page=await setup(await browser.newContext({viewport:{width:1440,height:900}}));
     await page.goto(root+'/arcana/',{waitUntil:'domcontentloaded'});
-    await page.locator('[data-class-key="gladiator"]').waitFor();
+    await page.locator('[data-class-key="gladiator"]').waitFor({state:"attached"});
     await page.locator('.kinojo-page-grid').waitFor({state:'attached'});
     await page.evaluate(()=>document.fonts.ready);
     assert.equal(await page.locator('#arcanaMainLayout').isVisible(),false);
     assert.equal(await page.locator('#arcanaClassEntryGate').count(),0);
-    await page.locator('[data-class-key="brawler"]').click();
+      assert.equal(await page.locator('[data-class-key]:visible,#arcanaMobileClassButton:visible,#quickClass:visible').count(),0);
+      assert.ok(await page.locator('#arcanaImportOpen').isVisible());
+      assert.ok(await page.locator('#arcanaPublicName').isVisible());
+      await page.evaluate(()=>ArcanaApp.classSelector.choose('brawler'));
     const mobile=await setup(await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36'}));
     const paired=await page.locator('#arcanaTargetSkillList .kj-line').count()>0;
     if(paired){
       await checkLevelButtons(page,false);
       await mobile.goto(root+'/m/arcana/',{waitUntil:'domcontentloaded'});
       await mobile.waitForURL('**/arcana/?view=mobile');
-      await mobile.locator('#arcanaMobileClassButton').click();
-      assert.equal(await mobile.locator('#arcanaMobileClassDialog [data-class-key]:visible').count(),9);
-      await mobile.locator('[data-class-key="brawler"]:visible').click();
+      assert.equal(await mobile.locator('[data-class-key]:visible,#arcanaMobileClassButton:visible,#quickClass:visible').count(),0);
+      assert.ok(await mobile.locator('#arcanaImportOpen').isVisible());
+      assert.ok(await mobile.locator('#arcanaPublicName').isVisible());
+      await mobile.evaluate(()=>ArcanaApp.classSelector.choose('brawler'));
       await checkLevelButtons(mobile,true);
     }else{
     const active=page.locator('#arcanaTargetSkillList button');
