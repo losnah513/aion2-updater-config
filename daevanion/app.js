@@ -166,7 +166,7 @@
     KJLookup.flow($('dvHero'),text,pct)
     const prompt=document.querySelector('.prompt')
     if(prompt)prompt.style.visibility=text?'hidden':''
-    if(text){refresh.disabled=true;refresh.textContent='확인 중'}
+    if(text){refresh.hidden=false;refresh.disabled=true;refresh.textContent='확인 중'}
   }
   $('search').onsubmit = async event => {
     event.preventDefault()
@@ -418,10 +418,12 @@ function installLookup(container,controls,mine,form,board=false){
     row.append(p?.name||'캐릭터 미선택')
     change.lastElementChild.textContent=p?'다른 캐릭터 조회':'캐릭터 조회'
     refresh.disabled=true
-    refresh.textContent=inMaintenance?'점검 중':p?'✓　최신 상태':'↻ 최신화'
+    refresh.hidden=!!p&&!inMaintenance
+    refresh.textContent=inMaintenance?'점검 중':'↻ 최신화'
   }
   let expires=0
   function age(){
+    refresh.hidden=!!profile&&!inMaintenance&&!failed&&!$('submit').disabled&&Date.now()<expires
     if(inMaintenance){refresh.disabled=true;refresh.textContent='점검 중';return}
     if($('submit').disabled){refresh.disabled=true;refresh.textContent='확인 중';return}
     if(failed){refresh.disabled=false;refresh.textContent='↻ 재시도';return}
@@ -436,7 +438,8 @@ function installLookup(container,controls,mine,form,board=false){
    #kjTop .kjHeading{display:flex;align-items:center;gap:16px;font-size:23px;font-weight:800;letter-spacing:-.06em}
    #kjTop #dvHero{display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;min-width:0;height:66px;background:linear-gradient(108deg,#172f55,#225ab1);border-radius:17px!important;color:white;padding:0 16px;gap:8px}
    #dvIdentity{display:flex;align-items:center;gap:8px;font-size:clamp(19px,5.7vw,23px);font-weight:800;letter-spacing:-.05em;white-space:nowrap;overflow:hidden}
-   #dvIdentity img{flex:none;object-fit:contain}
+   #dvIdentity img{flex:none;object-fit:contain;width:var(--kj-icon);height:var(--kj-icon)}
+   #dvSync[hidden]{display:none!important}
    #dvHero #dvSync{background:white;color:#1755b4;border-radius:11px!important;border:1px solid #ffffff45;height:39px;font-weight:700;font-size:13px;padding:0 11px;min-width:88px;flex:none}
    #dvHero #dvSync:disabled{background:#ffffff0e;color:#d4e4f8;opacity:1;cursor:default}
    html body .kinojo-page-heading.dv-heading{display:block!important;height:auto!important;padding:0!important}

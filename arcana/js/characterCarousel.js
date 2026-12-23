@@ -286,8 +286,9 @@ ArcanaApp.characterCarousel = {
 window.KJLookup=(()=>{
  const css=document.createElement('style')
  css.textContent=`
+ .kjTopLayout #kjSwitch:focus-visible{outline:2px solid #458af0!important;outline-offset:2px!important}
  .kjTopLayout{
-   --kj-bar:66px;--kj-lookup:38px;--kj-refresh:39px;--kj-action:13px;--kj-min-button:88px;
+   --kj-icon:36px;--kj-bar:66px;--kj-lookup:38px;--kj-refresh:39px;--kj-action:13px;--kj-min-button:88px;
    --kj-name:clamp(19px,5.7vw,23px);--kj-heading:23px;--kj-inset:16px;
    --kj-columns:minmax(0,1fr) auto;--kj-rows:var(--kj-lookup) var(--kj-bar);--kj-area:2/1/3/-1;
    --kj-pad:13px 0 5px;--kj-gap:6px;--kj-col-gap:6px
@@ -299,7 +300,7 @@ window.KJLookup=(()=>{
  body.kinophone .kjSimulation,.kjSimulation:has(.kjAppTop){--kj-page-width:calc(100vw - 20px)}
  body.kinophone .kjTopLayout,.kjAppTop{--kj-pad:9px 0 1px;--kj-gap:9px}
  @media(max-height:550px) and (max-width:1049px){
-   .kjTopLayout{--kj-bar:42px;--kj-action:11px;--kj-min-button:0px;--kj-refresh:32px;--kj-name:16px;--kj-gap:10px;--kj-inset:8px}
+   .kjTopLayout{--kj-icon:24px;--kj-bar:42px;--kj-action:11px;--kj-min-button:0px;--kj-refresh:32px;--kj-name:16px;--kj-gap:10px;--kj-inset:8px}
    .kjTopLayout :is(#dvIdentity,.sync-icon){max-height:26px!important}
    .kjTopLayout [data-flow]>:is(#dvIdentity,#arcanaCharacterSummary,.kjWho){transform:translateY(-7px)}
    .kjTopLayout .kjFlow>b{bottom:1px}
