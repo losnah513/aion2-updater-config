@@ -631,14 +631,22 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
      head.title='아인포 한국 서버 클래스별 전투력 상위 100명 중 PvE 표본 · 2026.12.23'
    }
    const ordered=T.displayRanked(pass?S.passiveSkills:T.getActiveSkills(),pass)
-   if(sample)ordered.sort((a,b)=>(sample.worn[b.skill]||0)-(sample.worn[a.skill]||0))
+   const options=new Map()
+   if(sample){
+     for(const {skill} of ordered){
+       const choices=levelChoices(skill)
+       options.set(skill,{choices,highest:Math.max(0,...choices.map(c=>c.n))})
+     }
+     ordered.sort((a,b)=>options.get(b.skill).highest-options.get(a.skill).highest||
+       (sample.worn[b.skill]||0)-(sample.worn[a.skill]||0))
+   }
    for(const {skill} of ordered){
      const row=pass?profile?.rows.find(r=>r.name===skill&&r.category==='Passive'):profile?.breakdown[skill]
      const line=node('div','kj-line'),label=node('div','kj-name'),buttons=node('div','kj-levels')
      label.append(T.createIcon(skill),T.createLabel(skill))
      const current=(pass?p:a)[skill]
      const active=pass?null:T.adoption(skill,false)
-     const choices=pass?levelChoices(skill):[16,20].map((n,i)=>({n,count:active.counts?.[1-i]}))
+     const choices=pass?(options.get(skill)?.choices||[]):[16,20].map((n,i)=>({n,count:active.counts?.[1-i]}))
      const total=pass?sample?.n:active.sample?.n
      for(const {n:v,count} of choices){
        const on=current===v,b=button(v,()=>choose(skill,v,pass),on)
@@ -1323,7 +1331,7 @@ function installLookup(container,controls,mine,form,board=false){
          node('p','','클래스별 전투력 상위 100명 중 최근 30일 이내 기록이 있고, 장비 14부위와 패시브 10종을 확인한 '+policy.n+'명을 집계했어요.'),
          node('p','','주무기에 PvE 피해 증폭이 있고, PvP 피해 증폭이나 내성이 섞이지 않은 장비만 포함했어요.'),
          node('b','','스킬 이름 아래 · 장비 채용률'),
-         node('p','','방어구와 장신구 총 '+policy.n*10+'부위 중 해당 스킬을 넣은 비율이에요.'),
+         node('p','','표시된 레벨 중 가장 높은 값이 큰 스킬부터 정렬해요. 같은 레벨이면 장비 채용률이 높은 순이에요. 방어구와 장신구 총 '+policy.n*10+'부위 중 해당 스킬을 넣은 비율이에요.'),
          node('b','','레벨 버튼 아래 · 레벨 채택률'),
          node('p','','표본 '+policy.n+'명 중 정확히 그 레벨인 비율이에요. 가장 흔한 레벨부터 최대 두 개를 표시해요. 두 번째 비율이 5% 미만이면 하나만 표시해요.'),
          node('p','','선택한 목표를 달성할 수 있는지는 분석 결과에서 확인해 주세요.')))
@@ -1341,7 +1349,7 @@ function installLookup(container,controls,mine,form,board=false){
      const expected=metaRow(name)?.finalLevel
      const values=box('level')
      const rate=rates.get(line)
-     const rank=rate&&rate.count?index+1:0
+     const rank=rate?index+1:0
      const label=box('rowtxt',icon(name),node('span','',name))
      if(rate){
        const pct=+(rate.count*100/rate.total).toFixed(1)+'%'
