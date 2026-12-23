@@ -140,15 +140,24 @@ Deno.serve(async req=>{
  if(req.method!=="POST"||Number(req.headers.get("content-length")||0)>160)return new Response(null,{status:405});
  const ticket=(await req.json().catch(()=>null))?.ticket;
  if(!/^[a-f0-9-]{36}$/.test(ticket))return new Response(null,{status:403});
- const p={p_ticket:ticket},old=await rpc("kj_feed_take",p);
+ const p={p_ticket:ticket};
+ let old;
+ try{old=await rpc("kj_feed_take",p)}catch{console.warn("feed_take_unconfirmed");return new Response(null,{status:503});}
  if(!old)return new Response(null,{status:403});
  let result;
  try{
   const {data,delay}=await collect(old);
   result={p_data:data,p_delay:delay,p_error:null};
  }catch(e){
-  result={p_data:null,p_delay:Math.min(2147483646,e.retry||0),p_error:/^HTTP \d{3}$|^empty$|^detail$/.test(e.message)?e.message:"수집 응답 확인 필요"};
+  console.warn("feed_collect_failed");result={p_data:null,p_delay:Math.min(2147483646,e.retry||0),p_error:/^HTTP \d{3}$|^empty$|^detail$/.test(e.message)?e.message:"수집 응답 확인 필요"};
  }
- const ok=await rpc("kj_feed_finish",{...p,...result});
+ let ok;
+ try{ok=await rpc("kj_feed_finish",{...p,...result});}
+ catch{
+   // Retry only the ticket-fenced write. Never rerun collection or overwrite a newer lease.
+   console.warn("feed_finish_unconfirmed");
+   try{ok=await rpc("kj_feed_finish",{...p,...result});}
+   catch{console.warn("feed_finish_retry_failed");return new Response(null,{status:503});}
+ }
  return new Response(null,{status:ok?204:409});
 });
