@@ -47,6 +47,8 @@ with tempfile.TemporaryDirectory() as tmp, ZipFile(base) as src, ZipFile(sys.arg
             subprocess.run(['node','scripts/alert-board.cjs','android',page],check=True)
             data = page.read_bytes()
         info = ZipInfo(name)
+        # Keep ZIP central-directory bytes identical on the Windows QA host and Linux CI.
+        info.create_system = 0
         info.compress_type = item.compress_type
         if not info.compress_type:
             info.extra = bytes((-(dst.fp.tell()+30+len(name.encode())))%4)
