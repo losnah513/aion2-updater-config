@@ -584,7 +584,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
  A.characterImport.syncStatus=function(mode,progress){
    sync.call(this,mode,progress)
    banner()
-   this.refresh.disabled=mode==='checking'
+   this.updateRefresh()
    this.summary.parentElement.style.setProperty('--kj-progress',mode==='checking'?this.summary.style.getPropertyValue('--sync-progress'):'100%')
  }
  id('CardsTab').textContent='아르카나'

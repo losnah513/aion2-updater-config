@@ -1378,3 +1378,59 @@ html body.arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout):has(#arcanaCh
 html body.arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout):has(#arcanaCharacterSummary) #arcanaMainLayout .kj-levels button{background:transparent!important;padding-inline:0!important;text-align:center!important;color:#4e6588!important}
 html body.arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout):has(#arcanaCharacterSummary) #arcanaMainLayout .kj-levels button[aria-pressed=true]{background:#fff!important;box-shadow:0 2px 5px #16376619,inset 0 0 0 1px #bbd2fa!important;color:#174fbd!important;font-weight:800!important}
 }
+
+@layer phone {
+@media (min-width:1001px),(min-width:761px) and (pointer:fine){
+html body.arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout):has(#arcanaCharacterSummary) .arcana-workspace-header{
+ position:sticky!important;top:var(--kinojo-topbar-actual-height,var(--kinojo-shell-top,0px))!important;background:#f5f6f9!important;z-index:100!important;row-gap:7px!important;padding:8px 0!important
+}
+html body.arcana-kinojo-synced .arcana-page:has(#arcanaMainLayout):has(#arcanaCharacterSummary) .arcana-workspace-header .arcana-character-entry:has(#arcanaImportSource:not([hidden])):has([data-sync]){
+ grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;width:100%!important;box-sizing:border-box!important;min-height:62px!important;padding:8px 12px 8px 18px!important;gap:0 14px!important;border-radius:15px!important;box-shadow:0 3px 12px #162d5410!important
+}
+html body.arcana-kinojo-synced .arcana-workspace-header .arcana-character-entry #arcanaCharacterSummary[data-sync]{grid-column:1!important;padding:0!important;min-width:0!important;cursor:pointer!important}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaCharacterSummary .sync-hint{pointer-events:none}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaCharacterSummary[data-sync]::before{content:"캐릭터 변경  ›";order:5;margin-left:auto;color:#e1efff;font-size:13px;font-weight:600;position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaCharacterSummary[aria-expanded=true]::before{content:"접기  ‹"}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaCharacterSummary[data-sync]{padding-right:106px!important}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaRefresh:not([hidden]){grid-area:1/2!important;min-width:106px!important}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaRefresh:disabled{opacity:1!important;color:#d9e5f9!important;background:#ffffff12!important;border:1px solid #ffffff38!important;box-shadow:none!important;cursor:default!important}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaCharacterSummary[aria-expanded=false]+#arcanaCharacterDetails{display:none!important}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaCharacterSummary[aria-expanded=true]+#arcanaCharacterDetails{
+ grid-area:2/1/3/-1!important;display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;background:white;border-radius:12px;padding:12px;margin-top:9px;max-height:38dvh;overflow:auto;overscroll-behavior:contain;color:#233653
+}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaCharacterDetails #arcanaImportSource{color:#526683!important}
+html body.arcana-kinojo-synced .arcana-workspace-header #arcanaCharacterDetails .arcana-import-controls{flex:1 1 390px;width:auto;min-width:0}
+}
+html body.arcana-kinojo-synced #arcanaImportDialog.kj-refresh{width:min(440px,calc(100vw - 28px))!important;padding:0!important;max-height:90dvh!important;overflow:auto!important;background:#fff!important;border:0!important;border-radius:22px!important;box-shadow:0 20px 65px #081a3a38!important}
+#arcanaImportDialog.kj-refresh::backdrop{background:#11213c66;backdrop-filter:blur(4px)}
+#arcanaImportDialog.kj-refresh>section{padding:20px!important;display:block!important}
+#arcanaImportDialog.kj-refresh header{display:flex!important;align-items:center;justify-content:space-between;border:none!important;padding:0 0 14px!important;margin:0!important}
+#arcanaImportDialog.kj-refresh #arcanaImportTitle{margin:0;font-size:19px;font-weight:800;letter-spacing:-.045em;color:#16253b}
+#arcanaImportDialog.kj-refresh #arcanaImportClose{min-height:36px;width:36px;height:36px;border-radius:50%!important;background:#f1f5fb;color:#3e5577;font-size:22px;border:none}
+#arcanaImportDialog.kj-refresh #arcanaImportStatus{margin:0;white-space:normal}
+#arcanaImportDialog.kj-refresh .arcana-import-list-wrap:has(#arcanaImportList:empty){display:none!important}
+.kj-refresh-card,.kj-refresh-hero,.kj-refresh-track,.kj-refresh-track span,.kj-refresh-note,.kj-refresh-error{display:block}
+.kj-refresh-hero{padding:16px;color:white;background:radial-gradient(ellipse at 90% 0%,#55c2ff55,transparent 60%),linear-gradient(115deg,#183861,#215ed1);border-radius:15px!important;margin-bottom:6px}
+.kj-refresh-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kj-refresh-line strong,.kj-refresh-line b{font-weight:750;color:inherit}
+.kj-refresh-hero .kj-refresh-line:first-child{font-size:18px;letter-spacing:-.03em}
+.kj-refresh-hero .kj-refresh-line:last-child{color:#e6f2ff}
+.kj-refresh-line>:last-child{flex:none}
+.kj-refresh-track{height:6px;background:#ffffff40;border-radius:8px!important;overflow:hidden;margin:12px 0}
+.kj-refresh-track span{height:100%;background:linear-gradient(90deg,#67dbff,#fff);border-radius:inherit!important}
+.kj-refresh-track:not([aria-valuenow]) span{width:35%}
+@media(prefers-reduced-motion:no-preference){.kj-refresh-track:not([aria-valuenow]) span{animation:kj-loading 1.35s ease-in-out infinite alternate}}
+@keyframes kj-loading{to{transform:translateX(185%)}}
+.kj-refresh-group{margin:0 5px;padding:10px 4px;border-bottom:1px solid #eef2f8;color:#44566f;font-size:14px;font-variant-numeric:tabular-nums}
+.kj-refresh-group b{color:#285eca}
+.kj-refresh-group[data-complete] b{color:#097361}
+.kj-refresh-error,.kj-refresh-group[data-failed] b{color:#b74431}
+.kj-refresh-note{padding:10px 12px;border-radius:10px!important;background:#f1f5fc;margin-top:12px;color:#395679;overflow-wrap:anywhere}
+}
+@layer kinojo-shell-chrome {
+html body.arcana-kinojo-synced #arcanaImportDialog.kj-refresh{border-radius:22px!important;box-shadow:0 20px 65px #081a3a38!important}
+#arcanaImportDialog.kj-refresh .kj-refresh-hero{border-radius:15px!important}
+#arcanaImportDialog.kj-refresh .kj-refresh-note{border-radius:10px!important}
+#arcanaImportDialog.kj-refresh .kj-refresh-track,#arcanaImportDialog.kj-refresh .kj-refresh-track span{border-radius:8px!important}
+#arcanaImportDialog.kj-refresh #arcanaImportClose{border-radius:50%!important;background:#f1f5fb!important}
+}

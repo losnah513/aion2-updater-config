@@ -24,11 +24,15 @@ ArcanaApp.characterImport = {
     ArcanaApp.snapshotCache.prune();
     window.addEventListener('pageshow', () => ArcanaApp.snapshotCache.prune());
     importer.refresh.onclick = () => {
+      if (importer.refresh.disabled) return;
+      const pending = ArcanaApp.app.pendingUpdate();
+      if (pending) return pending.click();
       const last = importer.last;
       if (!last || importer.getToken() !== importer.importToken) return;
       if (last.name) return importer.search(last.name, last.server, true);
       ArcanaApp.ownedEditor.close();
       importer.list.replaceChildren();
+      importer.dialog.classList.add('kj-refresh');
       importer.title.textContent = '내 캐릭터 최신화';
       importer.dialog.showModal();
       importer.request = {token:importer.getToken()};
@@ -54,6 +58,7 @@ ArcanaApp.characterImport = {
       if (event.target === importer.dialog) importer.dialog.close();
     });
     importer.dialog.addEventListener('close', () => {
+      if (!importer.dialog.open) importer.dialog.classList.remove('kj-refresh');
       if (!importer.dialog.open && !importer.request?.preview) {
         importer.request = null;
         // Dismissing a second lookup must not strand the previous preview.
@@ -100,6 +105,7 @@ ArcanaApp.characterImport = {
       return;
     }
     ArcanaApp.ownedEditor.close();
+    importer.dialog.classList.remove('kj-refresh');
     importer.title.textContent = '내 캐릭터 선택';
     const request = { token };
     importer.request = request;
@@ -150,6 +156,65 @@ ArcanaApp.characterImport = {
     }
   },
 
+  updateRefresh() {
+    if (!this.refresh || !this.summary) return;
+    const mode = this.summary.dataset.sync;
+    const current = mode === 'ready' && !ArcanaApp.tabs.media?.matches;
+    this.refresh.disabled = current || mode === 'checking';
+    this.refresh.title = current ? '최신 정보가 반영되어 있어요.' :
+      mode === 'checking' ? '최신 정보를 확인하고 있어요.' :
+      mode === 'changed' ? '새 정보를 적용합니다.' : '공식 정보를 다시 확인합니다.';
+  },
+
+  showRefresh(name, job, elapsed, idle=0) {
+    const status = this.status;
+    const p = job.progress || {}, total = p.overall?.total, done = p.overall?.done;
+    const measured = total > 0 && Number.isFinite(done);
+    const pct = measured ? Math.min(100, Math.max(0,Math.floor(done*100/total))) : null;
+    const add = (parent, tag, text, cls) => {
+      const el = document.createElement(tag);
+      if(cls) el.className = cls;
+      if(text) el.textContent = text;
+      parent.append(el);
+      return el;
+    };
+    const card = document.createElement('span');
+    card.className = 'kj-refresh-card';
+    const hero = add(card,'span','','kj-refresh-hero');
+    const top = add(hero,'span','','kj-refresh-line');
+    add(top,'strong',name);
+    add(top,'b',measured ? pct+'%' : '확인 중');
+    const track = add(hero,'span','','kj-refresh-track');
+    track.setAttribute('role','progressbar');
+    track.setAttribute('aria-label','최신화 진행률');
+    const fill = add(track,'span');
+    if(measured){
+      track.setAttribute('aria-valuenow',String(pct));
+      fill.style.width = pct+'%';
+    }
+    const info = add(hero,'span','','kj-refresh-line');
+    const waiting = job.status==='waiting';
+    const label = job.ahead ? '앞에 '+job.ahead+'명 대기 중' : waiting ? '공식 조회 대기 중' :
+      idle>=30 ? '진행 지연' : job.status==='queued' ? '다음 단계 대기' : job.label || '장비 정보 확인 중';
+    add(info,'span',label);
+    add(info,'span',elapsed+'초 경과');
+    const groups = {weapon:'무기',armor:'방어구',accessory:'장신구',arcana:'아르카나',daevanion:'데바니온'};
+    for(const [key,title] of Object.entries(groups)){
+      const g=p[key];
+      if(!g?.total) continue;
+      const row=add(card,'span','','kj-refresh-line kj-refresh-group');
+      add(row,'span',title);
+      add(row,'b',(g.done ?? 0)+' / '+g.total);
+      if(g.failed) row.dataset.failed='true';
+      else if(g.done===g.total) row.dataset.complete='true';
+    }
+    if(p.overall?.failed) add(card,'span','실패 '+p.overall.failed+'건','kj-refresh-error');
+    const detail = waiting && job.resumeAt ? new Date(job.resumeAt).toLocaleTimeString('ko-KR')+' 이후 재개 예정' :
+      idle>=30 ? idle+'초 동안 변동이 없어 서버 상태를 확인하고 있어요.' : job.currentLabel;
+    if(detail) add(card,'span',detail,'kj-refresh-note');
+    status.replaceChildren(card);
+  },
+
   syncStatus(mode, overall) {
     const bar = this.summary;
     if (!bar) return;
@@ -166,6 +231,7 @@ ArcanaApp.characterImport = {
       failed: ['확인 실패', '이전 정보예요. 다시 시도해 주세요.']
     }[mode];
     bar.dataset.sync = mode;
+    ArcanaApp.classSelector.positionEntry();
     bar.lastElementChild.textContent = label + (measured ? ' '+value+'%' : '');
     const name = bar.querySelector('#arcanaCharacterName');
     if (name && (!busy || previous !== mode || !bar.querySelector('.sync-hint'))) {
@@ -387,9 +453,11 @@ ArcanaApp.characterImport = {
     ArcanaApp.ownedEditor.close();
     const request = { token: importer.getToken() };
     importer.request = request;
-    importer.title.textContent = name + '[' + server + '] 캐릭터 조회';
+    importer.dialog.classList.toggle('kj-refresh',force);
+    importer.title.textContent = force ? '캐릭터 최신화' : name + '[' + server + '] 캐릭터 조회';
     importer.list.replaceChildren();
     importer.status.textContent = force ? '공식 정보를 확인하고 있어요.' : '키노조 저장된 스킬과 장비 구성을 확인하고 있어요.';
+    if(force) importer.showRefresh(name,{},0);
     if (!importer.dialog.open) importer.dialog.showModal();
     const started = Date.now();
     request.trace = window.crypto?.randomUUID?.();
@@ -433,7 +501,8 @@ ArcanaApp.characterImport = {
         if (result.state !== 'running') throw new Error(result.label || '공식 정보를 확인하지 못했어요.');
         request.overall = result.progress?.overall;
         if (request.preview) importer.syncStatus('checking',request.overall);
-        importer.status.textContent = result.label + ' · ' + elapsed + '초 경과';
+        if(force) importer.showRefresh(name,result,elapsed);
+        else importer.status.textContent = result.label + ' · ' + elapsed + '초 경과';
         start = false;
         await new Promise(resolve => setTimeout(resolve, 2000));
       }
@@ -483,6 +552,7 @@ ArcanaApp.characterImport = {
     const buttons = Array.from(importer.list.querySelectorAll('button'));
     buttons.forEach(button => { button.disabled = true; });
     importer.status.textContent = character.characterName + (force ? '의 공식 정보를 확인하고 있어요.' : '의 저장된 스킬과 장비 구성을 확인하고 있어요.');
+    if(force) importer.showRefresh(character.characterName,{},0);
     let lookup, detail;
     try {
       const id = character.characterId;
@@ -531,6 +601,7 @@ ArcanaApp.characterImport = {
         request.overall = job.progress?.overall;
         if (request.preview) importer.syncStatus('checking',request.overall);
         if (request.plate && !request.preview) request.plate.update(job,Math.floor((now-started)/1000),Math.floor((now-changed)/1000));
+        else if(force) importer.showRefresh(character.characterName,job,Math.floor((now-started)/1000),Math.floor((now-changed)/1000));
         else importer.status.textContent = job.ahead ? '앞에 ' + job.ahead + '명 대기 중 · 자동으로 시작해요.' :
           importer.progressText(character.characterName, job,
           Math.floor((now - started) / 1000), Math.floor((now - changed) / 1000));
