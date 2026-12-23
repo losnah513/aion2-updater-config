@@ -1,0 +1,23 @@
+const {chromium}=require('playwright'),fs=require('fs');
+(async()=>{let b=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+for(let x of ['ranking','legion-tree','legion-roster']){
+let p=await b.newPage({hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (Linux; Android 15; Mobile) Chrome/130.0 Mobile Safari/537.36',viewport:{width:808,height:760}});
+await p.route('**/*',r=>{let u=new URL(r.request().url()),f='.'+u.pathname+(u.pathname.endsWith('/')?'index.html':'');if(u.hostname=='localhost'&&fs.existsSync(f))return r.fulfill({path:f});if(/\.(js|css)$/.test(f))console.log(f);return r.abort()});
+await require('./tests/helpers/visitor-traffic').isolatePlaywrightPage(p);
+p.on('pageerror',e=>console.log(e.message.slice(0,95)));
+await p.goto('http://localhost/m/'+x+'/');await p.waitForTimeout(400);
+await p.evaluate(()=>document.body.classList.remove('kinojo-page-booting'));
+for (const width of [320,344,360,390,430,600,690,760,808,884,960,1000,1024]){
+await p.setViewportSize({width,height:width===884?380:760});
+await p.waitForTimeout(150);
+const data=await p.evaluate(()=>{
+const q=s=>document.querySelector(s),bar=q('.legion-bar'),viewer=q('.ranking-workspace,.roster-viewer,.legion-tree-viewer');
+const rect=e=>e.getBoundingClientRect(), r=rect(bar);
+const controls=[...bar.querySelectorAll('button,summary,input,.tree-title,.roster-title')].filter(e=>e.offsetWidth&&getComputedStyle(e).visibility==='visible'&&!e.closest('.v3-chips,.kinojo-page-filter-panel'));
+const bad=controls.filter((e,i)=>{const a=rect(e);return a.left<r.left-1||a.right>r.right+1||a.bottom>r.bottom+1||controls.slice(i+1).some(b=>{const z=rect(b);return Math.min(a.right,z.right)-Math.max(a.left,z.left)>1&&Math.min(a.bottom,z.bottom)-Math.max(a.top,z.top)>1})}).map(e=>e.id||e.innerText);
+return [Math.round(r.top),Math.round(r.height),Math.round(rect(viewer).top-r.bottom),document.documentElement.scrollWidth-innerWidth,bad,controls.map(e=>e.id||e.innerText).join('/')];
+});
+console.log('CHECK',x,width,JSON.stringify(data));if(data[2]>1||data[3]>0||data[4].length)process.exitCode=1;
+}
+if(x==='ranking'){await p.locator('[data-mobile-mode=PVP]').evaluate(e=>e.click());console.log('MODE',await p.locator('#rankingBoard').getAttribute('data-mobile-mode'))}
+await p.close()}await b.close()})()
