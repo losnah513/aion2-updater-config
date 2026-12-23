@@ -126,7 +126,7 @@ def validate(name, data):
 
 
 def prepare(apk):
-    check(sha(apk.read_bytes()) == APK, "Expected KINOJO 1.3.1. Review new APK before updating channel.")
+    check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33"), "Expected KINOJO 1.3.1 or 1.3.2. Review new APK before updating channel.")
     old = decode(MANIFEST.read_bytes())
     initial = decode(git("show", f"{BASE}:{MANIFEST}"))
     check(old["rev"] >= initial["rev"], "Revision reduced")
