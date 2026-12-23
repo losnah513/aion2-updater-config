@@ -18,8 +18,11 @@
 .dv #jobs button{border:none;white-space:nowrap;flex:1;min-width:max-content;min-height:49px;justify-content:center;background:white;color:var(--ink);font-size:15px}
 .dv #jobs img{width:24px;height:24px;object-fit:contain}
 .dv #jobs button[aria-pressed=true]{color:var(--blue);font-weight:750;box-shadow:inset 0 -3px currentColor;background:#f3f7ff}
-.dv .lookup{margin:12px 0;gap:12px;flex-wrap:wrap}
-.dv #character{width:210px}
+.dv .lookup{min-width:0;flex-wrap:wrap}
+.dv form{width:100%}
+.dv #character{flex:1;width:0}
+.dv #status:empty{display:none}
+.dv #workspace{margin-top:8px}
 .dv small,.dv #status,.dv #modeHint{font-size:13px;color:var(--muted)}
 .dv #status.error{color:#b42636}
 .dv #submit:disabled{opacity:.6;cursor:wait}
@@ -64,6 +67,13 @@
 .dv summary{font-weight:650}
 .dv #steps{padding-left:32px;max-height:300px;overflow:auto;line-height:2;font-size:13px}
 .dv .help p{margin-top:8px;color:var(--muted)}
+@media(min-width:641px){
+.dv .board{padding:10px}
+.dv #tabs{margin:6px 0}
+.dv #tabs button{padding:2px 1px}
+.dv .stage{padding:4px 8px 6px}
+.dv #grid{max-width:clamp(300px,100dvh - 398px,555px)}
+}
 @media(max-width:930px){
 .dv #workspace{grid-template-columns:minmax(200px,1fr) minmax(330px,2fr)}
 .dv .effects{grid-column:1/-1;grid-template-columns:1fr 1fr;align-items:start}
@@ -77,9 +87,8 @@
 .dv #skills{order:2}.dv .effects{order:3}
 .dv #jobs button{min-width:0;padding:5px 1px;font-size:13px;gap:2px}
 .dv #jobs img{width:17px;height:17px}
-.dv .lookup{gap:6px}
-.dv form{width:100%}
-.dv #character{flex:1;width:0}
+.dv .board{order:-1}
+.dv .lookup{order:-2}
 .dv section,.dv .help{padding:10px}
 .dv .board{padding:7px}
 .dv .stage{padding:5px 3px 9px}
@@ -90,3 +99,12 @@
 .dv #modeHint{display:none}
 .dv .modeLabel{margin-top:6px}
 }
+
+.dv #jobs button:disabled{cursor:default}
+.dv #jobs button[aria-pressed=false]{color:var(--muted)}
+.dv #jobs button[aria-pressed=false] img{opacity:.65}
+.dv .empty :is(.options,.stage,#info),.dv #workspace:not(.empty) .prompt{display:none}
+.dv .empty #points{background:#f5f7fa}
+.dv .empty section p{color:var(--muted);font-size:13px}
+.dv .prompt{display:grid;place-content:center;text-align:center;gap:8px;padding:24px;min-height:clamp(200px,30vw,380px);color:#c3d2e4;background:linear-gradient(148deg,#172c48,#0a172b)}
+.dv .prompt b{color:white;font-size:16px}
