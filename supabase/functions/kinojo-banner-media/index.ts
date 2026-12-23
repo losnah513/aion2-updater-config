@@ -226,7 +226,7 @@ function out(r: Request, b: any, s = 200, extra: Record<string, string> = {}) {
   h["x-kinojo-request-id"] = crypto.randomUUID();
   return new Response(JSON.stringify(body), { status: s, headers: h });
 }
-async function rpc(n: string, b: any) {
+async function rpc(n: string, b: any): Promise<Record<string,any>> {
   const { url, key } = ctx(),
     x = await fetch(`${url}/rest/v1/rpc/${n}`, {
       method: "POST",
@@ -243,6 +243,13 @@ async function rpc(n: string, b: any) {
   try {
     d = raw ? JSON.parse(raw) : {};
   } catch {}
+  if (x.status===404 && n==="kj_banner_read" && d?.code==="PGRST202") {
+    // Retain the old protocol during REST schema propagation or SQL rollback.
+    const reconcile = await rpc("kinojo_banner_event_all_targets_reconcile_v471", {p_page_code:b.p_page_code});
+    if (reconcile.ok !== true) return reconcile;
+    const legacy = await rpc("kinojo_banner_manifest_v409", b);
+    return legacy;
+  }
   if (!x.ok) throw Error(`RPC_FAILED:${n}`);
   return rec(d) || {};
 }
