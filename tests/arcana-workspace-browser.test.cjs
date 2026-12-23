@@ -123,10 +123,18 @@ async function checkResultColumns(page,mobile){
 async function checkCharacterImport(page, root, mobile){
   await page.goto(root+'/arcana/'+(mobile?'?view=mobile':''),{waitUntil:'domcontentloaded'});
   await page.locator('[data-class-key="gladiator"]').waitFor({state:'attached'});
-  const prompt=await page.locator('#arcanaClassPrompt').boundingBox();
-  const entry=await page.locator('.arcana-character-entry').boundingBox();
-  assert.ok(Math.abs(prompt.x+prompt.width/2-entry.x-entry.width/2)<1);
-  assert.ok(prompt.y>entry.y+entry.height/4);
+  const vacant=page.locator('#kjLoadout[data-empty]');
+  await vacant.waitFor();
+  assert.equal(await vacant.locator('[data-skill]').count(),0);
+  assert.equal(await vacant.locator('#actions button:disabled').count(),3);
+  const emptyBox=await vacant.locator('#skills').boundingBox();
+  assert.ok(emptyBox && emptyBox.height>0);
+  if(!mobile){
+    const prompt=await page.locator('.kj-welcome').boundingBox();
+    const header=await page.locator('.arcana-workspace-header').boundingBox();
+    assert.ok(Math.abs(prompt.x+prompt.width/2-header.x-header.width/2)<1);
+    assert.ok(prompt.y+prompt.height<=emptyBox.y);
+  }
   await page.evaluate(()=>{
     const requests=[];
     window.arcanaFixtureRequests=requests;
@@ -202,6 +210,9 @@ async function checkCharacterImport(page, root, mobile){
   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('unused-official.png'))),false);
   await dialog.getByRole('button',{name:/테스트 본캐/}).click();
   await dialog.waitFor({state:'hidden'});
+  await vacant.waitFor({state:'hidden'});
+  const populated=await page.locator('#kjLoadout #skills').boundingBox();
+  assert.ok(populated && (mobile || Math.abs(populated.y-emptyBox.y)<=1) && Math.abs(populated.width-emptyBox.width)<=1,JSON.stringify({populated,emptyBox}));
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
   if(mobile){
     assert.equal(await summary.locator('#arcanaCharacterName').textContent(),'테스트 본캐');
