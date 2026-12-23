@@ -361,6 +361,24 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    const file=String(src).match(/^https:\/\/kinojo\.info\/skills\/([a-zA-Z0-9_-]+\.png)\.webp$/)
    return file?'https://assets.playnccdn.com/static-aion2-gamedata/resources/'+file[1]:oldIcon.call(this,src)
  }
+ // Keep the full result header in the analysis panel. The desktop bar
+ // uses the same pre-analysis counts and validation messages as the panel.
+ const brief=node('div','kj-analysis-brief')
+ const metrics=node('div','kj-brief-metrics'), note=node('span','kj-brief-note')
+ note.setAttribute('role','status')
+ brief.append(metrics,note)
+ id('CharacterSummary').parentElement.append(brief)
+ function syncNote(){
+   const meta=S.recommendationGenerated&&S.recommendationMeta
+   const msg=meta?'목표 달성 예상 '+meta.rows.filter(row=>row.achieved).length+' / '+meta.rows.length+'개':id('AnalysisStatus').textContent
+   const text=id('CharacterSummary').dataset.sync==='checking'&&msg==='분석을 시작할 준비가 되었어요.'?'장비 정보 확인 중':msg
+   if(note.textContent!==text)note.textContent=text
+ }
+ const message=A.panelLock.showMessage
+ A.panelLock.showMessage=function(key,...args){
+   message.call(this,key,...args)
+   if(key==='recommendArcanaCards')syncNote()
+ }
  const summary=A.ui.renderSummary
  A.ui.renderSummary=function(){
    summary.call(this)
@@ -368,6 +386,12 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    rows[1].firstChild.textContent='목표 스킬'
    rows[1].lastChild.textContent=(S.selectedTargetSkills.length+(S.passiveTargets?.length||0))+'개'
    rows[2].firstChild.textContent='보유 아르카나'
+   metrics.replaceChildren(...[rows[1],rows[2]].map(row=>{
+     const item=node('span','',row.firstChild.textContent)
+     item.append(node('b','',row.lastChild.textContent))
+     return item
+   }))
+   syncNote()
  }
  const equipped=()=>S.importedCharacter?.equipped
  const selected=()=>Object.fromEntries((S.passiveTargets||[]).map((k,i)=>[k,S.passiveGoals?.[k]??(i?32:36)]))
@@ -583,6 +607,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
  const sync=A.characterImport.syncStatus
  A.characterImport.syncStatus=function(mode,progress){
    sync.call(this,mode,progress)
+   syncNote()
    banner()
    this.updateRefresh()
    this.summary.parentElement.style.setProperty('--kj-progress',mode==='checking'?this.summary.style.getPropertyValue('--sync-progress'):'100%')
