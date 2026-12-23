@@ -33,7 +33,7 @@ jobs:
           trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
           printf %s "$P12_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
           unset P12_B64
-          apksigner sign --ks "$RUNNER_TEMP/release.p12" --ks-key-alias kinojo --ks-pass env:P12_PASSWORD --v1-signing-enabled false --v4-signing-enabled false --out signed.apk aligned.apk
+          apksigner sign --ks "$RUNNER_TEMP/release.p12" --ks-key-alias kinojo --ks-pass env:P12_PASSWORD --alignment-preserved true --v1-signing-enabled false --v4-signing-enabled false --out signed.apk aligned.apk
       - name: Check certificate and detach public signature
         run: |
           apksigner verify --verbose --print-certs signed.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
