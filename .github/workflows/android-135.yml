@@ -1,0 +1,47 @@
+name: Sign KINOJO Android 1.3.5
+on:
+  push:
+    branches: [main]
+    paths: ['.github/android33/**', '.github/workflows/android-135.yml']
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: android-content-29
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Reconstruct pinned release
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y bsdiff
+          node scripts/alert-board.cjs
+          git diff --exit-code -- app/board/index.html app/index.html app/sw.js
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
+          /usr/bin/python3 .github/android33/build.py base.apk aligned.apk
+          sha256sum aligned.apk
+          echo '9af78934827a0c369a32930089c23fd59b776fb8e83894de95927379115dd34b  aligned.apk' | sha256sum -c -
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging aligned.apk | grep "^package: name='info.kinojo.alert.next' versionCode='33' versionName='1.3.5'"
+      - name: Sign only build 33
+        env:
+          P12_B64: ${{ secrets.KINOJO_ANDROID_P12_B64 }}
+          P12_PASSWORD: ${{ secrets.KINOJO_ANDROID_P12_PASSWORD }}
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
+          printf %s "$P12_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          unset P12_B64
+          apksigner sign --ks "$RUNNER_TEMP/release.p12" --ks-key-alias kinojo --ks-pass env:P12_PASSWORD --alignment-preserved true --v1-signing-enabled false --v4-signing-enabled false --out signed.apk aligned.apk
+      - name: Check certificate and detach public signature
+        run: |
+          apksigner verify --verbose --print-certs signed.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
+          python3 .github/android31/detach.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android33-signature
+          path: signature.json
+          retention-days: 2

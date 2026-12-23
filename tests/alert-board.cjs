@@ -18,7 +18,18 @@ async function check(browser,android){
  await isolatePlaywrightPage(page);
  const feed=fs.readFileSync('app/index.html','utf8').match(/const initial=(.*?),pushKey=/)[1];
  if(android)await page.addInitScript(feed=>{
-   window.Kino=new Proxy({feed:()=>feed,state:()=>'{}',art:()=>'{}',platform:'android',voices:()=>'[]'}, {get:(o,k)=>o[k]??(()=>false)});
+   // Emulate the dedicated Android Portal and its native top margin.
+   function panel(n,fraction){
+     let frame=document.querySelector('iframe');
+     if(n!==3){if(frame)frame.hidden=true;return}
+     if(!frame){
+       frame=document.createElement('iframe');frame.title='데바니온';frame.src='/app/board/';
+       frame.style.cssText='position:fixed;inset:52px 0 auto;width:100%;border:none;z-index:4';
+       document.body.append(frame);
+     }
+     frame.hidden=false;frame.style.height=Math.round(innerHeight*fraction)-52+'px';
+   }
+   window.Kino=new Proxy({panel,feed:()=>feed,state:()=>'{}',art:()=>'{}',platform:'android',voices:()=>'[]'}, {get:(o,k)=>o[k]??(()=>false)});
  },feed);
  const origin='http://127.0.0.1:'+server.address().port;
  const plan=require('../daevanion/data/cleric.json').modes[0];
