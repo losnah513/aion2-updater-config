@@ -21,6 +21,7 @@ jobs:
           git diff --exit-code -- app/board/index.html app/index.html app/sw.js
           curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
           /usr/bin/python3 .github/android32/build.py base.apk aligned.apk
+          sha256sum aligned.apk
           echo '2f50f9c4124096808238600edd65e856ac429ec4d5f6570c80fb244328bc5117  aligned.apk' | sha256sum -c -
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging aligned.apk | grep "^package: name='info.kinojo.alert.next' versionCode='32' versionName='1.3.4'"
