@@ -455,16 +455,29 @@
     const navItems=[
       {key:'home',label:'HOME',href:base},
       {key:'hall',label:'명예의 전당',href:base+'hof/'},
-      {key:'ranking',label:'레기온 순위',href:base+'ranking/'},
+      {key:'legion',label:'레기온정보',links:[
+        ['ranking','레기온 순위'],['legion-tree','레기온 트리'],['legion-roster','레기온 명부']
+      ]},
       {key:'sanctuary',label:'성역',href:base+'sanctuary/',sanctuaryMenu:true},
-      {key:'arcana',label:'아르카나',href:base+'arcana/'}
+      {key:'arcana',label:'아르카나',href:base+'arcana/'},
+      {key:'daevanion',label:'데바니온 보드',href:'/daevanion/'}
     ];
     const navHtml=navItems.map(item=>{
       const active=item.key===info.key;
       const href=active?'./':item.href;
+      if(item.links){
+        const selected=item.links.some(([key])=>key===info.key);
+        const links=item.links.map(([key,label])=>
+          `<a href="${base}${key}/" data-kinojo-nav-key="${key}"${key===info.key?' class="active" aria-current="page"':''}>${label}</a>`
+        ).join('');
+        return `<span class="kinojo-top-sanctuary-wrap">
+          <button class="kinojo-top-nav-link kinojo-top-sanctuary-toggle${selected?' active':''}" id="kinojoTopLegionToggle" type="button" aria-expanded="false" aria-controls="kinojoTopLegionMenu">${item.label} <i aria-hidden="true">▾</i></button>
+          <span class="kinojo-top-sanctuary-menu" id="kinojoTopLegionMenu" aria-hidden="true">${links}</span>
+        </span>`;
+      }
       if(item.sanctuaryMenu){
         const sanctuaryBase=info.mobile?'/m/sanctuary/':'/sanctuary/';
-        return '<span class="kinojo-top-sanctuary-wrap"><button class="kinojo-top-nav-link kinojo-top-sanctuary-toggle'+(active?' active':'')+'" id="kinojoTopSanctuaryToggle" type="button" aria-expanded="false" aria-haspopup="menu"'+(active?' aria-current="page"':'')+'>성역 <i aria-hidden="true">▾</i></button><span class="kinojo-top-sanctuary-menu" id="kinojoTopSanctuaryMenu" role="menu" aria-hidden="true" data-sanctuary-master-nav data-sanctuary-base="'+sanctuaryBase+'"><a href="'+sanctuaryBase+'">성역 목록 불러오는 중</a></span></span>';
+        return '<span class="kinojo-top-sanctuary-wrap"><button class="kinojo-top-nav-link kinojo-top-sanctuary-toggle'+(active?' active':'')+'" id="kinojoTopSanctuaryToggle" aria-controls="kinojoTopSanctuaryMenu" type="button" aria-expanded="false" aria-haspopup="menu"'+(active?' aria-current="page"':'')+'>성역 <i aria-hidden="true">▾</i></button><span class="kinojo-top-sanctuary-menu" id="kinojoTopSanctuaryMenu" role="menu" aria-hidden="true" data-sanctuary-master-nav data-sanctuary-base="'+sanctuaryBase+'"><a href="'+sanctuaryBase+'">성역 목록 불러오는 중</a></span></span>';
       }
       return '<a class="kinojo-top-nav-link'+(active?' active':'')+(item.adminOnly?' kinojo-admin-only-link':'')+'" href="'+href+'"'+(active?' aria-current="page"':'')+(item.authRequired?' data-kinojo-auth-required="true"':'')+(item.sanctuaryManagementRequired?' data-kinojo-sanctuary-management-required="true" hidden':'')+'>'+item.label+'</a>';
     }).join('');
@@ -500,23 +513,32 @@
     if(auth)auth.appendChild(admin);
     if(visitorRow)visitorRow.appendChild(visit);
     document.body.insertBefore(bar,document.body.firstChild);
-    const sanctuaryToggle=q('#kinojoTopSanctuaryToggle',bar);
-    const sanctuaryMenu=q('#kinojoTopSanctuaryMenu',bar);
-    const closeSanctuaryMenu=()=>{
-      if(!sanctuaryToggle||!sanctuaryMenu)return;
-      sanctuaryToggle.setAttribute('aria-expanded','false');
-      sanctuaryMenu.setAttribute('aria-hidden','true');
-      sanctuaryMenu.classList.remove('is-open');
-    };
-    sanctuaryToggle?.addEventListener('click',event=>{
-      event.preventDefault();event.stopPropagation();
-      const open=sanctuaryMenu?.classList.toggle('is-open')===true;
-      sanctuaryToggle.setAttribute('aria-expanded',open?'true':'false');
-      sanctuaryMenu?.setAttribute('aria-hidden',open?'false':'true');
+    let openToggle=null;
+    function setMenu(toggle,open){
+      const menu=q('#'+toggle.getAttribute('aria-controls'),bar);
+      toggle.setAttribute('aria-expanded',String(open));
+      menu.setAttribute('aria-hidden',String(!open));
+      menu.classList.toggle('is-open',open);
+      openToggle=open?toggle:null;
+    }
+    function closeMenu(){
+      if(openToggle)setMenu(openToggle,false);
+    }
+    bar.querySelectorAll('#kinojoTopNav button[aria-controls]').forEach(toggle=>{
+      toggle.addEventListener('click',event=>{
+        event.stopPropagation();
+        const opening=openToggle!==toggle;
+        closeMenu();
+        if(opening)setMenu(toggle,true);
+      });
     });
-    sanctuaryMenu?.addEventListener('click',event=>{if(event.target.closest('a'))closeSanctuaryMenu();});
-    document.addEventListener('click',event=>{if(!event.target.closest('.kinojo-top-sanctuary-wrap'))closeSanctuaryMenu();});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape')closeSanctuaryMenu();});
+    document.addEventListener('click',closeMenu);
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&openToggle){
+        openToggle.focus();
+        closeMenu();
+      }
+    });
     setTimeout(()=>loadSanctuaryAlert_(info,0),220);
     scheduleCommonNotifications_(info);
     window.addEventListener('kinojo:auth-changed',()=>{syncAuthRequiredUi_();setTimeout(()=>loadSanctuaryAlert_(info,0),20);scheduleCommonNotifications_(info);});

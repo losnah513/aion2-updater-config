@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "227d611b6a44e1d6df69e54ad465646cb99e676404499de75cb0d282b818a723"
+      "sha256": "8ed109dea7ebe15a90df3434a585e4bba826ab614eb2b81d2bd244cce14fc1d4"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "cef3b667b630022cb26ca8beba779d45e590dc31c8dcce76c7e1dad03b1ea422"
+      "sha256": "8c6dfad589ce9ffdfd7909004b66d5ae94d954add89c838634060eb69ee48f3a"
     },
     {
       "path": "supabase/config.toml",
@@ -264,6 +264,22 @@
       "previousSha256": "16d450aa2808adb64ffab9c6958e79ae484506deb098416ce37c39449be0cb94",
       "sha256": "9e764b98824e6bf35b870b35e9bcfc7f48e6c42343b8257c05bcedf0fcd78dbb",
       "validation": "Removing the appended section reproduces the frozen hash. Character refresh migrations and deployment authorization are unchanged."
+    },
+    {
+      "date": "2026-12-23",
+      "scope": "PR #660 updates shared navigation loader cache parameters",
+      "path": "admin/index.html",
+      "previousSha256": "227d611b6a44e1d6df69e54ad465646cb99e676404499de75cb0d282b818a723",
+      "sha256": "8ed109dea7ebe15a90df3434a585e4bba826ab614eb2b81d2bd244cce14fc1d4",
+      "validation": "Restoring the previous loader URLs reproduces the frozen hash. Migrations and deployment authorization are unchanged."
+    },
+    {
+      "date": "2026-12-23",
+      "scope": "PR #660 updates shared navigation loader cache parameters",
+      "path": "m/admin/index.html",
+      "previousSha256": "cef3b667b630022cb26ca8beba779d45e590dc31c8dcce76c7e1dad03b1ea422",
+      "sha256": "8c6dfad589ce9ffdfd7909004b66d5ae94d954add89c838634060eb69ee48f3a",
+      "validation": "Restoring the previous loader URLs reproduces the frozen hash. Migrations and deployment authorization are unchanged."
     }
   ]
 }
