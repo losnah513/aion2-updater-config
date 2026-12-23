@@ -744,8 +744,7 @@ function installLookup(container,controls,mine,form,board=false){
   $('recommend').onclick=()=>{current=false;render()};
   $('current').onclick=()=>{current=true;render()};
   $('character').oninput=()=>{
-    if($('submit').disabled) reset();
-    else if(notice.open) message('');
+    if(notice.open) message('');
   };
   reset();
 })();
