@@ -50,7 +50,22 @@ async function test(browser,width){
       window.dispatchEvent(new CustomEvent('kinojo:auth-changed',{detail:{loggedIn:false}}));
       return count;
     }),1);
-    if(mobile)await menu('레기온 순위');
+    if(mobile){
+      await p.locator('#drawerToggleBtn').tap();
+      const group=p.locator('#kinojoDrawerLegion');
+      const toggle=group.locator('summary');
+      const links=group.locator('a');
+      assert.equal(await toggle.innerText(),'레기온정보');
+      assert.equal(await links.first().isVisible(),false);
+      await toggle.tap();
+      assert.deepEqual(await links.allInnerTexts(),['레기온 순위','레기온 트리','레기온 명부']);
+      await toggle.tap();
+      assert.equal(await links.first().isVisible(),false);
+      await toggle.tap();
+      await links.first().tap();
+      assert.equal(await group.evaluate(el=>el.open),false);
+      assert.equal(await p.locator('#sideDrawer a[href$="/daevanion/"]').textContent(),'데바니온 보드');
+    }
     else {
       const toggle=p.locator('#kinojoTopLegionToggle');
       const links=p.locator('#kinojoTopLegionMenu a');

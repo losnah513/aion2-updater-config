@@ -20,7 +20,7 @@
     // Retired Sanctuary URLs are aliases of the upgraded canonical Sanctuary page.
     if(path.includes('/sanctuary-management/')||path.includes('/sanctuary-schedule/'))return {key:'sanctuary',label:'성역',root:mobile?'../../':'../',mobile};
     if(path.includes('/sanctuary/'))return {key:'sanctuary',label:'성역',root:mobile?'../../':'../',mobile};
-    if(path.includes('/daevanion/'))return {key:'daevanion',label:'데바니온 최적화',root:'../',mobile};
+    if(path.includes('/daevanion/'))return {key:'daevanion',label:'데바니온 보드',root:'../',mobile};
     if(path.includes('/arcana/'))return {key:'arcana',label:'아르카나',root:mobile?'../../':'../',mobile};
     if(path.includes('/admin/'))return {key:'admin',label:'관리자 콘솔',root:mobile?'../../':'../',mobile};
     if(mobile)return {key:'home',label:'메인',root:'../',mobile};
@@ -2143,7 +2143,14 @@
     const base=info.mobile?'/m/':'/';
     const home=base;
     const hallHref=isHall?'./':base+'hof/';
-    const rankingHref=isRanking?'./':base+'ranking/';
+    const mobileDrawer=info.mobile||document.documentElement.classList.contains('kinojo-device-mobile');
+    const rankingHref=isRanking?'./':(mobileDrawer?'/m/':base)+'ranking/';
+    // The navigation extension inserts Tree and Roster after this link in the same container.
+    const rankingLink=`<a href="${rankingHref}" ${isRanking?'class="active" aria-disabled="true"':''}>레기온 순위</a>`;
+    const legionMenu=mobileDrawer?`<details id="kinojoDrawerLegion">
+      <summary class="kinojo-drawer-link" style="display:list-item;list-style-position:inside;padding:10px 3px">레기온정보</summary>
+      <div style="display:grid;gap:2px;padding-left:18px;border-left:2px solid #e2eaff">${rankingLink}</div>
+    </details>`:rankingLink;
     const sanctuaryPrefix=isSanctuary?'./':base+'sanctuary/';
     const arcanaHref=isArcana?'./':base+'arcana/';
     const drawer=document.createElement('section');
@@ -2159,7 +2166,7 @@
         <nav class="kinojo-drawer-nav" aria-label="KINOJO INFO 메뉴">
           <div class="kinojo-drawer-category">바로가기</div>
           <a href="${hallHref}" ${isHall?'class="active" aria-disabled="true"':''}>명예의 전당</a>
-          <a href="${rankingHref}" ${isRanking?'class="active" aria-disabled="true"':''}>레기온 순위</a>
+          ${legionMenu}
           <a href="https://aion2.plaync.com/ko-kr/index?redirect=false" target="_blank" rel="noopener">아이온2 공식으로 이동</a>
           <a href="https://aion2.plaync.com/ko-kr/board/notice/list" target="_blank" rel="noopener">아이온2 공지로 이동</a>
           <div class="kinojo-drawer-divider"></div>
@@ -2170,7 +2177,7 @@
           <div class="kinojo-drawer-divider"></div>
           <div class="kinojo-drawer-category">도구</div>
           <a href="${arcanaHref}" ${isArcana?'class="active" aria-disabled="true"':''}>ARCANA 스킬 시뮬레이터</a>
-          <a href="/daevanion/" ${info.key==='daevanion'?'class="active" aria-disabled="true"':''}>데바니온 최적화</a>
+          <a href="/daevanion/" ${info.key==='daevanion'?'class="active" aria-disabled="true"':''}>데바니온 보드</a>
           <a href="/alert/">키노조 알리미 앱</a>
           <div class="kinojo-drawer-divider"></div>
           <div class="kinojo-drawer-category">안내</div>
@@ -2224,6 +2231,7 @@
   function closeSideDrawer(){
     const drawer=q('#sideDrawer');const btn=q('#drawerToggleBtn');
     const panel=q('#drawerPagePanel');
+    q('#kinojoDrawerLegion')?.removeAttribute('open');
     if(drawer){drawer.classList.remove('open','standalone-open');drawer.setAttribute('aria-hidden','true');}
     if(panel){panel.classList.remove('open');panel.setAttribute('aria-hidden','true');}
     document.body.classList.remove('kinojo-drawer-open','drawer-open','kinojo-standalone-panel-open');

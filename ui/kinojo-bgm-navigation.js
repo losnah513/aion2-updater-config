@@ -108,7 +108,7 @@
 
   const routeKey = url => url.pathname.replace(/^\/m\//,'/').split('/')[1].replace(/^(index|home)\.html$/,'');
   const labels = {'':'키노조 정보실',hof:'명예의 전당',ranking:'레기온 순위','legion-roster':'레기온 명부',
-    'legion-tree':'레기온 트리',sanctuary:'성역',arcana:'아르카나 스킬 시뮬레이터',daevanion:'데바니온 최적화',alert:'키노조 알리미 다운로드'};
+    'legion-tree':'레기온 트리',sanctuary:'성역',arcana:'아르카나 스킬 시뮬레이터',daevanion:'데바니온 보드',alert:'키노조 알리미 다운로드'};
   const menuSelector = '#kinojoTopNav a, #sideDrawer nav a, #kinojoTopSanctuaryToggle';
   function markMenu(url) {
     for (const item of document.querySelectorAll(menuSelector)) {
