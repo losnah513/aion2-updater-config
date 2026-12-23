@@ -1032,16 +1032,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
  document.head.append(globalSkin)
  const inlinePlans=node('div','kj-inline-plans'),dock=inlinePlans.attachShadow({mode:'open'})
  const brief=document.querySelector('.kj-analysis-brief')||node('div')
- brief.append(inlinePlans)
- globalSkin.textContent+=`
- .kj-inline-plans{display:none}
- @media(min-width:1050px){
- html body .arcana-workspace-header .arcana-character-entry:has(#arcanaImportSource:not([hidden])):has(#arcanaCharacterSummary[data-sync]) .kj-analysis-brief[data-plans]{
- max-width:calc(100% - 535px)!important;width:650px;margin-left:16px;pointer-events:auto}
- .kj-analysis-brief[data-plans]>:not(.kj-inline-plans){display:none}
- .kj-analysis-brief[data-plans]>.kj-inline-plans{display:block}
- }
- `
+ globalSkin.textContent+=' .kj-inline-plans{display:none}'
  const box=(cls,...children)=>{const el=node('div',cls);el.append(...children);return el}
  const btn=(text,fn,cls='',on=false)=>{const b=button(text,fn,on);b.className=cls+(on?' on':'');return b}
  const part=(name,cls='')=>{const x=box(cls);x.id=name;return x}
@@ -1273,7 +1264,7 @@ function installLookup(container,controls,mine,form,board=false){
  html body .arcana-workspace-header .kj-welcome{box-sizing:border-box;grid-column:1/-1!important;background:linear-gradient(108deg,#172f55,#225ab1);color:#fff;font-size:18px;font-weight:750;align-items:center;height:65px;border-radius:17px!important;padding:0 16px}
  html body .arcana-workspace-header .kj-welcome:not([hidden]){display:flex!important;justify-content:space-between}
  html body .kj-welcome small{font-size:13px;opacity:.66;border:1px solid #ffffff50;border-radius:11px!important;padding:9px 16px}
- @media(min-width:1001px){html body.arcana-kinojo-synced .arcana-page header.arcana-workspace-header:has(#kjSwitch){grid-template-columns:auto minmax(0,1fr)!important;column-gap:16px!important}html body .arcana-workspace-header #kjSwitch{justify-self:start!important}}
+ @media(min-width:1001px){html body.arcana-kinojo-synced .arcana-page header.arcana-workspace-header:has(#kjSwitch){column-gap:16px!important}html body .arcana-workspace-header #kjSwitch{justify-self:end!important}}
  `
  function inactiveSlot(number){
    const line=box('unused',node('strong','',number))
@@ -1534,13 +1525,11 @@ function installLookup(container,controls,mine,form,board=false){
 }
 `
  globalSkin.textContent+=`html body .arcana-character-entry #arcanaRefresh#arcanaRefresh[data-current]{display:none!important}
-@media(max-width:1049px){
  html body .arcana-character-entry[data-result]:has(#arcanaCharacterSummary){display:grid!important;align-items:center!important;gap:6px!important}
  html body .arcana-character-entry[data-result] #arcanaCharacterSummary#arcanaCharacterSummary[data-sync]{grid-area:1/1!important;flex-wrap:nowrap!important;min-height:0!important;max-width:100%!important;min-width:0!important;overflow:hidden!important}
  html body .arcana-character-entry[data-result] #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] #arcanaCharacterName{min-width:0!important}
  html body .arcana-character-entry[data-result]>.kj-inline-plans{display:block!important;grid-area:1/2;min-width:0;pointer-events:auto;position:relative;z-index:2;width:100%;max-width:345px;justify-self:end}
  html body .arcana-character-entry[data-result]>.kj-analysis-brief{display:none!important}
-}
 `
  const welcome=node('div','kj-welcome')
  const pendingName=node('span','kjWho','캐릭터 미선택');welcome.append(pendingName)
@@ -1628,9 +1617,7 @@ function installLookup(container,controls,mine,form,board=false){
    placeEmpty(empty)
    host.hidden=!enabled()&&!empty
    if(host.hidden)layout.style.removeProperty('display');else layout.style.setProperty('display','none','important')
-   if(!desktop.matches){
-     if(inlinePlans.parentElement!==entry)entry.insertBefore(inlinePlans,id('Refresh'))
-   }else if(inlinePlans.parentElement!==brief)brief.append(inlinePlans)
+   if(inlinePlans.parentElement!==entry)entry.insertBefore(inlinePlans,id('Refresh'))
    if(entry.hasAttribute('data-result')){
      for(const prop of ['gap','grid-template-columns','height','min-height','grid-row','grid-column'])entry.style.removeProperty(prop)
      entry.style.removeProperty('padding-inline')
@@ -1640,7 +1627,8 @@ function installLookup(container,controls,mine,form,board=false){
      for(const prop of ['width','height','min-width','min-height'])important(icon,prop,'clamp(30px,9vw,39px)')
      entry.removeAttribute('data-result')
    }
-   brief.removeAttribute('data-plans');dock.replaceChildren();if(host.hidden){failure='';who=null;return}
+   brief.style.removeProperty('display')
+   dock.replaceChildren();if(host.hidden){failure='';who=null;return}
    if(empty){placeholders();return}
    const m=result(),r=S.recommendationResult
    if(who!==S.importedCharacter){who=S.importedCharacter;ri=ci=0;offset=[0,0];switchPage('skills')}
@@ -1654,57 +1642,43 @@ function installLookup(container,controls,mine,form,board=false){
      if(status)summary.append(node('div','mobileStatus',status))
    }
    if(m){
-     const plans=box('plans'+(r.routes.length>2?' many':''))
-     for(const [i,route] of r.routes.entries()){
-       const data=route.meta
-       const label=[data.changes.rings?'반지 '+data.changes.rings+'곳':'반지 유지','아르카나 '+new Set(C.guideChanges(data).map(x=>x.part)).size+'개','장비 '+data.changes.gear+'곳'].join(' · ')
-       const active=i===(r.selectedRoute||0),miss=data.rows.some(x=>!x.achieved)
-       const pick=btn('',()=>selectPlan(i),'',active)
-       pick.append(node('i','',i+1),box('',node('b','',label),node('small','',data.summary)))
-       if(active&&miss){
-         const why=btn('목표 미달 · 사유 보기 ›',()=>detail('분석 가이드',guidePanel()),'reasonLink')
-         plans.append(box('withReason',pick,why))
-       }else plans.append(pick)
+     entry.dataset.result=''
+     important(brief,'display','none')
+     const total=Math.min(3,r.routes.length)
+     const size=(desktop.matches||split.matches)?total*111:total===1?108:total===2?160:204
+     important(entry,'grid-template-columns','minmax(0,1fr) min('+size+'px, '+(total===1?35:total===2?49:61)+'%)'+(ref.hasAttribute('data-current')?'':' auto'))
+     important(entry,'gap','5px')
+     if(!desktop.matches&&!split.matches){
+       important(entry,'padding-inline','9px')
+       important(trigger,'gap','4px')
+       important(id('CharacterName'),'font-size',total===3?'16px':'18px')
+       const icon=trigger.querySelector('.sync-icon')
+       for(const prop of ['width','height','min-width','min-height'])important(icon,prop,total===3?'22px':'27px')
      }
-     summary.append(box('bar',btn('목표 달성 예상\n'+m.summary,()=>detail('레벨 분석',C.createRecommendationContentForLevels?C.createRecommendationContentForLevels():levels()),'score'),plans))
-     if(!desktop.matches){
-       entry.dataset.result=''
-       const total=Math.min(3,r.routes.length)
-       const size=split.matches?total*111:total===1?108:total===2?160:204
-       important(entry,'grid-template-columns','minmax(0,1fr) min('+size+'px, '+(total===1?35:total===2?49:61)+'%)'+(ref.hasAttribute('data-current')?'':' auto'))
-       important(entry,'gap','5px')
-       if(!split.matches){
-         important(entry,'padding-inline','9px')
-         important(trigger,'gap','4px')
-         important(id('CharacterName'),'font-size',total===3?'16px':'18px')
-         const icon=trigger.querySelector('.sync-icon')
-         for(const prop of ['width','height','min-width','min-height'])important(icon,prop,total===3?'22px':'27px')
-       }
-       important(trigger,'flex-wrap','nowrap')
-       important(trigger,'overflow','hidden')
-       important(id('CharacterName'),'min-width','0')
-       const compact=box('plans')
-       for(const [i,route] of r.routes.entries()){
-         const data=route.meta,active=i===(r.selectedRoute||0)
-         const hits=data.rows.filter(x=>x.achieved).length
-         const tally=hits+'/'+data.rows.length+' 달성'
-         const missing=hits<data.rows.length
-         const pick=btn('',()=>{
-           if(!active)return selectPlan(i)
-           if(missing)detail('분석 가이드',guidePanel())
-           else detail('레벨 분석',C.createRecommendationContentForLevels?C.createRecommendationContentForLevels():levels())
-         },'pick',active)
-         pick.title='반지 '+data.changes.rings+'곳 · 아르카나 '+new Set(C.guideChanges(data).map(x=>x.part)).size+'개 · 장비 '+data.changes.gear+'곳'
-         pick.setAttribute('aria-label','추천 '+(i+1)+' '+tally+' '+pick.title+(active&&missing?' · 미달 사유 보기':''))
-         pick.append(node('b','','추천 '+(i+1)),node('small',active&&missing?'miss':'',tally))
-         compact.append(pick)
-       }
-       summary.firstChild.replaceChildren(compact)
-       if(split.matches&&innerHeight<=480){
-         important(entry,'height','54px');important(entry,'min-height','54px')
-         important(entry,'grid-column','2/-1');important(entry,'grid-row','1')
-       }
-       dock.append(skin.cloneNode(true),node('style','',`:host{display:block;min-width:0}
+     important(trigger,'flex-wrap','nowrap')
+     important(trigger,'overflow','hidden')
+     important(id('CharacterName'),'min-width','0')
+     const compact=box('plans')
+     for(const [i,route] of r.routes.entries()){
+       const data=route.meta,active=i===(r.selectedRoute||0)
+       const hits=data.rows.filter(x=>x.achieved).length
+       const tally=hits+'/'+data.rows.length+' 달성'
+       const missing=hits<data.rows.length
+       const pick=btn('',()=>{
+         if(!active)return selectPlan(i)
+         if(missing)detail('분석 가이드',guidePanel())
+         else detail('레벨 분석',C.createRecommendationContentForLevels?C.createRecommendationContentForLevels():levels())
+       },'pick',active)
+       pick.title='반지 '+data.changes.rings+'곳 · 아르카나 '+new Set(C.guideChanges(data).map(x=>x.part)).size+'개 · 장비 '+data.changes.gear+'곳'
+       pick.setAttribute('aria-label','추천 '+(i+1)+' '+tally+' '+pick.title+(active&&missing?' · 미달 사유 보기':''))
+       pick.append(node('b','','추천 '+(i+1)),node('small',active&&missing?'miss':'',tally))
+       compact.append(pick)
+     }
+     if(split.matches&&innerHeight<=480){
+       important(entry,'height','54px');important(entry,'min-height','54px')
+       important(entry,'grid-column','2/-1');important(entry,'grid-row','1')
+     }
+     dock.append(skin.cloneNode(true),node('style','',`:host{display:block;min-width:0}
 .bar{background:none;padding:0;min-height:0;margin:0;box-shadow:none;display:block}
 .bar .plans{display:flex;width:100%;max-width:none;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .bar .plans button.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:10px;min-width:0;flex:1 0 calc((100% - 8px)/3);min-height:44px;padding:3px 0;text-align:center;line-height:1.3;font-size:12px;white-space:nowrap;scroll-snap-align:start}
@@ -1713,13 +1687,7 @@ function installLookup(container,controls,mine,form,board=false){
 .bar .plans button.pick .miss{color:#93500b}
 @media(max-width:379px){.bar .plans button.pick small{font-size:10px}}
 @media(min-width:720px){.bar .plans button.pick{font-size:14px;min-height:46px}.bar .plans button.pick small{font-size:12px}}
-`),summary.firstChild)
-     }else{
-       brief.dataset.plans=''
-       if(inlinePlans.offsetWidth){
-         dock.append(skin.cloneNode(true),node('style','',':host{display:block}.bar{background:none;padding:0;margin:0;box-shadow:none;gap:6px}.plans button{font-size:12px;line-height:1.35;padding:5px;gap:4px}.plans small{font-size:11px}.plans i{min-width:22px}.score{font-size:13px;max-width:108px;word-break:keep-all}'),summary.firstChild)
-       }
-     }
+`),box('bar',compact))
    }
    skillView();ringView();right.replaceChildren();cardView()
    nav.children[1].textContent='반지'+(m?.expansion?' · 확장':m?.changes.rings?' · 변경':'')
