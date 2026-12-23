@@ -23,8 +23,7 @@ function panel(){
   const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
   // Keep the class plans as strings until a character selects one.
   // The app owns its search header and has no website login picker.
-  const app=read('daevanion/app.js').replace(/  const picker=.+?[\s\S]*?(?=  function mountHeading)/,'')
-    .replace(/    for\(const el of \[\$\('dvMine'\).*\n    picker\.style.*\n/,'');
+  const app=read('daevanion/app.js');
   const desktop=app.match(/function openPanel\(id,[\s\S]*?(?=function reset\(\))/)[0];
   const mobile=replace(app,desktop,read('app/board/drawer.js')+'\n')
     .replaceAll("openPanel('settingsBody')","openPanel(null)")
@@ -36,6 +35,8 @@ function panel(){
     'window.KINOJO_SUPABASE_CONFIG='+json({enabled:true,url,publishableKey})+';',
     'window.KinojoBoardData='+json(data)+';',
     replace(read('core/kinojo-supabase-client.js'),'let remoteConfigLoaded = false;', 'let remoteConfigLoaded = true;'),read('arcana/js/classService.js'),
+    read('core/kinojo-auth-session.js'),
+    ...fs.readdirSync('assets/images/classes').filter(n=>/^class_icon_.*[.]png$/.test(n)).map(n=>"for(const job of ArcanaApp.classService.list)if(job.icon.endsWith("+json(n)+"))job.icon="+json('data:image/png;base64,'+fs.readFileSync('assets/images/classes/'+n).toString('base64'))+';'),
     mobile,read('app/board/phone.js')
   ].join('\n;\n');
   return '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>데바니온</title><style>'+
@@ -73,7 +74,7 @@ if(process.argv[2]==='android'){
   files['/app/']=hash(index);
   files['/app/board/']=hash(html);
   const rev=hash(JSON.stringify(files)).slice(0,15);
-  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.32',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.33',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
   if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
   fs.writeFileSync('app/sw.js',sw);
 }

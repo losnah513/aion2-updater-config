@@ -735,7 +735,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
  function banner(){
    const bar=id('CharacterSummary'),hint=bar.querySelector('.sync-hint')
    if(!hint||!S.importedCharacter)return
-   if(['ready','changed','failed'].includes(bar.dataset.sync))hint.textContent='반지 '+keys.map(k=>A.kinoCaps[k]+'칸').join(' + ')
+   if(bar.dataset.sync==='ready'){hint.textContent='';bar.lastElementChild.textContent=''}
    if(bar.dataset.sync==='checking')hint.textContent=A.characterImport.request?.analysisQueued?'확인 후 자동으로 분석해요.':'반지와 아르카나를 확인하고 있어요.'
  }
  const update=A.app.updateRecommendationButtonState
@@ -1125,13 +1125,119 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
  watchQuick.observe(entry,{childList:true})
  watchQuick.observe(id('ClassPrompt'),{attributes:true,attributeFilter:['hidden']})
  clearQuick()
- function placeSearch(){
-   searchBox.classList.toggle('kj-search',wideScreen.matches)
-   if(wideScreen.matches)toolbar.querySelector('h1').after(searchBox)
-   else searchHome.after(searchBox)
+function installLookup(container,controls,mine,form,board=false){
+ const style=document.createElement('style')
+ style.textContent=`
+ html body #kjChoice, html body #dvPicker, html body #lookupNotice, html body #arcanaImportDialog:not(.is-carousel){
+  box-sizing:border-box!important;width:min(340px,calc(100vw - 20px))!important;max-width:340px!important;min-width:0!important;
+  height:fit-content!important;max-height:calc(100dvh - 28px)!important;overflow:auto!important;scrollbar-width:none!important;
+  margin:auto!important;inset:0!important;position:fixed!important;transform:none!important;padding:18px!important;
+  background:#fff!important;color:#142842!important;border:0!important;border-radius:21px!important;box-shadow:0 18px 56px #071c4238!important
  }
- wideScreen.addEventListener('change',placeSearch)
- placeSearch()
+ html body :is(#kjChoice,#dvPicker,#lookupNotice,#arcanaImportDialog)::backdrop{background:#0b1e3d55!important;backdrop-filter:blur(5px)}
+ html body :is(#kjChoice,#dvPicker,#lookupNotice,#arcanaImportDialog)::-webkit-scrollbar{display:none}
+ html body :is(#kjChoice,#dvPicker,#lookupNotice,#arcanaImportDialog):not([open]){display:none!important}
+ html body #kjChoice h2, html body #dvPicker h2, html body #lookupNotice h2,html body #arcanaImportDialog:not(.is-carousel) section>header{
+ display:flex!important;flex-flow:row!important;justify-content:space-between!important;align-items:center!important;height:auto!important;min-height:34px!important;margin:0 0 16px!important;padding:0!important;font:bold 18px/1.35 inherit;color:#142842!important;font-size:18px!important;border:0!important;background:none!important}
+ html body #arcanaImportDialog:not(.is-carousel) #arcanaImportTitle{font-size:17px!important;margin:0!important}
+ html body #kjChoice .kjX,html body #dvClose,html body #arcanaImportDialog:not(.is-carousel) #arcanaImportClose,html body #lookupNotice #noticeClose{
+ position:static!important;flex:none!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;border-radius:50%!important;background:#eff4fb!important;color:#122642!important;font-size:22px!important;padding:0!important;border:none!important;line-height:1!important}
+ html body #kjChoice .kjFields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:0!important;width:100%!important;height:auto!important;margin:0!important;background:none!important;border:0!important}
+ html body #kjChoice :is(#arcanaImportOpen,#dvMine),html body #kjChoice form{
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ border:0!important;width:100%!important;min-width:0!important;max-width:100%!important;height:46px!important;min-height:46px!important;margin:0!important;padding:0!important;border-radius:12px!important;gap:6px!important;position:relative!important;
+ background:radial-gradient(ellipse at 95% 115%,#46bdfd,transparent 44%),linear-gradient(105deg,#1742b8,#0776f3)!important;color:white!important;font-size:15px!important;font-weight:700!important}
+ html body #kjChoice form{background:#fff!important;border:1px solid #cfdaea!important;overflow:hidden!important}
+ html body #kjChoice form:focus-within{border-color:#2779f6!important}
+ html body #kjChoice form input{box-sizing:border-box!important;padding:0 0 0 11px!important;min-width:0!important;width:0!important;flex:1!important;height:100%!important;border:none!important;background:none!important;color:#142842!important;font-size:16px!important;box-shadow:none!important;outline:none!important}
+ html body #kjChoice form button{position:static!important;width:62px!important;min-width:0!important;padding:0!important;height:24px!important;min-height:0!important;background:none!important;border:none!important;border-left:1px solid #dae3f1!important;border-radius:0!important;font-size:14px!important;font-weight:700!important;color:#155bbe!important}
+ #kjChoice button:after,#kjChoice button:before{content:none!important}
+ html body button#kjSwitch{flex:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;white-space:nowrap!important;font-weight:700!important;color:#1856ad!important;background:white!important;border:1px solid #cedcf1!important;border-radius:11px!important;box-sizing:border-box!important;font-size:13px!important;height:38px!important;min-height:0!important;width:auto!important;padding:0 13px!important;letter-spacing:-.045em!important}
+ html body #kjSwitch svg,#kjChoice svg{width:17px;height:17px;flex:none}
+ html body #kjSwitch:hover{background:#eaf3ff!important}
+ html body #dvMembers button{display:flex;gap:9px;align-items:center;width:100%;padding:12px 8px;background:#f4f7fc;border:0;border-radius:10px;color:#123865;font-size:14px;margin:5px 0}
+ html body #arcanaImportDialog:not(.is-carousel)>section{padding:0!important;margin:0!important;width:100%!important;border:none!important;height:auto!important;min-height:0!important;box-shadow:none!important}
+ html body #arcanaImportDialog:not(.is-carousel) #arcanaImportStatus:not(:empty):not(:has(.kj-refresh-card)),html body #lookupNotice #status{display:block!important;background:linear-gradient(110deg,#173761,#2169c8)!important;color:white!important;border-radius:14px!important;padding:16px!important;margin:0!important;line-height:1.55!important;font-size:14px!important}
+ html body #lookupNotice #status[data-busy=true]:after,html body #arcanaImportDialog #arcanaImportStatus[data-working=true]:not(:has(.kj-refresh-card)):after{content:'';display:block;border-radius:9px;height:5px;margin-top:14px;background:linear-gradient(90deg,#ffffff40 25%,#75dfff 50%,#ffffff40 75%) 0/200%;animation:kjBar 1.6s infinite linear}
+ @keyframes kjBar{to{background-position:-200%}}
+ html body #arcanaImportDialog #arcanaImportStatus:has(.kj-refresh-card){padding:0!important;margin:0!important}
+ html body #arcanaImportDialog .kj-refresh-card{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+ html body #arcanaImportDialog .kj-refresh-card>*{grid-column:1/-1}
+ html body #arcanaImportDialog .kj-refresh-hero{display:grid!important;gap:10px;background:linear-gradient(110deg,#173761,#2169c8)!important;color:#fff!important;border-radius:14px!important;padding:14px!important}
+ html body #arcanaImportDialog .kj-refresh-line{display:flex;justify-content:space-between;gap:5px;font-size:12px}
+ html body #arcanaImportDialog .kj-refresh-line:first-child{font-size:16px}
+ html body #arcanaImportDialog .kj-refresh-group{grid-column:auto;border-radius:9px;background:#eff5fc;color:#173c71;padding:10px;margin:0}
+ html body #arcanaImportDialog .kj-refresh-track{display:block;height:5px;background:#fff4;border-radius:7px;overflow:hidden}
+ html body #arcanaImportDialog .kj-refresh-track span{display:block;background:#76dfff;height:100%}
+ html body #arcanaImportDialog .kj-refresh-track:not([aria-valuenow]){background:linear-gradient(90deg,#ffffff40 25%,#75dfff 50%,#ffffff40 75%) 0/200%;animation:kjBar 1.6s infinite linear}
+ @media(max-width:1000px){html body button#kjSwitch{font-size:12px!important;height:34px!important;padding:0 9px!important}}
+ @media(max-width:365px){html body button#kjSwitch{font-size:11px!important;padding:0 6px!important}#kjSwitch svg{display:none}}
+ `
+ style.textContent=style.textContent.replaceAll('html body ', 'html body:is(body,#kjPriority#kjPriority#kjPriority#kjPriority#kjPriority) ')
+ document.head.append(style)
+ const dialog=document.createElement('dialog'),switcher=document.createElement('button')
+ dialog.id='kjChoice';dialog.setAttribute('aria-labelledby','kjChoiceTitle')
+ dialog.innerHTML='<h2><span id="kjChoiceTitle">다른 캐릭터 조회</span><button type="button" class="kjX" aria-label="닫기">×</button></h2>'
+ const icon=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="'+d+'"/></svg>'
+ switcher.id='kjSwitch';switcher.type='button';switcher.setAttribute('aria-haspopup','dialog')
+ switcher.innerHTML=icon('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6')+'<span>다른 캐릭터 조회</span>'
+ container.append(switcher)
+ controls.classList.add('kjFields');dialog.append(controls);document.body.append(dialog)
+ mine.insertAdjacentHTML('afterbegin',icon('M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2'))
+ switcher.onclick=()=>{dialog.showModal();mine.focus({preventScroll:true})}
+ const close=()=>dialog.close()
+ dialog.querySelector('button').onclick=close
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}})
+ mine.addEventListener('click',close,true)
+ form.addEventListener('submit',()=>{const input=form.querySelector("input");if(!board&&!/^[가-힣a-zA-Z0-9]{1,20}\s*\[\s*[가-힣]{1,12}\s*\]$/.test(input.value.normalize("NFKC").trim()))return;input.blur();close()},true)
+ for(const [el,radius] of [[dialog,21],[switcher,11],[mine,12],[form,12],[dialog.querySelector('button'),20]])el.style.setProperty('border-radius',radius+'px','important')
+ return switcher
+}
+ const change=installLookup(toolbar,searchBox,id('ImportOpen'),id('PublicSearch'))
+ const ref=id('Refresh'), importer=A.characterImport
+ const important=(el,k,v)=>el?.style.setProperty(k,v,'important')
+ 
+ important(trigger,'align-items','center')
+ important(trigger,'height','42px')
+ important(trigger,'gap','8px')
+ important(id('CharacterName'),'font-size','clamp(19px,5.7vw,23px)')
+ important(id('CharacterName'),'line-height','1.3')
+ important(ref,'border-radius','11px')
+ important(ref,'height','39px')
+ important(ref,'min-height','0')
+ important(toolbar,'column-gap','10px')
+ const spin=ref.querySelector('svg')?.outerHTML||''
+ importer.updateRefresh=function(){
+   const state=trigger.dataset.sync,ready=state==='ready'
+   important(trigger,'display','flex')
+   const icon=trigger.querySelector('.sync-icon')
+   for(const prop of ['width','height','min-width','min-height'])important(icon,prop,'clamp(30px,9vw,39px)')
+   ref.disabled=ready||state==='checking'
+   ref.title=ready?'최신 상태':state==='checking'?'확인 중':state==='changed'?'새 정보 적용':'공식 정보 다시 확인'
+   ref.innerHTML=ready?'✓　최신 상태':state==='checking'?'확인 중':spin+'최신화'
+   ref.setAttribute('aria-label',ref.title)
+ }
+ const importStatus=id('ImportStatus')
+ new MutationObserver(()=>{importStatus.dataset.working=String(/확인하고|불러오고|중입니다|찾고/.test(importStatus.textContent))}).observe(importStatus,{childList:true,subtree:true})
+ globalSkin.textContent+=`
+ html body.arcana-kinojo-synced .arcana-page header.arcana-workspace-header:has(#kjSwitch){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:9px 4px!important;background:#f4f6fb!important}
+ html body #kjSwitch{grid-column:2!important;grid-row:1!important}
+ html body.arcana-kinojo-synced .arcana-workspace-header:has(#kjSwitch)>h1{grid-area:1/1!important;min-width:0!important;letter-spacing:-.06em!important;font-size:clamp(16px,5.1vw,23px)!important;white-space:nowrap!important}
+ html body.arcana-kinojo-synced .arcana-workspace-header:has(#kjSwitch)>.arcana-character-entry{grid-column:1/-1!important}
+ html body.arcana-kinojo-synced .arcana-page #arcanaCharacterSummary#arcanaCharacterSummary[data-sync]{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-width:0!important;padding:0!important;min-height:42px!important}
+ html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync]::before,html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync]::after,html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] span:not(#arcanaCharacterName){display:none!important;content:none!important}
+ html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] #arcanaCharacterName{font-size:clamp(19px,5.7vw,23px)!important;font-weight:800!important;line-height:1.3!important;letter-spacing:-.05em!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+ html body #arcanaCharacterSummary#arcanaCharacterSummary[data-sync] img.sync-icon:not([hidden]){width:clamp(30px,9vw,39px)!important;height:clamp(30px,9vw,39px)!important;flex:none!important}
+ html body #arcanaRefresh#arcanaRefresh#arcanaRefresh:not([hidden]){border-radius:11px!important;height:39px!important;min-height:0!important;width:auto!important;min-width:88px!important;padding:0 11px!important;font-size:13px!important;white-space:nowrap!important}
+ html body #arcanaRefresh#arcanaRefresh#arcanaRefresh:disabled{opacity:1!important;background:#ffffff0e!important;border:1px solid #ffffff38!important;color:#d4e4f8!important;animation:none!important;cursor:default!important;box-shadow:none!important}
+ html body #arcanaRefresh#arcanaRefresh:disabled:before,html body #arcanaRefresh#arcanaRefresh:disabled:after{display:none!important}
+ html body .arcana-workspace-header .kj-welcome{box-sizing:border-box;grid-column:1/-1!important;background:linear-gradient(108deg,#172f55,#225ab1);color:#fff;font-size:18px;font-weight:750;align-items:center;height:65px;border-radius:17px!important;padding:0 16px}
+ html body .arcana-workspace-header .kj-welcome:not([hidden]){display:flex!important;justify-content:space-between}
+ html body .kj-welcome small{font-size:13px;opacity:.66;border:1px solid #ffffff50;border-radius:11px!important;padding:9px 16px}
+ @media(min-width:1001px){html body.arcana-kinojo-synced .arcana-page header.arcana-workspace-header:has(#kjSwitch){grid-template-columns:auto minmax(0,1fr)!important;column-gap:16px!important}html body .arcana-workspace-header #kjSwitch{justify-self:start!important}}
+ `
  function inactiveSlot(number){
    const line=box('unused',node('strong','',number))
    line.setAttribute('aria-label',number+'번 비활성 슬롯')
@@ -1308,61 +1414,16 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    else right.append(heading('보유 아르카나',chip(m?count+'개 변경':'6개 보유')),rail,passiveBox())
    fade(right)
  }
- const welcome=node('div','kj-welcome','분석할 캐릭터를 조회해 주세요.')
+ const welcome=node('div','kj-welcome','캐릭터 미선택')
  welcome.hidden=true
- welcome.style.setProperty("border-radius","18px","important")
+ welcome.append(node('small','','↻ 최신화'))
  toolbar.append(welcome)
- const compactRules=[
-   [id('ImportOpen'), 'font-size:13px!important;padding:0 2px!important;white-space:nowrap!important;letter-spacing:-.055em!important;border-radius:12px!important;min-height:0!important;height:46px!important'],
-   [id('PublicSearch'),'border-radius:12px!important;display:flex!important;align-items:center!important;height:46px!important;min-height:0!important;gap:0!important'],
-   [id('PublicName'),'padding:0 5px!important;font-size:16px!important;width:0!important;min-width:0!important;flex:1!important;border:none!important'],
-   [id('PublicSearch').querySelector('button'),'position:static!important;min-width:0!important;width:42px!important;font-size:14px!important;padding:0!important;flex:none!important']
- ]
- const compact=box('kj-compact')
- compact.style.setProperty("border-radius","12px","important")
- entry.before(compact)
- compact.hidden=true
- globalSkin.textContent+=`
- .kj-welcome:not([hidden]){grid-column:1/-1;display:grid;place-items:center;height:67px;background:linear-gradient(104deg,#233c65,#3566b8);border-radius:18px!important;font-size:14px;color:white;font-weight:600}
- .kj-compact:not([hidden]){display:grid;align-items:center;height:76px}
- body.kinophone.starting .kj-compact:not([hidden]){height:70px}
- .kj-compact .arcana-import-controls{display:grid!important;grid-template-columns:minmax(95px,30%) minmax(0,1fr)!important;gap:6px!important;align-items:center!important;padding:0!important;margin:0!important;min-width:0}
- .kj-compact #arcanaImportOpen,.kj-compact #arcanaPublicSearch{border-radius:12px!important;min-width:0!important;width:100%!important;height:46px!important;min-height:0!important}
- .kj-compact #arcanaImportOpen{font-size:13px!important;padding:0 3px!important}
- .kj-compact #arcanaPublicSearch{display:flex!important;align-items:center!important;background:white!important;border:1px solid #d7e0ef!important;overflow:hidden!important;padding:0!important}
- .kj-compact #arcanaPublicName{flex:1!important;width:0!important;min-width:0!important;height:100%!important;font-size:16px!important;padding:0 6px!important;border:0!important;background:transparent!important}
- .kj-compact #arcanaPublicSearch button{position:static!important;flex:none!important;width:46px!important;padding:0!important;font-size:14px!important}
- .kj-compact #arcanaPublicSearch button:before{display:none!important}
- `
- skin.textContent+=`
- :host([data-empty]) .blankTile{display:block;flex:none;width:24px;height:24px;background:#f0f3f8;border-radius:6px}
- :host([data-empty]) .type .blankTile,:host([data-empty]) .equip .blankTile{width:28px;height:32px}
- :host([data-empty]) .compare.single,:host([data-empty]) .muted{color:#9baac0}
- :host([data-empty]) .skill:not(.top){min-height:50px}
- :host([data-empty]) .skill .blankLevel{height:33px;background:#f5f7fb;border-radius:9px}
- :host([data-empty]) #skills .seg button,:host([data-empty]) .type,:host([data-empty]) .equip{cursor:default;color:#78899f}
- :host([data-empty]) .meter i{width:0}
- :host([data-empty]) #actions button{opacity:.46;cursor:default}
- `
  function placeEmpty(empty){
-   const wide=wideScreen.matches
-   welcome.hidden=!empty||!wide
-   const collapse=!empty||wide
-   if(compact.hidden!==collapse){
-     compact.hidden=collapse
-     for(const rule of compactRules){
-       const [el,css]=rule
-       if(collapse)el.style.cssText=rule[2]
-       else{rule[2]=el.style.cssText;el.style.cssText+=';'+css}
-     }
-   }
-   if(empty){
-     entry.style.setProperty('display','none','important')
-     if(!wide&&searchBox.parentElement!==compact)compact.append(searchBox)
-   }else if(host.hasAttribute('data-empty')){
-     entry.style.removeProperty('display')
-     if(!wide)searchHome.after(searchBox)
-   }
+   welcome.hidden=!empty;welcome.style.height=wideScreen.matches?'62px':'84px'
+   const label=empty?'캐릭터 조회':'다른 캐릭터 조회'
+   if(change.lastElementChild.textContent!==label)change.lastElementChild.textContent=label
+   if(empty)entry.style.setProperty('display','none','important')
+   else if(host.hasAttribute('data-empty'))entry.style.removeProperty('display')
    host.toggleAttribute('data-empty',empty)
  }
  function placeholders(){

@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const jobs = ArcanaApp.classService.list;
   const cache = new Map();
-  const iconBase = 'https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_';
+  const iconBase = '/app/board/icons/board_icon_';
   $('grid').addEventListener('load', e => {
     if (e.target.matches('image')) e.target.parentNode.classList.add('loaded');
   }, true);
@@ -35,7 +35,7 @@
   function dismissNotice(){
     if ($('submit').disabled) reset();
     else message('');
-    $('character').focus({preventScroll:true});
+    change.focus({preventScroll:true});
   }
   $('noticeClose').onclick=dismissNotice;
   notice.oncancel=event=>{event.preventDefault();dismissNotice()};
@@ -46,7 +46,7 @@
       return;
     }
     $('noticeTitle').textContent=error?'조회 안내':'캐릭터 조회 중';
-    $('noticeClose').textContent=error?'확인':'취소';
+    $('noticeClose').textContent='×';$('status').dataset.busy=String(!error);
     if(!notice.open) notice.showModal();
     $('noticeClose').focus({preventScroll:true});
   }
@@ -114,7 +114,7 @@
     resetView();
     ++epoch;
     busy(false);
-    profile = data = boards = null;
+    profile = data = boards = null;identity();
     current = false;
     tab = 0;
     $('workspace').classList.add('empty');
@@ -145,7 +145,7 @@
       if (job.name !== plan.className || !valid(result,maps)) throw Error('invalid board');
       boards = maps;
       data = {...plan, icon:job.key === 'brawler' ? 'fighter' : job.key};
-      profile = result;
+      profile = result;expires=Date.now()+86400000;identity();setTimeout(age,86400001);
       tab = 0;
       $('workspace').classList.remove('empty');
       $('points').disabled = false;
@@ -160,9 +160,9 @@
   }
   $('search').onsubmit = async event => {
     event.preventDefault();
-    reset();
     const m = $('character').value.trim().match(/^([가-힣a-zA-Z0-9]{1,20})\s*\[([가-힣]{1,12})\]$/);
     if (!m) return message('캐릭터명[서버] 형식으로 입력해 주세요. 예) 키노조[지켈]',true);
+    reset();
     const request = ++epoch;
     busy(true);
     message('공식 캐릭터 정보와 공용 보드 5개를 확인하고 있습니다.');
@@ -271,15 +271,174 @@
   const frame=window.frameElement;
   let restoreFrame;
   const lookup=$('search').parentElement;
+function installLookup(container,controls,mine,form,board=false){
+ const style=document.createElement('style')
+ style.textContent=`
+ html body #kjChoice, html body #dvPicker, html body #lookupNotice, html body #arcanaImportDialog:not(.is-carousel){
+  box-sizing:border-box!important;width:min(340px,calc(100vw - 20px))!important;max-width:340px!important;min-width:0!important;
+  height:fit-content!important;max-height:calc(100dvh - 28px)!important;overflow:auto!important;scrollbar-width:none!important;
+  margin:auto!important;inset:0!important;position:fixed!important;transform:none!important;padding:18px!important;
+  background:#fff!important;color:#142842!important;border:0!important;border-radius:21px!important;box-shadow:0 18px 56px #071c4238!important
+ }
+ html body :is(#kjChoice,#dvPicker,#lookupNotice,#arcanaImportDialog)::backdrop{background:#0b1e3d55!important;backdrop-filter:blur(5px)}
+ html body :is(#kjChoice,#dvPicker,#lookupNotice,#arcanaImportDialog)::-webkit-scrollbar{display:none}
+ html body :is(#kjChoice,#dvPicker,#lookupNotice,#arcanaImportDialog):not([open]){display:none!important}
+ html body #kjChoice h2, html body #dvPicker h2, html body #lookupNotice h2,html body #arcanaImportDialog:not(.is-carousel) section>header{
+ display:flex!important;flex-flow:row!important;justify-content:space-between!important;align-items:center!important;height:auto!important;min-height:34px!important;margin:0 0 16px!important;padding:0!important;font:bold 18px/1.35 inherit;color:#142842!important;font-size:18px!important;border:0!important;background:none!important}
+ html body #arcanaImportDialog:not(.is-carousel) #arcanaImportTitle{font-size:17px!important;margin:0!important}
+ html body #kjChoice .kjX,html body #dvClose,html body #arcanaImportDialog:not(.is-carousel) #arcanaImportClose,html body #lookupNotice #noticeClose{
+ position:static!important;flex:none!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;border-radius:50%!important;background:#eff4fb!important;color:#122642!important;font-size:22px!important;padding:0!important;border:none!important;line-height:1!important}
+ html body #kjChoice .kjFields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:0!important;width:100%!important;height:auto!important;margin:0!important;background:none!important;border:0!important}
+ html body #kjChoice :is(#arcanaImportOpen,#dvMine),html body #kjChoice form{
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ border:0!important;width:100%!important;min-width:0!important;max-width:100%!important;height:46px!important;min-height:46px!important;margin:0!important;padding:0!important;border-radius:12px!important;gap:6px!important;position:relative!important;
+ background:radial-gradient(ellipse at 95% 115%,#46bdfd,transparent 44%),linear-gradient(105deg,#1742b8,#0776f3)!important;color:white!important;font-size:15px!important;font-weight:700!important}
+ html body #kjChoice form{background:#fff!important;border:1px solid #cfdaea!important;overflow:hidden!important}
+ html body #kjChoice form:focus-within{border-color:#2779f6!important}
+ html body #kjChoice form input{box-sizing:border-box!important;padding:0 0 0 11px!important;min-width:0!important;width:0!important;flex:1!important;height:100%!important;border:none!important;background:none!important;color:#142842!important;font-size:16px!important;box-shadow:none!important;outline:none!important}
+ html body #kjChoice form button{position:static!important;width:62px!important;min-width:0!important;padding:0!important;height:24px!important;min-height:0!important;background:none!important;border:none!important;border-left:1px solid #dae3f1!important;border-radius:0!important;font-size:14px!important;font-weight:700!important;color:#155bbe!important}
+ #kjChoice button:after,#kjChoice button:before{content:none!important}
+ html body button#kjSwitch{flex:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;white-space:nowrap!important;font-weight:700!important;color:#1856ad!important;background:white!important;border:1px solid #cedcf1!important;border-radius:11px!important;box-sizing:border-box!important;font-size:13px!important;height:38px!important;min-height:0!important;width:auto!important;padding:0 13px!important;letter-spacing:-.045em!important}
+ html body #kjSwitch svg,#kjChoice svg{width:17px;height:17px;flex:none}
+ html body #kjSwitch:hover{background:#eaf3ff!important}
+ html body #dvMembers button{display:flex;gap:9px;align-items:center;width:100%;padding:12px 8px;background:#f4f7fc;border:0;border-radius:10px;color:#123865;font-size:14px;margin:5px 0}
+ html body #arcanaImportDialog:not(.is-carousel)>section{padding:0!important;margin:0!important;width:100%!important;border:none!important;height:auto!important;min-height:0!important;box-shadow:none!important}
+ html body #arcanaImportDialog:not(.is-carousel) #arcanaImportStatus:not(:empty):not(:has(.kj-refresh-card)),html body #lookupNotice #status{display:block!important;background:linear-gradient(110deg,#173761,#2169c8)!important;color:white!important;border-radius:14px!important;padding:16px!important;margin:0!important;line-height:1.55!important;font-size:14px!important}
+ html body #lookupNotice #status[data-busy=true]:after,html body #arcanaImportDialog #arcanaImportStatus[data-working=true]:not(:has(.kj-refresh-card)):after{content:'';display:block;border-radius:9px;height:5px;margin-top:14px;background:linear-gradient(90deg,#ffffff40 25%,#75dfff 50%,#ffffff40 75%) 0/200%;animation:kjBar 1.6s infinite linear}
+ @keyframes kjBar{to{background-position:-200%}}
+ html body #arcanaImportDialog #arcanaImportStatus:has(.kj-refresh-card){padding:0!important;margin:0!important}
+ html body #arcanaImportDialog .kj-refresh-card{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+ html body #arcanaImportDialog .kj-refresh-card>*{grid-column:1/-1}
+ html body #arcanaImportDialog .kj-refresh-hero{display:grid!important;gap:10px;background:linear-gradient(110deg,#173761,#2169c8)!important;color:#fff!important;border-radius:14px!important;padding:14px!important}
+ html body #arcanaImportDialog .kj-refresh-line{display:flex;justify-content:space-between;gap:5px;font-size:12px}
+ html body #arcanaImportDialog .kj-refresh-line:first-child{font-size:16px}
+ html body #arcanaImportDialog .kj-refresh-group{grid-column:auto;border-radius:9px;background:#eff5fc;color:#173c71;padding:10px;margin:0}
+ html body #arcanaImportDialog .kj-refresh-track{display:block;height:5px;background:#fff4;border-radius:7px;overflow:hidden}
+ html body #arcanaImportDialog .kj-refresh-track span{display:block;background:#76dfff;height:100%}
+ html body #arcanaImportDialog .kj-refresh-track:not([aria-valuenow]){background:linear-gradient(90deg,#ffffff40 25%,#75dfff 50%,#ffffff40 75%) 0/200%;animation:kjBar 1.6s infinite linear}
+ @media(max-width:1000px){html body button#kjSwitch{font-size:12px!important;height:34px!important;padding:0 9px!important}}
+ @media(max-width:365px){html body button#kjSwitch{font-size:11px!important;padding:0 6px!important}#kjSwitch svg{display:none}}
+ `
+ style.textContent=style.textContent.replaceAll('html body ', 'html body:is(body,#kjPriority#kjPriority#kjPriority#kjPriority#kjPriority) ')
+ document.head.append(style)
+ const dialog=document.createElement('dialog'),switcher=document.createElement('button')
+ dialog.id='kjChoice';dialog.setAttribute('aria-labelledby','kjChoiceTitle')
+ dialog.innerHTML='<h2><span id="kjChoiceTitle">다른 캐릭터 조회</span><button type="button" class="kjX" aria-label="닫기">×</button></h2>'
+ const icon=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="'+d+'"/></svg>'
+ switcher.id='kjSwitch';switcher.type='button';switcher.setAttribute('aria-haspopup','dialog')
+ switcher.innerHTML=icon('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6')+'<span>다른 캐릭터 조회</span>'
+ container.append(switcher)
+ controls.classList.add('kjFields');dialog.append(controls);document.body.append(dialog)
+ mine.insertAdjacentHTML('afterbegin',icon('M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2'))
+ switcher.onclick=()=>{dialog.showModal();mine.focus({preventScroll:true})}
+ const close=()=>dialog.close()
+ dialog.querySelector('button').onclick=close
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}})
+ mine.addEventListener('click',close,true)
+ form.addEventListener('submit',()=>{const input=form.querySelector("input");if(!board&&!/^[가-힣a-zA-Z0-9]{1,20}\s*\[\s*[가-힣]{1,12}\s*\]$/.test(input.value.normalize("NFKC").trim()))return;input.blur();close()},true)
+ for(const [el,radius] of [[dialog,21],[switcher,11],[mine,12],[form,12],[dialog.querySelector('button'),20]])el.style.setProperty('border-radius',radius+'px','important')
+ return switcher
+}
+  const mobileBoard=!!window.KinojoBoardData;
+  const top=document.createElement('div');
+  top.id='kjTop';
+  top.innerHTML='<div class="kjHeading"><strong>데바니온 보드</strong></div><div id="dvHero"><strong id="dvIdentity">캐릭터 미선택</strong><button type="button" id="dvSync" disabled>↻ 최신화</button></div>';
+  $('workspace').before(top);
+  if(mobileBoard){
+    const mine=document.createElement('button');mine.id='dvMine';mine.type='button';mine.textContent='내 캐릭터 조회';lookup.prepend(mine);
+    const pick=document.createElement('dialog');pick.id='dvPicker';pick.setAttribute('aria-labelledby','dvPickerTitle')
+    pick.innerHTML='<h2 id="dvPickerTitle">내 캐릭터 선택<button type="button" id="dvClose">×</button></h2><div id="dvMembers" aria-live="polite"></div>';
+    document.body.append(pick)
+  }
+  const change=installLookup(top.firstChild,lookup,$('dvMine'),$('search'),true)
+  const refresh=$('dvSync')
+  function identity(){
+    const row=$('dvIdentity'),p=profile
+    row.replaceChildren()
+    if(p){
+      const job=jobs.find(j=>j.name===p.className)
+      if(job){const im=new Image(36,36);im.src=job.icon;im.alt=job.name;row.append(im)}
+    }
+    row.append(p?.name||'캐릭터 미선택')
+    change.lastElementChild.textContent=p?'다른 캐릭터 조회':'캐릭터 조회'
+    refresh.disabled=true
+    refresh.textContent=p?'✓　최신 상태':'↻ 최신화'
+  }
+  let expires=0
+  function age(){
+    if(profile && Date.now()>=expires){refresh.disabled=false;refresh.textContent='↻ 최신화'}
+  }
+  document.addEventListener('visibilitychange',age)
+  window.addEventListener('pageshow',age)
+  refresh.onclick=()=>{if(profile&&!refresh.disabled){$('character').value=profile.name+'['+profile.server+']';$('search').requestSubmit()}}
+  const css=document.createElement('style')
+  css.textContent=`
+   #kjTop{display:grid;gap:9px;padding:9px 0;box-sizing:border-box;grid-column:1/-1;min-width:0}
+   #kjTop .kjHeading{display:flex;align-items:center;gap:16px;font-size:23px;font-weight:800;letter-spacing:-.06em}
+   #kjTop #dvHero{display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;min-width:0;height:66px;background:linear-gradient(108deg,#172f55,#225ab1);border-radius:17px!important;color:white;padding:0 16px;gap:8px}
+   #dvIdentity{display:flex;align-items:center;gap:8px;font-size:clamp(19px,5.7vw,23px);font-weight:800;letter-spacing:-.05em;white-space:nowrap;overflow:hidden}
+   #dvIdentity img{flex:none;object-fit:contain}
+   #dvHero #dvSync{background:white;color:#1755b4;border-radius:11px!important;border:1px solid #ffffff45;height:39px;font-weight:700;font-size:13px;padding:0 11px;min-width:88px;flex:none}
+   #dvHero #dvSync:disabled{background:#ffffff0e;color:#d4e4f8;opacity:1;cursor:default}
+   html body .kinojo-page-heading.dv-heading{display:block!important;height:auto!important;padding:0!important}
+   .dv-heading>:not(#kjTop){display:none!important}
+   body .dv #workspace{--head:129px}
+   #info{font-size:12px;line-height:1.35}
+   @media(max-width:1000px){#kjTop .kjHeading{justify-content:space-between;font-size:clamp(16px,5.1vw,22px)}}
+   `+(mobileBoard?`
+   html body .dv #workspace{grid-template-rows:auto minmax(0,1fr) var(--bar);height:100%}
+   #kjTop{grid-row:1;padding:3px 4px 1px}
+   @media(max-height:550px){#kjTop{grid-template-columns:1fr 1fr;gap:10px}#kjTop #dvHero{height:42px}#dvIdentity{font-size:16px}#dvIdentity img{width:24px;height:24px}#dvHero #dvSync{min-width:0;height:30px;font-size:11px}}
+   @media(max-height:550px) and (min-width:600px){html body .dv #workspace{grid-template-rows:auto minmax(0,1fr)}}
+   `:'')
+  document.head.append(css)
+  if(mobileBoard)$('workspace').prepend(top)
+  $('dvClose').setAttribute('aria-label','닫기')
+  $('dvClose').textContent='×'
+  $('noticeClose').setAttribute('aria-label','닫기')
+  top.querySelector('#dvHero').style.setProperty('border-radius','17px','important')
+  refresh.style.setProperty('border-radius','11px','important')
+  if(mobileBoard){
+    css.textContent+=`
+    #workspace .board>.line>h2{display:none!important}
+    #workspace .boardTools{width:100%;justify-content:flex-end}
+    @media(max-height:550px) and (min-width:460px){
+      html body .dv #workspace{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(125px,26%) minmax(0,1fr)}
+      html body .dv #workspace>.board{grid-area:2/2}
+      html body .dv #workspace .boardDock{grid-area:2/1;grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(0,1fr))}
+      #kjTop{grid-column:1/-1;grid-template-columns:1fr 1fr}
+      #kjTop .kjHeading{font-size:15px;gap:2px}
+      #kjTop #dvHero{padding:0 6px}
+      #kjTop #kjSwitch{font-size:11px!important;padding:0 5px!important}
+      #kjSwitch svg{display:none}
+    }
+    @media(max-height:550px) and (max-width:599px){#kjTop{grid-template-columns:1fr}}
+    @media(max-height:550px) and (min-width:460px) and (max-width:599px){#kjTop{grid-template-columns:1fr 1fr}#kjTop #dvIdentity img{display:none}}
+    `
+  }
+  if(!mobileBoard){
+    refresh.before(boardInfo)
+    css.textContent+=`
+      html body .dv #workspace{--head:calc(16px + var(--height,131px));--side-top:calc(var(--kinojo-shell-top,56px) + var(--head))}
+      html.kinojo-content-only body .dv #workspace{--side-top:var(--head)}
+      #dvHero #info{min-height:0;color:#e1efff;font-size:12px;text-align:center;line-height:1.4;max-width:55%}
+      #dvHero #info:empty{display:none}
+      @media(max-width:930px){#dvHero #info{display:none}}
+      @media(min-width:1001px){#kjTop{padding:5px 0;gap:6px}}
+    `
+  }
+  if(mobileBoard)css.textContent+='@media(max-height:265px) and (min-width:460px){html body .dv #workspace{padding-block:2px;row-gap:3px}#kjTop{padding-block:0}#kjTop #dvHero{height:34px}}'
   const picker=$('dvPicker'), members=$('dvMembers');
   let listRequest=0;
-  const token=()=>window.KinojoAuth?.getToken?.() || '';
+  const token=()=>window.KinojoAuth?.getToken?.() || window.KinojoAuthSessionCore?.getToken?.() || '';
   $('dvClose').onclick=()=>picker.close();
   picker.onclose=()=>{ ++listRequest; members.replaceChildren(); };
   window.addEventListener('kinojo:auth-changed',()=>picker.close());
   $('dvMine').onclick=async()=>{
     const sessionToken=token();
     if(!sessionToken){
+      if(!window.KinojoAuth?.openLoginModal){members.textContent='상단 로그인 버튼에서 로그인한 뒤 다시 조회해 주세요.';picker.showModal();return}
       window.KinojoAuth.openLoginModal('로그인하면 내 캐릭터를 선택할 수 있어요.');
       return;
     }
@@ -325,7 +484,7 @@
     heading.classList.add('dv-heading');
     for(const el of [$('dvMine'),$('search')])el.style.setProperty('border-radius','12px','important');
     picker.style.setProperty('border-radius','18px','important');
-    heading.append($('info'),lookup);
+    heading.append(top);new ResizeObserver(()=>{const h=heading.offsetHeight+'px';if($('workspace').style.getPropertyValue('--height')!==h)$('workspace').style.setProperty('--height',h)}).observe(heading);
     // The shared music shell normally mirrors text and buttons only. Keep the
     // real input in this document so Enter, validation and focus still work.
     if(!frame?.hasAttribute('data-kinojo-content'))return;
@@ -367,7 +526,7 @@
     resetView();
     viewer.close();
     spacer.replaceWith(boardPanel);
-    lookup.before(boardInfo);
+    if(mobileBoard)boardPanel.append(boardInfo);else refresh.before(boardInfo);
     $('zoom').hidden=true;
     restoreFrame?.();
     restoreFrame=null;
@@ -529,7 +688,7 @@
   $('recommend').onclick=()=>{current=false;render()};
   $('current').onclick=()=>{current=true;render()};
   $('character').oninput=()=>{
-    if(profile || $('submit').disabled) reset();
+    if($('submit').disabled) reset();
     else if(notice.open) message('');
   };
   reset();

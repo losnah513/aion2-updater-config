@@ -197,7 +197,7 @@ async function checkCharacterImport(page, root, mobile){
   const dialog=page.locator('#arcanaImportDialog');
   const summary=page.locator('#arcanaCharacterSummary');
   const expandControls=async()=>{
-    if(mobile && await summary.isVisible() && await summary.getAttribute('aria-expanded')==='false')await summary.click();
+    if(!await open.isVisible())await page.locator('#kjSwitch').click();
   };
   await expandControls();
   await open.click();
@@ -211,6 +211,7 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.getByRole('button',{name:/테스트 본캐/}).click();
   await dialog.waitFor({state:'hidden'});
   await vacant.waitFor({state:'hidden'});
+  await page.waitForTimeout(180);
   const populated=await page.locator('#kjLoadout #skills').boundingBox();
   assert.ok(populated && (mobile || Math.abs(populated.y-emptyBox.y)<=1) && Math.abs(populated.width-emptyBox.width)<=1,JSON.stringify({populated,emptyBox}));
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
@@ -255,6 +256,10 @@ async function checkCharacterImport(page, root, mobile){
   }
   if(await page.locator('.kj-strip').count()){
     const imported=await page.evaluate(()=>{const a=ArcanaApp;return [a.state.importedCharacter.breakdown['예리한 일격'].official,a.equipmentEditor.draft.ring1[0],a.ownedEditor.draft['성배'][0].level,a.state.targetSkillLevels['예리한 일격']]});
+    await page.evaluate(()=>ArcanaApp.characterImport.syncStatus('ready'));
+    assert.ok(await page.locator('#arcanaRefresh').isDisabled());
+    await page.evaluate(()=>ArcanaApp.characterImport.syncStatus('changed'));
+    assert.ok(await page.locator('#arcanaRefresh').isEnabled());
     assert.deepEqual(imported,[18,'예리한 일격',3,16]);
     assert.equal(await page.locator('#arcanaTargetSkillList [data-skill="예리한 일격"][data-level="16"]').getAttribute('aria-pressed'),'true');
     return;
@@ -669,10 +674,10 @@ async function main(){
       contentType:'text/javascript',body:'if(self===top){const player=document.createElement("div");player.dataset.homeBgm="";player.style="position:fixed;bottom:0;height:56px";document.body.append(player)}'
     }));
     await host.goto(root+'/daevanion/',{waitUntil:'domcontentloaded'});
-    await host.locator('#dvMine').waitFor();
+    await host.locator('#kjSwitch').waitFor();
     assert.ok(await host.evaluate(()=>window.KinojoBgmNavigation.navigate('/arcana/')));
     const embedded=host.frameLocator('iframe[data-kinojo-content]');
-    const input=embedded.locator('.arcana-workspace-header #arcanaPublicName');
+    const input=embedded.locator('#kjChoice #arcanaPublicName');
     await embedded.locator('#kjLoadout[data-empty]').waitFor();
     for(const selector of ['#skills','#ring','#card','#actions']){
       assert.ok(await embedded.locator('#kjLoadout '+selector).isVisible());
@@ -681,12 +686,13 @@ async function main(){
     assert.equal(await embedded.locator('#kjLoadout .types .type').count(),6);
     assert.equal(await embedded.locator('#kjLoadout #actions button:disabled').count(),3);
     assert.equal(await embedded.locator('#kjLoadout [data-skill]').count(),0);
+    await embedded.locator('#kjSwitch').click();
     await input.fill('테스트[지켈]',{timeout:8000});
     assert.equal(await input.inputValue(),'테스트[지켈]');
     assert.equal(await embedded.locator('#arcanaImportOpen').isVisible(),true);
     assert.equal(await host.locator('#kinojoFrameRow').isVisible(),false);
     await host.goBack();
-    await host.locator('#dvMine').waitFor();
+    await host.locator('#kjSwitch').waitFor();
     await host.close();
     const page=await setup(await browser.newContext({viewport:{width:1440,height:900}}));
     await page.goto(root+'/arcana/',{waitUntil:'domcontentloaded'});
@@ -696,8 +702,11 @@ async function main(){
     assert.equal(await page.locator('#arcanaMainLayout').isVisible(),false);
     assert.equal(await page.locator('#arcanaClassEntryGate').count(),0);
       assert.equal(await page.locator('[data-class-key]:visible,#arcanaMobileClassButton:visible,#quickClass:visible').count(),0);
+      await page.click('#kjSwitch');
       assert.ok(await page.locator('#arcanaImportOpen').isVisible());
       assert.ok(await page.locator('#arcanaPublicName').isVisible());
+      assert.ok((await page.locator('#kjChoice').boundingBox()).width<=340);
+      await page.keyboard.press('Escape');
       await page.evaluate(()=>ArcanaApp.classSelector.choose('brawler'));
     const mobile=await setup(await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36'}));
     const paired=await page.locator('#arcanaTargetSkillList .kj-line').count()>0;
@@ -706,8 +715,11 @@ async function main(){
       await mobile.goto(root+'/m/arcana/',{waitUntil:'domcontentloaded'});
       await mobile.waitForURL('**/arcana/?view=mobile');
       assert.equal(await mobile.locator('[data-class-key]:visible,#arcanaMobileClassButton:visible,#quickClass:visible').count(),0);
+      await mobile.click('#kjSwitch');
       assert.ok(await mobile.locator('#arcanaImportOpen').isVisible());
       assert.ok(await mobile.locator('#arcanaPublicName').isVisible());
+      assert.ok((await mobile.locator('#kjChoice').boundingBox()).width<=340);
+      await mobile.keyboard.press('Escape');
       await mobile.evaluate(()=>ArcanaApp.classSelector.choose('brawler'));
       await checkLevelButtons(mobile,true);
     }else{
@@ -1035,6 +1047,7 @@ async function main(){
         ]});
         ArcanaApp.characterImport.loadCharacter=(_,c)=>{window.chosen=c.characterId;};
       });
+      await client.locator('#kjSwitch').click();
       await client.locator('#arcanaImportOpen').click();
       assert.equal(await client.locator('.picker-name').innerText(),'부캐');
       assert.match(await client.locator('.picker-power').innerText(),/1\.000M/);

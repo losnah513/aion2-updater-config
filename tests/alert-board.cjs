@@ -54,6 +54,7 @@ async function check(browser,android){
  await tab.tap();
  const f=page.frameLocator('iframe[title="데바니온"]');
  await f.locator('#workspace.empty').waitFor();
+ await f.locator('#kjSwitch').tap();
  await f.locator('#character').fill('테스트[지켈]');
  await f.locator('#submit').tap();
  await f.locator('#recommend').waitFor();
