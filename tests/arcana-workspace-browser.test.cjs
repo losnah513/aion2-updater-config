@@ -223,6 +223,18 @@ async function checkCharacterImport(page, root, mobile){
       const controls=await page.locator('#arcanaMobileActions button').evaluateAll(nodes=>
         nodes.map(node=>{const {x,width,height}=node.getBoundingClientRect();return {x,width,height};}));
       assert.equal(controls.length,3);
+      if(await page.locator('.kj-strip').count()){
+        // Current responsive dock gives analysis a wider column and moves beside tabs in landscape.
+        const boxes=await page.evaluate(()=>['#arcanaMobileTabs','.arcana-action-dock','#arcanaSkillsPanel'].map(sel=>document.querySelector(sel).getBoundingClientRect().toJSON()));
+        const [tabs,dock,panel]=boxes;
+        const detail=JSON.stringify({width,height,controls,layout,boxes});
+        assert.ok(controls.every((b,i)=>b.height===(height<=460?40:46)&&b.width>=44&&b.x>=0&&b.x+b.width<=width+1&&(!i||b.x>=controls[i-1].x+controls[i-1].width)),detail);
+        assert.ok(Math.abs(controls[1].width/controls[0].width-1.54)<.02&&Math.abs(controls[2].width/controls[0].width-.8)<.02,detail);
+        assert.ok(layout.space>=80&&layout.overflow<=0&&dock.bottom<=height+1&&panel.bottom<=height+1,detail);
+        if(width>=560&&height<=480)assert.ok(tabs.right<=dock.left+1&&dock.bottom<=panel.top+1,detail);
+        else assert.ok(tabs.bottom<=panel.top+1&&panel.bottom<=dock.top+1,detail);
+        continue;
+      }
       assert.ok(controls.every(b=>b.height===44 && Math.abs(b.width-controls[0].width)<1));
       assert.ok(Math.abs(controls[1].x+controls[1].width/2-width/2)<1);
       assert.ok(layout.space>=80 && layout.overflow<=0 && layout.infoHeight<=70 && layout.infoBottom<=layout.tabsTop+1 && Math.abs(layout.dockBottom-layout.bgm)<=1,JSON.stringify({width,height,layout}));
