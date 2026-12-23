@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict');
 global.window=global;
+// The pure recommendation test loads UI modules without mounting a page.
+global.document={addEventListener(){},getElementById(){return null},querySelectorAll(){return []},querySelector(){return null}};
 global.localStorage={getItem:()=>null};
 for(const name of ['state','api','skillTargetRules','skillSelector','classService','classSelector','pveSample','gearPlan','cardEditor']){
   require('../arcana/js/'+name+'.js');
