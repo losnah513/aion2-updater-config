@@ -353,6 +353,26 @@ function installLookup(container,controls,mine,form,board=false){
   }
   const change=installLookup(top.firstChild,lookup,$('dvMine'),$('search'),true)
   const refresh=$('dvSync')
+
+ // Recheck on resume and while the screen is visible. Never infer maintenance from a failed request.
+ let inMaintenance=false
+ async function readMaintenance(){
+   if(document.hidden||readMaintenance.busy)return
+   readMaintenance.busy=true
+   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),6500)
+   try{
+     const cfg=await window.KinojoSupabaseClientCore.ensureConfig()
+     const r=await fetch(cfg.url+'/rest/v1/rpc/kj_aion_feed',{method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:'{}',signal:ac.signal})
+     if(!r.ok)return
+     const data=await r.json()
+     if(typeof data.blocked!=='boolean'||data.blocked===inMaintenance)return
+     inMaintenance=data.blocked
+     identity();age()
+   }catch{}finally{clearTimeout(timer);readMaintenance.busy=false}
+ }
+ document.addEventListener('visibilitychange',readMaintenance)
+ setInterval(readMaintenance,120000)
+ setTimeout(readMaintenance,0)
   function identity(){
     const row=$('dvIdentity'),p=profile
     row.replaceChildren()
@@ -363,11 +383,11 @@ function installLookup(container,controls,mine,form,board=false){
     row.append(p?.name||'캐릭터 미선택')
     change.lastElementChild.textContent=p?'다른 캐릭터 조회':'캐릭터 조회'
     refresh.disabled=true
-    refresh.textContent=p?'✓　최신 상태':'↻ 최신화'
+    refresh.textContent=inMaintenance?'점검 중':p?'✓　최신 상태':'↻ 최신화'
   }
   let expires=0
   function age(){
-    if(profile && Date.now()>=expires){refresh.disabled=false;refresh.textContent='↻ 최신화'}
+    if(!inMaintenance && profile && Date.now()>=expires){refresh.disabled=false;refresh.textContent='↻ 최신화'}
   }
   document.addEventListener('visibilitychange',age)
   window.addEventListener('pageshow',age)
