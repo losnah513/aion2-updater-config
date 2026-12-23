@@ -25,51 +25,54 @@
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-<link rel="stylesheet" href="style.css?v=2026122301">
+<link rel="stylesheet" href="style.css?v=2026122302">
 </head>
 <body data-kinojo-layout="daevanion">
 <main class="dv">
 
-  <div id="jobs" role="group" aria-label="클래스 선택"></div>
+  <div id="jobs" role="group" aria-label="캐릭터 클래스"></div>
   <div class="lookup">
     <form id="search" role="search">
       <input id="character" aria-label="캐릭터명[서버]" placeholder="캐릭터명[서버]" maxlength="40" required autocomplete="off" type="search">
       <button id="submit" class="primary">캐릭터 조회</button>
     </form>
-    <span id="status" role="status">클래스를 선택해 직접 설정하거나 캐릭터명[서버]로 조회하세요.</span>
-    <button id="clear" hidden>직접 입력</button>
+    <span id="status" role="status">캐릭터명[서버]로 조회하면 클래스와 사용 포인트를 불러옵니다.</span>
+    <button id="clear" hidden>초기화</button>
   </div>
-  <div id="workspace" hidden>
+  <div id="workspace" class="empty">
     <aside class="settings">
       <section>
-        <h2>포인트 설정 <span id="classLabel"></span></h2>
-        <div class="line"><label for="points">보유 포인트</label><div><input id="points" type="number" min="0" max="837" value="400" step="1"> P</div></div>
-        <input id="slider" aria-label="보유 포인트 조절" type="range" min="0" max="837" value="400">
+        <h2>포인트 설정 <span id="classLabel">미선택</span></h2>
+        <div class="line"><label for="points">보유 포인트</label><div><input id="points" type="number" min="0" max="837" disabled placeholder="—" step="1"> P</div></div>
+        <div class="options">
+        <input id="slider" aria-label="보유 포인트 조절" type="range" min="0" max="837" value="0">
         <div id="quick"></div>
         <small>조회 시 공용 5개 보드에 사용한 포인트가 입력됩니다. 미사용분은 직접 더해 주세요.</small>
         <label for="mode" class="modeLabel">추천 기준</label>
         <select id="mode"><option value="1">추가 스킬 포함</option><option value="0">핵심 스킬 + 유일</option></select>
         <p id="modeHint"></p>
+        </div>
       </section>
       <section id="skills"></section>
     </aside>
     <section class="board">
       <div class="line"><h2>데바니온 보드</h2><div id="compare" hidden><button id="recommend" aria-pressed="true">추천</button><button id="current" aria-pressed="false">현재</button></div></div>
       <div id="tabs" role="group" aria-label="보드 선택"></div>
+      <div class="prompt"><b>조회한 캐릭터가 없습니다</b><span>캐릭터를 조회하면 현재 보드와 추천 배치를 비교할 수 있습니다.</span></div>
       <div class="stage">
         <div class="line"><b id="summary"></b><label><input id="numbers" type="checkbox"> 순서 표시</label></div>
         <svg id="grid" viewBox="0 0 510 510" role="group" aria-label="데바니온 노드"></svg>
         <div class="legend"><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_common_open.png">일반</span><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_rare_open.png">희귀</span><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_legend_open.png">전승</span><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_unique_open.png">유일</span><span><img alt="" src="https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_common.png">비활성</span><span>◎ 핵심</span></div>
       </div>
       <div id="info" aria-live="polite"></div>
-      <details id="sequence"><summary>활성화 순서</summary><ol id="steps"></ol></details>
+      <details id="sequence" hidden><summary>활성화 순서</summary><ol id="steps"></ol></details>
     </section>
     <aside class="effects"><section id="unique"></section><section id="common"></section></aside>
   </div>
   <details class="help"><summary>추천 기준과 포인트 계산 방법</summary>
     <p>2026년 12월 PvE 랭커 245명의 스킬 레벨과 노드 선택을 참고했습니다. 핵심 스킬의 총 활성 칸 수와 전원이 선택한 유일 22칸을 차례로 우선합니다. 남은 포인트는 클래스별 선택률과 연결 비용을 고려해 일반 능력치까지 배분합니다.</p>
     <p>시작점은 무료이며 일반 1P, 희귀 2P, 전승 3P, 유일 4P입니다. 아리엘·아스펠·마르쿠탄·유스티엘은 제외합니다. 공식 프로필에는 미사용 포인트가 표시되지 않습니다.</p>
-    <p>추천은 초기화 후 다시 찍는 기준입니다. 예산을 바꾸면 기존 경로도 바뀔 수 있습니다. 직접 입력으로 전환하면 조회한 캐릭터와의 비교가 해제됩니다. 실제 게임 설정은 변경되지 않습니다.</p>
+    <p>추천은 초기화 후 다시 찍는 기준입니다. 예산을 바꾸면 기존 경로도 바뀔 수 있습니다. 초기화하면 조회 결과와 포인트 설정이 지워집니다. 실제 게임 설정은 변경되지 않습니다.</p>
   </details>
 </main>
   <script src="../core/kinojo-api.js?cache=2026062610&amp;reliability=2026103101"></script>
@@ -92,6 +95,6 @@
 <script defer src="../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603&amp;frame=2026122305"></script>
 <script src="../arcana/js/classService.js?v=2026121505"></script>
-<script src="app.js?v=2026122301"></script>
+<script src="app.js?v=2026122302"></script>
 </body>
 </html>

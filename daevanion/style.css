@@ -90,3 +90,12 @@
 .dv #modeHint{display:none}
 .dv .modeLabel{margin-top:6px}
 }
+
+.dv #jobs button:disabled{cursor:default}
+.dv #jobs button[aria-pressed=false]{color:var(--muted)}
+.dv #jobs button[aria-pressed=false] img{opacity:.65}
+.dv .empty :is(.options,.stage,#info),.dv #workspace:not(.empty) .prompt{display:none}
+.dv .empty #points{background:#f5f7fa}
+.dv .empty section p{color:var(--muted);font-size:13px}
+.dv .prompt{display:grid;place-content:center;text-align:center;gap:8px;padding:24px;min-height:clamp(200px,30vw,380px);color:#c3d2e4;background:linear-gradient(148deg,#172c48,#0a172b)}
+.dv .prompt b{color:white;font-size:16px}
