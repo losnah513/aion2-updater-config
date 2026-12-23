@@ -36,10 +36,11 @@
     $('submit').textContent = flag ? '조회 중…' : '캐릭터 조회';
     $('workspace').setAttribute('aria-busy', String(flag));
   }
-  function points(value) {
+  function points(value, showCurrent = false) {
+    if (!profile) return;
     const p = Math.min(837, Math.max(0, Math.trunc(Number(value) || 0)));
     $('points').value = $('slider').value = p;
-    current = false;
+    current = showCurrent;
     render();
   }
   function valid(result, maps) {
@@ -56,33 +57,52 @@
     }
     return used === result.points;
   }
-  async function select(job, result = null, request = ++epoch) {
-    if (!result) busy(false);
+
+  function reset() {
+    ++epoch;
+    busy(false);
+    profile = data = boards = null;
+    current = false;
+    tab = 0;
+    $('workspace').classList.add('empty');
+    $('classLabel').textContent = '미선택';
+    for (const b of $('jobs').children) b.setAttribute('aria-pressed','false');
+    $('points').value = '';
+    $('points').disabled = true;
+    $('slider').value = 0;
+    $('mode').selectedIndex = 0;
+    $('numbers').checked = $('sequence').open = false;
+    $('compare').hidden = $('sequence').hidden = true;
+    for (const id of ['tabs','grid','steps','info','summary','modeHint']) $(id).replaceChildren();
+    for (const [id,title] of [['skills','핵심 스킬'],['unique','유일 능력치'],['common','일반 능력치']]) {
+      $(id).innerHTML = '<h2>'+title+'</h2><p>캐릭터 조회 후 표시됩니다.</p>';
+    }
+    message('');
+  }
+  async function select(job, result, request) {
     try {
       const [maps, plan] = await Promise.all([load('boards'), load(job.key === 'brawler' ? 'fighter' : job.key)]);
       if (request !== epoch) return;
-      if (job.name !== plan.className || (result && !valid(result,maps))) throw Error('invalid board');
+      if (job.name !== plan.className || !valid(result,maps)) throw Error('invalid board');
       boards = maps;
       data = {...plan, icon:job.key === 'brawler' ? 'fighter' : job.key};
       profile = result;
       tab = 0;
-      $('workspace').hidden = false;
-      $('clear').hidden = $('compare').hidden = !profile;
+      $('workspace').classList.remove('empty');
+      $('points').disabled = false;
+      $('compare').hidden = !profile;
       $('classLabel').textContent = job.name;
       for (const b of $('jobs').children) b.setAttribute('aria-pressed', String(b.dataset.job === job.key));
-      if (profile) {
-        message(profile.name+'['+profile.server+'] · '+job.name+' · 사용 '+profile.points+'P');
-        $('character').value = profile.name+'['+profile.server+']';
-      } else {
-        message('직접 입력 · 클래스와 포인트를 선택하거나 캐릭터명[서버]로 조회하세요.');
-      }
-      points(profile?.points ?? $('slider').value);
+      message('');
+      $('character').value = profile.name+'['+profile.server+']';
+      points(profile.points, true);
     } catch {
       if (request === epoch) message('보드 데이터를 확인하지 못했습니다. 새로고침 후 다시 시도해 주세요.',true);
     }
   }
   $('search').onsubmit = async event => {
     event.preventDefault();
+    reset();
     const m = $('character').value.trim().match(/^([가-힣a-zA-Z0-9]{1,20})\s*\[([가-힣]{1,12})\]$/);
     if (!m) return message('캐릭터명[서버] 형식으로 입력해 주세요. 예) 키노조[지켈]',true);
     const request = ++epoch;
@@ -96,7 +116,7 @@
       if (!job) throw Error('unknown class');
       await select(job,result,request);
     } catch (e) {
-      if (request === epoch) message((e.data?.message || '조회하지 못했습니다. 잠시 후 다시 시도해 주세요.')+' 기존 설정을 유지합니다.',true);
+      if (request === epoch) message((e.data?.message || '조회하지 못했습니다. 잠시 후 다시 시도해 주세요.'),true);
     } finally {
       if (request === epoch) busy(false);
     }
@@ -187,7 +207,8 @@
   for (const name of ['click','pointerover','focusin']) $('grid').addEventListener(name,inspect);
   $('grid').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect(e)}};
   for (const job of jobs) {
-    const b=button($('jobs'),job.name,()=>select(job));
+    const b=button($('jobs'),job.name,null,false);
+    b.disabled = true;
     b.dataset.job=job.key;
     const img=document.createElement('img');img.src=job.icon;img.alt='';b.prepend(img);
   }
@@ -199,6 +220,9 @@
   $('numbers').onchange=render;
   $('recommend').onclick=()=>{current=false;render()};
   $('current').onclick=()=>{current=true;render()};
-  $('clear').onclick=()=>{$('character').value='';select(jobs.find(j=>j.name===data.className))};
-  select(jobs[0]);
+  $('character').oninput=()=>{
+    if(profile || $('submit').disabled) reset();
+    else if($('status').classList.contains('error')) message('');
+  };
+  reset();
 })();

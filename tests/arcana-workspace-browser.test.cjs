@@ -593,7 +593,7 @@ async function checkLevelButtons(page,mobile){
       assert.equal(await slots.evaluateAll(nodes=>nodes.filter(x=>!x.disabled).length),n);
     }
     await slots.first().click();
-    const options=page.locator('dialog.kj-modal[open] .kj-grid button');
+    const options=page.locator('#arcanaRingOptions .kj-picks button');
     assert.equal(await options.count(),13);
     await options.first().click();
     await slots.nth(1).click();
