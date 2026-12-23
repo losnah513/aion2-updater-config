@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "home.html"
       - "m/index.html"
+      - "daevanion/**"
       - "arcana/**"
       - "m/arcana/**"
       - "hall-of-fame/**"
@@ -47,6 +48,7 @@ on:
       - "index.html"
       - "home.html"
       - "m/index.html"
+      - "daevanion/**"
       - "arcana/**"
       - "m/arcana/**"
       - "hall-of-fame/**"
@@ -162,6 +164,7 @@ jobs:
 
           node tests/arcana-card-rules.test.cjs
           node tests/arcana-priority.test.cjs
+          node tests/daevanion-plans.test.cjs
           node tests/arcana-complete-cards.test.cjs
           node tests/visitor-traffic.test.js
           node tests/character-seal-slots.test.js
@@ -665,6 +668,9 @@ jobs:
             "sanctuary-management/js/sanctuary-management.js"
             "sanctuary-management/js/sanctuary-management-draft.js"
             "sanctuary-management/js/sanctuary-management-support.js"
+            "daevanion/index.html"
+            "daevanion/app.js"
+            "daevanion/style.css"
             "arcana/index.html"
             "m/arcana/index.html"
             "admin/index.html"

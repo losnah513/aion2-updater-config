@@ -20,6 +20,7 @@
     // Retired Sanctuary URLs are aliases of the upgraded canonical Sanctuary page.
     if(path.includes('/sanctuary-management/')||path.includes('/sanctuary-schedule/'))return {key:'sanctuary',label:'성역',root:mobile?'../../':'../',mobile};
     if(path.includes('/sanctuary/'))return {key:'sanctuary',label:'성역',root:mobile?'../../':'../',mobile};
+    if(path.includes('/daevanion/'))return {key:'daevanion',label:'데바니온 최적화',root:'../',mobile};
     if(path.includes('/arcana/'))return {key:'arcana',label:'아르카나',root:mobile?'../../':'../',mobile};
     if(path.includes('/admin/'))return {key:'admin',label:'관리자 콘솔',root:mobile?'../../':'../',mobile};
     if(mobile)return {key:'home',label:'메인',root:'../',mobile};
@@ -2146,6 +2147,7 @@
           <div class="kinojo-drawer-divider"></div>
           <div class="kinojo-drawer-category">도구</div>
           <a href="${arcanaHref}" ${isArcana?'class="active" aria-disabled="true"':''}>ARCANA 스킬 시뮬레이터</a>
+          <a href="/daevanion/" ${info.key==='daevanion'?'class="active" aria-disabled="true"':''}>데바니온 최적화</a>
           <a href="/alert/">키노조 알리미 앱</a>
           <div class="kinojo-drawer-divider"></div>
           <div class="kinojo-drawer-category">안내</div>

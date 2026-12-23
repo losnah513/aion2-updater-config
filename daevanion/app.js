@@ -1,0 +1,204 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const jobs = ArcanaApp.classService.list;
+  const cache = new Map();
+  const iconBase = 'https://assets.playnccdn.com/static-aion2/characters/img/daevanion/board_icon_';
+  $('grid').addEventListener('load', e => {
+    if (e.target.matches('image')) e.target.parentNode.classList.add('loaded');
+  }, true);
+  let epoch = 0, boards, profile, data, tab = 0, current = false;
+  function load(key) {
+    if (!cache.has(key)) {
+      const request = fetch('./data/' + key + '.json?v=2026122301').then(response => {
+        if (!response.ok) throw Error('데이터를 불러오지 못했습니다.');
+        return response.json();
+      }).catch(error => { cache.delete(key); throw error; });
+      cache.set(key, request);
+    }
+    return cache.get(key);
+  }
+  function button(parent, label, action, pressed) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = action;
+    if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed));
+    parent.append(b);
+    return b;
+  }
+  function message(text, error = false) {
+    $('status').textContent = text;
+    $('status').classList.toggle('error', error);
+  }
+  function busy(flag) {
+    $('submit').disabled = flag;
+    $('submit').textContent = flag ? '조회 중…' : '캐릭터 조회';
+    $('workspace').setAttribute('aria-busy', String(flag));
+  }
+  function points(value) {
+    const p = Math.min(837, Math.max(0, Math.trunc(Number(value) || 0)));
+    $('points').value = $('slider').value = p;
+    current = false;
+    render();
+  }
+  function valid(result, maps) {
+    if (result.active?.length !== 5 || !Number.isInteger(result.points) || result.points < 0 || result.points > 837) return false;
+    let used = 0;
+    for (let i = 0; i < maps.length; i++) {
+      const arr = result.active[i];
+      if (!Array.isArray(arr) || new Set(arr).size !== arr.length) return false;
+      for (const p of arr) {
+        const node = maps[i].nodes.find(n => n.p === p);
+        if (!node?.cost) return false;
+        used += node.cost;
+      }
+    }
+    return used === result.points;
+  }
+  async function select(job, result = null, request = ++epoch) {
+    if (!result) busy(false);
+    try {
+      const [maps, plan] = await Promise.all([load('boards'), load(job.key === 'brawler' ? 'fighter' : job.key)]);
+      if (request !== epoch) return;
+      if (job.name !== plan.className || (result && !valid(result,maps))) throw Error('invalid board');
+      boards = maps;
+      data = {...plan, icon:job.key === 'brawler' ? 'fighter' : job.key};
+      profile = result;
+      tab = 0;
+      $('workspace').hidden = false;
+      $('clear').hidden = $('compare').hidden = !profile;
+      $('classLabel').textContent = job.name;
+      for (const b of $('jobs').children) b.setAttribute('aria-pressed', String(b.dataset.job === job.key));
+      if (profile) {
+        message(profile.name+'['+profile.server+'] · '+job.name+' · 사용 '+profile.points+'P');
+        $('character').value = profile.name+'['+profile.server+']';
+      } else {
+        message('직접 입력 · 클래스와 포인트를 선택하거나 캐릭터명[서버]로 조회하세요.');
+      }
+      points(profile?.points ?? $('slider').value);
+    } catch {
+      if (request === epoch) message('보드 데이터를 확인하지 못했습니다. 새로고침 후 다시 시도해 주세요.',true);
+    }
+  }
+  $('search').onsubmit = async event => {
+    event.preventDefault();
+    const m = $('character').value.trim().match(/^([가-힣a-zA-Z0-9]{1,20})\s*\[([가-힣]{1,12})\]$/);
+    if (!m) return message('캐릭터명[서버] 형식으로 입력해 주세요. 예) 키노조[지켈]',true);
+    const request = ++epoch;
+    busy(true);
+    message('공식 캐릭터 정보와 공용 보드 5개를 확인하고 있습니다.');
+    try {
+      const result = await window.KinojoSupabaseClientCore.invokeEdgeFunction('daevanion-lookup',
+        {name:m[1],server:m[2]}, {timeoutMs:60000});
+      if (request !== epoch) return;
+      const job = jobs.find(t=>t.name===result.className);
+      if (!job) throw Error('unknown class');
+      await select(job,result,request);
+    } catch (e) {
+      if (request === epoch) message((e.data?.message || '조회하지 못했습니다. 잠시 후 다시 시도해 주세요.')+' 기존 설정을 유지합니다.',true);
+    } finally {
+      if (request === epoch) busy(false);
+    }
+  };
+  function progress(name,k,n) {
+    return '<div class="line"><span>'+name+'</span><b>'+Array.from({length:n},(_,i)=>'<i class="'+(k>i?'lit':'')+'"></i>').join('')+' '+k+'/'+n+'</b></div>';
+  }
+  function render() {
+    if (!data) return;
+    const budget = +$('slider').value, expanded = $('mode').value === '1';
+    const mode = data.modes[Number(expanded)];
+    const suggested = mode.picks[budget].map((j,i)=>Array.from(atob(mode.paths[i][j]),x=>x.charCodeAt(0)));
+    const selected = current ? profile.active : suggested;
+    const active = selected.map(arr=>new Set(arr));
+    const skills = {}, stats = {}, other = {};
+    let total = 0;
+    $('tabs').replaceChildren();
+    boards.forEach((b,i)=>{
+      let cost = 0;
+      for (const q of b.nodes) {
+        const on = Number(active[i].has(q.p)), skill = data.labels[i][q.p];
+        cost += q.cost * on;
+        if (skill) skills[skill] = (skills[skill] || 0) + on;
+        if (q.grade==='Unique') {
+          const label = q.label.split(' +')[0];
+          const v = stats[label] ??= {max:0,count:0};
+          v.max++; v.count+=on;
+        }
+        if (q.grade==='Common') other[q.label]=(other[q.label]||0)+on;
+      }
+      total+=cost;
+      const btn=button($('tabs'),b.name,()=>{tab=i;render()},tab===i);
+      const value=document.createElement('small');
+      value.textContent=cost+'P';btn.append(value);
+    });
+    $('summary').textContent=(current?'현재 ':'추천 ')+total+'P / '+(current?profile.points:budget)+'P';
+    $('modeHint').textContent=expanded?'핵심 스킬과 유일 노드에 더해 차순위 스킬도 확보합니다.':'핵심 스킬과 유일 노드를 먼저 열고 일반 능력치를 최적화합니다.';
+    $('current').setAttribute('aria-pressed',String(current));
+    $('recommend').setAttribute('aria-pressed',String(!current));
+    $('sequence').hidden=current;
+    $('numbers').disabled=current;
+    $('skills').innerHTML='<h2>핵심 스킬 <span>'+data.core.reduce((s,k)=>s+skills[k],0)+' / '+data.core.length*4+'</span></h2>'+
+      data.core.map(k=>progress(k,skills[k],4)).join('')+
+      '<details><summary>그 외 스킬</summary>'+Object.keys(skills).filter(k=>!data.core.includes(k)).map(k=>progress(k,skills[k],4)).join('')+'</details>';
+    $('unique').innerHTML='<h2>유일 능력치 <span>'+Object.values(stats).reduce((s,k)=>s+k.count,0)+' / 40</span></h2>'+
+      Object.entries(stats).map(([k,v])=>progress(k,v.count,v.max)).join('');
+    $('common').innerHTML='<h2>일반 능력치</h2>'+data.stats.map(k=>{
+      const [name,unit]=k.split(' +');
+      return '<div class="line"><span>'+name+' <small>'+other[k]+'칸</small></span><b>+'+(other[k]*Number(unit)).toLocaleString('ko-KR')+'</b></div>';
+    }).join('');
+    draw(boards[tab], selected[tab],suggested[tab]);
+  }
+  function draw(board, list, suggested) {
+    const seq = new Map(list.map((p,i)=>[p,i+1])), open=p=>p===113||seq.has(p);
+    const xy=p=>[((p-1)%15)*34+17,Math.floor((p-1)/15)*34+17];
+    const info={};
+    let svg='';
+    for (const [a,b] of board.links) {
+      const lit=open(a)&&open(b);
+      svg+='<path d="M'+xy(a)+' L'+xy(b)+'" stroke="'+(lit?'#99bef1':'#344762')+'" stroke-width="'+(lit?3:2)+'"/>';
+    }
+    for (const q of board.nodes) {
+      const p=q.p, skill=data.labels[tab][p], core=data.core.includes(skill);
+      const name=skill?skill+' +1':q.label, on=open(p);
+      const diff=profile&&p!==113&&profile.active[tab].includes(p)!==suggested.includes(p);
+      const text=[name,Math.ceil(p/15)+'행 '+((p-1)%15+1)+'열',q.cost+'P',p===113?'시작':on?'활성':'비활성',
+        core?'핵심 스킬':'',diff?suggested.includes(p)?'추가 추천':'해제 추천':''].filter(Boolean).join(' · ');
+      info[p]=text;
+      const number=!current&&$('numbers').checked&&on?seq.get(p):'';
+      const icon=p===113?'start_'+data.icon:q.grade.toLowerCase()+(on?'_open':'');
+      svg+='<g class="'+q.grade+(on?' active':'')+'" data-cell="'+p+'" tabindex="0" role="button" aria-label="'+text+'" transform="translate('+xy(p)+')">'+
+        '<circle r="16" fill="transparent"/>'+(core?'<circle r="15" fill="none" stroke="currentColor"/>':'')+
+        '<circle class="dot" r="'+(q.grade==='Common'?8:12)+'"/>'+
+        '<image href="'+iconBase+icon+'.png" x="-16" y="-16" width="32" height="32"/>'+
+        (diff?'<path d="M7 -14h8v8z" fill="'+(suggested.includes(p)?'#76f0cd':'#ff8989')+'"/>':'')+
+        (number?'<text y="13">'+number+'</text>':'')+'</g>';
+    }
+    $('grid').innerHTML=svg;
+    const add=suggested.filter(p=>!profile?.active[tab].includes(p)).length;
+    const drop=profile?.active[tab].filter(p=>!suggested.includes(p)).length;
+    $('info').textContent=board.name+' · '+list.length+'칸'+(profile?' · 초록 표시 추가 '+add+'칸 / 빨강 표시 해제 '+drop+'칸':'')+' · 노드를 선택해 효과를 확인하세요.';
+    $('steps').innerHTML=current?'':list.map(p=>'<li>'+info[p]+'</li>').join('');
+  }
+  function inspect(event) {
+    const node=event.target.closest('g[data-cell]');
+    if(node) $('info').textContent=node.getAttribute('aria-label');
+  }
+  for (const name of ['click','pointerover','focusin']) $('grid').addEventListener(name,inspect);
+  $('grid').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect(e)}};
+  for (const job of jobs) {
+    const b=button($('jobs'),job.name,()=>select(job));
+    b.dataset.job=job.key;
+    const img=document.createElement('img');img.src=job.icon;img.alt='';b.prepend(img);
+  }
+  for(const p of [200,400,600,837])button($('quick'),p+'P',()=>points(p));
+  $('points').oninput=()=>{if($('points').value!=='')points($('points').value)};
+  $('points').onchange=()=>points($('points').value);
+  $('slider').oninput=()=>points($('slider').value);
+  $('mode').onchange=()=>{current=false;render()};
+  $('numbers').onchange=render;
+  $('recommend').onclick=()=>{current=false;render()};
+  $('current').onclick=()=>{current=true;render()};
+  $('clear').onclick=()=>{$('character').value='';select(jobs.find(j=>j.name===data.className))};
+  select(jobs[0]);
+})();

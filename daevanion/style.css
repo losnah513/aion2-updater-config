@@ -1,0 +1,92 @@
+.dv{--ink:#141c26;--blue:#174ea6;--line:#dfe4e9;--muted:#506075;color:var(--ink);margin:auto;width:var(--kinojo-page-width,min(100% - 28px,1280px));font-size:14px;line-height:1.5;padding-bottom:50px;word-break:keep-all}
+.dv *{box-sizing:border-box}
+.dv [hidden]{display:none!important}
+.dv h1,.dv h2,.dv p{margin:0}
+.dv h1{font-size:20px;letter-spacing:-.6px}
+.dv h2,.dv .line,.dv .lookup,.dv form,.dv #jobs,.dv #jobs button,.dv #quick,.dv .legend{display:flex;align-items:center;gap:6px}
+.dv h2,.dv .line{justify-content:space-between}
+.dv h2{font-size:16px;letter-spacing:-.4px;margin-bottom:8px}
+.dv h2 span{color:var(--blue);font-size:14px}
+.dv .kinojo-page-heading{display:flex;align-items:center;min-height:48px}
+.dv input,.dv button,.dv select{font:inherit;color:inherit;accent-color:var(--blue)}
+.dv button,.dv select,.dv input:not([type=range],[type=checkbox]){background:white;border:1px solid #c9d3e0;min-height:35px;padding:5px 10px;min-width:0}
+.dv button,.dv summary,.dv select,.dv input[type=range]{cursor:pointer}
+.dv button:hover,.dv summary:hover{color:var(--blue);background:#eff5ff}
+.dv button.primary,.dv button[aria-pressed=true]{color:#fff;background:var(--blue);border-color:var(--blue)}
+.dv :focus-visible{outline:2px solid #458af0;outline-offset:2px}
+.dv #jobs{gap:0;border-block:1px solid var(--line);overflow:auto;scrollbar-width:thin}
+.dv #jobs button{border:none;white-space:nowrap;flex:1;min-width:max-content;min-height:49px;justify-content:center;background:white;color:var(--ink);font-size:15px}
+.dv #jobs img{width:24px;height:24px;object-fit:contain}
+.dv #jobs button[aria-pressed=true]{color:var(--blue);font-weight:750;box-shadow:inset 0 -3px currentColor;background:#f3f7ff}
+.dv .lookup{margin:12px 0;gap:12px;flex-wrap:wrap}
+.dv #character{width:210px}
+.dv small,.dv #status,.dv #modeHint{font-size:13px;color:var(--muted)}
+.dv #status.error{color:#b42636}
+.dv #submit:disabled{opacity:.6;cursor:wait}
+.dv #workspace{display:grid;grid-template-columns:minmax(218px,1fr) minmax(360px,2.2fr) minmax(236px,1.15fr);gap:12px;align-items:start}
+.dv section,.dv .help{border:1px solid var(--line);padding:14px;min-width:0;background:#fff}
+.dv aside{min-width:0;display:grid;gap:12px}
+.dv .line{min-height:31px;border-top:1px solid #edf0f4;padding:4px 0}
+.dv .line b{font-size:13px;white-space:nowrap}
+.dv .line i{display:inline-block;width:8px;height:10px;background:#e6ebf2;margin-right:2px}
+.dv .line i.lit{background:#3884de}
+.dv #unique i.lit{background:#d5942a}
+.dv #points{width:79px;text-align:right;font-size:17px;font-weight:bold;color:var(--blue)}
+.dv #slider,.dv #mode{width:100%;margin:6px 0}
+.dv #quick{margin-bottom:9px}
+.dv #quick button{flex:1;font-size:12px;padding:3px;min-height:29px}
+.dv .modeLabel{display:block;margin-top:16px;font-weight:bold}
+.dv .board>.line,.dv .stage .line{border:none;padding:0}
+.dv .board h2{margin:0}
+.dv #tabs{display:grid;grid-template-columns:repeat(5,1fr);margin:10px 0;gap:4px}
+.dv #tabs button{padding:5px 1px;font-weight:bold}
+.dv #tabs small{display:block;color:inherit;font-size:12px;font-weight:500}
+.dv .stage{padding:10px 12px 12px;background:linear-gradient(148deg,#172c48,#0a172b);color:white}
+.dv .stage label{display:flex;align-items:center;font-size:13px;cursor:pointer}
+.dv #grid{display:block;width:100%;max-width:555px;margin:auto}
+.dv #grid g{cursor:pointer;color:#c3d2e4}
+.dv #grid .Legend{color:#69acff}
+.dv #grid .Rare{color:#67dea6}
+.dv #grid .Unique{color:#ffc25b}
+.dv #grid .None{color:white}
+.dv #grid .dot{fill:#111f33;stroke:currentColor;stroke-width:1.6;opacity:.62}
+.dv #grid .active .dot{fill:currentColor;opacity:1}
+.dv #grid g:hover .dot,.dv #grid g:focus .dot{stroke:white;stroke-width:3;opacity:1}
+.dv #grid text{pointer-events:none;text-anchor:middle;font-size:11px;font-weight:bold;fill:currentColor}
+.dv #grid .loaded .dot{opacity:0}
+.dv #grid image{pointer-events:none;opacity:.55}
+.dv #grid .active image,.dv #grid g:hover image,.dv #grid g:focus image{opacity:1}
+.dv #grid .active text{fill:white;paint-order:stroke;stroke:#081323;stroke-width:3px}
+.dv .legend{justify-content:center;gap:10px;flex-wrap:wrap;color:#c3d2e4;font-size:12px}
+.dv .legend img{width:17px;height:17px;vertical-align:middle;margin-right:2px}
+.dv #info{padding:10px;background:#edf4ff;color:#153e79;min-height:42px;font-size:13px}
+.dv details{margin-top:12px}
+.dv summary{font-weight:650}
+.dv #steps{padding-left:32px;max-height:300px;overflow:auto;line-height:2;font-size:13px}
+.dv .help p{margin-top:8px;color:var(--muted)}
+@media(max-width:930px){
+.dv #workspace{grid-template-columns:minmax(200px,1fr) minmax(330px,2fr)}
+.dv .effects{grid-column:1/-1;grid-template-columns:1fr 1fr;align-items:start}
+.dv #jobs{display:grid;grid-template-columns:repeat(5,1fr)}
+.dv #jobs button{min-height:40px}
+}
+@media(max-width:640px){
+.dv{width:calc(100% - 20px);padding-bottom:100px}
+.dv #workspace,.dv .effects{display:flex;flex-direction:column;align-items:stretch;gap:9px}
+.dv .settings{display:contents}
+.dv #skills{order:2}.dv .effects{order:3}
+.dv #jobs button{min-width:0;padding:5px 1px;font-size:13px;gap:2px}
+.dv #jobs img{width:17px;height:17px}
+.dv .lookup{gap:6px}
+.dv form{width:100%}
+.dv #character{flex:1;width:0}
+.dv section,.dv .help{padding:10px}
+.dv .board{padding:7px}
+.dv .stage{padding:5px 3px 9px}
+.dv .stage .line{padding-inline:6px}
+.dv .legend{gap:6px;font-size:11px}
+.dv #tabs button{font-size:13px}
+.dv #tabs{gap:2px}
+.dv #modeHint{display:none}
+.dv .modeLabel{margin-top:6px}
+}

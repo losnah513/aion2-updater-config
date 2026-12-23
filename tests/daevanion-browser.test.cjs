@@ -1,0 +1,63 @@
+const http=require('node:http');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {isolatePlaywrightPage}=require('./helpers/visitor-traffic.js');
+const rootDir=path.resolve(__dirname,'..');
+const server=http.createServer(async(req,res)=>{
+  let relative=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  if(relative.endsWith('/'))relative+='index.html';
+  const file=path.resolve(rootDir,'.'+relative);
+  if(!file.startsWith(rootDir+path.sep)){res.writeHead(403).end();return;}
+  const type={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'}[path.extname(file)]||'application/octet-stream';
+  try{
+    const body=await fs.readFile(file);
+    res.writeHead(200,{'Content-Type':type}).end(body);
+  }catch{res.writeHead(404).end();}
+});
+server.listen(0,'127.0.0.1',async()=>{
+ let browser;
+ try {
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true});
+  const page=await browser.newPage({viewport:{width:1360,height:920}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(5000);
+  await isolatePlaywrightPage(page);
+  await page.route(/supabase\.co\//,route=>route.request().url().includes('daevanion-lookup')?route.fallback():route.fulfill({json:[]}));
+  if (!process.env.DV_LIVE) await page.route('**/functions/v1/daevanion-lookup',r=>r.fulfill({json:{ok:true,className:'권성',name:'테스트',server:'지켈',points:1,active:[[98],[],[],[],[]]}}));
+  await page.goto('http://127.0.0.1:'+server.address().port+'/daevanion/');
+  await page.waitForSelector('#workspace:visible');
+  assert.equal(await page.locator('#grid g').count(),153);
+  assert.equal(await page.locator('#grid image').count(),153);
+  await page.waitForFunction(()=>document.querySelectorAll('#grid g.loaded').length===153,null,{timeout:15000});
+  assert.equal(await page.locator('#sideDrawer a[href="/daevanion/"]').count(),1);
+  for(const w of [1360,390,768,320]){
+    await page.setViewportSize({width:w,height:920});
+    await page.waitForTimeout(200);
+    const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('#grid').getBoundingClientRect().width,document.querySelector('#jobs').getBoundingClientRect().top]);
+    console.log(w,size);
+    if(process.env.DV_SHOTS)await page.screenshot({path:'../dv'+w+'.png'});
+    assert(size[0]<=w+1&&size[1]>245);
+  }
+  await page.setViewportSize({width:1360,height:920});
+  for(const button of await page.locator('#jobs button').all()){
+    await button.click();
+    await page.waitForFunction(name=>document.querySelector('#classLabel').textContent===name,await button.textContent());
+  }
+  await page.locator('#points').fill('0');assert.equal(await page.locator('#grid .active').count(),1);
+  await page.locator('#quick button').last().click();
+  await page.selectOption('#mode','0');
+  for(let b of await page.locator('#tabs button').all()){await b.click();assert.equal(await page.locator('#grid .active.Unique').count(),8)}
+  await page.locator('#character').fill(process.env.DV_LIVE||'테스트[지켈]');
+  await page.locator('#submit').click();
+  await page.waitForFunction(()=>!document.querySelector('#submit').disabled,null,{timeout:45000});
+  assert(await page.locator('#compare').isVisible(),await page.locator('#status').textContent());
+  await page.locator('#current').click();
+  console.log(await page.locator('#classLabel').textContent(),await page.locator('#summary').textContent());
+  if(!process.env.DV_LIVE)assert.equal(await page.locator('#points').inputValue(),'1');
+  await page.locator('#recommend').click();await page.locator('#clear').click();
+  assert(await page.locator('#compare').isHidden());assert.deepEqual(errors,[]);
+ } catch(e){ console.error(e);process.exitCode=1 }
+ finally{await browser?.close();server.close()}
+});
