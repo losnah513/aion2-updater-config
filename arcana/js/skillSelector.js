@@ -349,7 +349,7 @@ ArcanaApp.skillSelector = {
 
 
 // Shared by the web, signed WebView and home-screen app. No independent character store.
-document.addEventListener('DOMContentLoaded',()=>{
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded',()=>{
  const A=ArcanaApp,S=A.state,E=A.equipmentEditor,T=A.skillSelector,G=A.gearPlan,C=A.cardEditor
  const id=k=>document.getElementById('arcana'+k)
  const node=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
