@@ -218,7 +218,7 @@ html:has(#viewer[open]),body:has(#viewer[open]){overflow:hidden}
 }
 
 @media(min-width:931px){
-  .dv #workspace>.board{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:10px}
+  .dv #workspace>.board{position:relative;container:board-panel / size;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:10px}
   .dv #workspace .board>.line{grid-area:1/2}
   .dv #workspace .board h2{display:none}
   .dv #workspace #tabs{grid-area:1/1;margin:0 0 6px}
@@ -276,4 +276,43 @@ body.kinojo-page-daevanion:not(.kinojo-content-host){
 @media(min-width:641px) and (max-width:760px){
   .dv #workspace{--side-top:calc(var(--kinojo-shell-top,56px) + 97px)}
   html.kinojo-content-only .dv #workspace{--side-top:97px;--available:calc(100dvh - 101px)}
+}
+
+/* Reclaim the tab row only when a side column leaves more room for the square. */
+@container board-panel (min-height:465px) and (min-width:640px) and (min-aspect-ratio:11/10){
+  .dv #workspace .stage{grid-area:1/1/-1/-1}
+  .dv #workspace .stage .viewport{
+    grid-area:1/1/-1/-1;
+    margin-left:126px;
+    margin-right:clamp(0px,100cqw - 100cqh - 126px,126px)
+  }
+  .dv #workspace .stage>.line{
+    position:absolute;inset:8px auto auto 8px;width:110px;z-index:1;
+    flex-direction:column;align-items:center;padding:0;gap:5px;pointer-events:auto
+  }
+  .dv #workspace .stage>.legend{
+    position:absolute;inset:auto auto 12px 12px;display:grid;grid-template-columns:repeat(2,auto)
+  }
+  .dv #workspace #tabs,.dv #workspace .board>.line{
+    position:absolute;grid-area:auto;left:16px;width:110px;z-index:2;margin:0;
+    --tabs-height:clamp(210px,100cqh - 254px,300px)
+  }
+  .dv #workspace #tabs{
+    top:80px;height:var(--tabs-height);gap:5px;
+    grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr))
+  }
+  .dv #workspace #tabs>span,.dv #workspace #tabs button{
+    height:100%;min-height:0;line-height:1.28;border-radius:4px;
+    background:#203751;border:1px solid #49617c;color:#f5f9ff
+  }
+  .dv #workspace #tabs small{color:#bbcee7}
+  .dv #workspace #tabs button:hover{background:#304f72}
+  .dv #workspace #tabs button[aria-pressed=true]{background:#205cbb;border-color:#8cbcff}
+  .dv #workspace #tabs button[aria-pressed=true] small{color:white}
+  .dv #workspace .board>.line{top:calc(90px + var(--tabs-height))}
+  .dv #workspace .boardTools{width:100%;flex-direction:column}
+  .dv #workspace #compare{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .dv #workspace #compare button{padding:3px}
+  .dv #workspace #expand{width:100%;display:flex;justify-content:center;gap:5px;font-size:13px}
+  .dv #workspace #expand::after{content:"확대"}
 }

@@ -38,7 +38,7 @@ server.listen(0,'127.0.0.1',async()=>{
     assert(await page.locator('#expand').isHidden());
     assert(await page.locator('#compare').isHidden());
   }
-  const sizes=[[1302,862],[375,667],[1920,902],[1366,768],[1024,768],[768,920],[390,844],[320,800]];
+  const sizes=[[1920,910],[1280,664],[1302,862],[375,667],[1920,902],[1366,768],[1024,768],[768,920],[390,844],[320,800]];
   const initial=new Map();
   async function layout(width,height){
     await page.setViewportSize({width,height});
@@ -48,7 +48,7 @@ server.listen(0,'127.0.0.1',async()=>{
       return [selector,[width,height,top]];
     })));
   }
-  for(const [w,h] of sizes) initial.set(w,await layout(w,h));
+  for(const [w,h] of sizes) initial.set(w+"x"+h,await layout(w,h));
   await empty();
   const before=await page.locator('.settings section').first().boundingBox();
   await page.fill('#character','형식오류');
@@ -131,13 +131,24 @@ server.listen(0,'127.0.0.1',async()=>{
       assert(summaryBox.x+summaryBox.width<=searchBox.x);
       assert(Math.abs(actual['.board'][1]+actual['.board'][2]-(height-60))<1);
     }
+    const tabs=await page.locator('#tabs').boundingBox();
+    const boardGrid=await page.locator('#grid').boundingBox();
+    if(width>=1024){
+      const expand=await page.locator('#expand').boundingBox();
+      const legend=await page.locator('.legend').boundingBox();
+      assert(tabs.x+tabs.width<boardGrid.x && expand.x+expand.width<boardGrid.x);
+      assert(expand.y+expand.height<legend.y);
+      if(width===1920 && height===910)assert(boardGrid.width>=700);
+    }else if(width<=768){
+      assert(tabs.y+tabs.height<=boardGrid.y);
+    }
     const [w,h]=actual['#grid'];
     const stage=await page.locator('.stage').boundingBox();
     assert(w<=stage.width+1 && w>0 && Math.abs(w-h)<1);
     assert(actual['#grid'][2]>=0 && actual['#grid'][2]+h<=height-56,'all 15 rows above the music bar');
     if(width>640)assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
     for(const [key,rect] of Object.entries(actual)){
-      assert(rect.every((x,i)=>Math.abs(x-initial.get(width)[key][i])<1),width+'px '+key+' moved: '+initial.get(width)[key]+' -> '+rect);
+      assert(rect.every((x,i)=>Math.abs(x-initial.get(width+"x"+height)[key][i])<1),width+'px '+key+' moved: '+initial.get(width+"x"+height)[key]+' -> '+rect);
     }
     console.log(width,'stable panels, board width',w);
 
