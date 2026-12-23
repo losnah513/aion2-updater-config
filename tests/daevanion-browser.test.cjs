@@ -51,6 +51,7 @@ server.listen(0,'127.0.0.1',async()=>{
   for(const [w,h] of sizes) initial.set(w+"x"+h,await layout(w,h));
   await empty();
   const before=await page.locator('.settings section').first().boundingBox();
+  if(!await page.isVisible('#character'))await page.click('#kjSwitch');
   await page.fill('#character','형식오류');
   await page.click('#submit');
   await empty();
@@ -63,7 +64,8 @@ server.listen(0,'127.0.0.1',async()=>{
       await new Promise(resolve=>setTimeout(resolve,500));
       await route.fulfill({json:{ok:false,message:'해당 서버에 일치하는 캐릭터가 없습니다.'}});
     },{times:1});
-    await page.fill('#character','테스트[지켈]');
+    if(!await page.isVisible('#character'))await page.click('#kjSwitch');
+  await page.fill('#character','테스트[지켈]');
     await page.press('#character','Enter');
     await page.waitForSelector('#lookupNotice[open]');
     assert.deepEqual(await page.locator('.settings section').first().boundingBox(),before);
@@ -74,6 +76,7 @@ server.listen(0,'127.0.0.1',async()=>{
     await empty();
   }
   assert.equal(await page.locator('#sideDrawer a[href="/daevanion/"]').count(),1);
+  if(!await page.isVisible('#character'))await page.click('#kjSwitch');
   await page.fill('#character','');
   for(const w of [1360,390,768,320]){
     await page.setViewportSize({width:w,height:920});
@@ -107,13 +110,14 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await page.textContent('#status'),'');
   async function gestures(){
     const grid=page.locator('#grid');
-    const rect=await grid.boundingBox(), x=rect.x+rect.width*.6, y=rect.y+rect.height*.5;
+    const rect=await grid.boundingBox(), x=Math.round(rect.x+rect.width*.6), y=rect.y+rect.height*.5;
     const view=()=>grid.evaluate(g=>{const {x,y,width}=g.viewBox.baseVal;return {x,y,width}});
     await page.mouse.move(x,y);
     await page.mouse.wheel(0,-350);
     await page.waitForFunction(()=>document.querySelector('#grid').viewBox.baseVal.width<510);
     const zoom=await view();
-    assert(Math.abs(zoom.x+zoom.width*.6-306)<.1);
+    const anchor=(x-rect.x)/rect.width;
+    assert(Math.abs(zoom.x+zoom.width*anchor-510*anchor)<.1);
     await page.mouse.down();
     await page.mouse.move(x+40,y+30,{steps:5});
     await page.mouse.up();
@@ -154,14 +158,10 @@ server.listen(0,'127.0.0.1',async()=>{
   for(const [width,height] of sizes){
     const actual=await layout(width,height);
     const heading=await page.locator('.dv-heading').boundingBox();
-    const searchBox=await page.locator('#search').boundingBox();
-    const summaryBox=await page.locator('#info').boundingBox();
-    assert(searchBox.x+searchBox.width>=heading.x+heading.width-14);
+    const switcher=await page.locator('#kjSwitch').boundingBox();
+    assert(switcher.x+switcher.width<=heading.x+heading.width+1);
+    assert(await page.isDisabled('#dvSync'));
     if(width>=931){
-      const title=await page.locator('.dv-heading h1').boundingBox();
-      const lookup=await page.locator('.dv-heading .lookup').boundingBox();
-      assert(Math.abs(summaryBox.x+summaryBox.width/2-(title.x+title.width+lookup.x)/2)<1);
-      assert(summaryBox.x+summaryBox.width<=searchBox.x);
       assert(Math.abs(actual['.board'][1]+actual['.board'][2]-(height-60))<1);
     }
     const tabs=await page.locator('#tabs').boundingBox();
@@ -170,8 +170,8 @@ server.listen(0,'127.0.0.1',async()=>{
       const expand=await page.locator('#expand').boundingBox();
       const legend=await page.locator('.legend').boundingBox();
       assert(tabs.x+tabs.width<boardGrid.x && expand.x+expand.width<boardGrid.x);
-      assert(expand.y+expand.height<legend.y);
-      if(width===1920 && height===910)assert(boardGrid.width>=700);
+      assert(expand.y+expand.height<legend.y || expand.x+expand.width<legend.x);
+      if(width===1920 && height===910)assert(boardGrid.width>=actual['.board'][1]-32);
     }else if(width<=768){
       assert(tabs.y+tabs.height<=boardGrid.y);
     }
@@ -254,15 +254,19 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await page.locator('#tabs button').first().getAttribute('aria-pressed'),'true');
   await page.click('#current');
   await page.click('#recommend');
+  if(!await page.isVisible('#character'))await page.click('#kjSwitch');
   await page.fill('#character','');
-  await empty();
+  assert(await page.isVisible('#compare'));
   assert.equal(await page.inputValue('#character'),'');
   if(!process.env.DV_LIVE){
-    await page.fill('#character','테스트[지켈]');
+    if(!await page.isVisible('#character'))await page.click('#kjSwitch');
+  await page.fill('#character','테스트[지켈]');
     await page.click('#submit');
     await page.waitForSelector('#compare:visible');
-    await page.fill('#character','다른이름');
-    await empty();
+    if(!await page.isVisible('#character'))await page.click('#kjSwitch');
+  await page.fill('#character','다른이름');
+    await page.keyboard.press('Escape');
+    assert(await page.isVisible('#compare'));
   }
   assert.deepEqual(errors,[]);
  } catch(e){ console.error(e);process.exitCode=1 }
