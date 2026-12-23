@@ -1,6 +1,6 @@
 /* KINOJO common navigation extension · 2026-08-20
    - Reuses the existing common Topbar/Drawer markup and visual contract.
-   - Owns registration of Legion Tree and Legion Roster destinations.
+   - Owns drawer registration of Legion Tree and Legion Roster destinations.
    - Never creates a second Topbar/Drawer or page-specific shell geometry.
 */
 (function(){
@@ -47,31 +47,6 @@
     });
   }
 
-  function ensureTopbarTree_(){
-    const nav=document.getElementById('kinojoTopNav');
-    if(!nav) return false;
-    let link=nav.querySelector('[data-kinojo-nav-key="legion-tree"]');
-    if(!link){
-      link=document.createElement('a');
-      link.className='kinojo-top-nav-link';
-      link.dataset.kinojoNavKey='legion-tree';
-      link.textContent='레기온 트리';
-      placeAfterRanking_(nav,link);
-    }
-    dedupeTreeLinks_(nav,link);
-    const href=treeHref_();
-    if(link.getAttribute('href')!==href) link.setAttribute('href',href);
-    if(tree_()){
-      nav.querySelectorAll('.kinojo-top-nav-link.active').forEach(item=>{if(item!==link){item.classList.remove('active');item.removeAttribute('aria-current');}});
-      if(!link.classList.contains('active')) link.classList.add('active');
-      if(link.getAttribute('aria-current')!=='page') link.setAttribute('aria-current','page');
-    }else{
-      if(link.classList.contains('active')) link.classList.remove('active');
-      if(link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
-    }
-    return true;
-  }
-
   function ensureDrawerTree_(){
     const nav=document.querySelector('#sideDrawer .kinojo-drawer-nav');
     if(!nav) return false;
@@ -109,25 +84,22 @@
 
   function ensureRoster_(){
     const active=path_().includes('/legion-roster/');
-    for(const selector of ['#kinojoTopNav','#sideDrawer .kinojo-drawer-nav']){
-      const container=document.querySelector(selector);
-      if(!container) continue;
-      let link=container.querySelector('[data-kinojo-nav-key="legion-roster"]');
-      if(!link){
-        link=document.createElement('a');
-        link.dataset.kinojoNavKey='legion-roster';
-        link.textContent='레기온 명부';
-        if(selector==='#kinojoTopNav')link.className='kinojo-top-nav-link';
-        const tree=container.querySelector('[data-kinojo-nav-key="legion-tree"]');
-        if(tree)tree.insertAdjacentElement('afterend',link);else container.appendChild(link);
-      }
-      link.setAttribute('href',base_()+'legion-roster/');
-      link.classList.toggle('active',active);
-      if(active){
-        container.querySelectorAll('a.active').forEach(other=>{if(other!==link){other.classList.remove('active');other.removeAttribute('aria-current');other.removeAttribute('aria-disabled');}});
-        link.setAttribute('aria-current','page');
-      }else link.removeAttribute('aria-current');
+    const container=document.querySelector('#sideDrawer .kinojo-drawer-nav');
+    if(!container)return;
+    let link=container.querySelector('[data-kinojo-nav-key="legion-roster"]');
+    if(!link){
+      link=document.createElement('a');
+      link.dataset.kinojoNavKey='legion-roster';
+      link.textContent='레기온 명부';
+      const tree=container.querySelector('[data-kinojo-nav-key="legion-tree"]');
+      if(tree)tree.insertAdjacentElement('afterend',link);else container.appendChild(link);
     }
+    link.setAttribute('href',base_()+'legion-roster/');
+    link.classList.toggle('active',active);
+    if(active){
+      container.querySelectorAll('a.active').forEach(other=>{if(other!==link){other.classList.remove('active');other.removeAttribute('aria-current');other.removeAttribute('aria-disabled');}});
+      link.setAttribute('aria-current','page');
+    }else link.removeAttribute('aria-current');
   }
 
   function sync(){
@@ -135,11 +107,10 @@
     syncing=true;
     try{
       removeLegacyPreviewEntries_();
-      const top=ensureTopbarTree_();
       const drawer=ensureDrawerTree_();
       syncTreeIdentity_();
       ensureRoster_();
-      return top&&drawer;
+      return drawer;
     }finally{syncing=false;}
   }
 

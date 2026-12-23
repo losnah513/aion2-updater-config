@@ -50,7 +50,32 @@ async function test(browser,width){
       window.dispatchEvent(new CustomEvent('kinojo:auth-changed',{detail:{loggedIn:false}}));
       return count;
     }),1);
-    await menu('레기온 순위');
+    if(mobile)await menu('레기온 순위');
+    else {
+      const toggle=p.locator('#kinojoTopLegionToggle');
+      const links=p.locator('#kinojoTopLegionMenu a');
+      await toggle.click();
+      assert.deepEqual(await links.allInnerTexts(),['레기온 순위','레기온 트리','레기온 명부']);
+      await p.locator('#kinojoTopSanctuaryToggle').click();
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      await toggle.click();
+      assert.equal(await p.locator('#kinojoTopSanctuaryToggle').getAttribute('aria-expanded'),'false');
+      await p.keyboard.press('Escape');
+      assert.equal(await links.first().isVisible(),false);
+      for(const [i,key] of [[1,'legion-tree'],[2,'legion-roster'],[0,'ranking']]){
+        await toggle.click();
+        await links.nth(i).click();
+        await p.waitForURL('**/'+key+'/');
+        await p.locator('#kinojoTopLegionToggle.active').waitFor();
+        assert.equal(await links.nth(i).getAttribute('aria-current'),'page');
+        assert.equal(await links.first().isVisible(),false);
+        if(i===2){
+          await p.locator('#kinojoTopNav').getByText('데바니온 보드').click();
+          await p.waitForURL('**/daevanion/');
+          await p.locator('#kinojoTopNav a.active[href$="/daevanion/"]').waitFor();
+        }
+      }
+    }
     await row.getByText('필터').click();
     await child.locator('.kinojo-page-filter-panel:visible').first().waitFor();
     await check();
