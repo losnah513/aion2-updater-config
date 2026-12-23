@@ -195,6 +195,12 @@ def prepare(apk):
                         "--", "arcana", "sanctuary", "m/sanctuary", "sanctuary-management").decode().splitlines():
             if path.endswith((".js", ".css", ".json", ".html", ".png", ".webp")) and path not in names:
                 raise ValueError("New dependency needs APK review: " + path)
+    # Only override the offline board on APKs with the existing board asset.
+    board = 'arcana/board/index.html'
+    if board in names:
+        mobile = Path('app/board/index.html').read_bytes()
+        check(b'KinojoBoardData' in mobile and mobile.rstrip().endswith(b'</html>'), 'Incomplete board')
+        result['site/' + board] = mobile
     check(len(result) <= 256 and sum(map(len, result.values())) <= 16 * 1024**2, "Bundle too large")
     for name, data in result.items():
         validate(name, data)

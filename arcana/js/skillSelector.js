@@ -1208,11 +1208,32 @@ function installLookup(container,controls,mine,form,board=false){
  important(ref,'min-height','0')
  important(toolbar,'column-gap','10px')
  const spin=ref.querySelector('svg')?.outerHTML||''
+
+ // Recheck on resume and while the screen is visible. Never infer maintenance from a failed request.
+ let inMaintenance=false
+ async function readMaintenance(){
+   if(document.hidden||readMaintenance.busy)return
+   readMaintenance.busy=true
+   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),6500)
+   try{
+     const cfg=await window.KinojoSupabaseClientCore.ensureConfig()
+     const r=await fetch(cfg.url+'/rest/v1/rpc/kj_aion_feed',{method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:'{}',signal:ac.signal})
+     if(!r.ok)return
+     const data=await r.json()
+     if(typeof data.blocked!=='boolean'||data.blocked===inMaintenance)return
+     inMaintenance=data.blocked
+     importer.updateRefresh()
+   }catch{}finally{clearTimeout(timer);readMaintenance.busy=false}
+ }
+ document.addEventListener('visibilitychange',readMaintenance)
+ setInterval(readMaintenance,120000)
+ setTimeout(readMaintenance,0)
  importer.updateRefresh=function(){
    const state=trigger.dataset.sync,ready=state==='ready'
    important(trigger,'display','flex')
    const icon=trigger.querySelector('.sync-icon')
    for(const prop of ['width','height','min-width','min-height'])important(icon,prop,'clamp(30px,9vw,39px)')
+   if(inMaintenance){ref.disabled=true;ref.title='게임 서버 점검 중';ref.textContent='점검 중';ref.setAttribute('aria-label',ref.title);return}
    ref.disabled=ready||state==='checking'
    ref.title=ready?'최신 상태':state==='checking'?'확인 중':state==='changed'?'새 정보 적용':'공식 정보 다시 확인'
    ref.innerHTML=ready?'✓　최신 상태':state==='checking'?'확인 중':spin+'최신화'
