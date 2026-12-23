@@ -464,3 +464,7 @@ verify_jwt = false
 [functions.kinojo-home-bgm]
 # Public playlist; admin actions verify the existing WEB_COMMON session in DB.
 verify_jwt = false
+
+[functions.daevanion-lookup]
+# The function validates the site publishable key.
+verify_jwt = false

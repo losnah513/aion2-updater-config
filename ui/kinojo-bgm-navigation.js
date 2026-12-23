@@ -95,7 +95,7 @@
     for (const node of [topbar,bar,player]) observer.observe(node);
     window.addEventListener('resize',measure);
   }
-  const route = /^\/(?:m\/)?(?:(?:hof|hall-of-fame|ranking|legion-tree|legion-roster|sanctuary|sanctuary-management|sanctuary-schedule|arcana|alert|admin)\/(?:index\.html)?|index\.html|home\.html)?$/;
+  const route = /^\/(?:m\/)?(?:(?:hof|hall-of-fame|ranking|legion-tree|legion-roster|sanctuary|sanctuary-management|sanctuary-schedule|arcana|daevanion|alert|admin)\/(?:index\.html)?|index\.html|home\.html)?$/;
   const session = Math.random().toString(36).slice(2);
   let original = null, frame = null, frameActive = false, requested = '';
   let bindings, lastFrameUrl = '';
@@ -108,7 +108,7 @@
 
   const routeKey = url => url.pathname.replace(/^\/m\//,'/').split('/')[1].replace(/^(index|home)\.html$/,'');
   const labels = {'':'키노조 정보실',hof:'명예의 전당',ranking:'레기온 순위','legion-roster':'레기온 명부',
-    'legion-tree':'레기온 트리',sanctuary:'성역',arcana:'아르카나 스킬 시뮬레이터',alert:'키노조 알리미 다운로드'};
+    'legion-tree':'레기온 트리',sanctuary:'성역',arcana:'아르카나 스킬 시뮬레이터',daevanion:'데바니온 최적화',alert:'키노조 알리미 다운로드'};
   const menuSelector = '#kinojoTopNav a, #sideDrawer nav a, .kinojo-top-sanctuary-toggle';
   function markMenu(url) {
     for (const item of document.querySelectorAll(menuSelector)) {
