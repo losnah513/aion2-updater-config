@@ -19,13 +19,13 @@
 <meta name="twitter:description" content="아이온2 캐릭터의 클래스와 데바니온 포인트로 PvE 추천 보드와 노드 활성화 순서를 확인하세요.">
 <meta name="twitter:image" content="https://kinojo.info/assets/images/common/kinojo-og.jpg">
 
-  <link rel="stylesheet" href="../ui/kinojo-common-ui.css?cache=2026081205&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107" />
+  <link rel="stylesheet" href="../ui/kinojo-common-ui.css?cache=2026081205&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107&amp;lookup=2026122301" />
   <link rel="stylesheet" href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107&amp;layout=2026121602" />
 <script src="../ui/kinojo-device-router.js?cache=2026120901"></script>
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-<link rel="stylesheet" href="style.css?v=2026122305">
+<link rel="stylesheet" href="style.css?v=2026122307">
 </head>
 <body data-kinojo-layout="daevanion">
 <main class="dv">
@@ -34,11 +34,11 @@
   <div id="workspace" class="empty">
     <aside class="settings">
       <div class="lookup">
-        <form id="search" role="search">
+        <form id="search" class="kj-lookup" novalidate role="search">
           <input id="character" aria-label="캐릭터명[서버]" placeholder="캐릭터명[서버]" maxlength="40" required autocomplete="off" type="search">
-          <button id="submit" class="primary">캐릭터 조회</button>
+          <button id="submit" class="primary">조회</button>
         </form>
-        <span id="status" role="status"></span>
+
       </div>
       <section>
         <h2>포인트 설정 <span id="classLabel">미선택</span></h2>
@@ -78,6 +78,11 @@
     <p>시작점은 무료이며 일반 1P, 희귀 2P, 전승 3P, 유일 4P입니다. 아리엘·아스펠·마르쿠탄·유스티엘은 제외합니다. 공식 프로필에는 미사용 포인트가 표시되지 않습니다.</p>
     <p>추천은 초기화 후 다시 찍는 기준입니다. 예산을 바꾸면 기존 경로도 바뀔 수 있습니다. 검색어를 지우면 조회 결과와 포인트 설정이 초기화됩니다. 실제 게임 설정은 변경되지 않습니다.</p>
   </details>
+  <dialog id="lookupNotice" aria-labelledby="noticeTitle" aria-describedby="status">
+    <h2 id="noticeTitle"></h2>
+    <p id="status" role="status"></p>
+    <button type="button" class="primary" id="noticeClose">확인</button>
+  </dialog>
   <dialog id="viewer" aria-label="데바니온 보드 크게 보기"></dialog>
 </main>
   <script src="../core/kinojo-api.js?cache=2026062610&amp;reliability=2026103101"></script>
@@ -100,6 +105,6 @@
 <script defer src="../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
 <script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603&amp;frame=2026122305&amp;menu=2026122308"></script>
 <script src="../arcana/js/classService.js?v=2026121505"></script>
-<script src="app.js?v=2026122305"></script>
+<script src="app.js?v=2026122307"></script>
 </body>
 </html>

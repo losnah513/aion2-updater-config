@@ -945,7 +945,7 @@
       : '<div class="sanctuary-roster-panel-empty">이름 2자 이상 또는 클래스를 선택해 조회해 주세요.</div>';
     return '<section class="sanctuary-roster-add-panel"><header><div><span>선택 슬롯</span><strong>'+html(selected.partyNo)+'파티 '+html(selected.slotNo)+'번</strong></div><button type="button" data-roster-action="close-add">패널 닫기</button></header>'
       +'<div class="sanctuary-roster-panel-tabs"><button type="button" class="'+(rosterState.panel==='existing'?'is-active':'')+'" data-roster-action="show-existing">기존 캐릭터</button><button type="button" class="'+(rosterState.panel==='new'?'is-active':'')+'" data-roster-action="show-new">신규 인원 추가</button></div>'
-      +'<div class="sanctuary-roster-search-controls"><input id="sanctuaryRosterSearchInput" autocomplete="off" placeholder="캐릭터 이름 2자 이상"><select id="sanctuaryRosterClassSelect"><option value="">전체 클래스</option>'+classOptions()+'</select><button type="button" data-roster-action="search">조회</button></div>'
+      +'<div class="sanctuary-roster-search-controls"><div class="kj-lookup"><input id="sanctuaryRosterSearchInput" autocomplete="off" placeholder="캐릭터 이름 2자 이상"><button type="button" data-roster-action="search">조회</button></div><select id="sanctuaryRosterClassSelect"><option value="">전체 클래스</option>'+classOptions()+'</select></div>'
       +results+'</section>';
   }
 
@@ -969,7 +969,7 @@
     }
     const relationButtons='<div class="sanctuary-roster-relation"><strong>캐릭터 관계 선택</strong><div><button type="button" class="'+(rosterState.relationType==='MAIN'?'is-active':'')+'" data-roster-action="relation-main">본캐</button><button type="button" class="'+(rosterState.relationType==='ALT'?'is-active':'')+'" data-roster-action="relation-alt">부캐</button></div></div>';
     const mainPicker=rosterState.relationType==='ALT'
-      ? '<div class="sanctuary-roster-main-picker"><div><input id="sanctuaryRosterMainSearch" autocomplete="off" placeholder="연결할 기존 본캐 이름"><button type="button" data-roster-action="search-main">본캐 조회</button></div>'
+      ? '<div class="sanctuary-roster-main-picker"><div><input id="sanctuaryRosterMainSearch" autocomplete="off" placeholder="연결할 기존 본캐 이름"><button type="button" data-roster-action="search-main" aria-label="본캐 조회">조회</button></div>'
         +(rosterState.selectedMain?'<div class="sanctuary-roster-selected-main">선택 본캐 <strong>'+html(rosterState.selectedMain.characterName)+'</strong><button type="button" data-roster-action="clear-main">변경</button></div>':'<div class="sanctuary-roster-results">'+rosterState.mainResults.map((item,index)=>existingResultMarkup(item,index,true)).join('')+'</div>')+'</div>'
       : '';
     const ready=rosterState.relationType==='MAIN'||(rosterState.relationType==='ALT'&&rosterState.selectedMain);
@@ -980,7 +980,7 @@
     const selected=rosterState.selectedSlot;
     return '<section class="sanctuary-roster-add-panel"><header><div><span>선택 슬롯</span><strong>'+html(selected.partyNo)+'파티 '+html(selected.slotNo)+'번</strong></div><button type="button" data-roster-action="close-add">패널 닫기</button></header>'
       +'<div class="sanctuary-roster-panel-tabs"><button type="button" data-roster-action="show-existing">기존 캐릭터</button><button type="button" class="is-active" data-roster-action="show-new">신규 인원 추가</button></div>'
-      +'<div class="sanctuary-roster-official-form"><div class="sanctuary-roster-race"><button type="button" class="'+(rosterState.raceId===1?'is-active':'')+'" data-roster-action="race" data-race-id="1">천족</button><button type="button" class="'+(rosterState.raceId===2?'is-active':'')+'" data-roster-action="race" data-race-id="2">마족</button></div><select id="sanctuaryRosterServerSelect">'+serverOptions()+'</select><div><input id="sanctuaryRosterOfficialName" autocomplete="off" placeholder="캐릭터 이름"><button type="button" data-roster-action="official-lookup">공식 조회</button></div></div>'
+      +'<div class="sanctuary-roster-official-form"><div class="sanctuary-roster-race"><button type="button" class="'+(rosterState.raceId===1?'is-active':'')+'" data-roster-action="race" data-race-id="1">천족</button><button type="button" class="'+(rosterState.raceId===2?'is-active':'')+'" data-roster-action="race" data-race-id="2">마족</button></div><select id="sanctuaryRosterServerSelect">'+serverOptions()+'</select><div><input id="sanctuaryRosterOfficialName" autocomplete="off" placeholder="캐릭터 이름"><button type="button" data-roster-action="official-lookup" aria-label="공식 조회">조회</button></div></div>'
       +officialResultMarkup()+'</section>';
   }
 
@@ -1436,7 +1436,7 @@
     const results=rosterState.quickResults.length?'<div class="sanctuary-quick-results">'+rosterState.quickResults.map(quickResultMarkup).join('')+'</div>':'';
     body.innerHTML='<p class="sanctuary-quick-target">'+html(selected.forceName||'포스')+' · '+html(selected.partyNo)+'파티 '+html(selected.slotNo)+'번</p>'
       +'<div class="sanctuary-quick-controls">'+quickScopeMarkup()
-      +'<div class="sanctuary-quick-row'+(nameDisabled?' is-disabled':'')+'" data-quick-row="name" aria-disabled="'+(nameDisabled?'true':'false')+'"><input id="sanctuaryQuickName" type="search" autocomplete="off" value="'+html(rosterState.quickName)+'" placeholder="캐릭터 이름" '+(nameDisabled?'disabled':'')+'><button type="button" data-quick-action="search-name" '+(nameDisabled?'disabled':'')+'>해당 캐릭터로 검색</button><button type="button" data-quick-action="reset-name">초기화</button></div>'
+      +'<div class="sanctuary-quick-row'+(nameDisabled?' is-disabled':'')+'" data-quick-row="name" aria-disabled="'+(nameDisabled?'true':'false')+'"><div class="kj-lookup"><input id="sanctuaryQuickName" type="search" autocomplete="off" value="'+html(rosterState.quickName)+'" placeholder="캐릭터 이름" '+(nameDisabled?'disabled':'')+'><button type="button" data-quick-action="search-name" '+(nameDisabled?'disabled':'')+' aria-label="해당 캐릭터로 검색">조회</button></div><button type="button" data-quick-action="reset-name">초기화</button></div>'
       +'<div class="sanctuary-quick-row'+(conditionDisabled?' is-disabled':'')+'" data-quick-row="condition" aria-disabled="'+(conditionDisabled?'true':'false')+'"><select id="sanctuaryQuickClass" '+(conditionDisabled?'disabled':'')+'><option value="">전체 클래스</option>'+quickClassOptions()+'</select><button type="button" data-quick-action="search-condition" '+(conditionDisabled?'disabled':'')+'>이 조건으로 검색</button><button type="button" data-quick-action="reset-condition">초기화</button></div></div>'+results;
     window.KinojoRangeControl?.enhance(body.querySelector('[data-quick-scope-control]'));
     const classSelect=document.getElementById('sanctuaryQuickClass');if(classSelect)classSelect.value=rosterState.quickClass;
