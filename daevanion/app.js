@@ -9,6 +9,10 @@
   }, true);
   let epoch = 0, boards, profile, data, tab = 0, current = false;
   function load(key) {
+    if(window.KinojoBoardData){
+      if(!cache.has(key))cache.set(key,JSON.parse(window.KinojoBoardData[key]));
+      return cache.get(key);
+    }
     if (!cache.has(key)) {
       const request = fetch('./data/' + key + '.json?v=2026122301').then(response => {
         if (!response.ok) throw Error('데이터를 불러오지 못했습니다.');
@@ -248,7 +252,7 @@
       svg+='<g class="'+q.grade+(on?' active':'')+'" data-cell="'+p+'" tabindex="0" role="button" aria-label="'+text+'" transform="translate('+xy(p)+')">'+
         '<circle r="16" fill="transparent"/>'+(core?'<circle r="15" fill="none" stroke="currentColor"/>':'')+
         '<circle class="dot" r="'+(q.grade==='Common'?8:12)+'"/>'+
-        '<image href="'+iconBase+icon+'.png" x="-16" y="-16" width="32" height="32"/>'+
+        '<image href="'+(window.KinojoBoardIcons?.[icon] || iconBase+icon+'.png')+'" x="-16" y="-16" width="32" height="32"/>'+
         (diff?'<path d="M7 -14h8v8z" fill="'+(suggested.includes(p)?'#76f0cd':'#ff8989')+'"/>':'')+
         (number?'<text y="13">'+number+'</text>':'')+'</g>';
     }
@@ -259,6 +263,8 @@
     $('stepList').innerHTML=current?'':list.map(p=>'<li>'+info[p]+'</li>').join('');
   }
   const viewer=$('viewer'), boardPanel=document.querySelector('.dv .board');
+  // Keep the reference while the panel is detached from the document.
+  const boardInfo=$('info');
   const spacer=document.createElement('div');
   spacer.className='board';
   spacer.setAttribute('aria-hidden','true');
@@ -291,7 +297,7 @@
     hideTip();
     spacer.style.height=boardPanel.getBoundingClientRect().height+'px';
     boardPanel.replaceWith(spacer);
-    boardPanel.append($('info'));
+    boardPanel.append(boardInfo);
     viewer.append(boardPanel);
     // Persistent music navigation reserves space outside its content frame.
     if(frame?.classList.contains('kinojo-bgm-page')){
@@ -311,7 +317,7 @@
     resetView();
     viewer.close();
     spacer.replaceWith(boardPanel);
-    lookup.before($('info'));
+    lookup.before(boardInfo);
     $('zoom').hidden=true;
     restoreFrame?.();
     restoreFrame=null;
@@ -428,7 +434,7 @@
     const margin=8, width=tip.offsetWidth, height=tip.offsetHeight;
     const right=document.documentElement.clientWidth-margin;
     // Keep the card clear of the fixed site header and music player.
-    const inset=viewer.open || frame?.classList.contains('kinojo-bgm-page') ? margin : 64;
+    const inset=viewer.open || window.KinojoBoardData || frame?.classList.contains('kinojo-bgm-page') ? margin : 64;
     const top=Math.max(inset,area.top), bottom=Math.min(window.innerHeight-inset,area.bottom);
     let x=rect.right+margin, y=(rect.top+rect.bottom-height)/2;
     if(x+width>right){

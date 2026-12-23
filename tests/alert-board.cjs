@@ -1,0 +1,122 @@
+const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
+const {isolatePlaywrightPage}=require('./helpers/visitor-traffic');
+const pw=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const sizes=[[320,568],[320,640],[344,810],[360,740],[360,800],[375,812],[390,844],[393,852],[412,915],[430,932],[540,720],[600,800],[690,840],[840,880],[820,320],[844,390],[915,412],[768,1024],[820,1180],[1024,1366],[599,710],[600,650],[640,360],[641,360],[760,800]];
+const server=http.createServer((req,res)=>{
+  const path=new URL(req.url,'http://localhost').pathname;
+  if(!/^\/app\/[\w./-]*$/.test(path)&&path!='/android')return res.writeHead(404).end();
+  const file=path==='/android'?process.argv[2]:path.slice(1)+(path.endsWith('/')?'index.html':'');
+  if(!file || !fs.existsSync(file))return res.writeHead(404).end();
+  res.setHeader('content-type',file.endsWith('.html')?'text/html;charset=utf-8':file.endsWith('.js')?'application/javascript':file.endsWith('.json')?'application/json':'application/octet-stream');
+  res.end(file.endsWith('.webmanifest')?fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n'):fs.readFileSync(file));
+});
+async function check(browser,android){
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ page.setDefaultTimeout(5500);
+ const errors=[];
+ page.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,100))});
+ await isolatePlaywrightPage(page);
+ const feed=fs.readFileSync('app/index.html','utf8').match(/const initial=(.*?),pushKey=/)[1];
+ if(android)await page.addInitScript(feed=>{
+   window.Kino=new Proxy({feed:()=>feed,state:()=>'{}',art:()=>'{}',platform:'android',voices:()=>'[]'}, {get:(o,k)=>o[k]??(()=>false)});
+ },feed);
+ const origin='http://127.0.0.1:'+server.address().port;
+ const plan=require('../daevanion/data/cleric.json').modes[0];
+ const active=plan.picks[597].map((j,i)=>[...Buffer.from(plan.paths[i][j],'base64')]);
+ await page.context().route('**/*',route=>{
+   const url=route.request().url();
+   if(url.startsWith(origin))return route.fallback();
+   return route.abort();
+ });
+
+ // WebKit's worker can bypass network routing. Install the fixture before loading the panel.
+ await page.addInitScript(active=>{
+   const original=window.fetch;
+   window.fetch=(url,...args)=>String(url).endsWith('/daevanion-lookup')?
+     Promise.resolve(Response.json({ok:true,name:'테스트',server:'지켈',className:'치유성',active,points:597})):
+     original(url,...args);
+ },active);
+ await page.goto(origin+(android?'/android':'/app/'));
+ if(!android)await page.waitForFunction(()=>navigator.serviceWorker.controller!=null,null,{timeout:15000});
+ const tab=page.locator('nav button').last();
+ assert.equal((await tab.innerText()).trim(),'데바니온');
+ await tab.tap();
+ const f=page.frameLocator('iframe[title="데바니온"]');
+ await f.locator('#workspace.empty').waitFor();
+ await f.locator('#character').fill('테스트[지켈]');
+ await f.locator('#submit').tap();
+ await f.locator('#recommend').waitFor();
+ await f.locator('#grid g.loaded').first().waitFor();
+ assert.equal(await f.locator('#grid g').count(),153);
+ console.log(android?'APK':'PWA',await f.locator('#status').textContent(),await f.locator('#summary').textContent());
+ await f.locator('#recommend').tap();
+ const dock=f.locator('.boardDock button');
+ assert.equal(await dock.count(),4);
+ assert.equal(await f.locator('.boardDock button[aria-expanded=true]').count(),0);
+ for(let i=0;i<4;i++){
+   await dock.nth(i).tap();
+   await page.waitForTimeout(360);
+   assert.equal(await f.locator('.panels>section:visible').count(),1);
+   if(i===0){await f.locator('#points').fill('420');await f.locator('#points').fill('597')}
+ }
+ await dock.last().tap();
+ await page.waitForTimeout(360);
+ await f.locator('#tabs button').last().tap();
+ await f.locator('#tabs button').first().tap();
+ await page.locator('nav button').first().tap();
+ await tab.tap();
+ assert.equal(await f.locator('#points').inputValue(),'597');
+ const view=f.locator('#workspace');
+ const failures=[];
+ for(const full of [false,true]){
+   if(full)await f.locator('#expand').tap();
+   for(const [width,height] of sizes){
+     await page.setViewportSize({width,height});
+     await page.waitForTimeout(65);
+     if(process.env.BOARD_SHOTS && [320,344,390,412,840,844,820,768,1024].includes(width) && (!full || width===390))
+       await page.screenshot({path:process.env.BOARD_SHOTS+'/'+(android?'Android':'iOS')+'-'+width+'x'+height+(full?'-full':'')+'.png'});
+     const issue=await view.evaluate((_,full)=>{
+       const $=id=>document.getElementById(id);
+       const bounds=el=>el.getBoundingClientRect();
+       const targets=[...document.querySelectorAll('#tabs button,#grid g[data-cell],#recommend,#current,#numbers'),$(full?'collapse':'expand')];
+       const bad=targets.filter(el=>{
+          const r=bounds(el);
+          return !r.width||!r.height||r.x< -1||r.y< -1||r.right>innerWidth+1||r.bottom>innerHeight+1;
+       });
+       const r=bounds($('grid'));
+       if(bad.length||document.documentElement.scrollWidth>innerWidth||Math.min(r.width,r.height)<126)
+         return [innerWidth,innerHeight,bad.length,bad[0]?.outerHTML.slice(0,50),r.width,r.height,r.bottom];
+     },full);
+     const nav=await page.locator('nav').evaluate(n=>n.scrollWidth>n.clientWidth+1||[...n.children].some(b=>b.scrollWidth>b.clientWidth+1));
+     if(issue||nav)failures.push({width,height,full,issue,nav});
+   }
+   await page.setViewportSize({width:390,height:844});
+   await page.waitForTimeout(150);
+   await f.locator('[data-cell="113"]').tap();
+   await f.locator('#nodeTip').waitFor();
+   if(full){
+     await f.locator('#zoom').tap();
+     assert.equal(await f.locator('#zoom').textContent(),'원위치');
+     await f.locator('#collapse').tap();
+   }
+ }
+ console.log('issues',failures.length,JSON.stringify(failures.slice(0,4)));
+ for(let i=0;i<3;i++){
+   await f.locator('#expand').tap();
+   await f.locator('#collapse').tap();
+   assert.equal(await f.locator('#info').count(),1);
+   assert(!/null|undefined/.test(await f.locator('body').innerText()));
+ }
+ assert.deepEqual(failures,[]);
+ assert.deepEqual(errors,[]);
+ await page.close();
+}
+server.listen(0,'127.0.0.1',async()=>{
+ let browser;
+ try{
+   browser=await pw.chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
+   if(process.argv[2])await check(browser,true);
+   await browser.close();browser=await pw.webkit.launch();await check(browser,false);
+ }catch(e){console.error(e.message.slice(0,520));process.exitCode=1}
+ finally{await browser?.close();server.closeAllConnections();server.close()}
+});
