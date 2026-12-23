@@ -7,7 +7,7 @@
     --kj-panel: 16px;
   }
   body.kv3 :is(.legion-bar,.ranking-wrap,.legion-tree-wrap,.roster-wrap,.roster-subbar,.legion-tree-search-results) :is(button,summary,select,input:not([type=checkbox],[type=range])),
-  body :is(.dv-heading,.dv,#dvPicker) :is(button,select,input:not([type=checkbox],[type=range])),
+  body :is(.dv-heading,.dv,#dvPicker,#arcanaImportDialog,#kjTop) :is(button,select,input:not([type=checkbox],[type=range])),
   body .kinojo-menu-toggle, body .kinojo-bgm-compact button {
     border-radius:var(--kj-control)!important;
   }
@@ -16,7 +16,7 @@
     border-radius:var(--kj-field)!important;
   }
   body.kv3 :is(.v3-thumb,.v3-go,.legion-bar .v3-chip),
-  body :is(.dv-heading,.dv) #submit {border-radius:9px!important}
+  body #search #submit {border-radius:9px!important}
   body.kv3 :is(.roster-kind,.ranking-role,.legion-tree-kind,.v3-filter-count) {border-radius:6px!important}
   body.kv3 .tree-zoom button {border-radius:0!important}
   body.kv3 .tree-zoom #treeOut {border-radius:10px 0 0 10px!important}
