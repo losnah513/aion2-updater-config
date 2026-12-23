@@ -1237,6 +1237,8 @@ function installLookup(container,controls,mine,form,board=false){
    ref.disabled=ready||state==='checking'
    ref.title=ready?'최신 상태':state==='checking'?'확인 중':state==='changed'?'새 정보 적용':'공식 정보 다시 확인'
    ref.innerHTML=ready?'✓　최신 상태':state==='checking'?'확인 중':spin+'최신화'
+   if(importer.request?.inline && !importer.request.done && !importer.retry){ref.disabled=true;ref.textContent='확인 중'}
+   else if(state==='failed'||state==='stored'){ref.textContent='↻ 재시도';ref.title='다시 확인'}
    ref.setAttribute('aria-label',ref.title)
  }
  const importStatus=id('ImportStatus')
@@ -1435,18 +1437,45 @@ function installLookup(container,controls,mine,form,board=false){
    else right.append(heading('보유 아르카나',chip(m?count+'개 변경':'6개 보유')),rail,passiveBox())
    fade(right)
  }
- const welcome=node('div','kj-welcome','캐릭터 미선택')
+ const welcome=node('div','kj-welcome')
+ const pendingName=node('span','kjWho','캐릭터 미선택');welcome.append(pendingName)
  welcome.hidden=true
- welcome.append(node('small','','↻ 최신화'))
+ const pendingButton=btn('↻ 최신화',()=>importer.retry?.(),'kjRetry')
+ pendingButton.disabled=true
+ welcome.append(pendingButton)
+ KJLookup.round(welcome,17);KJLookup.round(pendingButton,11)
+ pendingButton.style.cssText+=';border:1px solid #ffffff40!important;color:#e4edff!important;background:#ffffff15!important;font:600 13px system-ui!important;padding:8px 12px!important'
+ globalSkin.textContent+=`
+ html body .kj-welcome .kjWho{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html body .kj-welcome button{flex:none}
+ html body .kj-welcome button:disabled{opacity:.64}
+ html body .kj-welcome{min-width:0;width:100%;position:relative}
+ html body .arcana-character-entry[data-flow] #arcanaCharacterSummary{max-width:100%}
+ html body .arcana-character-entry[data-flow] #arcanaCharacterSummary .sync-icon{max-height:29px!important}
+ html body .arcana-character-entry[data-flow] .kjFlow>b{right:96px}
+
+ `
+
  toolbar.append(welcome)
  function placeEmpty(empty){
-   welcome.hidden=!empty;welcome.style.height=wideScreen.matches?'62px':'84px'
+   welcome.hidden=!empty;welcome.style.height=wideScreen.matches?'62px':'76px'
+   if(empty&&(!wideScreen.matches||document.body.classList.contains("kinophone"))){
+     important(toolbar,'display','grid')
+     important(toolbar,'grid-template-columns','minmax(0,1fr) auto')
+     important(toolbar,'max-width','none')
+     important(toolbar,'gap','8px 4px')
+     important(toolbar,'align-items','center')
+     important(welcome,'grid-column','1 / -1')
+     important(welcome,'grid-row','2')
+   }else for(const key of ['display','grid-template-columns','max-width','gap','align-items'])toolbar.style.removeProperty(key)
+
    const label=empty?'캐릭터 조회':'다른 캐릭터 조회'
    if(change.lastElementChild.textContent!==label)change.lastElementChild.textContent=label
    if(empty)entry.style.setProperty('display','none','important')
    else if(host.hasAttribute('data-empty'))entry.style.removeProperty('display')
    host.toggleAttribute('data-empty',empty)
  }
+ skin.textContent+=':host([data-empty]) .meter i{width:0!important}'
  function placeholders(){
    failure='';who=model=null
    summary.replaceChildren()
