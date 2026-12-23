@@ -265,10 +265,60 @@
   const frame=window.frameElement;
   let restoreFrame;
   const lookup=$('search').parentElement;
+  const picker=$('dvPicker'), members=$('dvMembers');
+  let listRequest=0;
+  const token=()=>window.KinojoAuth?.getToken?.() || '';
+  $('dvClose').onclick=()=>picker.close();
+  picker.onclose=()=>{ ++listRequest; members.replaceChildren(); };
+  window.addEventListener('kinojo:auth-changed',()=>picker.close());
+  $('dvMine').onclick=async()=>{
+    const sessionToken=token();
+    if(!sessionToken){
+      window.KinojoAuth.openLoginModal('로그인하면 내 캐릭터를 선택할 수 있어요.');
+      return;
+    }
+    const request=++listRequest;
+    const current=()=>request===listRequest && picker.open && sessionToken===token();
+    members.textContent='캐릭터 목록을 불러오는 중입니다.';
+    picker.showModal();
+    try{
+      const result=await window.KinojoSupabaseClientCore.invokeEdgeFunction('kinojo-member-profile',
+        {action:'characters',sessionToken},{timeoutMs:20000});
+      if(!current())return;
+      if(!result?.ok || !Array.isArray(result.characters))throw new Error();
+      const rows=result.characters.filter(c=>c.characterName && c.serverName)
+        .sort((a,b)=>(Number(b.displayCombatPower)||0)-(Number(a.displayCombatPower)||0));
+      members.textContent=rows.length?'':'등록된 캐릭터가 없습니다.';
+      for(const c of rows){
+        const button=document.createElement('button');
+        button.type='button';
+        const name=c.characterName+'['+c.serverName+']';
+        const job=jobs.find(j=>j.name===c.className);
+        if(job){
+          const icon=new Image(21,21);
+          icon.alt=job.name;
+          icon.src=job.icon;
+          button.append(icon);
+        }
+        button.append(name);
+        button.onclick=()=>{
+          if(!current())return;
+          picker.close();
+          $('character').value=name;
+          $('search').requestSubmit();
+        };
+        members.append(button);
+      }
+    }catch{
+      if(current())members.textContent='캐릭터 목록을 불러오지 못했어요. 잠시 후 다시 조회해 주세요.';
+    }
+  };
   function mountHeading(){
     const heading=document.querySelector('.kinojo-page-heading');
     if(!heading)return;
     heading.classList.add('dv-heading');
+    for(const el of [$('dvMine'),$('search')])el.style.setProperty('border-radius','12px','important');
+    picker.style.setProperty('border-radius','18px','important');
     heading.append($('info'),lookup);
     // The shared music shell normally mirrors text and buttons only. Keep the
     // real input in this document so Enter, validation and focus still work.
