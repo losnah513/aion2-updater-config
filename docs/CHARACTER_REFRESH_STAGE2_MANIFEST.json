@@ -120,7 +120,7 @@
     },
     {
       "path": "supabase/functions/character-refresh-worker/index.ts",
-      "sha256": "bfb864237640a30224f06b65a64310bacf8118d9ff866e87a74c6ad3d9cd8979"
+      "sha256": "ef23679c5d8426464df5d54d568e11c08a64c69e250a045ee56f2d093358bd85"
     },
     {
       "path": "supabase/functions/character-detail-refresh/index.ts",

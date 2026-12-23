@@ -594,11 +594,12 @@ async function runQueue(body){
   const claimed=await rpc("kinojo_server_queue_worker_claim_v270",{p_session_id:sessionId,p_session_token:sessionToken,p_worker_id:workerId,p_batch_limit:batchLimit});
   if(claimed.ok!==true)return json(claimed,400);
   if(claimed.acquired!==true)return json({...claimed,sessionId,workerId});
-  const batchDeadline=Date.now()+150000;
+  // Reserve a full 105s lookup plus 5s handoff within the 120s worker lease.
+  const batchDeadline=Date.now()+115000;
   const results=[];let processed=0,successCount=0,failureCount=0,paused=false,cancelled=false,done=false,rateLimited=false,rateLimitWaitMs=0,waiting=false,waitMs=0;
   try{
     while(processed<batchLimit){
-      if(processed>0&&Date.now()+65000>batchDeadline)break;
+      if(processed>0&&Date.now()+105000>batchDeadline)break;
       const control=await rpc("kinojo_lookup_control_state_v268",{p_session_id:sessionId,p_session_token:sessionToken});
       if(control.ok!==true)throw new WorkerError(clean(control.message||"Queue 제어 상태 확인 실패",1000),clean(control.code||"CONTROL_STATE_FAILED",120),true);
       if(control.cancelled===true||control.controlState==="cancelled"){cancelled=true;break;}
@@ -719,7 +720,7 @@ async function runAutonomousTick(body){
   const recoveryAttempt=Math.min(AUTONOMOUS_RECOVERY_MAX,Math.max(0,positiveInt(body.recoveryAttempt)||0));
   try{
     await autonomousHandoff(sessionId,sessionToken,workerId,"running","서버가 캐릭터 조회와 후처리를 계속 진행하고 있습니다.");
-    const response=await runQueue({sessionId,sessionToken,batchLimit:5});
+    const response=await runQueue({sessionId,sessionToken,batchLimit:3});
     const result=object(await response.json().catch(()=>({ok:false,message:"Server Queue 응답을 읽지 못했습니다."})));
 
     if(result.acquired===false&&result.busy===true){
