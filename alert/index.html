@@ -22,10 +22,7 @@ html:has(#alertStory),body:has(#alertStory){overflow:clip!important;overscroll-b
 .kinojo-page-heading .kinojo-page-time,.kinojo-page-heading .kinojo-page-mobile-time{display:none}
 #alertStory{display:block;width:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior-y:contain;height:calc(100dvh - var(--bar,104px) - var(--player,60px))}
 #alertStory::-webkit-scrollbar{display:none}
-#recordDialog{margin:auto;width:min(92vw,400px);border:none;border-radius:18px;padding:24px}
-#recordDialog button{margin:8px;padding:8px}
 
-#installShortcut{display:flex;align-items:center;justify-content:center;margin-left:auto;background:#135ace;color:white;border:0;border-radius:10px;min-height:34px;padding:0 13px;font:650 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 
 @font-face{font-family:KIntro;src:url(/alert/intro.woff2) format('woff2');font-weight:100 950;font-display:swap}
 </style><link data-page-theme rel="stylesheet" href="../ui/legion-controls.css?v=2026122404">
@@ -58,11 +55,7 @@ dialog{width:min(92%,415px);padding:26px;letter-spacing:-.03em}dialog h2{font-si
 <dialog aria-label="설치 방법"><h2></h2><p></p><ol></ol><small></small><button>닫기</button></dialog>
 </template>
 </main>
-<dialog id="recordDialog">
-<details id="old-record" hidden><summary>이전 다운로드 기록 관리</summary>
-<p>이 브라우저에서 이전에 공유했던 다운로드 기록만 삭제해요. 앱 이용 기록은 앱의 알림 환경에서 관리할 수 있어요.</p>
-<button type="button" id="forget">이전 기록 삭제</button><p id="old-result" role="status"></p></details>
-<form method="dialog"><button>닫기</button></form></dialog>
+
 <script src="../core/kinojo-api.js?cache=2026062922&amp;reliability=2026103101"></script>
 <script src="../core/kinojo-cache.js?cache=2026062922"></script>
 <script src="../core/kinojo-permissions.js?cache=2026071517"></script>
@@ -86,16 +79,7 @@ dialog{width:min(92%,415px);padding:26px;letter-spacing:-.03em}dialog h2{font-si
 (()=>{
 let statusMessage="";
 const ua=navigator.userAgent, hints=navigator.userAgentData;
-function addInstallShortcut(){
-  const heading=document.querySelector('.kinojo-page-heading');
-  if(!heading||document.getElementById('installShortcut'))return;
-  const jump=document.createElement('button');
-  jump.id='installShortcut';jump.type='button';jump.textContent='설치 방법 ↓';
-  jump.onclick=()=>{host.focus({preventScroll:true});go(steps)};
-  heading.append(jump);
-}
-document.addEventListener('kinojo:page-frame',addInstallShortcut);
-addInstallShortcut();
+
 const appleDevice=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const phone=/Android/i.test(ua)&&(!hints?.platform||hints.platform==='Android')
  && !/Tablet|Android TV|SmartTV|CrOS|SM-[TX]\d|Kindle|Silk\//i.test(ua)
@@ -182,25 +166,6 @@ addEventListener('load',layout,{once:true});
 host.addEventListener('scrollend',()=>{if(!mobile||reduce.matches)return;let pos=host.scrollTop/dist*steps,diff=Math.abs(pos-Math.round(pos));if(pos>0&&pos<steps&&diff>.008&&diff<.32)go(Math.round(pos))},{signal:controller.signal});
 layout();
 
-try{
- localStorage.removeItem('kjDlPair');
- const oldKey=localStorage.getItem('kjDlKey');
- if(oldKey){
-  const record=document.querySelector('#old-record'),forget=document.querySelector('#forget'),result=document.querySelector('#old-result');
-  record.hidden=false;
-  const manage=document.createElement('button');
-  manage.type='button';manage.textContent='이전 기록';
-  manage.onclick=()=>document.querySelector('#recordDialog').showModal();
-  document.querySelector('.kinojo-page-heading')?.append(manage);
-  forget.onclick=async()=>{
-   forget.disabled=true;
-   try{
-    const r=await fetch('https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-alert-activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'remove',key:oldKey}),signal:AbortSignal.timeout(12000)});
-    if(!r.ok)throw Error();localStorage.removeItem('kjDlKey');forget.remove();result.textContent='이전 기록을 삭제했어요.'
-   }catch{forget.disabled=false;result.textContent='연결을 확인하고 다시 시도해 주세요.'}
-  }
- }
-}catch{}
 })();
 </script>
 </body></html>
