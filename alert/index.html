@@ -20,7 +20,7 @@ body{margin:0;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}
 html:has(#alertStory),body:has(#alertStory){overflow:clip!important;overscroll-behavior-y:none}
 #alertContent{max-width:1280px!important;width:100%;margin:0 auto!important;padding:0!important}
 .kinojo-page-heading .kinojo-page-time,.kinojo-page-heading .kinojo-page-mobile-time{display:none}
-#alertStory{display:block;width:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior-y:contain;height:calc(100dvh - var(--bar,104px) - var(--player,60px))}
+#alertStory{display:block;width:100%;overflow:clip;height:calc(100dvh - var(--bar,104px) - var(--player,60px))}
 #alertStory::-webkit-scrollbar{display:none}
 
 
@@ -33,7 +33,7 @@ html:has(#alertStory),body:has(#alertStory){overflow:clip!important;overscroll-b
 <div id="alertStory" role="region" aria-label="키노조 알리미 소개 및 설치" tabindex="0"></div><template id="storyTemplate"><style>
 
 *{box-sizing:border-box;margin:0}:host{display:block;font:500 15px KIntro,system-ui,sans-serif;color:#12233e;letter-spacing:-.035em;word-break:keep-all}button{cursor:pointer;font:inherit;letter-spacing:inherit;border:0;background:none;color:inherit;padding:0}button:focus-visible{outline:3px solid #56dfff;outline-offset:2px}
-#rail{position:relative}#pin{position:sticky;top:0;height:var(--screen);display:grid;place-items:center}main{width:min(100%,1280px);height:100%;overflow:hidden;position:relative;isolation:isolate;text-align:center;container-type:size;color:white;background:radial-gradient(ellipse at 50% 105%,#177bf3,#113e9c 31%,transparent 68%),radial-gradient(ellipse at 0 69%,#12558b,transparent 45%),radial-gradient(ellipse at 100% 68%,#332699,transparent 43%),linear-gradient(#060f25,#0a204a 65%,#081633)}
+#rail{position:relative}#pin{touch-action:pan-x pinch-zoom;user-select:none;-webkit-user-select:none;position:relative;height:var(--screen);display:grid;place-items:center}main{width:min(100%,1280px);height:100%;overflow:hidden;position:relative;isolation:isolate;text-align:center;container-type:size;color:white;background:radial-gradient(ellipse at 50% 105%,#177bf3,#113e9c 31%,transparent 68%),radial-gradient(ellipse at 0 69%,#12558b,transparent 45%),radial-gradient(ellipse at 100% 68%,#332699,transparent 43%),linear-gradient(#060f25,#0a204a 65%,#081633)}
 main.mobile{max-width:100%}i{position:absolute;width:var(--d);height:var(--d);border-radius:50%;background:white;box-shadow:0 0 7px #75c6ff;z-index:-1}i:nth-child(19n){clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}.waves{position:absolute;inset:0;width:100%;height:100%;z-index:-2;}
 .brand,article small{display:flex;align-items:center;justify-content:center;gap:.5em}.brand{font-size:min(1.6cqw,2.7cqh);font-weight:750;margin-top:3.4cqh}.logo{width:1.5em;border-radius:26%}h1{font-size:min(3.85cqw,5.8cqh);letter-spacing:-.055em;margin-top:1.4cqh;font-weight:820}em{font-style:normal;color:#84e4ff}h1 em{background:linear-gradient(110deg,#81edff,#a5b7ff);color:transparent;background-clip:text}
 article,.finish,.model{position:absolute;transform:translateX(-50%);width:33%;left:50%;top:20%;font-size:min(1.52cqw,2.25cqh);line-height:1.4}article:first-child, .gal{left:19%}article:last-child,.ios{left:81%}article:first-child,article:last-child{top:35%}article small{color:#b5e4ff;font-weight:650}article small svg{width:1.1em;height:1.1em}h2{font-size:1.62em;letter-spacing:-.05em;margin:.21em 0;font-weight:790}p{color:#d4e4ff;font-weight:460}.model{top:15%;font-size:min(1.85cqw,3.05cqh);font-weight:720}.finish{top:45%}.finish .logo{width:3.9em;margin-bottom:1em}
@@ -105,12 +105,84 @@ const host=document.querySelector('#alertStory');
 const root=host.attachShadow({mode:'open'});
 root.append(document.querySelector('#storyTemplate').content.cloneNode(true));
 const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)],stage=$('main'),dots=$('#dots'),nextBtn=$('#next'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let mobile,steps,dist,idx,frame;
-function go(i){host.scrollTo({top:i*dist/steps,behavior:reduce.matches?'instant':'smooth'})}
+let mobile,steps,idx,frame=0,position=0,target=0,drag=null;
+const pin=$('#pin');
+const clamp=n=>Math.max(0,Math.min(steps,n));
+function go(scene){
+ target=clamp(scene);
+ cancelAnimationFrame(frame);
+ const from=position,delta=target-from,start=performance.now();
+ if(reduce.matches||Math.abs(delta)<.001){
+  position=target;frame=0;render();return
+ }
+ const duration=Math.min(1000,190+Math.abs(delta)*310);
+ function tick(now){
+  const u=Math.min(1,Math.max(0,(now-start)/duration));
+  position=u===1?target:from+delta*(1-(1-u)**3);
+  render();
+  frame=u<1?requestAnimationFrame(tick):0
+ }
+ frame=requestAnimationFrame(tick)
+}
+// A short wheel burst advances once. Sustained movement advances again,
+// while a trackpad's decaying tail should not skip the next screen.
+let wheelAt=-Infinity,advanced=-Infinity,direction=0,travel=0;
+pin.addEventListener('wheel',e=>{
+ if(e.ctrlKey||e.metaKey||drag||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ e.preventDefault();
+ const now=performance.now(),dir=Math.sign(e.deltaY);
+ const amount=Math.abs(e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?host.clientHeight:1);
+ if(dir!==direction||now-wheelAt>160){travel=0;advanced=-Infinity}
+ wheelAt=now;direction=dir;travel+=amount;
+ if(advanced!==-Infinity&&(now-advanced<370||travel<70||amount<2))return;
+ if(travel<2)return;
+ advanced=now;travel=0;
+ if(target!==clamp(target+dir))go(target+dir)
+},{passive:false});
+let blockTap=false;
+pin.addEventListener('pointerdown',e=>{
+ if(e.isPrimary)blockTap=false;
+ if(!e.isPrimary||e.pointerType==='mouse'||e.button!==0)return;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:position,active:false,unit:Math.max(180,host.clientHeight*.58)}
+});
+pin.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const dy=drag.y-e.clientY;
+ if(!drag.active){
+  if(Math.abs(dy)<8||Math.abs(dy)<Math.abs(drag.x-e.clientX))return;
+  drag.active=blockTap=true;
+  cancelAnimationFrame(frame);frame=0;
+  drag.base=position;
+  pin.setPointerCapture(e.pointerId)
+ }
+ if(!reduce.matches){
+  position=clamp(drag.base+dy/drag.unit);
+  if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()})
+ }
+});
+function finishDrag(e){
+ if(e.type==="lostpointercapture"&&e.target!==pin)return;
+ if(!drag||e.pointerId!==drag.id)return;
+ const {active,base,y,unit}=drag;drag=null;
+ if(!active)return;
+ const dy=y-e.clientY;
+ const jump=Math.abs(dy)>=22?Math.sign(dy)*Math.max(1,Math.round(Math.abs(dy)/unit)):0;
+ go(e.type==='pointerup'?Math.round(base)+jump:Math.round(position))
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])pin.addEventListener(name,finishDrag);
+pin.addEventListener('click',e=>{
+ if(blockTap&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+ blockTap=false
+},true);
+host.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||$('dialog').open)return;
+ const dest={ArrowDown:target+1,PageDown:target+1,ArrowUp:target-1,PageUp:target-1,Home:0,End:steps};
+ if(Object.hasOwn(dest,e.key)){e.preventDefault();go(dest[e.key])}
+});
 function layout(){
  const bar=document.querySelector('.kinojo-page-heading'),player=document.querySelector('.kinojo-home-bgm');
  const embedded=window.frameElement?.hasAttribute('data-kinojo-content');
- const progress=dist?host.scrollTop/dist:0;
+ const previous=steps;
  const height=embedded?0:(bar?.offsetHeight??48)+(document.querySelector('.kinojo-topbar')?.offsetHeight??56);
  host.style.setProperty('--bar',height+'px');
  host.style.setProperty('--player',(embedded?0:(player?.offsetHeight??60))+'px');
@@ -118,23 +190,29 @@ function layout(){
  steps=mobile?3:1;
  host.style.setProperty('--screen',host.clientHeight+'px');
  stage.classList.toggle('mobile',mobile);
- dist=Math.round(Math.max(375,$('#pin').clientHeight*.83)*steps);
- $('#rail').style.height=($('#pin').clientHeight+dist)+'px';
- host.scrollTop=dist*progress;
+ if(steps===previous)return;
+ cancelAnimationFrame(frame);frame=0;drag=null;
+ position=target=previous?Math.round(target/previous*steps):0;
  dots.replaceChildren();for(let i=0;i<=steps;i++){let el=document.createElement('button');el.ariaLabel=(mobile?['일정 목록','잠금화면','상단 배너','설치 안내']:['앱 소개','설치 안내'])[i];el.onclick=()=>go(i);dots.append(el)}
  render()
 }
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
 function fade(el,a){el.style.opacity=a;el.inert=a<.79}
 function render(){
- let t=Math.max(0,Math.min(1,host.scrollTop/dist))*steps;if(reduce.matches)t=Math.round(t);
+ const t=position;
  idx=Math.round(t);[...dots.children].forEach((el,i)=>el.setAttribute('aria-current',idx===i));
  nextBtn.textContent=idx===steps?'처음으로 ↑':idx===0?'스크롤 ↓':'다음 ↓';
  let rise=ease((t-.08)/.86),reveal=ease((t-.39)/.48);
  all('#copies article').forEach((el,i)=>fade(el,mobile?ease((.75-Math.abs(t-i))/.5):1-ease(t/.33)));
  fade($('#last'),mobile?ease((t-2.25)/.5):0);
  if(mobile){
- all('.p3 .glass>*').forEach((el,i)=>{const offset=t-i, f=ease((.83-Math.abs(offset))/.66);fade(el,i===3?f:offset>=0?1:f);if(i<3)el.style.visibility=offset>=1?"hidden":"visible";el.style.transform='translateY('+(offset>0?0:(1-f)*10)+'%)'})
+ all('.p3 .glass>*').forEach((el,i)=>{
+  const offset=i-t;
+  el.inert=Math.abs(offset)>.01;
+  el.style.visibility=Math.abs(offset)>=1?'hidden':'visible';
+  el.style.opacity=1;
+  el.style.transform='translate3d(0,'+(offset*100)+'%,0)'
+ })
  }else{
  fade($('.p1'),1-ease(t/.51));$('.p1').style.transform='translate(-50%,'+rise*44+'%) scale('+(1-rise*.27)+')';
  all('.model,.finish').forEach(el=>fade(el,reveal));
@@ -154,16 +232,14 @@ all('[data-os]').forEach(el=>el.onclick=()=>{
 })
 
 $('dialog button').onclick=()=>$('dialog').close();
-nextBtn.onclick=()=>go((idx+1)%(steps+1));
+nextBtn.onclick=()=>go((target+1)%(steps+1));
 const controller=new AbortController();
-const onScroll=()=>{if(!host.isConnected){controller.abort();observer.disconnect();return}
- if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()})};
 const observer=new ResizeObserver(layout);
 for(const el of [document.querySelector('.kinojo-home-bgm'),document.querySelector('.kinojo-page-heading'),document.querySelector('.kinojo-topbar')])if(el)observer.observe(el);
-host.addEventListener('scroll',onScroll,{passive:true,signal:controller.signal});
+
 addEventListener('resize',layout,{signal:controller.signal});
 addEventListener('load',layout,{once:true});
-host.addEventListener('scrollend',()=>{if(!mobile||reduce.matches)return;let pos=host.scrollTop/dist*steps,diff=Math.abs(pos-Math.round(pos));if(pos>0&&pos<steps&&diff>.008&&diff<.32)go(Math.round(pos))},{signal:controller.signal});
+
 layout();
 
 })();
