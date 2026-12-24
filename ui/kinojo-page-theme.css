@@ -1,0 +1,24 @@
+/* Visual treatment only. Preserve page-specific sizing and scrolling. */
+@layer kinojo-shell-chrome {
+ body[data-kinojo-layout] :is(.kinojo-menu-toggle,.kinojo-bgm-compact button,.kinojo-page-filter summary,
+ .kinojo-filter-switch,.v3-chip,.v3-btn,.v3-thumb,.v3-go,.kinojo-btn,.hof-v2-login-guide button,
+ .admin-btn,.admin-nav button,.admin-shell-control,.admin-top-subnav button,
+ #alertContent button,#alertContent .apple,.san-tools button,.san-forces button,
+ .sanctuary-management-wrap button,.sanctuary-management-scope button,.sg-tabs button,
+ [role=dialog] button,.san-v3 .btn,.reaction-choice,.chick-tag) {border-radius:10px!important}
+ body[data-kinojo-layout] :is(.v3-seg,.v3-search,.kinojo-filter-switch-track,#sanTeamSwitch,.qr,
+ .sanctuary-management-week-day,.sanctuary-management-force-party,.sanctuary-management-candidate-card,
+ input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){border-radius:12px!important}
+ body[data-kinojo-layout] :is(.kinojo-filter-switch-knob,.hof-v2-period-info){border-radius:50%!important}
+ body[data-kinojo-layout] :is(.kinojo-page-filter-panel,.v3-detail-inner,.kinojo-directory-list,.sanctuary-row,
+ #homeRecords,.kinojo-home-banner a,.kinojo-home-banner img,.chick-card,.hof-scroll-box,
+ .hof-v2-panel,.hof-v2-my-profile,.hof-v2-my-list,.hof-v2-login-guide,.hof-v2-my-state,.reaction-popover,
+ .sanctuary-management-access,.sanctuary-management-week-panel,.sanctuary-management-recruitment-panel,
+ .sanctuary-management-team-card,.sanctuary-management-force-card,.sanctuary-management-operation-dialog,
+ .sg-panel,.admin-card,.admin-callout,.admin-bridge-box,.admin-event-editor-modal,
+ #alertContent article,#alertContent section,.wrap>.card,dialog,[role=dialog]){border-radius:16px!important}
+ body[data-kinojo-layout] :is(.kinojo-directory-list,.sanctuary-row) > a:first-child {border-start-start-radius:15px!important}
+ body[data-kinojo-layout] :is(.kinojo-directory-list,.sanctuary-row) > a:last-child {border-end-end-radius:15px!important}
+ body[data-kinojo-layout] :is(.hof-scroll-box,.kinojo-filter-switch,.kinojo-directory-list,.sanctuary-row,#homeRecords,
+ .admin-card,.wrap>.card,#alertContent article,#alertContent section){border-color:#d7e0ef!important}
+}

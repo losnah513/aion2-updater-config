@@ -1,0 +1,23 @@
+name: Site visual QA
+on:
+  push:
+    branches: [check/site-look-1224]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
+      - run: npm install --prefix "$RUNNER_TEMP" playwright@1.51.1
+      - run: NODE_PATH="$RUNNER_TEMP/node_modules" node site-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pc-screens
+          path: site-shots
+          retention-days: 1
