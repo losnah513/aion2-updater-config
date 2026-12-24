@@ -42,12 +42,20 @@ return [document.documentElement.scrollWidth-innerWidth,overflow,diff.length,sta
 });console.log('BOX',id,w,JSON.stringify(metrics));
 }
 await p.setViewportSize({width,height});await p.waitForTimeout(300);
+if(name==='schedule'){
+await p.locator('#sanctuaryManagementMonthlySchedule').click({timeout:3000});
+await p.locator('[data-sanctuary-month-shift]').first().waitFor({timeout:14000});await p.waitForTimeout(900);
+await p.screenshot({path:out+id+'-month.png'});
+}
 if(name==='sanctuary'){
 for(let i of [2,3,4]){
 await p.locator('#sanScope button').nth(i).click({timeout:3000});
-await p.waitForTimeout(2600);
+await p.locator('.sanctuary-management-force-card').first().waitFor({timeout:8000}).catch(()=>{});await p.waitForTimeout(1100);
 console.log('TEAM',id,i,await p.locator('.sanctuary-management-team-card').count(),await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' ').slice(70,139)));
 await p.screenshot({path:out+id+'-team'+i+'.png'});
+if(await p.locator('.sanctuary-management-force-overview-button').first().isVisible()){
+await p.locator('.sanctuary-management-force-overview-button').first().click({timeout:3000});await p.waitForTimeout(800);
+await p.screenshot({path:out+id+'-detail.png'});break;}
 if(await p.locator('.sanctuary-management-force-card').count())break;
 }
 }
@@ -57,7 +65,7 @@ const f=p.frameLocator('iframe[data-kinojo-content]');
 await f.locator('.roster-option').first().waitFor({timeout:25000});await p.waitForTimeout(650);
 await p.screenshot({path:out+id+'-roster-nav.png'});
 }
-if(name==='alert'){await p.setViewportSize({width,height});await p.locator('#iosTab').click({timeout:2000});await p.screenshot({path:out+id+'-ios.png'})}
+if(name==='alert'){await p.setViewportSize({width,height});await p.locator('#iosTab').click({timeout:2000});await p.waitForTimeout(750);await p.screenshot({path:out+id+'-ios.png'})}
 if(name==='hof'||name==='roster'){await p.setViewportSize({width,height});const s=p.locator('.kinojo-page-filter summary').first();if(await s.isVisible()){await s.click({timeout:3000});await p.waitForTimeout(400);await p.screenshot({path:out+id+'-filter.png'})}}
 }finally{await p.close()}
 }

@@ -22,7 +22,7 @@ body:is([data-kinojo-layout="hall"],[data-kinojo-layout="home"],.san-v3,[data-ki
 :is(.v3-thumb,.v3-chip[aria-pressed=true],.v3-go,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.v3-detail-inner .v3-btn,
 .kinojo-page-filter[open]>summary,.kinojo-filter-switch input:checked+.kinojo-filter-switch-track,
 #sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanWeekToggle[aria-expanded=true],
-#sanctuaryManagementAddTeam,.san-v3 .primary,.sg-tabs .on,
+#sanctuaryManagementAddTeam,.sanctuary-management-force-overview-button,.san-v3 .primary,.sg-tabs .on,
 #alertContent [role=tab][aria-selected=true],#alertContent #apk,#alertContent .apple,
 .mobile-bottom-nav a.is-active,.admin-access-block button,.admin-btn.primary,.admin-btn.active,.admin-nav button.active,.admin-top-subnav button.active):not(:disabled,[aria-disabled=true],.danger){border-color:#1852c8;
  background-color:#1852c8!important;color:#fff!important;
@@ -42,7 +42,7 @@ body:is([data-kinojo-layout="hall"],[data-kinojo-layout="home"],.san-v3,[data-ki
 :is(.v3-thumb,.v3-chip[aria-pressed=true],.v3-go,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.v3-detail-inner .v3-btn,
 .kinojo-page-filter[open]>summary,.kinojo-filter-switch input:checked+.kinojo-filter-switch-track,
 #sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanWeekToggle[aria-expanded=true],
-#sanctuaryManagementAddTeam,.san-v3 .primary,.sg-tabs .on,
+#sanctuaryManagementAddTeam,.sanctuary-management-force-overview-button,.san-v3 .primary,.sg-tabs .on,
 #alertContent [role=tab][aria-selected=true],#alertContent #apk,#alertContent .apple,
 .mobile-bottom-nav a.is-active,.admin-access-block button,.admin-btn.primary,.admin-btn.active,.admin-nav button.active,.admin-top-subnav button.active):not(:disabled,[aria-disabled=true],.danger){animation:kj-stars 19s linear infinite,kj-twinkle 3.7s ease-in-out alternate infinite}
 }
