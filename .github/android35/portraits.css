@@ -1,0 +1,5 @@
+.art6{--boss:url(agro.webp);--ink:#372349}
+.art7{--boss:url(kaira.webp);--ink:#27384d}
+#app .eventicon.game:is(.art6,.art7){background:var(--boss) center/cover no-repeat,var(--ink)}
+#app .eventicon.game:is(.art6,.art7) svg{display:none}
+:is(.hero,.scene):is(.art6,.art7)::before{filter:none;background:linear-gradient(90deg,#0a152c 0%,#0a152cd9 42%,transparent 77%),var(--boss) right 4% center/auto 100% no-repeat,var(--ink)}
