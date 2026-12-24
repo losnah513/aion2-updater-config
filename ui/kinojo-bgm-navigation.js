@@ -28,7 +28,7 @@
     // Use the child document here so already-open music hosts work too.
     const frame = window.frameElement;
     const hostBar = frame.ownerDocument.querySelector('body.kinojo-content-host > [data-persistent-bar]');
-    if (hostBar && bar?.matches('.arcana-workspace-header, .legion-bar')) {
+    if (hostBar && bar?.matches('.arcana-workspace-header, .legion-bar, .legion-desktop .kinojo-page-heading')) {
       const visibility = hostBar.style.visibility;
       const start = frame.style.getPropertyValue('--frame-start');
       hostBar.style.visibility = 'hidden';
@@ -166,7 +166,7 @@
   // forms, dialogs, filtering and per-page event handlers stay with the content.
   function project(doc, signal) {
     const source = doc.querySelector(headingSelector);
-    if (!source || source.matches('.legion-bar')) return;
+    if (!source || source.matches('.legion-bar, .legion-desktop .kinojo-page-heading')) return;
     const win = doc.defaultView;
     const targets = new WeakMap();
     const render = () => {
