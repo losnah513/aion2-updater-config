@@ -232,14 +232,17 @@ host.addEventListener('keydown',e=>{
  if(Object.hasOwn(dest,e.key)){e.preventDefault();go(dest[e.key])}
 });
 
-// Use the full browser viewport for orientation, and only the space between
-// the two fixed bars for fitting the device. Both share the same scene index.
+// Browser chrome can make the viewport wider than tall on a portrait Fold.
+// Choose artwork from the Android display, then size it within the page.
 const screenSizes=[[390,844],[844,390],[344,850],[850,344],[768,896],[896,768]];
 let screenKey=-1;
 function fitHandset(embedded){
  const viewport=embedded?window.parent:window;
- const vw=viewport.innerWidth,vh=viewport.innerHeight;
- const wide=vw>vh,short=Math.min(vw,vh);
+ const display=/Android/i.test(ua)&&viewport.screen;
+ const vw=display?.width||viewport.innerWidth,vh=display?.height||viewport.innerHeight;
+ const orientation=display?.orientation?.type;
+ const wide=orientation ? orientation.startsWith('landscape') : vw>vh;
+ const short=Math.min(vw,vh);
  const ratio=short/Math.max(vw,vh);
  const fold=short>550&&ratio>.72;
  const slim=!fold&&(ratio<.43||(/SM-F9[0-9]/i.test(ua)&&short<=380));
@@ -329,6 +332,7 @@ const observer=new ResizeObserver(layout);
 for(const el of [host,document.querySelector('.kinojo-home-bgm'),document.querySelector('.kinojo-page-heading'),document.querySelector('.kinojo-topbar')])if(el)observer.observe(el);
 
 addEventListener('resize',layout,{signal:controller.signal});
+if(/Android/i.test(ua)) screen.orientation?.addEventListener?.('change',layout,{signal:controller.signal});
 addEventListener('load',layout,{once:true});
 
 layout();
