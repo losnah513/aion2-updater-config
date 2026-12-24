@@ -4,7 +4,7 @@ console.log('ROUTES',require('child_process').execSync("git ls-files '*index.htm
 (async()=>{
 const b=await chromium.launch({channel:'chrome'});
 const routes={home:'',hof:'hof/',sanctuary:'sanctuary/',schedule:'sanctuary/?view=schedule',alert:'alert/',admin:'admin/',roster:'legion-roster/',about:'pages/about.html',terms:'pages/terms.html',privacy:'pages/privacy.html',contact:'pages/contact.html'};
-const names=Object.keys(routes);
+const names=['sanctuary'];
 async function shot(name,m){
 const width=m?390:1440,height=m?844:900,id=(m?'mobile-':'pc-')+name;
 const p=await b.newPage({locale:'ko-KR',viewport:{width,height},...(m?{hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (Linux; Android 15; Mobile) Chrome/130.0 Mobile Safari/537.36'}:{})});
@@ -55,7 +55,7 @@ console.log('TEAM',id,i,await p.locator('.sanctuary-management-team-card').count
 await p.screenshot({path:out+id+'-team'+i+'.png'});
 if(await p.locator('.team-detail').first().isVisible()){
 await p.locator('.team-detail').first().click({timeout:3000});await p.waitForTimeout(800);
-console.log('DETAIL',id,await p.locator('.team-detail').first().evaluate(e=>[e.textContent,getComputedStyle(e).borderRadius,getComputedStyle(e).backgroundImage.includes('data:image')]));await p.screenshot({path:out+id+'-detail.png'});break;}
+if(m){await p.locator('.sanctuary-management-force-carousel').first().evaluate(e=>e.scrollIntoView({block:'start'}));await p.waitForTimeout(700)}console.log('DETAIL',id,await p.locator('.team-detail').first().evaluate(e=>[e.textContent,getComputedStyle(e).borderRadius,getComputedStyle(e).backgroundImage.includes('data:image')]));await p.screenshot({path:out+id+'-detail.png'});break;}
 if(await p.locator('.sanctuary-management-force-card').count())break;
 }
 }
