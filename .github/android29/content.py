@@ -151,6 +151,28 @@ def validate(name, data):
         json.loads(data)
 
 
+def packaged_source(path, web):
+    """Keep web-only page styles out of the offline Sanctuary wrapper."""
+    if path in ('m/sanctuary/index.html', 'sanctuary/index.html'):
+        web = re.sub(rb'(?m)^<link data-page-theme rel="stylesheet" href="(?:\.\./)+ui/kinojo-page-theme\.css\?v=\d+">\n\n', b'', web)
+        web = re.sub(rb'(?m)^<link data-page-theme rel="stylesheet" href="(?:\.\./)+ui/legion-controls\.css\?v=\d+">\n', b'', web)
+        web = web.replace(b'host.js?v=26122404', b'host.js?v=26121726')
+        web = web.replace(b'fixed.js?v=26122404', b'fixed.js?v=26121727')
+    elif path in ('sanctuary/temporary/fixed.js', 'sanctuary/temporary/host.js'):
+        web = web.replace(b'weekly.css?v=26122404', b'weekly.css?v=26121726')
+        web = web.replace(b"  more.className='team-detail'\n", b'')
+    elif path == 'sanctuary/temporary/weekly.css':
+        web = web.removeprefix(b'@import url("/ui/legion-controls.css?v=2026122404");\n')
+        web = web.removesuffix(b"""
+/* The team builder renders in its own shadow root. */
+#result .panel,#result .rolebar {border-radius:16px}
+#result .rail button,#result .actions button,#result .options button,button.primary {border-radius:10px}
+#result .rail button.on small {color:inherit}
+#result .role,#result .vacant {border-radius:8px}
+""")
+    return web
+
+
 def prepare(apk):
     check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33", "9bff893d2f214a96e920f1a97068130fb19d05d6c1fddbdc9b5513561629e82b", "1ce17d4051e5b1fb7b14d83d6f164cf73fac7eff8e6ef3d1b2f75ff238a90d07", "2a4a232c310731484270b22737b6a96b70cf6aaeeac0f17bb560cf54a4c4b211", "d3b741d8bb939be057bbb27071802822bbbb1f065fb0ce7a97564e9e7da65c2a"), "Expected KINOJO 1.3.1 through 1.3.6. Review new APK before updating channel.")
     old = decode(MANIFEST.read_bytes())
@@ -173,7 +195,7 @@ def prepare(apk):
             source = Path(path)
             check(source.is_file() and source.resolve() == source.absolute(), "Missing or linked: " + path)
             base = git("show", f"{BASE}:{path}")
-            web = source.read_bytes()
+            web = packaged_source(path, source.read_bytes())
             if web == base and name not in initial["files"]:
                 continue
             original = z.read("assets/" + name)
