@@ -22,7 +22,9 @@
 <link rel="stylesheet" href="../../ui/kinojo-event-notice.css?cache=2026081003">
 <link rel="stylesheet" href="../../ui/kinojo-home-bgm.css?cache=2026120604&amp;shell=2026121106">
 <link rel="stylesheet" href="../../ui/kinojo-data-layout.css?v=2026121104&amp;shell=2026121107">
-<link rel="stylesheet" href="../../core/kinojo-motion.css?v=20261212"></head>
+<link rel="stylesheet" href="../../core/kinojo-motion.css?v=20261212"><link rel="stylesheet" href="../../ui/legion-mobile.css?v=2026122401">
+<link rel="stylesheet" href="../../ui/kinojo-panel-corners.css?v=2026122401">
+</head>
 <body class="kinojo-page-ranking is-mobile-ranking kinojo-page-booting kv3" data-kinojo-layout="ranking">
 <main class="ranking-wrap">
   <header class="kinojo-data-heading"><h1>레기온 순위</h1></header>
@@ -54,6 +56,8 @@
         <button data-mobile-mode="PVE" type="button" aria-pressed="true">PvE</button>
         <button data-mobile-mode="PVP" type="button" aria-pressed="false">PvP</button>
       </div>
+      <button type="button" class="v3-btn" data-my-rank="PVE" disabled>내 순위로</button>
+      <button type="button" class="v3-btn" data-my-rank="PVP" disabled>내 순위로</button>
     </div>
     <section class="ranking-board" id="rankingBoard" aria-busy="true">
       <div class="ranking-loading" role="status">레기온 순위를 불러오는 중…</div>
@@ -91,6 +95,7 @@
 <script src="../../ranking/js/ranking-events.js?cache=2026082501&amp;table=2026121102&amp;v3=2026121201"></script>
 <script src="../../ranking/js/ranking-app.js?cache=2026082122"></script>
 <script defer src="../../ui/kinojo-home-bgm.js?cache=2026120901&amp;shell=2026121106"></script>
-<script defer src="../../ui/kinojo-bgm-navigation.js?cache=2026111603&amp;frame=2026122201&amp;menu=2026122308"></script>
+<script defer src="../../ui/legion-mobile.js?v=2026122401"></script>
+<script defer src="../../ui/kinojo-bgm-navigation.js?cache=2026122401&amp;frame=2026122401&amp;menu=2026122308"></script>
 </body>
 </html>
