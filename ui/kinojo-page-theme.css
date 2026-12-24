@@ -1,0 +1,45 @@
+/* Visual treatment only. Preserve page-specific sizing and scrolling. */
+@layer kinojo-page-finish {
+ body[data-kinojo-layout] :is(.kinojo-menu-toggle,.kinojo-page-heading button,.admin-access-block button,.kinojo-bgm-compact button,.kinojo-page-filter summary,
+ .kinojo-filter-switch,.v3-chip,.v3-btn,.v3-thumb,.v3-go,.kinojo-btn,.hof-v2-login-guide button,
+ .admin-btn,.admin-nav button,.admin-shell-control,.admin-top-subnav button,
+ #alertContent button,#alertContent .apple,.san-tools button,.san-forces button,
+ .sanctuary-management-wrap button,.sanctuary-management-scope button,.sg-tabs button,
+ [role=dialog] button,.san-v3 .btn,.reaction-choice,.chick-tag) {border-radius:10px!important}
+ body[data-kinojo-layout] :is(.v3-seg,.v3-search,.kinojo-filter-switch-track,#sanTeamSwitch,.qr,
+ .sanctuary-management-week-day,.sanctuary-management-force-party,.sanctuary-management-candidate-card,
+ input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){border-radius:12px!important}
+ body[data-kinojo-layout] :is(.kinojo-filter-switch-knob,.hof-v2-period-info){border-radius:50%!important}
+ body[data-kinojo-layout] :is(.kinojo-page-filter-panel,.v3-detail-inner,.kinojo-directory-list,.sanctuary-row,
+ #homeRecords,.kinojo-home-banner a,.kinojo-home-banner img,.chick-card,.hof-scroll-box,
+ .hof-v2-panel,.hof-v2-my-profile,.hof-v2-my-list,.hof-v2-login-guide,.hof-v2-my-state,.reaction-popover,
+ .sanctuary-management-access,.sanctuary-management-week-panel,.sanctuary-management-recruitment-panel,
+ .sanctuary-management-team-card,.sanctuary-management-force-card,.sanctuary-management-operation-dialog,
+ .sg-panel,.admin-access-block,.admin-summary-card,.admin-card,.admin-callout,.admin-bridge-box,.admin-event-editor-modal,
+ #alertContent article,#alertContent section,.wrap>.card,dialog,[role=dialog]){border-radius:16px!important}
+ body[data-kinojo-layout] :is(.kinojo-directory-list,.sanctuary-row) > a:first-child {border-start-start-radius:15px!important}
+ body[data-kinojo-layout] :is(.kinojo-directory-list,.sanctuary-row) > a:last-child {border-end-end-radius:15px!important}
+ body[data-kinojo-layout] :is(.hof-scroll-box,.kinojo-filter-switch,.kinojo-directory-list,.sanctuary-row,#homeRecords,
+ .admin-card,.wrap>.card,#alertContent article,#alertContent section){border-color:#d7e0ef!important}
+
+ body[data-kinojo-layout] :is(.hof-scroll-box,#homeRecords,.kinojo-directory-list,.sanctuary-row) {overflow:clip}
+ body[data-kinojo-layout] :is(#kjAionFeed details,.sanctuary-management-content,.sanctuary-management-team-panel,.sanctuary-management-empty,.sanctuary-management-calendar-day,.admin-panel-modal) {border-radius:16px!important}
+ body[data-kinojo-layout] :is(.sanctuary-management-week-event,.san-event,.san-day,.sanctuary-management-force-card-state,.hof-role,.hof-avatar){border-radius:7px!important}
+ body[data-kinojo-layout="document"] .top a,
+ body[data-kinojo-layout="document"] .back {color:#1756be!important;text-decoration:none;font-weight:700}
+ body[data-kinojo-layout="document"] .card {box-shadow:inset 0 0 0 1px #d7e0ef!important}
+ body[data-kinojo-layout="document"] .mobile-bottom-nav a {border-radius:10px!important}
+ body[data-kinojo-layout="document"] .top {display:flex;align-items:center;justify-content:space-between}
+ body[data-kinojo-layout="document"] .mobile-bottom-nav {border-radius:16px!important;background:#fff!important;box-shadow:0 -1px #d7e0ef!important}
+ body[data-kinojo-layout="document"] .mobile-bottom-nav a:not(.is-active){color:#3f5571!important}
+
+ body[data-kinojo-layout] :is(.sanctuary-management-team-card-head,.sanctuary-management-team-panel,.sanctuary-management-overview,.sanctuary-management-week,.sanctuary-management-team-list){border-radius:14px!important}
+ body[data-kinojo-layout] :is(.sanctuary-management-force-party-head,.sanctuary-management-calendar-event,.sanctuary-management-copy-button,.sanctuary-management-force-overview-button){border-radius:10px!important}
+ body[data-kinojo-layout] :is(.hof-weekly-table,.hof-weekly-table tr:not(.v3-detail-row)){border-radius:16px!important}
+ @media (min-width:1024px) {
+  body[data-kinojo-layout="hall"] .hof-weekly-table tr:not(.v3-detail-row){clip-path:inset(0 round 16px);box-shadow:inset 0 0 0 1px #d7e0ef!important}
+ }
+ @media (max-width:1023px) {
+  body[data-kinojo-layout="hall"] .hof-weekly-table{clip-path:inset(0 round 16px);box-shadow:inset 0 0 0 1px #d7e0ef!important}
+ }
+}
