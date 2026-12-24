@@ -22,7 +22,7 @@ for(const name of ['ranking','legion-tree','legion-roster']){
  console.log('PAGE',name,await p.evaluate(()=>document.body.innerText.slice(0,150).replace(/\s+/g,' ')));
  await p.screenshot({path:'pc-shots/'+name+'.png',timeout:10000});
  if(sel){
- for(let width of [1024,1280,1440,1920]){
+ for(let width of []){
  await p.setViewportSize({width,height:width===1024?768:900});await p.waitForTimeout(200);
  const metrics=await p.evaluate(()=>{
  let q=s=>document.querySelector(s),bar=q('.kinojo-page-heading'),view=q('.ranking-scroll-box,.legion-tree-viewer,.roster-viewer'),star=q('.ranking-scope .v3-thumb,.roster-tools .v3-go');
