@@ -18,6 +18,7 @@ html.kinojo-content-only body.legion-desktop {--kinojo-shell-top:0px!important;-
 }
 /* Same two star layers and blue gradient as Arcana and Daevanion. */
 .kv3 :is(.legion-bar,.legion-desktop .kinojo-page-heading,.legion-desktop .ranking-controls,.legion-desktop .ranking-panel-title,.legion-desktop .tree-tools,.legion-desktop .roster-tools) :is(.v3-thumb,.v3-chip[aria-pressed=true],.v3-go:enabled,.v3-btn:enabled,[data-kinojo-heading-action]:enabled,.kinojo-page-filter[open]>summary),
+:host :is(button.primary,#result .rail button.on,#result .actions .team-detail):enabled,
 body:is([data-kinojo-layout="hall"],[data-kinojo-layout="home"],.san-v3,[data-kinojo-layout="alert"],.kinojo-page-admin,[data-kinojo-layout="document"])
 :is(.v3-thumb,.v3-chip[aria-pressed=true],.v3-go,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.v3-detail-inner .v3-btn,
 .kinojo-page-filter[open]>summary,.kinojo-filter-switch input:checked+.kinojo-filter-switch-track,
@@ -38,6 +39,7 @@ body:is([data-kinojo-layout="hall"],[data-kinojo-layout="home"],.san-v3,[data-ki
 @keyframes kj-twinkle{to{--kj-glint:85%}}
 @media(prefers-reduced-motion:no-preference){
  .kv3 :is(.legion-bar,.legion-desktop .kinojo-page-heading,.legion-desktop .ranking-controls,.legion-desktop .ranking-panel-title,.legion-desktop .tree-tools,.legion-desktop .roster-tools) :is(.v3-thumb,.v3-chip[aria-pressed=true],.v3-go:enabled,.v3-btn:enabled,[data-kinojo-heading-action]:enabled,.kinojo-page-filter[open]>summary),
+:host :is(button.primary,#result .rail button.on,#result .actions .team-detail):enabled,
 body:is([data-kinojo-layout="hall"],[data-kinojo-layout="home"],.san-v3,[data-kinojo-layout="alert"],.kinojo-page-admin,[data-kinojo-layout="document"])
 :is(.v3-thumb,.v3-chip[aria-pressed=true],.v3-go,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.v3-detail-inner .v3-btn,
 .kinojo-page-filter[open]>summary,.kinojo-filter-switch input:checked+.kinojo-filter-switch-track,
