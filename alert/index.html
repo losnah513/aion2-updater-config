@@ -76,17 +76,25 @@ body{margin:0;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}
 .kinojo-page-heading .kinojo-page-time,.kinojo-page-heading .kinojo-page-mobile-time{display:none}
 #alertContent #androidIntro{grid-column:1/-1;display:block;margin:0;overflow:hidden;border-radius:18px;scroll-margin-top:140px;background:#081329}
 #alertContent #androidIntro img{display:block;width:100%;height:auto;max-width:none}
-#alertContent #introJump{display:block;background:none;color:#135ace;border:0;min-height:44px;padding:6px 0;font-size:15px;font-weight:700;text-align:center;text-decoration:underline;text-underline-offset:4px}
-@media(max-width:659px){#alertContent #androidIntro{margin-top:16px}}
+#alertContent{margin-top:0!important}
+#alertContent .kinojo-data-heading{grid-column:1/-1}
+#alertContent #androidIntro{border-radius:0 0 16px 16px}
+#alertContent #installChoice{scroll-margin-top:calc(var(--kinojo-shell-top,56px) + var(--kinojo-attached-subbar-height,52px) + 10px)}
+#installShortcut{display:flex;align-items:center;justify-content:center;margin-left:auto;background:#135ace;color:white;border:0;border-radius:10px;min-height:34px;padding:0 13px;font:650 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+@media(max-width:659px){#alertContent #androidIntro{margin-bottom:14px}}
 </style><link data-page-theme rel="stylesheet" href="../ui/legion-controls.css?v=2026122404">
 </head>
 <body data-kinojo-layout="alert">
 <main id="alertContent">
-<header class="kinojo-data-heading"><h1>키노조 알리미 다운로드</h1></header>
-<article>
+<header class="kinojo-data-heading"><h1>키노조 알리미</h1></header>
+<picture id="androidIntro">
+<source media="(max-width:659px)" srcset="/alert/android-Mobile.webp" width="780" height="4062">
+<img src="/alert/android-PC.webp" width="2980" height="2040" loading="eager" fetchpriority="high" decoding="async" alt="키노조 알리미 Android용. 내 서버 시간표에서 원하는 이벤트를 켜세요. 같은 시간에 잠금화면에는 우선순위대로 최대 3개, 화면이 켜져 있으면 상단에 1순위 하나만 표시해요.">
+</picture>
+<article id="installChoice" tabindex="-1">
 <img src="icon.webp" alt="" width="98" height="98">
-<h2>키노조 알리미</h2>
-<p>슈고 페스타부터 서버별 아티팩트 점령전까지, 원하는 시간에 기기 알림으로 알려드려요.</p>
+<h2>설치할 기기 선택</h2>
+<p>안드로이드는 APK를 설치하고, 아이폰은 Safari에서 홈 화면에 추가하세요.</p>
 <div role="tablist" aria-label="설치할 기기" aria-orientation="vertical">
 <button type="button" role="tab" id="androidTab" aria-selected="true" aria-controls="androidPanel"><span>안드로이드<span class="long"> 다운로드</span></span></button>
 <button type="button" role="tab" id="iosTab" aria-selected="false" aria-controls="iosPanel" tabindex="-1"><span>iOS<span class="long"> 홈 화면에 추가</span></span></button>
@@ -97,7 +105,6 @@ body{margin:0;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}
 <button id="apk" disabled aria-describedby="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>안드로이드 APK 다운로드</button>
 <p class="requirements">버전 1.3.8　·　Android 12 이상　·　9.8 MB</p>
 <p id="status" role="status">안드로이드 휴대폰에서 이 페이지를 열어 주세요.</p>
-<button id="introJump" type="button" aria-controls="androidIntro">Android용 앱 화면 미리보기 ↓</button>
 <h2>안드로이드 설치 방법</h2>
 <ol>
 <li><h3>다운로드한 APK 열기</h3><p>다운로드 알림이나 내 파일의 다운로드 폴더에서 <b>KINOJO-1.3.8.apk</b>를 열어 주세요.</p></li>
@@ -127,10 +134,6 @@ body{margin:0;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}
 <p>이 브라우저에서 이전에 공유했던 다운로드 기록만 삭제해요. 앱 이용 기록은 앱의 알림 환경에서 관리할 수 있어요.</p>
 <button type="button" id="forget">이전 기록 삭제</button><p id="old-result" role="status"></p></details>
 </section>
-<picture id="androidIntro" tabindex="-1">
-<source media="(max-width:659px)" srcset="/alert/android-Mobile.webp" width="780" height="4062">
-<img src="/alert/android-PC.webp" width="2980" height="2040" loading="lazy" decoding="async" alt="키노조 알리미 Android용. 내 서버 시간표에서 원하는 이벤트를 켜세요. 같은 시간에 잠금화면에는 우선순위대로 최대 3개, 화면이 켜져 있으면 상단에 1순위 하나만 표시해요.">
-</picture>
 <footer>키노조는 비공식 아이온2 도구입니다. 점검이나 운영 변경 시 <a href="https://aion2.plaync.com/ko-kr/board/notice/list">게임 공식 공지</a>를 확인해 주세요.</footer>
 </main>
 <script src="../core/kinojo-api.js?cache=2026062922&amp;reliability=2026103101"></script>
@@ -164,9 +167,24 @@ function orient(){
 orient();
 narrow.addEventListener('change',orient);
 const preview=document.getElementById('androidIntro');
-document.getElementById('introJump').onclick=()=>{preview.focus({preventScroll:true});preview.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
+const choice=document.getElementById('installChoice');
+function addInstallShortcut(){
+  const heading=document.querySelector('.kinojo-page-heading');
+  if(!heading||document.getElementById('installShortcut'))return;
+  const jump=document.createElement('button');
+  jump.id='installShortcut';jump.type='button';jump.textContent='설치 방법 ↓';
+  jump.onclick=()=>{
+    choice.focus({preventScroll:true});
+    choice.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+  };
+  heading.append(jump);
+}
+document.addEventListener('kinojo:page-frame',addInstallShortcut);
+addInstallShortcut();
 function selectTab(active){
+  const changed=preview.hidden!==(active.id!=='androidTab');
   preview.hidden=active.id!=='androidTab';
+  if(changed&&document.activeElement?.getAttribute('role')==='tab')choice.scrollIntoView({block:'start',behavior:'instant'});
   tabs.forEach(tab=>{
     const selected=tab===active;
     tab.setAttribute('aria-selected',String(selected));
