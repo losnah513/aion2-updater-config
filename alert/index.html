@@ -105,7 +105,7 @@ const host=document.querySelector('#alertStory');
 const root=host.attachShadow({mode:'open'});
 root.append(document.querySelector('#storyTemplate').content.cloneNode(true));
 const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)],stage=$('main'),dots=$('#dots'),nextBtn=$('#next'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let mobile,steps,idx,frame=0,position=0,target=0,drag=null;
+let viewWidth=0,mobile,steps,idx,frame=0,position=0,target=0,drag=null;
 const pin=$('#pin');
 const clamp=n=>Math.max(0,Math.min(steps,n));
 function go(scene){
@@ -143,7 +143,8 @@ let blockTap=false;
 pin.addEventListener('pointerdown',e=>{
  if(e.isPrimary)blockTap=false;
  if(!e.isPrimary||e.pointerType==='mouse'||e.button!==0)return;
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:position,active:false,unit:Math.max(180,host.clientHeight*.58)}
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:position,active:false,
+       unit:Math.max(66,host.clientHeight*(mobile ? .23 : .58))}
 });
 pin.addEventListener('pointermove',e=>{
  if(!drag||drag.id!==e.pointerId)return;
@@ -153,6 +154,7 @@ pin.addEventListener('pointermove',e=>{
   drag.active=blockTap=true;
   cancelAnimationFrame(frame);frame=0;
   drag.base=position;
+  drag.anchor=Math.round(position);
   pin.setPointerCapture(e.pointerId)
  }
  if(!reduce.matches){
@@ -163,11 +165,14 @@ pin.addEventListener('pointermove',e=>{
 function finishDrag(e){
  if(e.type==="lostpointercapture"&&e.target!==pin)return;
  if(!drag||e.pointerId!==drag.id)return;
- const {active,base,y,unit}=drag;drag=null;
+ const {active,anchor,y,unit}=drag;drag=null;
  if(!active)return;
  const dy=y-e.clientY;
- const jump=Math.abs(dy)>=22?Math.sign(dy)*Math.max(1,Math.round(Math.abs(dy)/unit)):0;
- go(e.type==='pointerup'?Math.round(base)+jump:Math.round(position))
+ // Ignore tap jitter. One short flick always moves one scene.
+ // Continue through the next scenes at 1.5 and 2.5 screen units.
+ const distance=Math.abs(dy);
+ const count=distance<18?0:Math.max(1,Math.round(distance/unit));
+ go(e.type==='pointerup'?anchor+Math.sign(dy)*count:Math.round(position))
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])pin.addEventListener(name,finishDrag);
 pin.addEventListener('click',e=>{
@@ -183,14 +188,25 @@ function layout(){
  const bar=document.querySelector('.kinojo-page-heading'),player=document.querySelector('.kinojo-home-bgm');
  const embedded=window.frameElement?.hasAttribute('data-kinojo-content');
  const previous=steps;
+ const oldWidth=viewWidth;
+ viewWidth=host.clientWidth;
  const height=embedded?0:(bar?.offsetHeight??48)+(document.querySelector('.kinojo-topbar')?.offsetHeight??56);
  host.style.setProperty('--bar',height+'px');
  host.style.setProperty('--player',(embedded?0:(player?.offsetHeight??60))+'px');
- mobile=host.clientWidth<735||(phone&&innerHeight>innerWidth);
+ // Keep the same four scenes when a foldable opens or rotates.
+ mobile=host.clientWidth<735||phone||/iPhone|iPod/i.test(ua)||
+  (/Android/i.test(ua)&&navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches);
  steps=mobile?3:1;
  host.style.setProperty('--screen',host.clientHeight+'px');
  stage.classList.toggle('mobile',mobile);
- if(steps===previous)return;
+ if(steps===previous){
+  if(drag&&Math.abs(oldWidth-host.clientWidth)>24){
+   const interrupted=drag.active;
+   drag=null;
+   if(interrupted)go(Math.round(position))
+  }
+  return
+ }
  cancelAnimationFrame(frame);frame=0;drag=null;
  position=target=previous?Math.round(target/previous*steps):0;
  dots.replaceChildren();for(let i=0;i<=steps;i++){let el=document.createElement('button');el.ariaLabel=(mobile?['일정 목록','잠금화면','상단 배너','설치 안내']:['앱 소개','설치 안내'])[i];el.onclick=()=>go(i);dots.append(el)}
@@ -235,7 +251,7 @@ $('dialog button').onclick=()=>$('dialog').close();
 nextBtn.onclick=()=>go((target+1)%(steps+1));
 const controller=new AbortController();
 const observer=new ResizeObserver(layout);
-for(const el of [document.querySelector('.kinojo-home-bgm'),document.querySelector('.kinojo-page-heading'),document.querySelector('.kinojo-topbar')])if(el)observer.observe(el);
+for(const el of [host,document.querySelector('.kinojo-home-bgm'),document.querySelector('.kinojo-page-heading'),document.querySelector('.kinojo-topbar')])if(el)observer.observe(el);
 
 addEventListener('resize',layout,{signal:controller.signal});
 addEventListener('load',layout,{once:true});
