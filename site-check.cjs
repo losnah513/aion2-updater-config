@@ -53,9 +53,9 @@ await p.locator('#sanScope button').nth(i).click({timeout:3000});
 await p.locator('.sanctuary-management-force-card').first().waitFor({timeout:8000}).catch(()=>{});await p.waitForTimeout(1100);
 console.log('TEAM',id,i,await p.locator('.sanctuary-management-team-card').count(),await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' ').slice(70,139)));
 await p.screenshot({path:out+id+'-team'+i+'.png'});
-if(await p.locator('.sanctuary-management-force-overview-button').first().isVisible()){
-await p.locator('.sanctuary-management-force-overview-button').first().click({timeout:3000});await p.waitForTimeout(800);
-await p.screenshot({path:out+id+'-detail.png'});break;}
+if(await p.locator('.team-detail').first().isVisible()){
+await p.locator('.team-detail').first().click({timeout:3000});await p.waitForTimeout(800);
+console.log('DETAIL',id,await p.locator('.team-detail').first().evaluate(e=>[e.textContent,getComputedStyle(e).borderRadius,getComputedStyle(e).backgroundImage.includes('data:image')]));await p.screenshot({path:out+id+'-detail.png'});break;}
 if(await p.locator('.sanctuary-management-force-card').count())break;
 }
 }
