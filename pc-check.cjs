@@ -13,10 +13,11 @@ for(const name of ['ranking','legion-tree','legion-roster','arcana','daevanion']
   return r.abort();
  });
  await require('./tests/helpers/visitor-traffic').isolatePlaywrightPage(p);
+ p.on('response',r=>{if(r.url().includes('/rpc/'))console.log('RPC',new URL(r.url()).pathname,r.status())});p.on('requestfailed',r=>{if(r.url().includes('/rpc/'))console.log('RPCfail',new URL(r.url()).pathname,r.failure()?.errorText)});
  p.on('pageerror',e=>console.log(name,e.message.slice(0,100)));
  await p.goto('https://kinojo.info/'+name+'/',{waitUntil:'domcontentloaded'});
  const sel={ranking:'.ranking-row','legion-tree':'.legion-tree-role-plate','legion-roster':'.roster-option'}[name];
- if(sel)await p.locator(sel).first().waitFor({timeout:9000}).catch(()=>console.log('no rows',name));
+ if(sel)await p.locator(sel).first().waitFor({timeout:39000}).catch(()=>console.log('no rows',name));
  await p.waitForTimeout(1400);
  console.log('PAGE',name,await p.evaluate(()=>document.body.innerText.slice(0,150).replace(/\s+/g,' ')));
  await p.screenshot({path:'pc-shots/'+name+'.png',timeout:10000});
