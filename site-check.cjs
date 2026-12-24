@@ -55,7 +55,7 @@ console.log('TEAM',id,i,await p.locator('.sanctuary-management-team-card').count
 await p.screenshot({path:out+id+'-team'+i+'.png'});
 if(await p.locator('.team-detail').first().isVisible()){
 await p.locator('.team-detail').first().click({timeout:3000});await p.waitForTimeout(800);
-if(m){await p.locator('.sanctuary-management-force-carousel').first().evaluate(e=>e.scrollIntoView({block:'start'}));await p.waitForTimeout(700)}console.log('DETAIL',id,await p.locator('.team-detail').first().evaluate(e=>[e.textContent,getComputedStyle(e).borderRadius,getComputedStyle(e).backgroundImage.includes('data:image')]));await p.screenshot({path:out+id+'-detail.png'});break;}
+if(m){await p.mouse.move(1,1);await p.locator('.sanctuary-management-force-carousel').first().evaluate(e=>e.scrollIntoView({block:'start'}));await p.waitForTimeout(1500)}console.log('DETAIL',id,await p.locator('.team-detail').first().evaluate(e=>[e.textContent,getComputedStyle(e).borderRadius,getComputedStyle(e).backgroundImage.includes('data:image')]));await p.screenshot({path:out+id+'-detail.png'});break;}
 if(await p.locator('.sanctuary-management-force-card').count())break;
 }
 }
