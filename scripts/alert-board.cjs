@@ -84,7 +84,7 @@ if(process.argv[2]==='android'){
   files['/app/pack0.json']=hash(read('app/pack0.json'));
   files['/app/board/']=hash(html);
   const rev=hash(JSON.stringify(files)).slice(0,15);
-  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.47',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.48',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
   if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
   fs.writeFileSync('app/sw.js',sw);
 }

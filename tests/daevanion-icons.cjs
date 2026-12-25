@@ -74,7 +74,7 @@ async function check(browser,platform){
           const skill=entries[labels[i][cell.p]];
           assert.equal(cell.id,skill.id);
           assert.equal(cell.border,cell.on?(skill.category==='Active'?'#64b5ff':'#58e5ab'):'#53667e');
-          assert.equal(cell.filter.includes('grayscale'),!cell.on);
+          assert.equal(cell.filter.includes('dvInactiveSkill'),!cell.on);
           assert(mobile?cell.href.startsWith('blob:'):cell.href.includes('/'+skill.icon+'.webp?'));
           if(mode==='current'){
             assert.equal(cell.on,active[i].includes(+cell.p));
