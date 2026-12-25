@@ -13,7 +13,7 @@ window.kjStatus=value=>{
 };
 function panelLayout(){
  const area=$('nav').getBoundingClientRect().top/innerHeight;
- Kino.panel(shade.hidden?(accountOpen?4:page):0,Math.min(1,Math.max(0,area)));
+ Kino.panel(shade.hidden?(accountOpen?3:page):0,Math.min(1,Math.max(0,area)));
 }
 function renderHeader(brand,tools){
  const head=$('header');

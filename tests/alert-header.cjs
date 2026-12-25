@@ -18,18 +18,20 @@ server.listen(0,'127.0.0.1',async()=>{
  await isolatePlaywrightPage(p);
  p.setDefaultTimeout(7000);
  p.on('pageerror',e=>console.error(e.message.slice(0,120)));
+ await p.route('https://**/*',route=>route.abort());
  await p.goto('http://127.0.0.1:'+server.address().port+'/app/');
  await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:20000});
  const header=p.locator('#app>header'),login=p.locator('#kjLogin');
  await login.waitFor();
  await header.evaluate(el=>window.initialHeader=el);
- for(const i of [0,1,2,3]){
+ assert.deepEqual(await p.locator('nav button').allTextContents(),['알림','아르카나','데바니온']);
+ for(const i of [0,1,2]){
    await p.locator('nav button').nth(i).tap();
    if(i){
     const frame=p.frameLocator('iframe:visible');
-    await frame.locator(i===3?'#character':'body.kinojo-shell-page').waitFor();
+    await frame.locator(i===2?'#workspace.empty':'body.kinojo-shell-page').waitFor();
     await frame.locator('.kinojo-topbar').waitFor({state:'hidden'});
-    if(i<3)assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).paddingTop),'0px');
+    if(i<2)assert.equal(await frame.locator('body').evaluate(el=>getComputedStyle(el).paddingTop),'0px');
     assert.equal((await p.locator('iframe:visible').boundingBox()).y,52);
    }
    for(const [width,height] of [[320,568],[820,320],[390,844]]){
@@ -50,6 +52,7 @@ server.listen(0,'127.0.0.1',async()=>{
  }
  const input=p.frameLocator('iframe:visible').locator('#character');
  const rect=await p.locator('iframe:visible').boundingBox();
+ await p.frameLocator('iframe:visible').locator('#kjSwitch').tap();
  await input.tap();
  await p.setViewportSize({width:390,height:510});
  await p.waitForTimeout(350);

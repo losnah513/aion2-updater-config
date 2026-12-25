@@ -18,7 +18,7 @@ module.exports=function shell(src,ios){
  .replace("f.title=navs[n]","f.title=navs[n]||'계정'")
  .replace("'./board/'][n]","'./board/','./arcana/'][n]")
  .replace('const d=f.contentDocument;if(!d)return;',`const d=f.contentDocument;if(!d)return;
-    mountFeature(f.contentWindow,n===4,v=>window.kjStatus(v));
+    mountFeature(f.contentWindow,n===3,v=>window.kjStatus(v));
     d.addEventListener('focusin',()=>{if(!f.hidden)holdLayout()});
     d.addEventListener('focusout',releaseLayout);`)
  .replace(/  frames\[n\]\.style\.setProperty\('--fh'.*/, `  const top=$('header').offsetTop+$('header').offsetHeight;

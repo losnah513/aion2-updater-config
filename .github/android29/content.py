@@ -249,6 +249,7 @@ def prepare(apk):
     if board in names:
         mobile = Path('app/board/index.html').read_bytes()
         check(b'KinojoBoardData' in mobile and mobile.rstrip().endswith(b'</html>'), 'Incomplete board')
+        check(not re.search(r'sanctuary|성역|san-v3', mobile.decode(), re.I), 'Legacy board module')
         result['site/' + board] = mobile
     check(len(result) <= 256 and sum(map(len, result.values())) <= 16 * 1024**2, "Bundle too large")
     for name, data in result.items():
@@ -265,7 +266,7 @@ def main():
     if files == old["files"]:
         print("Content unchanged")
         return
-    m = dict(old, rev=old["rev"] + 1, files=files)
+    m = dict(old, rev=old["rev"] + 1, files=files, threeTabBoard="site/arcana/board/index.html" in files)
     if "--report" in sys.argv:
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             print("changed=true", file=out)

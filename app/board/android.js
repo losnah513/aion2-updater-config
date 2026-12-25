@@ -1,4 +1,4 @@
-// Use the parent WebView for this panel. Portal still owns only Sanctuary and Arcana.
+// Use the parent WebView for this panel. Legacy inline board used by Android build 32.
 let boardFrame;
 function boardLayout(visible){
   if(!visible){

@@ -6,6 +6,16 @@ function replace(s,from,to){
   if(s.split(from).length!==2)throw Error('Expected one '+from);
   return s.replace(from,()=>to);
 }
+// The board uses the app's existing offline API snapshot, not the website's
+// full set of admin endpoints. Keep both panels on the same client contract.
+function clientModule(name){
+  const path='/core/kinojo-'+name+'.js';
+  for(const n of [3,4]){
+    const entry=JSON.parse(read('app/pack'+n+'.json'))[path];
+    if(entry)return Buffer.from(entry[1],'base64').toString().replace(/\r\n/g,'\n');
+  }
+  throw Error('Missing '+path);
+}
 function panel(){
   const icons={};
   for(const file of fs.readdirSync('app/board/icons').sort()){
@@ -43,7 +53,7 @@ function panel(){
     'window.KINOJO_SUPABASE_CONFIG='+json({enabled:true,url,publishableKey})+';',
     'window.KinojoBoardData='+json(data)+';',
     replace(read('core/kinojo-supabase-client.js'),'let remoteConfigLoaded = false;', 'let remoteConfigLoaded = true;'),read('arcana/js/classService.js'),
-    ...['supabase-rpc','supabase-features','auth-session','auth-service'].map(k=>read('core/kinojo-'+k+'.js').replace(/^\s*\/\*[\s\S]*?\*\//,'')),
+    ...['supabase-rpc','supabase-features','auth-session','auth-service'].map(k=>clientModule(k).replace(/^\s*\/\*[\s\S]*?\*\//,'')),
     read('app/board/auth-ui.js'),read('arcana/js/characterCarousel.js'),
     ...fs.readdirSync('assets/images/classes').filter(n=>/^class_icon_.*[.]png$/.test(n)).map(n=>"for(const job of ArcanaApp.classService.list)if(job.icon.endsWith("+json(n)+"))job.icon="+json('data:image/png;base64,'+fs.readFileSync('assets/images/classes/'+n).toString('base64'))+';'),
     mobile,read('app/board/phone.js')
@@ -69,22 +79,17 @@ if(process.argv[2]==='android'){
   fs.writeFileSync(process.argv[3],android(fs.readFileSync(process.argv[3],'utf8')));
 }else{
   let index=require('./alert-shell.cjs')(read('app/index.html'),true);fs.writeFileSync('app/index.html',index);
-  if(!index.includes("navs=['알림','성역','아르카나','데바니온']")){
-    index=tabs(index).replaceAll('1.0.29','1.0.30');
-    index=replace(index,'[0,1,2].includes(v.page)','[0,1,2,3].includes(v.page)');
-    index=replace(index,"f.title=n===1?'성역':'아르카나'","f.title=navs[n]");
-    index=replace(index,"f.src=n===1?'./m/sanctuary/':'./arcana/'","f.src=['','./m/sanctuary/','./arcana/','./board/'][n]");
-    fs.writeFileSync('app/index.html',index);
-  }
   const html=panel();
   fs.writeFileSync('app/board/index.html',html);
   let sw=read('app/sw.js');
   const files=JSON.parse(sw.match(/FILES=(.*?),ROUTES/)[1]);
+  for(const path of Object.keys(files)){
+    if(path.endsWith('.json'))files[path]=hash(fs.readFileSync(path.slice(1)));
+  }
   files['/app/']=hash(index);
-  files['/app/pack0.json']=hash(read('app/pack0.json'));
   files['/app/board/']=hash(html);
   const rev=hash(JSON.stringify(files)).slice(0,15);
-  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.48',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.49',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
   if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
   fs.writeFileSync('app/sw.js',sw);
 }

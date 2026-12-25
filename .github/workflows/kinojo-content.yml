@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
       - id: preview
         run: |
-          curl -A 'KINOJO Android Mobile release QA' -fsSL --retry 2 --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o "$RUNNER_TEMP/app.apk"
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --retry 2 --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next&baseline=38' -o "$RUNNER_TEMP/app.apk"
           python3 .github/android29/test_content.py
           python3 .github/android29/content.py "$RUNNER_TEMP/app.apk" --report
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
@@ -67,7 +67,7 @@ jobs:
         with:
           fetch-depth: 0
       - run: |
-          curl -A 'KINOJO Android Mobile release QA' -fsSL --retry 2 --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o "$RUNNER_TEMP/app.apk"
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --retry 2 --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next&baseline=38' -o "$RUNNER_TEMP/app.apk"
       - name: Sign and verify build 29
         env:
           P12_B64: ${{ secrets.KINOJO_ANDROID_P12_B64 }}

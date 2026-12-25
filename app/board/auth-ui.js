@@ -17,7 +17,6 @@
   let serverTouchPending=false;
   let serverRestorePending=false;
   const PERMISSION_LABELS = {
-    sanctuary_edit: '성역 관리',
     visit_manage: '방문자수 조정',
     snapshot_manage: '성장왕 스냅샷',
     account_manage: '회원 코드 관리'
@@ -654,7 +653,7 @@
       + '<div class="kinojo-account-filters">'
       + '<input class="search" id="adminAccountSearchInput" placeholder="회원 검색" autocomplete="off" />'
       + '<select class="admin-account-role-select" id="adminAccountRoleFilter"><option value="">전체 등급</option><option value="MASTER">Master</option><option value="SUB_MASTER">Sub Master</option><option value="MANAGER">Manager</option><option value="STAFF">Staff</option><option value="MEMBER">Member</option></select>'
-      + '<select class="admin-account-role-select" id="adminAccountPermissionFilter"><option value="">전체 권한</option><option value="sanctuary_edit">성역 관리</option><option value="visit_manage">방문자수 조정</option><option value="snapshot_manage">성장왕 스냅샷</option><option value="account_manage">회원 관리</option></select>'
+      + '<select class="admin-account-role-select" id="adminAccountPermissionFilter"><option value="">전체 권한</option><option value="visit_manage">방문자수 조정</option><option value="snapshot_manage">성장왕 스냅샷</option><option value="account_manage">회원 관리</option></select>'
       + '</div>'
       + '<div class="admin-status" id="adminAccountStatus"></div>'
       + '<div class="admin-account-list" id="adminAccountList"></div>'

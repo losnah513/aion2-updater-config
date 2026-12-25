@@ -1242,7 +1242,6 @@ ArcanaApp.classService = {
     'kinojo_admin_notice_restore',
     'kinojo_admin_notice_update',
     'kinojo_admin_retry_failed_targets_v277',
-    'kinojo_admin_sanctuary_profile_diagnostic_252',
     'kinojo_admin_visitor_dashboard_266',
     'kinojo_admin_visitor_history_266',
     'kinojo_code_request_approve',
@@ -1315,7 +1314,7 @@ ArcanaApp.classService = {
 
 
   const ADMIN_ROLES = ['MASTER','SUB_MASTER','MANAGER'];
-  const PERMISSION_KEYS = ['sanctuary_edit','visit_manage','snapshot_manage','account_manage'];
+  const PERMISSION_KEYS = ['visit_manage','snapshot_manage','account_manage'];
 
   const AION2_SERVER_MASTER = [
     { raceId:1, serverId:'1001', serverName:'시엘', shortName:'시엘' }, { raceId:1, serverId:'1002', serverName:'네자칸', shortName:'네자' },
@@ -1479,17 +1478,6 @@ ArcanaApp.classService = {
     return { account, role, level };
   }
 
-  function assertScheduleManager(){
-    const account = currentAccount();
-    const role = normalizeRole(account && account.role, account && account.level);
-    const level = Number(account && account.level || roleToLevel(role, 0));
-    if(!account || level < 2){
-      const err = new Error('성역 일정 관리 권한이 필요합니다.');
-      err.kinojoAdminAuthError = true;
-      throw err;
-    }
-    return { account, role, level };
-  }
 
   function makeRequestId(){
     const stamp = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
@@ -2129,8 +2117,6 @@ ArcanaApp.classService = {
 
   function currentPageKey(){
     const path=String(location.pathname||'').toLowerCase();
-    if(path.includes('/sanctuary-schedule/'))return 'sanctuary-schedule';
-    if(path.includes('/sanctuary/'))return 'sanctuary';
     if(path.includes('/admin/'))return 'admin';
     if(path.includes('/hof/')||path.includes('/hall-of-fame/'))return 'hall';
     if(path.includes('/ranking/'))return 'ranking';
@@ -2222,455 +2208,16 @@ ArcanaApp.classService = {
     return data;
   }
 
-  async function getSanctuaryMaster(){
-    return rpc('kinojo_web_get_sanctuary_master', {});
-  }
-
-  async function getSanctuaryManagementBootstrap(sanctuaryCode){
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'bootstrap',
-      // PUBLIC_SANCTUARY_READ: an empty credential selects the server-owned
-      // guest projection. Mutating Sanctuary methods still call the strict
-      // currentServerSessionCredential() gate below.
-      sessionToken:optionalServerSessionCredential(),
-      sanctuaryCode:String(sanctuaryCode||'').trim()
-    });
-  }
-
-  async function getSanctuaryManagementRevision(sanctuaryCode){
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'revision',
-      sessionToken:optionalServerSessionCredential(),
-      sanctuaryCode:String(sanctuaryCode||'').trim()
-    });
-  }
-
-  async function getSanctuaryManagementMonth(month){
-    const normalized=String(month||'').trim();
-    if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(normalized))throw new Error('조회할 월을 YYYY-MM 형식으로 선택해 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'month',
-      sessionToken:optionalServerSessionCredential(),
-      month:normalized
-    });
-  }
-
-  async function getSanctuaryManagementTransitionReport(month){
-    const normalized=String(month||'').trim();
-    if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(normalized))throw new Error('비교할 월을 YYYY-MM 형식으로 선택해 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'transition-report',
-      sessionToken:currentServerSessionCredential(),
-      month:normalized
-    });
-  }
-
-  async function approveSanctuaryManagementTransition(month,scopeHash,scopePayload,confirmation){
-    const normalizedMonth=String(month||'').trim();
-    const normalizedHash=String(scopeHash||'').trim();
-    const normalizedScope=scopePayload&&typeof scopePayload==='object'&&!Array.isArray(scopePayload)?scopePayload:null;
-    const normalizedConfirmation=String(confirmation||'').trim();
-    if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(normalizedMonth)||!/^[0-9a-f]{64}$/.test(normalizedHash)||!normalizedScope||normalizedConfirmation!=='전환 범위 승인'){
-      throw new Error('전환 범위와 확인 문구를 다시 확인해 주세요.');
-    }
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'transition-approve',
-      sessionToken:currentServerSessionCredential(),
-      month:normalizedMonth,
-      scopeHash:normalizedHash,
-      scopePayload:normalizedScope,
-      confirmation:normalizedConfirmation
-    });
-  }
-
-  async function getSanctuaryManagementNotificationSummary(){
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'notification-summary',
-      sessionToken:currentServerSessionCredential()
-    });
-  }
-
-  async function getSanctuaryManagementArchivePreview(teamId){
-    const normalizedTeamId=Number(teamId||0);
-    if(!Number.isSafeInteger(normalizedTeamId)||normalizedTeamId<1)throw new Error('해산할 팀을 다시 선택해 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'archive-preview',
-      sessionToken:currentServerSessionCredential(),
-      teamId:normalizedTeamId
-    });
-  }
-
-  async function runSanctuaryManagementCommand(command,payload={},expectedRevision=null,requestKey=''){
-    const normalizedCommand=String(command||'').trim().toUpperCase();
-    if(!/^[A-Z][A-Z0-9_]{2,47}$/.test(normalizedCommand))throw new Error('성역 관리 작업을 다시 선택해 주세요.');
-    const normalizedPayload=payload&&typeof payload==='object'&&!Array.isArray(payload)?payload:{};
-    const revision=expectedRevision==null?null:Number(expectedRevision);
-    if(revision!=null&&(!Number.isSafeInteger(revision)||revision<1))throw new Error('팀 revision을 다시 확인해 주세요.');
-    const generatedKey='sm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
-    const normalizedKey=String(requestKey||generatedKey).trim();
-    if(!/^[A-Za-z0-9][A-Za-z0-9._:-]{7,119}$/.test(normalizedKey))throw new Error('중복 요청 방지 키를 다시 만들어 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:Number(normalizedPayload.teamEditorContract)===554?554:480,
-      action:'command',
-      sessionToken:currentServerSessionCredential(),
-      requestKey:normalizedKey,
-      command:normalizedCommand,
-      payload:normalizedPayload,
-      expectedRevision:revision
-    });
-  }
-
-  async function runSanctuaryManagementLease(teamId,leaseAction,leaseToken){
-    const normalizedTeamId=Number(teamId||0);
-    const normalizedAction=String(leaseAction||'').trim().toUpperCase();
-    const normalizedToken=String(leaseToken||'').trim();
-    if(!Number.isSafeInteger(normalizedTeamId)||normalizedTeamId<1||!['ACQUIRE','RENEW','RELEASE'].includes(normalizedAction)||normalizedToken.length<32){
-      throw new Error('편집 잠금 요청을 다시 확인해 주세요.');
-    }
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'lease',
-      sessionToken:currentServerSessionCredential(),
-      teamId:normalizedTeamId,
-      leaseAction:normalizedAction,
-      leaseToken:normalizedToken
-    });
-  }
-
-  async function getSanctuaryManagementLeaseStatus(teamIds){
-    const normalizedTeamIds=Array.from(new Set((Array.isArray(teamIds)?teamIds:[]).map(Number).filter(function(teamId){return Number.isSafeInteger(teamId)&&teamId>0;}))).slice(0,100);
-    if(!normalizedTeamIds.length)throw new Error('편집 상태를 확인할 팀을 다시 선택해 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'lease-status',
-      sessionToken:currentServerSessionCredential(),
-      teamIds:normalizedTeamIds
-    });
-  }
-
-  async function searchSanctuaryManagementCharacter(teamId,query){
-    const normalizedTeamId=Number(teamId||0);
-    const normalizedQuery=String(query||'').trim();
-    if(!Number.isSafeInteger(normalizedTeamId)||normalizedTeamId<0)throw new Error('캐릭터를 추가할 팀을 다시 선택해 주세요.');
-    if(!normalizedQuery||normalizedQuery.length>48)throw new Error('캐릭터 이름 또는 이름[서버]를 입력해 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'character-search',
-      sessionToken:currentServerSessionCredential(),
-      teamId:normalizedTeamId,
-      query:normalizedQuery
-    });
-  }
-
-  async function searchSanctuaryManagementSlotCharacters(teamId,query){
-    const normalizedTeamId=Number(teamId||0);
-    const normalizedQuery=String(query||'').trim();
-    if(!Number.isSafeInteger(normalizedTeamId)||normalizedTeamId<1)throw new Error('캐릭터를 추가할 팀을 다시 선택해 주세요.');
-    if(!normalizedQuery||Array.from(normalizedQuery).length>12)throw new Error('검색어는 12자까지 입력해 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'slot-character-search',
-      sessionToken:currentServerSessionCredential(),
-      teamId:normalizedTeamId,
-      query:normalizedQuery
-    });
-  }
-
-  async function registerSanctuaryManagementCharacter(teamId,candidateId,relationType,mainCharacterId=null,mainCandidateId=null,listSyncEnabled=true,requestKey=''){
-    const normalizedTeamId=Number(teamId||0);
-    const normalizedCandidateId=String(candidateId||'').trim();
-    const normalizedRelation=String(relationType||'').trim().toUpperCase();
-    const normalizedMainId=mainCharacterId==null?null:Number(mainCharacterId);
-    const normalizedMainCandidateId=String(mainCandidateId||'').trim()||null;
-    const generatedKey='sm-character-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
-    const normalizedKey=String(requestKey||generatedKey).trim();
-    if(!Number.isSafeInteger(normalizedTeamId)||normalizedTeamId<0||!normalizedCandidateId||!['MAIN','ALT','GUEST'].includes(normalizedRelation))throw new Error('캐릭터 관계 확정 요청을 다시 확인해 주세요.');
-    if(normalizedRelation==='ALT'&&Boolean(Number.isSafeInteger(normalizedMainId)&&normalizedMainId>0)===Boolean(normalizedMainCandidateId))throw new Error('부캐에 연결할 본캐 하나를 확인해 주세요.');
-    if(!/^[A-Za-z0-9][A-Za-z0-9._:-]{7,119}$/.test(normalizedKey))throw new Error('중복 요청 방지 키를 다시 만들어 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'character-register',
-      sessionToken:currentServerSessionCredential(),
-      teamId:normalizedTeamId,
-      candidateId:normalizedCandidateId,
-      relationType:normalizedRelation,
-      mainCharacterId:normalizedRelation==='ALT'&&normalizedMainId?normalizedMainId:null,
-      mainCandidateId:normalizedRelation==='ALT'?normalizedMainCandidateId:null,
-      listSyncEnabled:listSyncEnabled!==false,
-      requestKey:normalizedKey
-    });
-  }
-
-  async function retrySanctuaryManagementCharacterList(registrationId){
-    const normalizedRegistrationId=String(registrationId||'').trim();
-    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(normalizedRegistrationId))throw new Error('List 반영 재시도 대상을 확인해 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'character-list-retry',
-      sessionToken:currentServerSessionCredential(),
-      registrationId:normalizedRegistrationId
-    });
-  }
-
-  async function getSanctuaryManagementLinkedAlts(teamId,mainCharacterId,forceId=null){
-    const normalizedTeamId=Number(teamId||0);
-    const normalizedMainId=Number(mainCharacterId||0);
-    const normalizedForceId=forceId==null?null:Number(forceId);
-    if(!Number.isSafeInteger(normalizedTeamId)||normalizedTeamId<0||!Number.isSafeInteger(normalizedMainId)||normalizedMainId<1||(normalizedForceId!=null&&(!Number.isSafeInteger(normalizedForceId)||normalizedForceId<1))||(normalizedTeamId===0&&normalizedForceId!=null)){
-      throw new Error('부캐를 확인할 팀과 본캐를 다시 선택해 주세요.');
-    }
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'linked-alts',
-      sessionToken:currentServerSessionCredential(),
-      teamId:normalizedTeamId,
-      mainCharacterId:normalizedMainId,
-      forceId:normalizedForceId
-    });
-  }
-
-  async function runSanctuaryManagementTeamEditor(action,payload={}){
-    if(!['composition-preview','team-guest','release-guests'].includes(action))throw new Error('지원하지 않는 팀 편집 요청입니다.');
-    return invokeEdgeFunction('sanctuary-management',{...payload,clientContract:554,action,sessionToken:currentServerSessionCredential()});
-  }
-
-  async function getSanctuaryManagementBalanceProposal(teamId,expectedRevision,leaseToken,stableSeed,lockOverrides=[]){
-    const normalizedTeamId=Number(teamId||0);
-    const revision=Number(expectedRevision||0);
-    const normalizedLease=String(leaseToken||'').trim();
-    const normalizedSeed=String(stableSeed||'').trim();
-    const locks=Array.isArray(lockOverrides)?lockOverrides.slice(0,90).map(item=>({slotId:Number(item?.slotId),locked:item?.locked===true})):[];
-    if(!Number.isSafeInteger(normalizedTeamId)||normalizedTeamId<1||!Number.isSafeInteger(revision)||revision<1||normalizedLease.length<32||normalizedSeed.length<8||locks.some(item=>!Number.isSafeInteger(item.slotId)||item.slotId<1)){
-      throw new Error('균형 배치 제안에 필요한 팀 revision과 잠금 상태를 다시 확인해 주세요.');
-    }
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
-      action:'balance-proposal',
-      sessionToken:currentServerSessionCredential(),
-      teamId:normalizedTeamId,
-      expectedRevision:revision,
-      leaseToken:normalizedLease,
-      stableSeed:normalizedSeed,
-      lockOverrides:locks
-    });
-  }
-
-  function decorateSanctuaryWaitlist(data){
-    if(!data || data.ok === false) return data;
-    data.waiting = (Array.isArray(data.waiting) ? data.waiting : []).map(item => Object.assign({}, item, {
-      serverName:String(item?.serverName || getServerNameByServerId(item?.serverId || '') || '').trim()
-    }));
-    return data;
-  }
-
-  async function getSanctuaryRosterData(id){
-    const passKey = optionalServerSessionCredential();
-    const [data,badgeMap]=await Promise.all([
-      rpc('kinojo_web_get_sanctuary_v376', { p_sanctuary_code:String(id || '') || null, p_pass_key:passKey || null }),
-      getIdentityBadges().catch(()=>new Map())
-    ]);
-    return decorateIdentityBadges(data,badgeMap);
-  }
-
-  async function getSanctuaryWaitlistData(id){
-    return decorateSanctuaryWaitlist(await rpc('kinojo_web_get_sanctuary_waitlist_v315', { p_sanctuary_code:String(id || '') || null }));
-  }
-
-  async function getSanctuaryData(id){
-    const [data,waitlist]=await Promise.all([getSanctuaryRosterData(id),getSanctuaryWaitlistData(id)]);
-    if(waitlist?.ok!==false){
-      data.waiting=Array.isArray(waitlist?.waiting)?waitlist.waiting:[];
-      data.waitlist=waitlist;
-      data.summary=Object.assign({},data.summary||{},{waitingCount:Number(waitlist?.waitingCount||0)});
-    }
-    return data;
-  }
-
-  async function getSanctuaryWaitlistRecommendations(extra={}){
-    const characterMasterId=Number(extra.characterMasterId||extra.character_master_id||0);
-    if(!Number.isFinite(characterMasterId)||characterMasterId<=0)return {ok:false,message:'대기자 캐릭터를 다시 선택해 주세요.'};
-    return rpc('kinojo_web_get_sanctuary_waitlist_recommendations_v318',{
-      p_character_master_id:characterMasterId,
-      p_sanctuary_code:String(extra.id||extra.sanctuaryId||extra.sanctuaryCode||'').trim()
-    });
-  }
-
-  async function getSanctuaryWaitlistSlotDetail(extra={}){
-    const characterMasterId=Number(extra.characterMasterId||extra.character_master_id||0);
-    const teamNo=Number(extra.teamNo||extra.team_no||0);
-    if(!Number.isFinite(characterMasterId)||characterMasterId<=0||!Number.isFinite(teamNo)||teamNo<=0)return {ok:false,message:'캐릭터와 포스를 다시 선택해 주세요.'};
-    const passKey=optionalServerSessionCredential()
-    return rpc('kinojo_sanctuary_waitlist_slot_detail_v318',{
-      p_character_master_id:characterMasterId,
-      p_sanctuary_code:String(extra.id||extra.sanctuaryId||extra.sanctuaryCode||'').trim(),
-      p_team_no:teamNo,
-      p_pass_key:passKey||null
-    });
-  }
-
-  async function submitSanctuarySupportRequest(extra={}){
-    return rpc('kinojo_sanctuary_support_request_submit_v318',{
-      p_pass_key:currentServerSessionCredential(),
-      p_character_master_id:Number(extra.characterMasterId||extra.character_master_id||0),
-      p_sanctuary_code:String(extra.id||extra.sanctuaryId||extra.sanctuaryCode||'').trim(),
-      p_team_no:Number(extra.teamNo||extra.team_no||0),
-      p_party_no:Number(extra.partyNo||extra.party_no||0),
-      p_slot_no:Number(extra.slotNo||extra.slot_no||0),
-      p_request_key:String(extra.requestKey||extra.request_key||'').trim()
-    });
-  }
-
-  async function getSanctuaryRequestConsole(extra={}){
-    return rpc('kinojo_sanctuary_request_console_v316',{
-      p_pass_key:currentServerSessionCredential(),
-      p_status:String(extra.status||'PENDING').trim().toUpperCase(),
-      p_limit:Math.min(200,Math.max(1,Number(extra.limit||100)))
-    });
-  }
-
-  async function rejectSanctuarySupportRequest(extra={}){
-    return rpc('kinojo_sanctuary_support_request_reject_v316',{
-      p_pass_key:currentServerSessionCredential(),
-      p_request_id:Number(extra.requestId||extra.request_id||0),
-      p_reason:String(extra.reason||'').trim()||null
-    });
-  }
-
   async function getNotificationSummary(){
     const passKey=optionalServerSessionCredential();if(!passKey)return {ok:false,totalCount:0};
     // One common polling cycle owns both the legacy admin queue and the
     // Stage 5 recruitment summary. This intentionally does not add a second timer.
     const [legacy,recruitment]=await Promise.all([
       rpc('kinojo_web_notification_summary_v316',{p_pass_key:passKey}),
-      getSanctuaryManagementNotificationSummary().catch(()=>({ok:false,recruitmentCount:0,recruitmentGroups:[]}))
     ]);
     return Object.assign({},legacy,{
-      sanctuaryRecruitmentCount:Number(recruitment?.recruitmentCount||0),
-      sanctuaryRecruitmentGroups:Array.isArray(recruitment?.recruitmentGroups)?recruitment.recruitmentGroups:[],
-      sanctuaryRecruitmentPolicy:recruitment?.dedupePolicy||'WEB_SESSION'
     });
   }
-
-  async function getSanctuaryOperationOverview(extra={}){
-    const params = {
-      p_sanctuary_code:String(extra.id || extra.sanctuaryId || extra.sanctuaryCode || '') || null,
-      p_pass_key:optionalServerSessionCredential() || null
-    };
-    if(extra.now) params.p_now = extra.now;
-    return rpc('kinojo_web_get_sanctuary_operation_overview_member_251', params);
-  }
-
-  function normalizeSanctuaryScheduleScope(value){
-    return String(value || 'mine').trim().toLowerCase() === 'all' ? 'all' : 'mine';
-  }
-
-  async function getSanctuaryScheduleCalendar(extra={}){
-    return rpc('kinojo_web_get_sanctuary_schedule_calendar_262', {
-      p_view:String(extra.view || 'month').toLowerCase() === 'week' ? 'week' : 'month',
-      p_anchor:String(extra.anchor || '').trim() || null,
-      p_sanctuary_code:String(extra.id || extra.sanctuaryId || extra.sanctuaryCode || '').trim() || null,
-      p_pass_key:optionalServerSessionCredential() || null,
-      p_scope:normalizeSanctuaryScheduleScope(extra.scope || extra.teamScope || extra.team_scope)
-    });
-  }
-
-  async function getSanctuaryScheduleDay(extra={}){
-    const scheduleId = Number(extra.scheduleId || extra.schedule_id || 0);
-    return rpc('kinojo_web_get_sanctuary_schedule_day_262', {
-      p_sanctuary_code:String(extra.id || extra.sanctuaryId || extra.sanctuaryCode || '').trim() || null,
-      p_target_date:String(extra.targetDate || extra.target_date || '').trim() || null,
-      p_pass_key:optionalServerSessionCredential() || null,
-      p_schedule_id:Number.isFinite(scheduleId) && scheduleId > 0 ? scheduleId : null,
-      p_scope:normalizeSanctuaryScheduleScope(extra.scope || extra.teamScope || extra.team_scope)
-    });
-  }
-
-  async function saveSanctuaryAvailability(extra={}){
-    const scheduleId = Number(extra.scheduleId || extra.schedule_id || 0);
-    return rpc('kinojo_sanctuary_save_availability', {
-      p_pass_key:currentServerSessionCredential(),
-      p_sanctuary_code:String(extra.id || extra.sanctuaryId || extra.sanctuaryCode || '').trim() || null,
-      p_target_date:String(extra.targetDate || extra.target_date || '').trim() || null,
-      p_response_status:String(extra.status || extra.responseStatus || extra.response_status || 'unknown').trim().toLowerCase(),
-      p_time_text:String(extra.timeText || extra.time_text || '').trim() || null,
-      p_note:String(extra.note || '').trim() || null,
-      p_schedule_id:Number.isFinite(scheduleId) && scheduleId > 0 ? scheduleId : null
-    });
-  }
-
-  async function getMySanctuaryTopbar(extra={}){
-    return rpc('kinojo_web_get_my_sanctuary_topbar', {
-      p_pass_key:currentServerSessionCredential(),
-      p_now:String(extra.now || new Date().toISOString())
-    });
-  }
-
-  async function getAdminSanctuaryScheduleConsole(extra={}){
-    assertScheduleManager();
-    return rpc('kinojo_admin_sanctuary_schedule_console', {
-      p_pass_key:currentServerSessionCredential(),
-      p_from:String(extra.from || extra.dateFrom || '').trim() || null,
-      p_to:String(extra.to || extra.dateTo || '').trim() || null,
-      p_sanctuary_code:String(extra.sanctuaryCode || extra.id || '').trim().toLowerCase() || null
-    });
-  }
-
-  async function saveAdminSanctuarySchedule(extra={}){
-    assertScheduleManager();
-    const scheduleId = Number(extra.scheduleId || extra.schedule_id || 0);
-    return rpc('kinojo_admin_sanctuary_schedule_save', {
-      p_pass_key:currentServerSessionCredential(),
-      p_schedule_id:Number.isFinite(scheduleId) && scheduleId > 0 ? scheduleId : null,
-      p_payload:extra.payload && typeof extra.payload === 'object' ? extra.payload : extra
-    });
-  }
-
-  async function setAdminSanctuaryScheduleStatus(extra={}){
-    assertScheduleManager();
-    const scheduleId = Number(extra.scheduleId || extra.schedule_id || 0);
-    if(!Number.isFinite(scheduleId) || scheduleId <= 0) throw new Error('변경할 성역 일정을 찾지 못했습니다.');
-    return rpc('kinojo_admin_sanctuary_schedule_set_status', {
-      p_pass_key:currentServerSessionCredential(),
-      p_schedule_id:scheduleId,
-      p_status:String(extra.status || '').trim().toLowerCase(),
-      p_reason:String(extra.reason || '').trim() || null
-    });
-  }
-
-  async function getSanctuaryRolePermissions(){
-    assertAdmin();
-    return rpc('kinojo_admin_sanctuary_permissions_v2', { p_credential:currentServerSessionCredential() });
-  }
-
-  async function setSanctuaryRolePermission(extra={}){
-    assertAdmin();
-    return rpc('kinojo_admin_sanctuary_permission_set_v2', {
-      p_credential:currentServerSessionCredential(),
-      p_role_key:String(extra.role || extra.roleKey || '').trim().toUpperCase(),
-      p_permission_key:String(extra.permissionKey || extra.permission || '').trim(),
-      p_enabled:extra.enabled === true,
-      p_expected_revision:String(extra.expectedRevision || '')
-    });
-  }
-
-  async function sanctuaryOperators(extra={},write=false){
-    assertAdmin();
-    const params={p_credential:currentServerSessionCredential(),p_team_id:extra.teamId||null};
-    if(write){
-      Object.assign(params,{p_member_id:extra.memberId,p_active:extra.active===true,p_expected_revision:extra.expectedRevision});
-    }else params.p_query=String(extra.query||'').trim();
-    return rpc(write?'kinojo_admin_sanctuary_operator_set_v2':'kinojo_admin_sanctuary_operators_v2',params);
-  }
-
-  async function saveSanctuaryData(extra={}){
-    const sessionToken=String(extra.sessionToken||extra.session_token||optionalServerSessionCredential()||'').trim();
-    if(!sessionToken) throw new Error('로그인 세션을 확인할 수 없습니다. 다시 로그인해 주세요.');
-    return rpc('kinojo_web_save_sanctuary_v376', { p_payload:Object.assign({},extra||{},{sessionToken}) });
-  }
-
-  async function sanctuaryRosterAction(command, extra={}){
-    const sessionToken=currentServerSessionCredential();
-    if(!sessionToken) throw new Error('로그인 세션을 확인할 수 없습니다. 다시 로그인해 주세요.');
-    return invokeEdgeFunction('lookup-sheet-bridge', Object.assign({}, extra || {}, {
-      action:'webSanctuaryRosterV312',
-      command:String(command || extra.command || '').trim().toUpperCase(),
-      passKey:sessionToken,
-      clientVersion:'kinojo-web-sanctuary-roster-v312'
-    }));
-  }
-
-
 
   function getClientId(){
     const key = 'kinojo_runtime_client_id_v1';
@@ -3172,24 +2719,6 @@ ArcanaApp.classService = {
     });
   }
 
-  async function adminSanctuarySheetSync(command, extra={}){
-    assertAdmin();
-    return {
-      ok:false,
-      code:'SANCTUARY_SHEET_SYNC_RETIRED',
-      message:'성역 자동·수동 시트 동기화는 Stage 7 전환으로 종료되었습니다.',
-      replacement:'/sanctuary/'
-    };
-  }
-
-  async function adminSanctuaryProfileDiagnostic(extra={}){
-    assertAdmin();
-    return rpc('kinojo_admin_sanctuary_profile_diagnostic_252', {
-      p_pass_key:currentAdminSessionCredential(),
-      p_sanctuary_id:String(extra.sanctuaryId || extra.id || 'all').trim().toLowerCase() || 'all'
-    });
-  }
-
   async function runtimeForceRelease(adminPassCode, reason){
     const data = await rpc('kinojo_runtime_force_release', {
       p_admin_pass_code:normalizePassKey(adminPassCode || ''),
@@ -3211,36 +2740,7 @@ ArcanaApp.classService = {
     if(name === 'runtimeForceRelease') return runtimeForceRelease(extra.adminPassCode || extra.passCode, extra.reason);
     if(name === 'hallReaction') return submitHallReaction(extra);
     if(name === 'hallSuggestion') return submitHallSuggestion(extra);
-    if(name === 'sanctuaryMaster') return getSanctuaryMaster();
-    if(name === 'sanctuaryManagementBootstrap') return getSanctuaryManagementBootstrap(extra.sanctuaryCode || extra.sanctuary_code || '');
-    if(name === 'sanctuaryManagementRevision') return getSanctuaryManagementRevision(extra.sanctuaryCode || extra.sanctuary_code || '');
-    if(name === 'sanctuaryManagementMonth') return getSanctuaryManagementMonth(extra.month || '');
-    if(name === 'sanctuaryManagementArchivePreview') return getSanctuaryManagementArchivePreview(extra.teamId || extra.team_id);
-    if(name === 'sanctuary') return getSanctuaryData(extra.id || extra.sanctuaryId || '');
-    if(name === 'sanctuaryRosterData') return getSanctuaryRosterData(extra.id || extra.sanctuaryId || '');
-    if(name === 'sanctuaryWaitlistData') return getSanctuaryWaitlistData(extra.id || extra.sanctuaryId || '');
-    if(name === 'sanctuaryWaitlistRecommendations') return getSanctuaryWaitlistRecommendations(extra);
-    if(name === 'sanctuaryWaitlistSlotDetail') return getSanctuaryWaitlistSlotDetail(extra);
-    if(name === 'sanctuarySupportRequest') return submitSanctuarySupportRequest(extra);
-    if(name === 'sanctuaryRequestConsole') return getSanctuaryRequestConsole(extra);
-    if(name === 'sanctuaryRequestReject') return rejectSanctuarySupportRequest(extra);
     if(name === 'notificationSummary') return getNotificationSummary();
-    if(name === 'sanctuaryOperation') return getSanctuaryOperationOverview(extra);
-    if(name === 'sanctuaryScheduleCalendar') return getSanctuaryScheduleCalendar(extra);
-    if(name === 'sanctuaryScheduleDay') return getSanctuaryScheduleDay(extra);
-    if(name === 'sanctuaryAvailabilitySave') return saveSanctuaryAvailability(extra);
-    if(name === 'mySanctuaryTopbar') return getMySanctuaryTopbar(extra);
-    if(name === 'adminSanctuaryScheduleConsole') return getAdminSanctuaryScheduleConsole(extra);
-    if(name === 'adminSanctuaryScheduleSave') return saveAdminSanctuarySchedule(extra);
-    if(name === 'adminSanctuaryScheduleStatus') return setAdminSanctuaryScheduleStatus(extra);
-    if(name === 'sanctuaryRolePermissions') return getSanctuaryRolePermissions(extra);
-    if(name === 'sanctuaryRolePermissionSet') return setSanctuaryRolePermission(extra);
-    if(name === 'sanctuaryOperators') return sanctuaryOperators(extra);
-    if(name === 'sanctuaryOperatorSet') return sanctuaryOperators(extra,true);
-    if(name === 'adminSanctuarySheetSync') return adminSanctuarySheetSync(extra.mode || extra.command || 'status', extra);
-    if(name === 'adminSanctuaryProfileDiagnostic') return adminSanctuaryProfileDiagnostic(extra);
-    if(name === 'sanctuaryAdmin') return saveSanctuaryData(extra);
-    if(name === 'sanctuaryRoster') return sanctuaryRosterAction(extra.command, extra);
     if(name === 'notices') return { ok:true, notices:(await getLatestAnnouncements(extra.limit || 5)).map(noticeFromRow).filter(Boolean) };
     if(name === 'hallVisit'){
       const mode = String(extra.mode || 'stats');
@@ -3294,45 +2794,7 @@ ArcanaApp.classService = {
     runtimeForceRelease,
     submitHallReaction,
     submitHallSuggestion,
-    getSanctuaryMaster,
-    getSanctuaryManagementBootstrap,
-    getSanctuaryManagementRevision,
-    getSanctuaryManagementMonth,
-    getSanctuaryManagementTransitionReport,
-    approveSanctuaryManagementTransition,
-    runSanctuaryManagementCommand,
-    runSanctuaryManagementLease,
-    getSanctuaryManagementLeaseStatus,
-    searchSanctuaryManagementCharacter,
-    searchSanctuaryManagementSlotCharacters,
-    registerSanctuaryManagementCharacter,
-    retrySanctuaryManagementCharacterList,
-    getSanctuaryManagementLinkedAlts,
-    getSanctuaryManagementBalanceProposal,
-    runSanctuaryManagementTeamEditor,
-    getSanctuaryData,
-    getSanctuaryRosterData,
-    getSanctuaryWaitlistData,
-    getSanctuaryWaitlistRecommendations,
-    getSanctuaryWaitlistSlotDetail,
-    submitSanctuarySupportRequest,
-    getSanctuaryRequestConsole,
-    rejectSanctuarySupportRequest,
     getNotificationSummary,
-    getSanctuaryManagementNotificationSummary,
-    getSanctuaryManagementArchivePreview,
-    getSanctuaryOperationOverview,
-    getSanctuaryScheduleCalendar,
-    getSanctuaryScheduleDay,
-    saveSanctuaryAvailability,
-    getMySanctuaryTopbar,
-    getAdminSanctuaryScheduleConsole,
-    saveAdminSanctuarySchedule,
-    setAdminSanctuaryScheduleStatus,
-    getSanctuaryRolePermissions,
-    setSanctuaryRolePermission,
-    saveSanctuaryData,
-    sanctuaryRosterAction,
     logPageView,
     logLoginVisit,
     verifyPassKey,
@@ -3348,8 +2810,6 @@ ArcanaApp.classService = {
     adminNotice,
     adminEventNotice,
     adminAutomation,
-    adminSanctuarySheetSync,
-    adminSanctuaryProfileDiagnostic,
     adminCharacter,
     adminLookup,
     rosterFamily,
@@ -3638,7 +3098,6 @@ ArcanaApp.classService = {
   let serverTouchPending=false;
   let serverRestorePending=false;
   const PERMISSION_LABELS = {
-    sanctuary_edit: '성역 관리',
     visit_manage: '방문자수 조정',
     snapshot_manage: '성장왕 스냅샷',
     account_manage: '회원 코드 관리'
@@ -4275,7 +3734,7 @@ ArcanaApp.classService = {
       + '<div class="kinojo-account-filters">'
       + '<input class="search" id="adminAccountSearchInput" placeholder="회원 검색" autocomplete="off" />'
       + '<select class="admin-account-role-select" id="adminAccountRoleFilter"><option value="">전체 등급</option><option value="MASTER">Master</option><option value="SUB_MASTER">Sub Master</option><option value="MANAGER">Manager</option><option value="STAFF">Staff</option><option value="MEMBER">Member</option></select>'
-      + '<select class="admin-account-role-select" id="adminAccountPermissionFilter"><option value="">전체 권한</option><option value="sanctuary_edit">성역 관리</option><option value="visit_manage">방문자수 조정</option><option value="snapshot_manage">성장왕 스냅샷</option><option value="account_manage">회원 관리</option></select>'
+      + '<select class="admin-account-role-select" id="adminAccountPermissionFilter"><option value="">전체 권한</option><option value="visit_manage">방문자수 조정</option><option value="snapshot_manage">성장왕 스냅샷</option><option value="account_manage">회원 관리</option></select>'
       + '</div>'
       + '<div class="admin-status" id="adminAccountStatus"></div>'
       + '<div class="admin-account-list" id="adminAccountList"></div>'
