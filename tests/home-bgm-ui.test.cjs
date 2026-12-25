@@ -234,9 +234,15 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       await jump(3);
       await page.waitForFunction(()=>parseFloat(document.querySelectorAll('[data-bgm-lyric-line] span')[1].style.getPropertyValue('--bgm-fill'))>45);
       await jump(5);
-      await page.getByText('다음 가사',{exact:true}).waitFor();
+      // Seeking while paused must update the lyric without covering the app controls.
+      const pausedLine=page.locator('[data-bgm-lyric-line]');
+      const checkPaused=async text=>{
+        await page.waitForFunction(value=>document.querySelector('[data-bgm-lyric-line]')?.textContent===value,text);
+        assert.equal(await pausedLine.isVisible(),false);
+      };
+      await checkPaused('다음 가사');
       await jump(1);
-      await page.getByText('첫 번째 가사',{exact:true}).waitFor();
+      await checkPaused('첫 번째 가사');
       await listButton.click();
       await dialog.waitFor();
       if(width<1000)await page.touchscreen.tap(2,2);else await page.mouse.click(2,2);
@@ -248,6 +254,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.equal(await listButton.evaluate(el=>el===document.activeElement),true);
       await play.click();
       await page.getByRole('button',{name:'일시정지'}).waitFor();
+      await pausedLine.waitFor({state:'visible'});
       await next.click();
       assert.notEqual(await title.textContent(),'첫 번째 곡');
       assert.equal(await page.locator('[data-bgm-lyrics]').isVisible(),false);
@@ -451,12 +458,21 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       el.dispatchEvent(new Event('input',{bubbles:true}));
     },t);
     await bilingualSeek(1);
-    await bilingualPage.getByText('채팅창에 “수고했어”라고 쳐',{exact:true}).waitFor();
+    await bilingualPage.waitForFunction(()=>document.querySelector('[data-bgm-lyric-secondary]').textContent==='채팅창에 “수고했어”라고 쳐');
+    async function verifyTranslationPlacement(time){
+      assert.equal(await bilingualMain.isVisible(),false);
+      assert.equal(await bilingualSecondary.isVisible(),false);
+      await bilingualPage.locator('audio').evaluate(el=>el.play());
+      await bilingualSecondary.waitFor({state:'visible'});
+      assert.ok((await bilingualSecondary.boundingBox()).y>(await bilingualMain.boundingBox()).y);
+      await bilingualPage.locator('audio').evaluate(el=>el.pause());
+      await bilingualSeek(time);
+    }
     assert.equal(await bilingualMain.textContent(),'I type good game');
     assert.equal(await bilingualSecondary.getAttribute('data-bgm-lyric-preview'),null);
     assert.equal(await bilingualSecondary.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     assert.equal(await bilingualMain.locator('[data-bgm-lyric-word]').first().evaluate(el=>el.style.getPropertyValue('--bgm-fill')),'50.0%');
-    assert.ok((await bilingualSecondary.boundingBox()).y>(await bilingualMain.boundingBox()).y);
+    await verifyTranslationPlacement(1);
     await bilingualPage.getByRole('button',{name:'전체 가사',exact:true}).click();
     const activeBilingual=bilingualPage.locator('[data-bgm-lyrics-row][aria-current="true"]');
     assert.equal(await activeBilingual.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
@@ -488,7 +504,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await bilingualSeek(6.2);
     await bilingualPage.waitForFunction(()=>document.querySelector('[data-bgm-lyric-secondary]').textContent==='(그날의 나에게)');
     assert.equal(await bilingualMain.textContent(),'あの日の僕へ');
-    assert.ok((await bilingualSecondary.boundingBox()).y>(await bilingualMain.boundingBox()).y);
+    await verifyTranslationPlacement(6.2);
     assert.equal(await bilingualSecondary.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     assert.equal(await bilingualMain.locator('[data-bgm-lyric-word]').first().evaluate(el=>el.style.getPropertyValue('--bgm-fill')),'40.0%');
     await bilingualPage.getByRole('button',{name:'전체 가사',exact:true}).click();
