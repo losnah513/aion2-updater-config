@@ -6,9 +6,9 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const base='http://127.0.0.1:'+server.address().port;
 for(const [route,width]of [['/hof/',1440],['/m/hof/',320],['/admin/',1440]]){
- const page=await browser.newPage({viewport:{width,height:800}});await isolatePlaywrightPage(page);
+ const context=await browser.newContext({viewport:{width,height:800}});const page=await context.newPage();await isolatePlaywrightPage(page);
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.fallback():r.abort());await page.goto(base+route);
- await page.evaluate(()=>{window.session={token:'offline-session-one'};window.summary={ok:true,totalCount:0};window.KinojoAuthSessionCore={getSession:()=>window.session};window.KinojoApi={getAction:async()=>window.defer?await new Promise(r=>window.release=r):window.summary};});
+ await page.evaluate(()=>{window.session={token:'offline-session-one'};window.summary={ok:true,totalCount:0};window.account={id:101};window.KinojoAuthSessionCore={getSession:()=>window.session,getAccount:()=>window.account};window.KinojoApi={getAction:async()=>window.defer?await new Promise(r=>window.release=r):window.summary};});
  await page.addScriptTag({url:base+'/bridge.js'});
  const send=async data=>page.evaluate(async d=>{window.summary=d;await window.KinojoApi.getAction('notificationSummary',{});},data);
  const payload=(bytes,key='a'.repeat(32))=>({ok:true,totalCount:0,storageAlert:{databaseBytes:bytes,alertBytes:400000000,targetBytes:500000000,loginKey:key}});
@@ -29,20 +29,57 @@ for(const [route,width]of [['/hof/',1440],['/m/hof/',320],['/admin/',1440]]){
  const card=page.locator('.kinojo-admin-notification-card');
  await card.waitFor({state:'visible',timeout:3500});
  assert.match(await card.innerText(),/지켈 21:40/);
- await card.locator('button').click();await page.waitForTimeout(350);
+ await send(row);
+ await card.getByRole('button',{name:kind==='change'?'확인':'알림 닫기'}).click();
+ await card.waitFor({state:'detached'});
+ await page.evaluate(()=>{
+   window.dispatchEvent(new CustomEvent('kinojo:auth-changed',{detail:{loggedIn:false}}));
+   sessionStorage.clear();
+   window.dispatchEvent(new CustomEvent('kinojo:auth-changed',{detail:{loggedIn:true}}));
+ });
+ row.calendarAlerts[0].at='2026-12-24T12:00:00Z';
  await send(row);assert.equal(await card.count(),0);
  }
+ const changed={ok:true,calendarAlerts:[{kind:'change',at:'2026-12-24T12:00:00Z',msg:'지켈 22:00'}]};
+ const notice=page.locator('.kinojo-admin-notification-card');
+ for(const id of [101,102]){
+   await page.evaluate(id=>window.account={id},id);
+   await send(changed);
+   await notice.getByRole('button',{name:'확인'}).click();
+   await notice.waitFor({state:'detached'});
+ }
+ await page.evaluate(()=>window.account={id:101});
+ await send(changed);assert.equal(await notice.count(),0);
+ // A second tab must follow explicit acknowledgements without losing queued updates.
+ const other=await context.newPage();
+ await isolatePlaywrightPage(other);
+ await other.goto(base+route);
+ const batch={ok:true,calendarAlerts:['일반 이벤트 시간표 갱신 · 20261223 · 공식 매칭 우선','다음 일정'].map((msg,i)=>({kind:'change',msg,at:'2026-12-24T12:0'+(2-i)+':00Z'}))};
+ await other.evaluate(data=>{
+   window.KinojoAuthSessionCore={getSession:()=>({mainCharacter:'관리자'}),getAccount:()=>({id:101})};
+   window.KinojoApi={getAction:async()=>data};
+ },batch);
+ await other.addScriptTag({url:base+'/bridge.js'});
+ await send(batch);
+ await other.getByText(batch.calendarAlerts[0].msg).waitFor({timeout:5000});
+ if(process.env.CHARACTER_UI_EVIDENCE)await notice.screenshot({path:path.join(process.env.CHARACTER_UI_EVIDENCE,'admin-notice-'+width+'.png')});
+ await notice.getByRole('button',{name:'알림 닫기'}).click();
+ await other.getByText('다음 일정').waitFor({timeout:3000});
+ await other.getByRole('button',{name:'확인'}).click();
+ await notice.waitFor({state:'detached'});
+ await other.close();
+ await send(batch);assert.equal(await notice.count(),0);
  for(const [type,hash]of [['code','#requests'],['image','#members/character-images']]){
  await send(type==='code'?{ok:true,totalCount:1,latestCodeRequest:{requestId:'fixture-code',characterName:'Synthetic',createdAt:'2026-11-06T00:00:00Z'}}:{ok:true,totalCount:1,latestImageRequest:{requestId:'fixture-image',characterName:'Synthetic',createdAt:'2026-11-06T00:01:00Z'}});
  const card=page.locator('.kinojo-admin-notification-card');await card.waitFor({state:'visible'});
  const popupPromise=page.waitForEvent('popup');
- if(type==='image'){await card.focus();await page.keyboard.press('Enter');}else await card.click();
+ if(type==='image'){await card.locator('a').focus();await page.keyboard.press('Enter');}else await card.click();
  const popup=await popupPromise;await popup.waitForLoadState('domcontentloaded');assert.equal(new URL(popup.url()).hash,hash);
  assert.equal(page.url(),base+route);assert.equal(await popup.evaluate(()=>window.opener===null),true);await popup.close();
- await card.locator('button').click();await page.waitForTimeout(300);
+ await card.waitFor({state:'detached'});
  }
  }else{await send({ok:true,latestCodeRequest:{requestId:'never-render',characterName:'Synthetic'}});assert.equal(await page.locator('.kinojo-admin-notification-card').count(),0);}
- await page.close();
+ await context.close();
 }
 console.log('PASS: >400MB boundary, per-login dedupe/relogin, admin+PC+320px dialog, Escape, notification mouse/keyboard new tabs and opener isolation; original URL preserved');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1});

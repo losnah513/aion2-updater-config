@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "e5d1286aa4bf000aea82ef3f71cb9a50f863d00fdf32ee00b6dd4e98b6c7d1e2"
+      "sha256": "aa8c579eeaa4ec57f7a6831c14d0cbcbfb5331354e2d78f062102c4cfd8b17f6"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "a5ca43d3d6c60868313c5e1a1cbb43d4e6298485d966fe108ec5a8e10b727ba6"
+      "sha256": "f6b6e0c9503bfbbe3795e9a4702b5cb8df1ad36e6b6b7df86a5e1f4a1695b613"
     },
     {
       "path": "supabase/config.toml",
@@ -296,6 +296,22 @@
       "previousSha256": "8c6dfad589ce9ffdfd7909004b66d5ae94d954add89c838634060eb69ee48f3a",
       "sha256": "d4d86d3c780151d867e355d278b08d706c29b7cb45b02f100d3ffdb71033968a",
       "validation": "Verified parent hash. Character refresh scripts, migrations and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-25",
+      "scope": "Shared page theme and legion controls stylesheets (#710)",
+      "path": "admin/index.html",
+      "previousSha256": "e5d1286aa4bf000aea82ef3f71cb9a50f863d00fdf32ee00b6dd4e98b6c7d1e2",
+      "sha256": "aa8c579eeaa4ec57f7a6831c14d0cbcbfb5331354e2d78f062102c4cfd8b17f6",
+      "validation": "Removing only the two stylesheet links and their spacing reproduces the previous hash. Character refresh scripts, migrations and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-25",
+      "scope": "Shared page theme and legion controls stylesheets (#710)",
+      "path": "m/admin/index.html",
+      "previousSha256": "a5ca43d3d6c60868313c5e1a1cbb43d4e6298485d966fe108ec5a8e10b727ba6",
+      "sha256": "f6b6e0c9503bfbbe3795e9a4702b5cb8df1ad36e6b6b7df86a5e1f4a1695b613",
+      "validation": "Removing only the two stylesheet links and their spacing reproduces the previous hash. Character refresh scripts, migrations and deployment authorization unchanged."
     }
   ]
 }
