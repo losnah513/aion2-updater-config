@@ -147,7 +147,8 @@ const root=path.resolve(__dirname,'..');
      A.state.characters=Array.from({length:count},(_,i)=>({characterId:100+i,characterName:i===0?'아주긴캐릭터이름으로가로넘침을확인합니다':'제외'+i,lookupPolicy:{eligible:false,reason:'AUTO_NO_ACTIVITY',activityReasonCodes:['SERVER_TRANSFER','NO_CURRENT_SANCTUARY','NO_MANAGED_LEGION','UNKNOWN']}}));
      A.renderCharacters();
     },count);
-    const metrics=await page.locator('#characterList').evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,height:el.getBoundingClientRect().height,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth}));
+    // Compare layout height independently of the shared entrance transform.
+    const metrics=await page.locator('#characterList').evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,height:el.offsetHeight,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth}));
     assert.equal(metrics.columns,width===1440?3:width===900?2:1);
     assert.ok(metrics.height<=420,'bounded scroller');
     assert.ok(metrics.scrollWidth<=metrics.clientWidth+1,'no internal horizontal overflow '+JSON.stringify({width,count,...metrics}));
@@ -160,7 +161,7 @@ const root=path.resolve(__dirname,'..');
      await first.locator('.admin-character-reason-chip').first().click();
      assert.notEqual(await first.getAttribute('open'),null,'chip opens native detail');
      const peer=await page.locator('[data-character-id="101"]').boundingBox();assert.ok(peer.height<75,'peer does not stretch');
-     assert.equal(await page.locator('#characterList').evaluate(el=>el.getBoundingClientRect().height),metrics.height);
+     assert.equal(await page.locator('#characterList').evaluate(el=>el.offsetHeight),metrics.height);
      await first.locator(':scope > summary').focus();await page.keyboard.press('Enter');
      assert.equal(await first.getAttribute('open'),null);
      await page.locator('#characterList').focus();await page.keyboard.press('End');
