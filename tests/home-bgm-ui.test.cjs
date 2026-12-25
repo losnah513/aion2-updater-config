@@ -124,9 +124,9 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     }
     const base = url.pathname.startsWith('/m/') ? '/m/' : '/';
     const label = url.pathname.includes('ranking') ? '순위 화면' : url.pathname.includes('hof') ? '명예의 전당 화면' : '홈 화면';
-    res.end('<meta name="viewport" content="width=device-width"><title>'+label+'</title><link rel="stylesheet" href="/ui/kinojo-design.css"><link rel="stylesheet" href="/ui/kinojo-home-bgm.css"><body data-kinojo-layout="home"><main><h1>'+label+'</h1><button id="homeAction" onclick="this.dataset.clicked=1">홈 동작</button>'+
+    res.end('<meta name="viewport" content="width=device-width"><title>'+label+'</title><link rel="stylesheet" href="/ui/kinojo-design.css"><link rel="stylesheet" href="/ui/kinojo-home-bgm.css"><link rel="stylesheet" href="/ui/kinojo-bgm-meter.css"><body data-kinojo-layout="home"><main><h1>'+label+'</h1><button id="homeAction" onclick="this.dataset.clicked=1">홈 동작</button>'+
       '<nav><a href="'+base+'ranking/?period=week#top">순위</a> <a href="'+base+'hof/">명예의 전당</a> <a href="'+base+'">홈</a> <a href="'+base+'hof/" target="_blank">새 탭</a></nav></main>'+
-      support+'<script src="/ui/kinojo-home-bgm.js"></script><script src="/ui/kinojo-bgm-navigation.js"></script><script type="module" src="/ui/kinojo-bgm-dismiss.js"></script><script type="module" src="/ui/kinojo-bgm-cover.js"></script>');
+      support+'<script src="/ui/kinojo-home-bgm.js"></script><script src="/ui/kinojo-bgm-navigation.js"></script><script type="module" src="/ui/kinojo-bgm-dismiss.js"></script><script type="module" src="/ui/kinojo-bgm-cover.js"></script><script type="module" src="/ui/kinojo-bgm-meter.js"></script>');
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
@@ -165,6 +165,13 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       await page.getByRole('button',{name:'일시정지'}).waitFor();
       await page.waitForFunction(()=>document.querySelector('audio').currentTime>0);
       await page.getByRole('button',{name:'일시정지'}).click();
+      const meter=page.locator('.bgm-meter');
+      assert.ok(await meter.evaluate(el=>el.scrollWidth<=el.clientWidth && el.clientHeight>=20));
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.bgm-sky i')).animationPlayState==='paused');
+      const bounds=await meter.boundingBox();
+      const point={position:{x:bounds.width/2,y:10}};
+      if(width<1000)await meter.tap(point);else await meter.click(point);
+      await page.waitForFunction(()=>Math.abs(document.querySelector('audio').currentTime-4)<.25);
       await openOptions(page);
       const options=page.locator('[data-bgm-more]');
       await home.evaluate(el=>delete el.dataset.clicked);
@@ -264,7 +271,14 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const title=await page.locator('[data-bgm-title]').textContent();
       await openOptions(page);
       const volume=page.getByRole('slider',{name:'볼륨',exact:true});
-      await volume.fill('37');
+      for(const level of [0,100,37]){
+        await volume.fill(String(level));
+        const tip=page.locator('.bgm-level');
+        assert.equal(await tip.innerText(),level+'%');
+        const rect=await tip.boundingBox();
+        assert.ok(rect.x>=0 && rect.x+rect.width<=width && rect.y+rect.height<=(await volume.boundingBox()).y);
+      }
+      await page.locator('.bgm-level').waitFor({state:'hidden',timeout:2500});
       await page.getByRole('button',{name:'음소거',exact:true}).click();
       await page.getByRole('link',{name:'순위',exact:true}).click();
       await page.waitForURL(base+rank);
