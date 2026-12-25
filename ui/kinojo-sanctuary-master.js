@@ -255,11 +255,6 @@
   }
 
   async function init(){
-    // The drawer is shared across public web pages, outside the packaged app.
-    // Load the overlay handler after parsing, independently of menu data.
-    if (window === window.top && document.querySelector('script[src*="kinojo-home-bgm.js"]')) {
-      import('./kinojo-bgm-dismiss.js?v=2026122501').catch(err=>console.warn('BGM dismissal unavailable',err));
-    }
     try{
       const cached = readCache();
       if(cached?.items?.length) renderAll(cached);
