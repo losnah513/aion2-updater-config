@@ -305,3 +305,6 @@ body:has(#kinojoTopNav a.active[href$="/arcana/"]) {
   }
   .kinojo-bgm-lyrics, .kinojo-bgm-lyrics * {pointer-events:none}
 }
+
+/* The transport tracks pause, resume and end, including media-key changes. */
+.kinojo-home-bgm:not(:has([data-bgm-play][data-playing="true"])) .kinojo-bgm-lyrics {display:none!important}
