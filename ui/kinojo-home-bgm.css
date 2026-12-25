@@ -1,6 +1,6 @@
 /* Fixed player and shared controls */
 .kinojo-home-bgm {
-  --button:42px; --blue:#1956b7; --line:#dce4f0;
+  --button:42px; --blue:var(--kj-blue,#1956b7); --line:var(--kj-line,#dce4f0);
   position:fixed; inset:auto 0 0; z-index:10030; isolation:isolate;
   padding:0 0 env(safe-area-inset-bottom,0px); background:white; color:#142642;
   border-top:1px solid var(--line); box-shadow:0 -4px 22px #0d27531a;
@@ -47,14 +47,13 @@
 .kinojo-home-bgm input::-moz-range-progress {background:var(--fill)}
 .kinojo-bgm-volume input {width:clamp(70px,8vw,98px)}
 .kinojo-bgm-status:not(:empty) {display:block;text-align:center;padding:0 8px 4px}
-.kinojo-bgm-slide {display:grid;grid-template-rows:0fr;transition:grid-template-rows .36s cubic-bezier(.22,.72,.22,1)}
+.kinojo-bgm-slide {display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--kj-slide,.36s) var(--kj-ease,cubic-bezier(.22,.72,.22,1))}
 .bgm-expanded .kinojo-bgm-slide {grid-template-rows:1fr}
 .bgm-clip {min-height:0;overflow:hidden}
 .bgm-panel {padding:12px 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(12px);transition:.32s}
 .bgm-expanded .bgm-panel {opacity:1;transform:none}
 .bgm-band,.kinojo-bgm-dialog header {
-  color:white;background-image:radial-gradient(circle at 12px 7px,#beeaff 0,transparent 1.6px),radial-gradient(circle at 51px 24px,#deefff 0,transparent 1.3px),radial-gradient(circle at 88px 14px,#99dcff,#75ceff70 1px,transparent 4px),linear-gradient(110deg,#162e56,#235cb7);
-  background-size:137px 53px,99px 37px,181px 61px,100% 100%
+  color:white;background:var(--kj-sky,linear-gradient(110deg,#162e56,#235cb7))
 }
 .bgm-band {padding:13px 18px;gap:26px;border-radius:16px}
 .bgm-progress {flex:1;min-width:0;gap:12px}
@@ -75,14 +74,6 @@
 }
 @media(forced-colors:active){ .kinojo-bgm-lyrics [data-bgm-lyric-word]{background:none;color:CanvasText}}
 
-/* Keep rounding local under the shared shell and data-page resets. */
-.kinojo-home-bgm :is(button,.kinojo-bgm-cover-art,.bgm-rail) {--kinojo-radius:11px}
-.kinojo-home-bgm .bgm-band {--kinojo-radius:16px}
-.kinojo-home-bgm dialog {--kinojo-radius:18px}
-.kinojo-home-bgm dialog :is(header,.bgm-square,.kinojo-bgm-lyrics-art,.kinojo-bgm-tracks,.kinojo-bgm-cover-nav) {--kinojo-radius:0px}
-@layer kinojo-surfaces {
-  body[data-kinojo-layout] .kinojo-home-bgm :is(button,dialog) {border-radius:var(--kinojo-radius)!important}
-}
 /* Dialogs */
 .kinojo-home-bgm dialog {width:min(480px,100% - 28px);max-width:none;max-height:calc(100dvh - 20px);border:0;border-radius:18px;padding:0;margin:auto;background:white;color:#142642;box-shadow:0 24px 90px #030e244a;overflow:hidden}
 .kinojo-bgm-dialog::backdrop {background:#081b38a3;backdrop-filter:blur(3px)}
@@ -95,10 +86,10 @@
 .kinojo-bgm-tracks::-webkit-scrollbar,.kinojo-bgm-lyrics-body::-webkit-scrollbar,.bgm-clip::-webkit-scrollbar {display:none}
 .kinojo-bgm-tracks {padding:0 10px;max-height:min(476px,100dvh - 160px);overflow-y:auto;scroll-snap-type:y proximity}
 .kinojo-bgm-tracks button {
-  --kinojo-radius:0px;  display:flex;align-items:center;gap:10px;scroll-snap-align:start;width:100%;height:68px;justify-content:start;
+    display:flex;align-items:center;gap:10px;scroll-snap-align:start;width:100%;height:68px;justify-content:start;
   text-align:left;padding:8px;color:#152946;border-radius:0;border-color:transparent;border-bottom-color:#e7edf5
 }
-.kinojo-bgm-tracks button[aria-current] {--kinojo-radius:12px;background:#eff5ff;border-radius:12px;border-color:#c6dafd;color:#1656b8}
+.kinojo-bgm-tracks button[aria-current] {background:#eff5ff;border-radius:12px;border-color:#c6dafd;color:#1656b8}
 .kinojo-bgm-tracks button>span:nth-child(3) {flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
 .kinojo-bgm-tracks small {display:block;font-weight:500;color:#526886}
 .kinojo-bgm-cover-art {position:relative;display:grid;place-items:center;width:46px;height:46px;background:#dceaff;color:#1853b3;border-radius:10px;overflow:hidden;flex:none}
@@ -169,7 +160,7 @@ body.kinojo-bgm-host>:not([data-home-bgm]):not(.kinojo-bgm-page){display:none!im
   .kinojo-home-bgm button[aria-label][title]:not([data-bgm-track]):hover::after {content:attr(title)}
   .kinojo-home-bgm button:is([data-bgm-more],[data-bgm-video],form button)[aria-label]:hover::after {right:0;left:auto;transform:none}
   .kinojo-bgm-dialog header button[aria-label]:hover::after {top:100%;bottom:auto}
-  .bgm-expanded .bgm-clip {overflow:visible;transition:overflow 0s .36s}
+  .bgm-expanded .bgm-clip {overflow:visible;transition:overflow 0s var(--kj-slide,.36s)}
 }
 @media(max-width:1000px){
   .kinojo-bgm-inner {grid-template-columns:1fr auto auto}

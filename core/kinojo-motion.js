@@ -205,39 +205,6 @@
     panel.setAttribute('aria-hidden',String(!open));
     panel.inert=!open;
   }
-  function bgm(root){
-    if(!root||root.dataset.v3Bgm)return;
-    const inner=root.querySelector('.kinojo-bgm-inner'), track=root.querySelector('.kinojo-bgm-track');
-    const lyrics=root.querySelector('.kinojo-bgm-lyrics'), fullLyrics=root.querySelector('[data-bgm-full-lyrics]');
-    const line=root.querySelector('[data-bgm-lyric-line]'), audio=root.querySelector('audio');
-    const play=root.querySelector('[data-bgm-play]'), options=root.querySelector('.kinojo-bgm-track-tools');
-    if(!inner||!track||!lyrics||!line||!audio||!play||!fullLyrics||!options)return;
-    root.dataset.v3Bgm='true';
-    const volume=root.querySelector('.kinojo-bgm-compact-volume');
-    const hideVolume=()=>{if(volume)volume.open=false;};
-    matchMedia('(width < 900px)').addEventListener('change',hideVolume);
-    hideVolume();
-    lyrics.classList.add('v3-bgm-lyrics'); lyrics.setAttribute('aria-live','off');
-    track.insertAdjacentElement('afterend',lyrics);
-    track.insertAdjacentHTML('afterbegin','<span class="v3-eq" aria-hidden="true"><i></i><i></i><i></i></span>');
-    inner.insertAdjacentHTML('beforeend','<i class="v3-bgm-progress" aria-hidden="true"></i>');
-    const media=matchMedia('(max-width:760px)');
-    function placeLyricsButton(){if(media.matches)options.append(fullLyrics);else play.before(fullLyrics);}
-    media.addEventListener('change',placeLyricsButton);
-    placeLyricsButton();
-    const idle=document.createElement('p');idle.className='v3-lyrics-idle';idle.textContent='재생하면 가사가 여기에 나와요';
-    lyrics.append(idle);
-    function cue(){
-      idle.hidden=!audio.paused||!line.hidden;
-      if(line.hidden)return;
-      line.classList.remove('v3-lyric-enter'); void line.offsetWidth; line.classList.add('v3-lyric-enter');
-    }
-    new MutationObserver(cue).observe(line,{childList:true,attributes:true,attributeFilter:['hidden']});
-    function playback(){root.style.setProperty('--v3-play',Number.isFinite(audio.duration)&&audio.duration>0?audio.currentTime/audio.duration:0);if(line.hidden)cue();}
-    for(const event of ['timeupdate','loadedmetadata','play','pause','emptied'])audio.addEventListener(event,playback);
-    cue();
-    playback();
-  }
   function autoFade(target){
     if(target.hasAttribute('data-k-scroll')||target.classList.contains('v3-fades')||scrolls.has(target))return;
     if(!target.getClientRects().length)return;
@@ -267,7 +234,6 @@
     document.querySelectorAll('[data-k-scroll]').forEach(list=>fades(list,list.parentElement,list.hasAttribute('data-k-horizontal')));
     document.body.querySelectorAll('main,section,article,aside,div,ul,ol,nav,dialog,menu,table,tbody').forEach(autoFade);
     for(const [node,update] of scrolls){if(node.isConnected)update();else{scrolls.delete(node);resize.unobserve(node);}}
-    bgm(document.querySelector('.kinojo-bgm-compact'));
   }
   function refresh(){if(!queued){queued=true;requestAnimationFrame(scan);}}
   function start(){
@@ -289,7 +255,7 @@
       image.remove();
     },true);
     document.fonts?.ready.then(refresh);
-    new MutationObserver(events=>{if(events.some(e=>!e.target.closest?.('.v3-bgm-lyrics')))refresh();documentFades();}).observe(document.body,{childList:true,subtree:true});
+    new MutationObserver(events=>{if(events.some(e=>!e.target.closest?.('[data-home-bgm]')))refresh();documentFades();}).observe(document.body,{childList:true,subtree:true});
     document.addEventListener('click',e=>{
       const a=e.target.closest('a[href]');
       if(!e.defaultPrevented&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&a&&a.target!=='_blank'&&a.origin===location.origin&&a.pathname!==location.pathname)progress();

@@ -75,7 +75,7 @@ body:not(.kinojo-page-admin):not(:has([data-home-bgm])){--kinojo-shell-bottom:0p
   --kinojo-accent-hover: #194b9e;
   --kinojo-accent-soft: #eaf1ff;
   --kinojo-focus: #3a6cc9;
-  --kinojo-radius: 0px;
+  --kinojo-radius: 0px; /* Structural edges stay flush. Controls opt into kj-controls. */
   --kinojo-gutter: 24px;
   --kinojo-content-width: 1280px;
   --kinojo-page-width: min(var(--kinojo-content-width), 100% - 2 * var(--kinojo-gutter));
@@ -243,7 +243,7 @@ body[data-kinojo-layout]:not(.kinojo-shell-page, .kinojo-page-admin) {
 
 @layer kinojo-shell-chrome {
   .kinojo-shell-page,
-  .kinojo-shell-page *,
+  .kinojo-shell-page :where(:not(button,input,textarea,select,dialog,summary,[role=button],[role=tab],.kinojo-home-bgm *)),
   .kinojo-shell-page *::before,
   .kinojo-shell-page *::after {
     border-radius: var(--kinojo-radius) !important;

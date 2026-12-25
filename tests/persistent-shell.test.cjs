@@ -23,7 +23,7 @@ async function test(browser,width){
       const [top,sub,player]=window.shellNodes.map(n=>n.getBoundingClientRect());
       const frame=document.querySelector('.kinojo-bgm-page:not([hidden])')?.getBoundingClientRect();
       return top.y===0&&Math.abs(sub.y-top.bottom)<2&&Math.abs(player.bottom-innerHeight)<2&&
-        (!frame||Math.abs(frame.top-sub.bottom)<2&&Math.abs(frame.bottom-player.top)<2);
+        (!frame||Math.abs(frame.top-(getComputedStyle(window.shellNodes[1]).visibility==="hidden"?top.bottom:sub.bottom))<2&&Math.abs(frame.bottom-player.top)<2);
     });
     assert.ok(await p.evaluate(()=>window.shellNodes.every(n=>n&&n.isConnected)));
   };
@@ -34,15 +34,24 @@ async function test(browser,width){
   const child=p.frameLocator('.kinojo-bgm-page');
   try{
     await check();
+    assert.equal(await p.locator('[data-bgm-play]').evaluate(el=>getComputedStyle(el).borderRadius),'11px');
+    const more=p.locator('[data-bgm-more]');
+    await more.click();
+    await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>0);
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await more.click();
+    await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight===0);
+    assert.equal(await more.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+    await p.emulateMedia({reducedMotion:'no-preference'});
     if(mobile)await menu('ARCANA');
     else await p.locator('#kinojoTopNav a').filter({hasText:'아르카나'}).click();
-    const row=p.locator('#kinojoFrameRow');
-    await row.locator('button').first().waitFor();
+
+    const lookup=child.getByRole('button',{name:'캐릭터 조회',exact:true});
+    await lookup.waitFor();
     await check();
-    if(mobile){
-      await row.getByText('클래스 선택').click();
-      await child.locator('#arcanaMobileClassDialog [data-class-key="cleric"]').click();
-    }else await row.getByText('치유성').click();
+    await lookup.click();
+    await child.locator('#kjChoice[open]').waitFor();
+    await child.locator('#kjChoice .kjX').click();
     assert.equal(await p.evaluate(()=>{
       const child=document.querySelector('.kinojo-bgm-page').contentWindow;
       let count=0;
@@ -97,32 +106,26 @@ async function test(browser,width){
         }
       }
     }
-    await row.getByText('필터').click();
+    await child.locator('.kinojo-page-filter > summary').click();
     await child.locator('.kinojo-page-filter-panel:visible').first().waitFor();
     await check();
     await menu('키노조 알리미');
-    await child.locator('#apk').waitFor();
-    assert.equal(await child.locator('#apk').isEnabled(),mobile);
-    assert.equal(await child.locator('.apple').getAttribute('href'),'/app/');
+    await child.locator('#dots button').last().click();
+    await child.locator('[data-os="1"]:visible').click();
+    await child.locator('dialog[open] button').click();
     await check();
-    await child.locator('#iosTab').click();
-    await child.locator('#iosPanel .apple').waitFor();
-    assert.equal(await child.locator('#androidPanel').isVisible(),false);
-    await child.locator('#androidTab').click();
     await p.goBack();
-    await row.getByText('필터').waitFor();
+    await child.locator('.kinojo-page-filter > summary').waitFor();
     await p.goForward();
-    await child.locator('#apk').waitFor();
+    await child.locator('#next').waitFor();
     await menu('명예의 전당');
     await p.waitForURL(start);
     await check();
     await p.goto('https://kinojo.info/alert/');
-    const intro=await p.locator('#alertContent article').boundingBox();
-    const panel=await p.locator('#alertContent section').boundingBox();
-    assert.ok(width<660 ? panel.y>=intro.y+intro.height-1 : panel.x>=intro.x+intro.width);
-    await p.locator('#androidTab').press(width<660?'ArrowRight':'ArrowDown');
-    await p.locator('#iosPanel .apple').waitFor();
-    assert.equal(await p.locator('#apk').isVisible(),false);
+    await p.locator('#dots button').last().click();
+    await p.locator('[data-os="1"]:visible').click();
+    await p.locator('dialog[open] button').click();
+    assert.ok(await p.locator('[data-os="0"]:visible').isVisible());
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await p.evaluate(()=>{
       window.shellNodes=['.kinojo-topbar','[data-persistent-bar]','[data-home-bgm]','audio'].map(s=>document.querySelector(s));
@@ -130,7 +133,7 @@ async function test(browser,width){
     });
     await check();
     await menu('명예의 전당');
-    await row.getByText('필터').waitFor();
+    await p.locator('#kinojoFrameRow').getByText('필터').waitFor();
     await check();
     await child.locator(".common-footer a").first().click();
     await p.locator("#drawerPagePanel.open").waitFor();

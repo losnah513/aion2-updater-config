@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "aa8c579eeaa4ec57f7a6831c14d0cbcbfb5331354e2d78f062102c4cfd8b17f6"
+      "sha256": "bdfb6037e041f7ba2211dc42ab2846b384cc124191a50cf6a5e4fe3cb17e2384"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "f6b6e0c9503bfbbe3795e9a4702b5cb8df1ad36e6b6b7df86a5e1f4a1695b613"
+      "sha256": "2a611823ff96108009d2590eabaa23ab2fe5ff8466a3200c17e7cf8e699ca0e3"
     },
     {
       "path": "supabase/config.toml",
@@ -312,6 +312,22 @@
       "previousSha256": "a5ca43d3d6c60868313c5e1a1cbb43d4e6298485d966fe108ec5a8e10b727ba6",
       "sha256": "f6b6e0c9503bfbbe3795e9a4702b5cb8df1ad36e6b6b7df86a5e1f4a1695b613",
       "validation": "Removing only the two stylesheet links and their spacing reproduces the previous hash. Character refresh scripts, migrations and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-25",
+      "scope": "Shared web design and stylesheet cache keys (#728)",
+      "path": "admin/index.html",
+      "previousSha256": "aa8c579eeaa4ec57f7a6831c14d0cbcbfb5331354e2d78f062102c4cfd8b17f6",
+      "sha256": "bdfb6037e041f7ba2211dc42ab2846b384cc124191a50cf6a5e4fe3cb17e2384",
+      "validation": "Verified parent SHA-256 and identical non-stylesheet markup. Character refresh scripts, migrations and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-25",
+      "scope": "Shared web design and stylesheet cache keys (#728)",
+      "path": "m/admin/index.html",
+      "previousSha256": "f6b6e0c9503bfbbe3795e9a4702b5cb8df1ad36e6b6b7df86a5e1f4a1695b613",
+      "sha256": "2a611823ff96108009d2590eabaa23ab2fe5ff8466a3200c17e7cf8e699ca0e3",
+      "validation": "Verified parent SHA-256 and identical non-stylesheet markup. Character refresh scripts, migrations and deployment authorization unchanged."
     }
   ]
 }

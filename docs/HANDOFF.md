@@ -1,8 +1,14 @@
+## Shared website design · 2026-12-25
+
+- Load ui/kinojo-design.css before route-specific styles on all 26 public and admin web entry points. The kj-controls layer owns the shared palette, focus, control, field and surface radii, press feedback and motion preferences. Preserve local layout dimensions, destructive action colors, game controls and the player’s own transport logic. The separately packaged app is outside this change.
+- Run tests/persistent-shell.test.cjs and tests/home-bgm-ui.test.cjs. Arcana lookup and legion filters run in their owning frame. Check both motion modes. To roll back, revert the full web styling commit including cache keys and keep the BGM player release.
+
 ## Home BGM · 2026-12-25
 
 - The shared player now keeps transport and timed lyrics visible above the bottom edge. More expands the seek bar and track actions. At 800px and below it also holds shuffle, repeat and volume. The queue scrolls vertically, and the full lyrics view keeps the square artwork below its header. Existing translation, reveal, color and playback rules still apply.
 - Pages only. The 16 entry points use cache 2026122501 for the player JS and CSS. Revert the change together to restore the previous controls. No changes to the database, Edge, audio files or admin APIs.
 - Run node --test tests/home-bgm-ui.test.cjs with Playwright and Chromium. Keep live visit counters and track votes out of browser tests.
+
 ## Home BGM · 2026-12-06
 
 - The full-lyrics dialog uses a white surface and the current track’s unblurred cover at 26% opacity. The cover stays fixed behind the scrolling text, which uses a light scrollbar track. Tracks without a cover use white. The existing BGM cover endpoint supplies the image. Pages CSS cache version: 2026120602.

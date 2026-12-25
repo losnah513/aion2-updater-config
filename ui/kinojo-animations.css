@@ -15,13 +15,13 @@
   position:relative;
 }
 .toggle-knob{
-  transition:left .25s cubic-bezier(.2,.8,.2,1), background-color .25s ease!important;
+  transition:left var(--kj-normal,.25s) var(--kj-ease,cubic-bezier(.2,.8,.2,1)), background-color var(--kj-normal,.25s) ease!important;
 }
 .sub-toggle.compact.on .toggle-knob,#subToggle.sub-toggle.on .toggle-knob{
   left:84px!important;
 }
 .toggle-text{
-  transition:padding .25s ease,color .25s ease!important;
+  transition:padding var(--kj-normal,.25s) ease,color var(--kj-normal,.25s) ease!important;
   white-space:nowrap;
 }
 
@@ -107,7 +107,7 @@
   background:linear-gradient(180deg,#fff,#f8fbff);
   box-shadow:0 5px 14px rgba(15,23,42,.09),inset 0 0 0 1px rgba(147,197,253,.18);
   transform:translate3d(var(--kinojo-tab-x),0,0);
-  transition:width .24s cubic-bezier(.2,.8,.2,1),transform .24s cubic-bezier(.2,.8,.2,1);
+  transition:width var(--kj-normal,.24s) var(--kj-ease,cubic-bezier(.2,.8,.2,1)),transform var(--kj-normal,.24s) var(--kj-ease,cubic-bezier(.2,.8,.2,1));
   pointer-events:none;
 }
 .kinojo-character-live-tabs button{
@@ -115,11 +115,11 @@
   z-index:1;
   flex:1 1 0;
   min-width:0;
-  transition:color .18s ease,transform .16s ease;
+  transition:color .18s ease,transform var(--kj-fast,.16s) ease;
 }
 .kinojo-character-live-tabs button.active{background:transparent;box-shadow:none;color:#1d4ed8}
 .kinojo-character-live-tabs button:hover:not(.active){color:#334155}
-.kinojo-character-live-panel.active{animation:kinojoCharacterPanelIn .22s cubic-bezier(.2,.8,.2,1)}
+.kinojo-character-live-panel.active{animation:kinojoCharacterPanelIn .22s var(--kj-ease,cubic-bezier(.2,.8,.2,1))}
 @keyframes kinojoCharacterPanelIn{from{opacity:.28;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
 
 /* 동작 가능한 모달 요소에 동일한 롤오버·클릭 감각을 적용한다. */
@@ -129,7 +129,7 @@
 .kinojo-character-daevanion-grid button,
 .kinojo-character-compare-selector button,
 .kinojo-detail-state>button{
-  transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s ease,background-color .16s ease,border-color .16s ease,filter .16s ease;
+  transition:transform var(--kj-fast,.16s) var(--kj-ease,cubic-bezier(.2,.8,.2,1)),box-shadow var(--kj-fast,.16s) ease,background-color var(--kj-fast,.16s) ease,border-color var(--kj-fast,.16s) ease,filter var(--kj-fast,.16s) ease;
   transform-origin:center;
   -webkit-tap-highlight-color:transparent;
 }
