@@ -4820,7 +4820,7 @@ for(const job of ArcanaApp.classService.list)if(job.icon.endsWith("class_icon_te
     const fallback=img.dataset.fallback;
     delete img.dataset.fallback;
     img.parentNode.querySelector('.skillFrame')?.remove();
-    img.removeAttribute('style');
+    img.removeAttribute('filter');
     for(const attr of ['x','y'])img.setAttribute(attr,'-16');
     for(const attr of ['width','height'])img.setAttribute(attr,'32');
     img.setAttribute('href',fallback);
@@ -5128,8 +5128,8 @@ function reset() {
     const url=entry && skillUrl(entry.icon);
     if(!url)return '<image href="'+fallback+'" x="-16" y="-16" width="32" height="32"/>';
     const border=on?(grade==='Rare'?'#58e5ab':'#64b5ff'):'#53667e';
-    const style=on?'':' style="filter:grayscale(1) brightness(.64)"';
-    return '<image data-skill="'+entry.id+'" data-fallback="'+fallback+'" href="'+url+'" x="-12" y="-12" width="24" height="24"'+style+'/>'+
+    const filter=on?'':' filter="url(#dvInactiveSkill)"';
+    return '<image data-skill="'+entry.id+'" data-fallback="'+fallback+'" href="'+url+'" x="-12" y="-12" width="24" height="24"'+filter+'/>'+
       '<rect class="skillFrame" x="-12" y="-12" width="24" height="24" rx="3" fill="none" stroke="'+border+'" stroke-width="1.4" pointer-events="none"/>';
   }
   function draw(board, list, suggested) {
@@ -5137,7 +5137,11 @@ function reset() {
     const seq = new Map(list.map((p,i)=>[p,i+1])), open=p=>p===113||seq.has(p);
     const xy=p=>[((p-1)%15)*34+17,Math.floor((p-1)/15)*34+17];
     const info={};
-    let svg='';
+    // WebKit can report a CSS filter on an SVG image without painting it.
+    // Convert to luminance at 64% brightness without filtering the frame or markers.
+    const row='0.136 0.458 0.046 0 0 ';
+    let svg='<defs><filter id="dvInactiveSkill" color-interpolation-filters="sRGB">'+
+      '<feColorMatrix type="matrix" values="'+row.repeat(3)+'0 0 0 1 0"/></filter></defs>';
     for (const [a,b] of board.links) {
       const lit=open(a)&&open(b);
       svg+='<path d="M'+xy(a)+' L'+xy(b)+'" stroke="'+(lit?'#99bef1':'#344762')+'" stroke-width="'+(lit?3:2)+'"/>';

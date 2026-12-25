@@ -23,7 +23,7 @@ jobs:
           node tests/alert-assets.cjs
           /usr/bin/python3 .github/android39/build.py base.apk apktool.jar aligned.apk
           sha256sum aligned.apk
-          echo 'b28e9842727db21ec113ac8cb435ca71074c73b7c088582210eea3c06bdbbc8f  aligned.apk' | sha256sum -c -
+          echo '9f491fa76c483ff121992d9bcba78303c8150a7bdf3ca9f19b8153822be8b181  aligned.apk' | sha256sum -c -
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs base.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging aligned.apk | grep "^package: name='info.kinojo.alert.next' versionCode='39' versionName='1.4.1'"
@@ -43,7 +43,7 @@ jobs:
           node tests/alert-assets.cjs
           /usr/bin/python3 .github/android39/build.py base.apk apktool.jar aligned.apk
           sha256sum aligned.apk
-          echo 'b28e9842727db21ec113ac8cb435ca71074c73b7c088582210eea3c06bdbbc8f  aligned.apk' | sha256sum -c -
+          echo '9f491fa76c483ff121992d9bcba78303c8150a7bdf3ca9f19b8153822be8b181  aligned.apk' | sha256sum -c -
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs base.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging aligned.apk | grep "^package: name='info.kinojo.alert.next' versionCode='39' versionName='1.4.1'"
