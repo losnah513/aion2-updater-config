@@ -62,7 +62,10 @@ async function test(browser,width){
     assert.deepEqual(await measure(),closed);
     assert.equal(await more.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
     await p.emulateMedia({reducedMotion:'no-preference'});
-    await lookup.click();
+    await more.click();
+    await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>0);
+    if(mobile)await lookup.tap();else await lookup.click();
+    assert.equal(await more.getAttribute('aria-expanded'),'false','frame activation folds the options');
     await child.locator('#kjChoice[open]').waitFor();
     await child.locator('#kjChoice .kjX').click();
     assert.equal(await p.evaluate(()=>{
