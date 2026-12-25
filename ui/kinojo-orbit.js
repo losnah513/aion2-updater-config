@@ -23,15 +23,15 @@ function installOrbit(w){
   }
   return 'url('+c.toDataURL()+')'
  })
- const selectors='#kjLogin,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome,#dvHero,#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry,.kjFlow>i,.kj-refresh-line>i,#compare button[aria-pressed=true],.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
+ const selectors='#kjLogin,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome,#dvHero,#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry,.kjFlow>i,.kj-refresh-hero,.kj-refresh-track span,.kj-refresh-line>i,#compare button[aria-pressed=true],.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
  const shadowSelectors='#actions .primary,#mobileNav button[aria-pressed=true],.meter>*,.compare.diff>.tag,.types button[aria-pressed=true]'
  const paintCSS=`background-color:#074cb3!important;background-image:${layers.join(',')},radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:${'640px 700px,'.repeat(5)}var(--ow,100vw) var(--oh,100vh),var(--ow,100vw) var(--oh,100vh)!important;background-position:${speeds.map((k,i)=>'calc(var(--ox,0px) + var(--x'+i+',0px)) calc(var(--oy,0px) + var(--y'+i+',0px))').join(',')},var(--ox,0px) var(--oy,0px),var(--ox,0px) var(--oy,0px)!important;color:white!important;text-shadow:0 1px 3px #052b7566`
  const rule=sel=>'@layer phone { :is(#orbA#orbB#orbC,'+sel+'){'+paintCSS+'}}'
  style(d.head,rule(selectors.replace(',#app .toggle.on',''))+`
  @layer phone{
  html body #app#app button.toggle.on:before{${paintCSS}}
- html body .kinojo-common-toast.kinojo-toast{position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;width:max-content!important;max-width:88vw!important;height:fit-content!important;margin:0!important;padding:13px 18px!important;text-align:center!important;border-radius:15px!important;pointer-events:none!important;z-index:2147483646!important}
- html body #dvHero:before,html body #dvHero:after,html body #kjLogin:after,html body #app .hero .tag:before{background-image:none!important}
+ html body .kinojo-common-toast{position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;width:max-content!important;max-width:88vw!important;height:fit-content!important;margin:0!important;padding:13px 18px!important;text-align:center!important;border-radius:15px!important;pointer-events:none!important;z-index:2147483646!important}
+ html body .kjFlow>i:before,html body #dvHero:before,html body #dvHero:after,html body #kjLogin:after,html body #app .hero .tag:before{background-image:none!important}
  }`)
  let sr,targets=[],dirty=true,position=true,base=null,x=0,y=0,dx=0,dy=0,last=0
  const root=d.documentElement,reduce=w.matchMedia('(prefers-reduced-motion:reduce)')
@@ -58,6 +58,12 @@ function installOrbit(w){
    style(sr,rule(shadowSelectors)+`
    #actions#actions{display:grid!important;grid-template-columns:1fr 1.36fr 1fr!important;gap:6px!important;width:min(100%,540px)!important;justify-self:center!important;margin-inline:auto!important;padding:4px 6px!important;box-sizing:border-box}
    #actions#actions button{min-width:0!important;height:42px!important;min-height:40px!important;padding:3px!important}
+   @media(min-width:640px) and (max-width:1049px) and (max-height:480px){
+    :host(#kjLoadout){grid-template-columns:1fr minmax(0,48%) 1fr!important}
+    #mobileNav#mobileNav{display:grid!important;grid-template-columns: .68fr 1fr 1.15fr;gap:1px;min-width:0}
+    #mobileNav#mobileNav button{padding:0 1px!important;min-width:0;font-size:clamp(11px,1.45vw,13px)!important;white-space:normal;word-break:keep-all}
+    #actions#actions button{font-size:12px!important}
+   }
    #workspace :is(#ring,#card) .compare:not(.single){grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr)!important;column-gap:clamp(8px,1.6vw,16px)!important}
    #workspace .compare:not(.single)>.option{justify-content:flex-end!important;text-align:right;padding:0!important}
    #workspace .compare:not(.single)>.option>strong{margin-right:auto}
@@ -138,7 +144,12 @@ function installOrbit(w){
   function switcher(){
    const row=make('div','orbSwitch')
    for(const [i,t] of ['활성 효과','비활성 효과'].entries()){
-    const b=button(t,()=>{inactive=!!i;effects()})
+    const b=button(t,()=>{
+     if(inactive===!!i)return
+     const container=row.parentNode,restore=d.activeElement===b
+     inactive=!!i;effects()
+     if(restore)container.querySelector('.orbActive')?.focus({preventScroll:true})
+    })
     b.setAttribute('aria-pressed',String(!!i===inactive));b.classList.toggle('orbActive',!!i===inactive);row.append(b)
    }return row
   }
@@ -343,6 +354,10 @@ html body .dv .orbSide .orbCards img{flex:none;width:22px;height:22px}
 html body .dv .orbSide .orbCards span{font-size:12px;line-height:1.25;word-break:keep-all;white-space:normal}
 html body .dv .orbWeb .board .orbBar:has(.orbSwitch){display:none}
 }
+html body .dv #workspace.orbWeb .board:has(#tabs){height:max(430px,calc(100dvh - 258px))!important}
+html.kinojo-content-only body .dv #workspace.orbWeb .board:has(#tabs){height:max(430px,calc(100dvh - 147px))!important}
+html body .dv #workspace.orbWeb .board #tabs#tabs .orbGem{border-radius:50%!important}
+html body .dv #workspace.orbWeb .board #tabs#tabs>button{border-radius:10px!important}
 `)
  }
 }
