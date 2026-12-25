@@ -75,6 +75,7 @@ def build(base, tool, output):
                     data[968:978] = '1.4.2'.encode('utf-16le')
                 elif name == 'assets/index.html':
                     data = data.replace(b'1.4.1', b'1.4.2')
+                    data = subprocess.check_output(['node','scripts/alert-settings.cjs'], input=data, cwd=ROOT)
                 elif name == 'assets/site/arcana/js/skillSelector.js':
                     data = subprocess.check_output(['node','scripts/alert-preview.cjs'], input=data, cwd=ROOT)
                 if name in ('assets/site/arcana/js/skillSelector.js','assets/site/arcana/board/index.html'):

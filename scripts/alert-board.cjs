@@ -79,7 +79,7 @@ function android(src){
 if(process.argv[2]==='android'){
   fs.writeFileSync(process.argv[3],android(fs.readFileSync(process.argv[3],'utf8')));
 }else{
-  let index=require('./alert-shell.cjs')(read('app/index.html'),true);fs.writeFileSync('app/index.html',index);
+  let index=require('./alert-settings.cjs')(require('./alert-shell.cjs')(read('app/index.html'),true));fs.writeFileSync('app/index.html',index);
   const overlay='app/character-panel.json';
   const pack=JSON.parse(read(overlay));
   const selector=pack['/arcana/js/skillSelector.js'];

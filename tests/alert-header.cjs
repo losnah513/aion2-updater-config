@@ -62,6 +62,7 @@ server.listen(0,'127.0.0.1',async()=>{
  await p.route('https://**/*',route=>route.abort());
  await p.goto('http://127.0.0.1:'+server.address().port+'/app/');
  await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:20000});
+ await p.locator('[data-a="choose:지켈"]').tap();
  const header=p.locator('#app>header'),login=p.locator('#kjLogin');
  await login.waitFor();
  await header.evaluate(el=>window.initialHeader=el);
