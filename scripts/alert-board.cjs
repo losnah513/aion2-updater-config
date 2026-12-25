@@ -19,6 +19,13 @@ function panel(){
   for(const f of fs.readdirSync('daevanion/data').sort()){
     if(f.endsWith('.json'))data[f.slice(0,-5)]=read('daevanion/data/'+f);
   }
+  const skillFiles={};
+  data.skills=read('daevanion/skills/index.json');
+  for(const skills of Object.values(JSON.parse(data.skills))){
+    for(const {icon} of Object.values(skills)){
+      skillFiles[icon]??=fs.readFileSync('daevanion/skills/'+icon+'.webp').toString('base64');
+    }
+  }
   const {url,publishableKey}=JSON.parse(read('config.json')).supabase;
   const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
   // Keep the class plans as strings until a character selects one.
@@ -29,6 +36,7 @@ function panel(){
     .replaceAll("openPanel('settingsBody')","openPanel(null)")
     .replace("if(current && !$('steps').hidden)openPanel(null);","if(current)$('steps').closest('details').open=false;");
   const js=[
+    'window.KinojoSkillFiles='+json(skillFiles)+';',
     'window.KinojoBoardIcons='+json(icons)+';',
     // Reuse one short object URL per icon across the SVG nodes.
     'for(const [k,url] of Object.entries(KinojoBoardIcons)){const bytes=Uint8Array.from(atob(url.split(",")[1]),c=>c.charCodeAt(0));KinojoBoardIcons[k]=URL.createObjectURL(new Blob([bytes],{type:"image/png"}))}',
@@ -73,9 +81,10 @@ if(process.argv[2]==='android'){
   let sw=read('app/sw.js');
   const files=JSON.parse(sw.match(/FILES=(.*?),ROUTES/)[1]);
   files['/app/']=hash(index);
+  files['/app/pack0.json']=hash(read('app/pack0.json'));
   files['/app/board/']=hash(html);
   const rev=hash(JSON.stringify(files)).slice(0,15);
-  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.46',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.47',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
   if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
   fs.writeFileSync('app/sw.js',sw);
 }

@@ -1,0 +1,1010 @@
+{
+  "호법성": {
+    "격파쇄": {
+      "id": 18010000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_001"
+    },
+    "백열격": {
+      "id": 18040000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_004"
+    },
+    "돌진 격파": {
+      "id": 18090000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_009"
+    },
+    "타격쇄": {
+      "id": 18060000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_006"
+    },
+    "암격쇄": {
+      "id": 18100000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_010"
+    },
+    "질풍 난무": {
+      "id": 18300000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_030"
+    },
+    "열파격": {
+      "id": 18150000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_015"
+    },
+    "쾌유의 주문": {
+      "id": 18120000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_013"
+    },
+    "진동쇄": {
+      "id": 18210000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_021"
+    },
+    "파동격": {
+      "id": 18080000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_008"
+    },
+    "회전격": {
+      "id": 18290000,
+      "category": "Active",
+      "icon": "ICON_CH_SKILL_029"
+    },
+    "충격 해제": {
+      "id": 18200000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "생명의 축복": {
+      "id": 18710000,
+      "category": "Passive",
+      "icon": "ICON_CH_SKILL_Passive_012"
+    },
+    "십자 방어": {
+      "id": 18720000,
+      "category": "Passive",
+      "icon": "ICON_CH_SKILL_Passive_002"
+    },
+    "보호진": {
+      "id": 18730000,
+      "category": "Passive",
+      "icon": "ICON_CH_SKILL_Passive_001"
+    },
+    "고취의 주문": {
+      "id": 18740000,
+      "category": "Passive",
+      "icon": "ICON_CH_SKILL_Passive_011"
+    },
+    "공격 준비": {
+      "id": 18750000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_005"
+    },
+    "충격 적중": {
+      "id": 18760000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_006"
+    },
+    "격노의 주문": {
+      "id": 18770000,
+      "category": "Passive",
+      "icon": "ICON_CH_SKILL_Passive_007"
+    },
+    "대지의 약속": {
+      "id": 18780000,
+      "category": "Passive",
+      "icon": "ICON_CH_SKILL_Passive_010"
+    },
+    "생존 의지": {
+      "id": 18790000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_009"
+    },
+    "바람의 약속": {
+      "id": 18800000,
+      "category": "Passive",
+      "icon": "ICON_CH_SKILL_Passive_008"
+    }
+  },
+  "검성": {
+    "예리한 일격": {
+      "id": 11020000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_002"
+    },
+    "절단의 맹타": {
+      "id": 11010000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_001"
+    },
+    "도약 찍기": {
+      "id": 11190000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_019"
+    },
+    "유린의 검": {
+      "id": 11290000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_028"
+    },
+    "내려찍기": {
+      "id": 11170000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_017"
+    },
+    "검기 난무": {
+      "id": 11280000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_034"
+    },
+    "발목 베기": {
+      "id": 11200000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_020"
+    },
+    "분쇄 파동": {
+      "id": 11050000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_005"
+    },
+    "돌진 일격": {
+      "id": 11360000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_036"
+    },
+    "공중 결박": {
+      "id": 11300000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_015"
+    },
+    "파멸의 맹타": {
+      "id": 11100000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_010"
+    },
+    "충격 해제": {
+      "id": 11260000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "생존 자세": {
+      "id": 11710000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_001"
+    },
+    "보호의 갑옷": {
+      "id": 11720000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_002"
+    },
+    "피의 흡수": {
+      "id": 11730000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_003"
+    },
+    "약점 파악": {
+      "id": 11740000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_004"
+    },
+    "공격 준비": {
+      "id": 11750000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_005"
+    },
+    "충격 적중": {
+      "id": 11760000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_006"
+    },
+    "파괴 충동": {
+      "id": 11770000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_007"
+    },
+    "노련한 반격": {
+      "id": 11780000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_008"
+    },
+    "생존 의지": {
+      "id": 11790000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_009"
+    },
+    "살기 파열": {
+      "id": 11800000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_010"
+    }
+  },
+  "수호성": {
+    "맹렬한 일격": {
+      "id": 12010000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_001"
+    },
+    "연속 난타": {
+      "id": 12040000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_006"
+    },
+    "포획": {
+      "id": 12130000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_013"
+    },
+    "방패 강타": {
+      "id": 12100000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_010"
+    },
+    "심판": {
+      "id": 12240000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_004"
+    },
+    "섬광 난무": {
+      "id": 12340000,
+      "category": "Active",
+      "icon": "ICON_GL_SKILL_027"
+    },
+    "쇠약의 맹타": {
+      "id": 12270000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_025"
+    },
+    "비호의 일격": {
+      "id": 12350000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_035"
+    },
+    "방패 돌격": {
+      "id": 12430000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_015"
+    },
+    "섬멸": {
+      "id": 12300000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_028"
+    },
+    "징벌": {
+      "id": 12090000,
+      "category": "Active",
+      "icon": "ICON_TE_SKILL_009"
+    },
+    "충격 해제": {
+      "id": 12260000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "체력 강화": {
+      "id": 12710000,
+      "category": "Passive",
+      "icon": "ICON_TE_SKILL_Passive_001"
+    },
+    "비호의 방패": {
+      "id": 12720000,
+      "category": "Passive",
+      "icon": "ICON_TE_SKILL_Passive_002"
+    },
+    "단죄의 가호": {
+      "id": 12730000,
+      "category": "Passive",
+      "icon": "ICON_TE_SKILL_Passive_003"
+    },
+    "철벽 방어": {
+      "id": 12740000,
+      "category": "Passive",
+      "icon": "ICON_TE_SKILL_Passive_004"
+    },
+    "수호의 인장": {
+      "id": 12750000,
+      "category": "Passive",
+      "icon": "ICON_TE_SKILL_Passive_005"
+    },
+    "충격 적중": {
+      "id": 12760000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_006"
+    },
+    "모욕의 포효": {
+      "id": 12770000,
+      "category": "Passive",
+      "icon": "ICON_TE_SKILL_Passive_007"
+    },
+    "격앙": {
+      "id": 12780000,
+      "category": "Passive",
+      "icon": "ICON_TE_SKILL_Passive_008"
+    },
+    "생존 의지": {
+      "id": 12790000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_009"
+    },
+    "고통 차단": {
+      "id": 12800000,
+      "category": "Passive",
+      "icon": "ICON_TE_SKILL_Passive_010"
+    }
+  },
+  "살성": {
+    "빠른 베기": {
+      "id": 13010000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_001"
+    },
+    "맹수의 포효": {
+      "id": 13100000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_009"
+    },
+    "암습": {
+      "id": 13070000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_007"
+    },
+    "기습": {
+      "id": 13060000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_006"
+    },
+    "심장 찌르기": {
+      "id": 13350000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_035"
+    },
+    "폭풍 난무": {
+      "id": 13340000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_034"
+    },
+    "회오리 베기": {
+      "id": 13210000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_019"
+    },
+    "섬광 베기": {
+      "id": 13050000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_005"
+    },
+    "침투": {
+      "id": 13360000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_036"
+    },
+    "그림자 낙하": {
+      "id": 13220000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_020"
+    },
+    "문양 폭발": {
+      "id": 13130000,
+      "category": "Active",
+      "icon": "ICON_AS_SKILL_013"
+    },
+    "충격 해제": {
+      "id": 13260000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "육감 극대화": {
+      "id": 13710000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_001"
+    },
+    "빈틈 노리기": {
+      "id": 13720000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_002"
+    },
+    "독 바르기": {
+      "id": 13730000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_003"
+    },
+    "배후 강타": {
+      "id": 13740000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_004"
+    },
+    "강습 자세": {
+      "id": 13750000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_006"
+    },
+    "충격 적중": {
+      "id": 13760000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_011"
+    },
+    "기습 자세": {
+      "id": 13770000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_007"
+    },
+    "방어 균열": {
+      "id": 13780000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_008"
+    },
+    "회생의 계약": {
+      "id": 13790000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_009"
+    },
+    "각오": {
+      "id": 13800000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_010"
+    }
+  },
+  "궁성": {
+    "저격": {
+      "id": 14020000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_001"
+    },
+    "속사": {
+      "id": 14340000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_034"
+    },
+    "올가미 화살": {
+      "id": 14130000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_013"
+    },
+    "표적 화살": {
+      "id": 14090000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_031"
+    },
+    "송곳 화살": {
+      "id": 14050000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_005"
+    },
+    "화살 난사": {
+      "id": 14330000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_033"
+    },
+    "광풍 화살": {
+      "id": 14110000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_011"
+    },
+    "폭발의 덫": {
+      "id": 14170000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_017"
+    },
+    "파열 화살": {
+      "id": 14080000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_008"
+    },
+    "제압 화살": {
+      "id": 14070000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_007"
+    },
+    "조준 화살": {
+      "id": 14010000,
+      "category": "Active",
+      "icon": "ICON_RA_SKILL_002"
+    },
+    "충격 해제": {
+      "id": 14260000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "경계의 눈": {
+      "id": 14710000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_004"
+    },
+    "집중 포화": {
+      "id": 14720000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_003"
+    },
+    "바람의 활력": {
+      "id": 14730000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_006"
+    },
+    "집중의 눈": {
+      "id": 14740000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_001"
+    },
+    "사냥꾼의 결의": {
+      "id": 14750000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_011"
+    },
+    "저항의 결의": {
+      "id": 14760000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_012"
+    },
+    "속박의 눈": {
+      "id": 14770000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_008"
+    },
+    "근접 사격": {
+      "id": 14780000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_013"
+    },
+    "회생의 계약": {
+      "id": 14790000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_009"
+    },
+    "사냥꾼의 혼": {
+      "id": 14800000,
+      "category": "Passive",
+      "icon": "ICON_RA_SKILL_Passive_007"
+    }
+  },
+  "마도성": {
+    "불꽃 화살": {
+      "id": 15210000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_020"
+    },
+    "얼음 사슬": {
+      "id": 15090000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_009"
+    },
+    "불꽃 작살": {
+      "id": 15040000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_004"
+    },
+    "혹한의 바람": {
+      "id": 15280000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_025"
+    },
+    "불꽃 폭발": {
+      "id": 15050000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_005"
+    },
+    "화염 난사": {
+      "id": 15010000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_001"
+    },
+    "빙결": {
+      "id": 15150000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_015"
+    },
+    "겨울의 속박": {
+      "id": 15110000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_011"
+    },
+    "빙결 폭발": {
+      "id": 15220000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_022"
+    },
+    "집중의 기원": {
+      "id": 15310000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_028"
+    },
+    "지옥의 화염": {
+      "id": 15060000,
+      "category": "Active",
+      "icon": "ICON_SO_SKILL_006"
+    },
+    "충격 해제": {
+      "id": 15240000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "불의 표식": {
+      "id": 15710000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_Passive_002"
+    },
+    "대지의 로브": {
+      "id": 15720000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_Passive_006"
+    },
+    "냉기 소환": {
+      "id": 15730000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_Passive_003"
+    },
+    "불꽃의 로브": {
+      "id": 15740000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_Passive_004"
+    },
+    "정기 흡수": {
+      "id": 15760000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_Passive_001"
+    },
+    "저항의 은혜": {
+      "id": 15770000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_038"
+    },
+    "냉기의 로브": {
+      "id": 15750000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_Passive_005"
+    },
+    "강화의 은혜": {
+      "id": 15780000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_Passive_007"
+    },
+    "회생의 계약": {
+      "id": 15790000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_009"
+    },
+    "생기 증발": {
+      "id": 15800000,
+      "category": "Passive",
+      "icon": "ICON_SO_SKILL_Passive_008"
+    }
+  },
+  "정령성": {
+    "냉기 충격": {
+      "id": 16010000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_001"
+    },
+    "화염 전소": {
+      "id": 16040000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_004"
+    },
+    "소환: 불의 정령": {
+      "id": 16100000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_010"
+    },
+    "소환: 물의 정령": {
+      "id": 16110000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_011"
+    },
+    "협공: 저주": {
+      "id": 16140000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_014"
+    },
+    "연속 난사": {
+      "id": 16340000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_034"
+    },
+    "소환: 땅의 정령": {
+      "id": 16130000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_013"
+    },
+    "공간 지배": {
+      "id": 16330000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_033"
+    },
+    "소환: 바람의 정령": {
+      "id": 16120000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_012"
+    },
+    "영혼의 절규": {
+      "id": 16070000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_007"
+    },
+    "원소 융합": {
+      "id": 16300000,
+      "category": "Active",
+      "icon": "ICON_EL_SKILL_030"
+    },
+    "충격 해제": {
+      "id": 16200000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "정령 타격": {
+      "id": 16710000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_004"
+    },
+    "정령 보호": {
+      "id": 16720000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_002"
+    },
+    "정령 강림": {
+      "id": 16730000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_003"
+    },
+    "침식": {
+      "id": 16740000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_012"
+    },
+    "정령 회생": {
+      "id": 16750000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_011"
+    },
+    "정신 집중": {
+      "id": 16760000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_006"
+    },
+    "연속 역류": {
+      "id": 16800000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_013"
+    },
+    "정령 교감": {
+      "id": 16770000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_007"
+    },
+    "회생의 계약": {
+      "id": 16790000,
+      "category": "Passive",
+      "icon": "ICON_AS_SKILL_Passive_009"
+    },
+    "원소 결집": {
+      "id": 16780000,
+      "category": "Passive",
+      "icon": "ICON_EL_SKILL_Passive_008"
+    }
+  },
+  "치유성": {
+    "대지의 응보": {
+      "id": 17010000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_001"
+    },
+    "심판의 번개": {
+      "id": 17040000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_004"
+    },
+    "약화의 낙인": {
+      "id": 17080000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_008"
+    },
+    "신성한 기운": {
+      "id": 17150000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_015"
+    },
+    "고통의 연쇄": {
+      "id": 17070000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_007"
+    },
+    "벼락 난사": {
+      "id": 17370000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_037"
+    },
+    "재생의 빛": {
+      "id": 17090000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_009"
+    },
+    "단죄": {
+      "id": 17350000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_035"
+    },
+    "치유의 빛": {
+      "id": 17100000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_010"
+    },
+    "쾌유의 광휘": {
+      "id": 17120000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_012"
+    },
+    "벽력": {
+      "id": 17060000,
+      "category": "Active",
+      "icon": "ICON_CL_SKILL_006"
+    },
+    "충격 해제": {
+      "id": 17240000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "따뜻한 가호": {
+      "id": 17710000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_001"
+    },
+    "주신의 가호": {
+      "id": 17720000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_002"
+    },
+    "주신의 은총": {
+      "id": 17730000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_012"
+    },
+    "치유력 강화": {
+      "id": 17740000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_003"
+    },
+    "불사의 장막": {
+      "id": 17750000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_011"
+    },
+    "회복 차단": {
+      "id": 17760000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_005"
+    },
+    "집중의 기도": {
+      "id": 17770000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_006"
+    },
+    "대지의 은총": {
+      "id": 17780000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_008"
+    },
+    "생존 의지": {
+      "id": 17790000,
+      "category": "Passive",
+      "icon": "ICON_GL_SKILL_Passive_009"
+    },
+    "찬란한 가호": {
+      "id": 17800000,
+      "category": "Passive",
+      "icon": "ICON_CL_SKILL_Passive_007"
+    }
+  },
+  "권성": {
+    "연격": {
+      "id": 19010000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_001"
+    },
+    "비각": {
+      "id": 19040000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_004"
+    },
+    "폭주": {
+      "id": 19130000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_013"
+    },
+    "질풍격": {
+      "id": 19070000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_007"
+    },
+    "연환권": {
+      "id": 19420000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_042"
+    },
+    "태풍 연타": {
+      "id": 19250000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_025"
+    },
+    "회전각": {
+      "id": 19170000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_017"
+    },
+    "지면 강타": {
+      "id": 19090000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_009"
+    },
+    "철산고": {
+      "id": 19230000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_023"
+    },
+    "폭렬권": {
+      "id": 19200000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_020"
+    },
+    "승천타": {
+      "id": 19160000,
+      "category": "Active",
+      "icon": "ICON_GT_SKILL_016"
+    },
+    "충격 해제": {
+      "id": 19450000,
+      "category": "Active",
+      "icon": "ICON_CO_SKILL_002"
+    },
+    "정신 전환": {
+      "id": 19730000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_003"
+    },
+    "전선 유지": {
+      "id": 19710000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_001"
+    },
+    "정면 돌파": {
+      "id": 19720000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_002"
+    },
+    "위세": {
+      "id": 19740000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_004"
+    },
+    "폭주 증폭": {
+      "id": 19750000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_005"
+    },
+    "충격 적중": {
+      "id": 19760000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_006"
+    },
+    "충격타": {
+      "id": 19780000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_008"
+    },
+    "거대한 분노": {
+      "id": 19770000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_007"
+    },
+    "회생의 계약": {
+      "id": 19790000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_009"
+    },
+    "경량화": {
+      "id": 19800000,
+      "category": "Passive",
+      "icon": "ICON_GT_SKILL_Passive_010"
+    }
+  }
+}

@@ -4,6 +4,26 @@
   const jobs = ArcanaApp.classService.list;
   const cache = new Map();
   const iconBase = '/app/board/icons/board_icon_';
+  const skillUrls = new Map();
+  function skillUrl(key) {
+    if (!window.KinojoSkillFiles) return './skills/'+key+'.webp?v=2026122502';
+    if (!skillUrls.has(key) && KinojoSkillFiles[key]) {
+      const bytes=Uint8Array.from(atob(KinojoSkillFiles[key]),c=>c.charCodeAt(0));
+      skillUrls.set(key,URL.createObjectURL(new Blob([bytes],{type:'image/webp'})));
+    }
+    return skillUrls.get(key);
+  }
+  $('grid').addEventListener('error', e => {
+    const img=e.target;
+    if(!img.matches('image[data-fallback]'))return;
+    const fallback=img.dataset.fallback;
+    delete img.dataset.fallback;
+    img.parentNode.querySelector('.skillFrame')?.remove();
+    img.removeAttribute('style');
+    for(const attr of ['x','y'])img.setAttribute(attr,'-16');
+    for(const attr of ['width','height'])img.setAttribute(attr,'32');
+    img.setAttribute('href',fallback);
+  },true);
   $('grid').addEventListener('load', e => {
     if (e.target.matches('image')) e.target.parentNode.classList.add('loaded');
   }, true);
@@ -14,7 +34,7 @@
       return cache.get(key);
     }
     if (!cache.has(key)) {
-      const request = fetch('./data/' + key + '.json?v=2026122301').then(response => {
+      const request = fetch(key==='skills'?'./skills/index.json?v=2026122502':'./data/' + key + '.json?v=2026122301').then(response => {
         if (!response.ok) throw Error('데이터를 불러오지 못했습니다.');
         return response.json();
       }).catch(error => { cache.delete(key); throw error; });
@@ -81,9 +101,11 @@
   const panels=Array.from(panelButtons,button=>({
     button,section:button.closest('section'),body:$(button.getAttribute('aria-controls'))
   }));
+  const packaged=!!window.KinojoBoardData;
   function setPreview(empty) {
     const area = $('workspace');
     area.classList.toggle('empty',empty);
+    if(packaged){$('expand').hidden=$('compare').hidden=empty;return;}
     for (const panel of area.querySelectorAll(':scope > .settings, :scope > .board, :scope > .boardDock')) {
       panel.inert = empty;
     }
@@ -132,7 +154,7 @@
     $('mode').selectedIndex = 0;
     $('numbers').checked = false;
     openPanel('settingsBody');
-    $('expand').hidden = $('compare').hidden = false;
+    $('expand').hidden = $('compare').hidden = packaged;
     $('sequence').hidden = true;
     $('recommend').setAttribute('aria-pressed','false');
     $('current').setAttribute('aria-pressed','false');
@@ -143,20 +165,21 @@
     }
     for (const name of ['네자칸','지켈','바이젤','트리니엘','루미엘']) {
       const tabSlot=document.createElement('span');
-      tabSlot.textContent=name;
+      if(packaged)tabSlot.setAttribute('aria-hidden','true');
+      else tabSlot.textContent=name;
       $('tabs').append(tabSlot);
     }
     message('');stage('');
   }
   async function select(job, result, request) {
     try {
-      const [maps, plan] = await Promise.all([load('boards'), load(job.key === 'brawler' ? 'fighter' : job.key)]);
+      const [maps, plan, icons] = await Promise.all([load('boards'), load(job.key === 'brawler' ? 'fighter' : job.key), Promise.resolve(load('skills')).catch(()=>({}))]);
       if (request !== epoch) return;
       if (job.name !== plan.className || !valid(result,maps)) throw Error('invalid board');
       const keep=profile && profile.name===result.name && profile.server===result.server && profile.className===result.className && !current
       const draft=+ $('slider').value
       boards = maps;
-      data = {...plan, icon:job.key === 'brawler' ? 'fighter' : job.key};
+      data = {...plan, skills:icons[job.name], icon:job.key === 'brawler' ? 'fighter' : job.key};
       profile = result;expires=Date.now()+86400000;identity();setTimeout(age,86400001);
       tab = 0;
       setPreview(false);
@@ -274,6 +297,16 @@
     }).join('');
     draw(boards[tab], selected[tab],suggested[tab]);
   }
+  function nodeImage(skill, grade, on, icon) {
+    const fallback=window.KinojoBoardIcons?.[icon] || iconBase+icon+'.png';
+    const entry=skill && data.skills?.[skill];
+    const url=entry && skillUrl(entry.icon);
+    if(!url)return '<image href="'+fallback+'" x="-16" y="-16" width="32" height="32"/>';
+    const border=on?(grade==='Rare'?'#58e5ab':'#64b5ff'):'#53667e';
+    const style=on?'':' style="filter:grayscale(1) brightness(.64)"';
+    return '<image data-skill="'+entry.id+'" data-fallback="'+fallback+'" href="'+url+'" x="-12" y="-12" width="24" height="24"'+style+'/>'+
+      '<rect class="skillFrame" x="-12" y="-12" width="24" height="24" rx="3" fill="none" stroke="'+border+'" stroke-width="1.4" pointer-events="none"/>';
+  }
   function draw(board, list, suggested) {
     hideTip();
     const seq = new Map(list.map((p,i)=>[p,i+1])), open=p=>p===113||seq.has(p);
@@ -296,7 +329,7 @@
       svg+='<g class="'+q.grade+(on?' active':'')+'" data-cell="'+p+'" tabindex="0" role="button" aria-label="'+text+'" transform="translate('+xy(p)+')">'+
         '<circle r="16" fill="transparent"/>'+(core?'<circle r="15" fill="none" stroke="currentColor"/>':'')+
         '<circle class="dot" r="'+(q.grade==='Common'?8:12)+'"/>'+
-        '<image href="'+(window.KinojoBoardIcons?.[icon] || iconBase+icon+'.png')+'" x="-16" y="-16" width="32" height="32"/>'+
+        nodeImage(skill,q.grade,on,icon)+
         (diff?'<path d="M7 -14h8v8z" fill="'+(suggested.includes(p)?'#76f0cd':'#ff8989')+'"/>':'')+
         (number?'<text y="13">'+number+'</text>':'')+'</g>';
     }
@@ -396,7 +429,7 @@ function installLookup(container,controls,mine,form,board=false){
     document.body.append(pick)
   }
   const change=installLookup(top.firstChild,lookup,$('dvMine'),$('search'),true)
-  $('workspace').addEventListener('click',event=>{
+  if(!packaged)$('workspace').addEventListener('click',event=>{
     if ($('workspace').classList.contains('empty') && !top.contains(event.target)) change.click();
   })
   const refresh=$('dvSync')

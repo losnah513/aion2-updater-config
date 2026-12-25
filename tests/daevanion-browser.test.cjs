@@ -169,17 +169,25 @@ server.listen(0,'127.0.0.1',async()=>{
     assert(switcher.x+switcher.width<=heading.x+heading.width+1);
     assert(await page.isDisabled('#dvSync'));
     if(width>=931){
-      assert(Math.abs(actual['.board'][1]+actual['.board'][2]-(height-60))<1);
+      const bottom=await page.evaluate(()=>parseFloat(getComputedStyle(document.body).paddingBottom));
+      assert(Math.abs(actual['.board'][1]+actual['.board'][2]-(height-bottom-4))<1);
     }
     const tabs=await page.locator('#tabs').boundingBox();
     const boardGrid=await page.locator('#grid').boundingBox();
-    if(width>=1024){
+    // The shared player height affects the board's container query.
+    const sideTabs=await page.locator('.board').evaluate(el=>{
+      const css=getComputedStyle(el);
+      const w=el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+      const h=el.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+      return w>=640 && h>=380 && w/h>=1.1;
+    });
+    if(sideTabs){
       const expand=await page.locator('#expand').boundingBox();
       const legend=await page.locator('.legend').boundingBox();
       assert(tabs.x+tabs.width<boardGrid.x && expand.x+expand.width<boardGrid.x);
       assert(expand.y+expand.height<legend.y || expand.x+expand.width<legend.x);
       if(width===1920 && height===910)assert(boardGrid.width>=actual['.board'][1]-32);
-    }else if(width<=768){
+    }else{
       assert(tabs.y+tabs.height<=boardGrid.y);
     }
     const [w,h]=actual['#grid'];
@@ -234,7 +242,7 @@ server.listen(0,'127.0.0.1',async()=>{
     const modal=await page.locator('#viewer').boundingBox();
     const grid=await page.locator('#grid').boundingBox();
     assert(grid.width>w && grid.y>=0 && grid.y+grid.height<=height+1);
-    if(width<=768)assert.equal(modal.height,height);
+    if(width<=768)assert(Math.abs(modal.height-height)<0.01);
     assert(await page.evaluate(()=>document.querySelector('#viewer').scrollWidth<=document.querySelector('#viewer').clientWidth));
     if(width===1366)await gestures();
     if(process.env.DV_SHOTS)await page.screenshot({path:'../dvmodal'+width+'.png'});
