@@ -1,4 +1,4 @@
-/* KINOJO administrator request notification bridge v20260829.01 */
+/* KINOJO administrator request notification bridge v20261225.01 */
 (function(){
   'use strict';
   if(window.__KINOJO_ADMIN_NOTIFICATION_BRIDGE__) return;
@@ -8,7 +8,7 @@
   const LEGACY_SUPPORT_SEEN_KEY='kinojo_support_notice_seen_v316';
   const queue=[];
   const queuedKeys=new Set();
-  let active=false;
+  let active=null;
   let lastSummaryAt=0;
 
   function esc(value){
@@ -23,51 +23,64 @@
   }
   function adminHref(hash){ return (isMobile()?'/m/admin/':'/admin/')+String(hash||''); }
 
+  let owner='';
+  const fallback=new Map();
+  function accountKey(){
+    const auth=window.KinojoAuthSessionCore;
+    const session=auth?.getSession?.();
+    if(!session)return '';
+    const id=auth.getAccount?.()?.id;
+    return id!=null ? SEEN_KEY+':id:'+id : session.mainCharacter ? SEEN_KEY+':name:'+session.mainCharacter : '';
+  }
   function readSeen(){
     try{
-      const rows=JSON.parse(sessionStorage.getItem(SEEN_KEY)||'[]');
-      return new Set(Array.isArray(rows)?rows.map(String).filter(Boolean):[]);
-    }catch(_err){ return new Set(); }
+      const rows=JSON.parse(localStorage.getItem(owner)||'[]');
+      if(Array.isArray(rows))return new Set([...rows,...(fallback.get(owner)||[])]);
+    }catch(_err){}
+    return new Set(fallback.get(owner));
   }
   function markSeen(key){
-    const eventKey=String(key||'');if(!eventKey)return;
-    const seen=readSeen();seen.add(eventKey);
-    try{sessionStorage.setItem(SEEN_KEY,JSON.stringify(Array.from(seen).slice(-120)));}catch(_err){}
+    const seen=readSeen();
+    seen.add(key);
+    const rows=Array.from(seen).slice(-120);
+    try{localStorage.setItem(owner,JSON.stringify(rows));fallback.delete(owner);}
+    catch(_err){fallback.set(owner,rows);}
   }
 
   function ensureStyles(){
     if(document.getElementById('kinojoAdminNotificationStyles'))return;
     const style=document.createElement('style');
     style.id='kinojoAdminNotificationStyles';
-    style.textContent=''
-      +'.kinojo-admin-notification-host{position:fixed;z-index:2147483001;right:16px;bottom:calc(var(--kinojo-safe-bottom,0px) + 76px);pointer-events:none}'
-      +'.kinojo-admin-notification-card,.kinojo-admin-notification-link-hint{--kinojo-admin-notification-accent:#3b82f6;--kinojo-admin-notification-accent-soft:rgba(59,130,246,.22);--kinojo-admin-notification-focus:rgba(59,130,246,.34)}'
-      +'.kinojo-admin-notification-card.tone-code,.kinojo-admin-notification-link-hint.tone-code{--kinojo-admin-notification-accent:#3b82f6;--kinojo-admin-notification-accent-soft:rgba(59,130,246,.23);--kinojo-admin-notification-focus:rgba(56,189,248,.38)}'
-      +'.kinojo-admin-notification-card.tone-support,.kinojo-admin-notification-link-hint.tone-support{--kinojo-admin-notification-accent:#ef4444;--kinojo-admin-notification-accent-soft:rgba(239,68,68,.22);--kinojo-admin-notification-focus:rgba(251,113,133,.36)}'
-      +'.kinojo-admin-notification-card.tone-request,.kinojo-admin-notification-link-hint.tone-request{--kinojo-admin-notification-accent:#8b5cf6;--kinojo-admin-notification-accent-soft:rgba(139,92,246,.22);--kinojo-admin-notification-focus:rgba(167,139,250,.38)}'
-      +'.kinojo-admin-notification-card{position:relative;box-sizing:border-box;width:min(460px,calc(100vw - 28px));aspect-ratio:2/1;display:grid;grid-template-rows:1fr 2fr;overflow:hidden;border:1px solid #dbe4ef;border-radius:14px;background:#fff;color:#172033;text-align:left;box-shadow:0 18px 50px rgba(15,23,42,.2);opacity:0;transform:translateY(36px);transition:opacity .24s ease,transform .24s ease,border-color .18s ease,box-shadow .18s ease,filter .12s ease;pointer-events:auto;cursor:pointer;outline:none}'
-      +'.kinojo-admin-notification-card.show{opacity:1;transform:translateY(0)}'
-      +'.kinojo-admin-notification-card:focus-visible{border-color:var(--kinojo-admin-notification-accent);box-shadow:0 0 0 3px var(--kinojo-admin-notification-focus),0 18px 50px rgba(15,23,42,.22)}'
-      +'.kinojo-admin-notification-card:hover{border-color:var(--kinojo-admin-notification-accent);box-shadow:0 0 0 1px var(--kinojo-admin-notification-accent-soft),0 0 24px var(--kinojo-admin-notification-accent-soft),0 22px 58px rgba(15,23,42,.24)}'
-      +'.kinojo-admin-notification-card.is-pressing{border-color:var(--kinojo-admin-notification-accent);box-shadow:0 0 0 1px var(--kinojo-admin-notification-accent-soft),0 9px 24px rgba(15,23,42,.22);transform:translateY(2px) scale(.976);filter:brightness(.96);transition-duration:.08s}'
-      +'.kinojo-admin-notification-link-hint{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--kinojo-admin-notification-focus);border-radius:9px;background:rgba(15,23,42,.95);color:rgba(255,255,255,.96);font-size:12px;line-height:1;font-weight:900;letter-spacing:-.01em;box-shadow:0 10px 28px rgba(15,23,42,.24);opacity:0;transform:translateY(6px);transition:opacity .18s ease,transform .18s ease;pointer-events:none;white-space:nowrap}'
-      +'.kinojo-admin-notification-link-hint-arrow{color:var(--kinojo-admin-notification-accent);font-size:16px;line-height:1;font-weight:1000}'
-      +'.kinojo-admin-notification-card:hover + .kinojo-admin-notification-link-hint,.kinojo-admin-notification-card:focus-visible + .kinojo-admin-notification-link-hint{opacity:1;transform:translateY(0)}'
-      +'.kinojo-admin-notification-head{min-height:0;display:flex;align-items:center;padding:16px 54px 14px 22px;border-bottom:1px solid rgba(255,255,255,.2)}'
-      +'.kinojo-admin-notification-card.tone-code .kinojo-admin-notification-head{background:linear-gradient(135deg,#38bdf8 0%,#3b82f6 100%)}'
-      +'.kinojo-admin-notification-card.tone-support .kinojo-admin-notification-head{background:linear-gradient(135deg,#fb7185 0%,#ef4444 100%)}'
-      +'.kinojo-admin-notification-card.tone-request .kinojo-admin-notification-head{background:linear-gradient(135deg,#a78bfa 0%,#7c3aed 100%)}'
-      +'.kinojo-admin-notification-title{margin:0;color:#fff;font-size:20px;line-height:1.2;font-weight:1000;letter-spacing:-.02em}'
-      +'.kinojo-admin-notification-close{position:absolute;top:14px;right:14px;width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.46);border-radius:999px;background:rgba(15,23,42,.14);color:#fff;font:900 20px/1 system-ui,sans-serif;cursor:pointer}'
-      +'.kinojo-admin-notification-close:hover,.kinojo-admin-notification-close:focus-visible{background:rgba(15,23,42,.24);outline:2px solid rgba(255,255,255,.72);outline-offset:1px}'
-      +'.kinojo-admin-notification-body{min-height:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:17px 22px 18px;background:#fff}'
-      +'.kinojo-admin-notification-message{margin:0;color:#334155;font-size:15px;line-height:1.55;font-weight:760;word-break:keep-all;overflow-wrap:anywhere}'
-      +'.kinojo-admin-notification-accent{color:var(--kinojo-admin-notification-accent);font-weight:1000}'
-      +'.kinojo-admin-notification-more{margin-top:auto;color:#64748b;font-size:11px;line-height:1.3;font-weight:900}'
-      +'.kinojo-admin-notification-card.is-leaving{opacity:0;transform:translateY(16px)}'
-      +'@media(max-width:720px){.kinojo-admin-notification-host{left:12px;right:12px;bottom:calc(var(--kinojo-safe-bottom,0px) + 70px)}.kinojo-admin-notification-card{width:min(460px,100%);margin-left:auto}.kinojo-admin-notification-head{padding:14px 50px 12px 18px}.kinojo-admin-notification-title{font-size:18px}.kinojo-admin-notification-body{padding:14px 18px 16px}.kinojo-admin-notification-message{font-size:13px}}'
-      +'@media(hover:none){.kinojo-admin-notification-link-hint{display:none}}'
-      +'@media(prefers-reduced-motion:reduce){.kinojo-admin-notification-card,.kinojo-admin-notification-link-hint{transition:none}.kinojo-admin-notification-card.is-pressing{transform:none;filter:none}}';
+    style.textContent=`
+      #kinojoAdminNotificationHost{position:fixed;z-index:2147483001;right:16px;bottom:calc(var(--kinojo-safe-bottom,0px) + 76px);pointer-events:none}
+      #kinojoAdminNotificationHost .kinojo-admin-notification-card{
+        box-sizing:border-box;position:relative;width:min(368px,calc(100vw - 32px));overflow:auto;max-height:calc(100dvh - 96px);
+        border:1px solid #d5e1f1;border-radius:17px!important;background:#fff;color:#172b49;text-align:left;
+        box-shadow:0 10px 34px #142f5726;font:500 14px/1.55 Pretendard,system-ui,sans-serif;letter-spacing:-.025em;
+        pointer-events:auto;cursor:pointer;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s
+      }
+      #kinojoAdminNotificationHost .show{opacity:1;transform:none}
+      #kinojoAdminNotificationHost .is-leaving{opacity:0;transform:translateY(8px);pointer-events:none}
+      #kinojoAdminNotificationHost .kinojo-admin-notification-head{
+        display:flex;align-items:center;gap:9px;padding:13px 54px 13px 17px;min-height:48px;box-sizing:border-box;
+        color:white;background:radial-gradient(circle at 72% 28%,#ffffffaa 1px,transparent 1.6px),
+          radial-gradient(circle at 64% 76%,#91d9ff 1px,transparent 2px),linear-gradient(115deg,#172f54,#235bb2)
+      }
+      .kinojo-admin-notification-head svg{width:19px;height:19px;flex:none;color:#b3e3ff}
+      .tone-support .kinojo-admin-notification-head svg{color:#ffdc96}
+      .tone-request .kinojo-admin-notification-head svg{color:#dfceff}
+      #kinojoAdminNotificationHost h2{margin:0;font:800 16px/1.4 Pretendard,system-ui,sans-serif;color:inherit}
+      #kinojoAdminNotificationHost p{margin:15px 17px 12px;color:#344c69;overflow-wrap:anywhere;word-break:keep-all;font:inherit}
+      .kinojo-admin-notification-accent{color:#2058ac}
+      #kinojoAdminNotificationHost .notice-actions{display:flex;align-items:center;justify-content:space-between;padding:0 14px 13px 17px;gap:8px}
+      #kinojoAdminNotificationHost a{color:#41628e;font-size:13px;text-decoration:none;font-weight:650}
+      #kinojoAdminNotificationHost a:hover{text-decoration:underline}
+      #kinojoAdminNotificationHost button{cursor:pointer;border:0;background:#215bb7;color:#fff;border-radius:10px!important;font:700 14px/1.2 Pretendard,system-ui,sans-serif;padding:9px 20px}
+      #kinojoAdminNotificationHost .kinojo-admin-notification-close{position:absolute;top:8px;right:9px;background:#ffffff16;width:34px;height:34px;padding:0;font:20px/1 system-ui}
+      #kinojoAdminNotificationHost button:hover{filter:brightness(1.15)}
+      #kinojoAdminNotificationHost :focus-visible{outline:2px solid #71baff;outline-offset:2px}
+      @media(prefers-reduced-motion:reduce){#kinojoAdminNotificationHost .kinojo-admin-notification-card{transition:none}}
+    `;
     document.head.appendChild(style);
   }
 
@@ -76,7 +89,7 @@
     const alerts=Array.isArray(summary?.calendarAlerts)?summary.calendarAlerts:[];
     for(const item of alerts){
       if(!item?.at||!item.msg)continue;
-      rows.push({eventKey:'CALENDAR:'+item.at,tone:item.kind==='change'?'code':'support',
+      rows.push({eventKey:'CALENDAR:'+JSON.stringify([item.kind,String(item.msg).trim().replace(/\s+/g,' ')]),tone:item.kind==='change'?'code':'support',
         title:item.kind==='change'?'게임 일정 변경':'게임 일정 확인 필요',
         characterName:'키노조 알리미',message:String(item.msg),moreCount:0,
         href:adminHref('#system/routines'),createdAt:item.at});
@@ -113,52 +126,74 @@
   }
 
   function clearRenderer(){
-    queue.length=0;queuedKeys.clear();active=false;
+    queue.length=0;queuedKeys.clear();active=null;
     document.getElementById('kinojoAdminNotificationHost')?.remove();
   }
 
-  function finish(card){
-    if(card?.isConnected){card.classList.add('is-leaving');setTimeout(()=>card.remove(),240);}
-    active=false;
-    setTimeout(showNext,260);
+  function finish(item,acknowledge){
+    if(active!==item)return;
+    if(acknowledge && owner===accountKey())markSeen(item.eventKey);
+    const card=document.querySelector('#kinojoAdminNotificationHost .kinojo-admin-notification-card');
+    card?.classList.add('is-leaving');
+    active=null;
+    setTimeout(()=>{card?.remove();showNext();},210);
   }
 
   function showNext(){
     if(isAdminPage()){clearRenderer();return;}
     if(active||!queue.length)return;
-    const item=queue.shift();queuedKeys.delete(item.eventKey);active=true;markSeen(item.eventKey);ensureStyles();
+    if(owner!==accountKey()){clearRenderer();return;}
+    const seen=readSeen();
+    let item;
+    do {
+      item=queue.shift();
+      if(!item)return;
+      queuedKeys.delete(item.eventKey);
+    }while(seen.has(item.eventKey));
+    active=item;
     let host=document.getElementById('kinojoAdminNotificationHost');
-    if(!host){host=document.createElement('div');host.id='kinojoAdminNotificationHost';host.className='kinojo-admin-notification-host';document.body.appendChild(host);}
-    host.replaceChildren();
-    const toneClass='tone-'+String(item.tone||'code');
+    if(!host){
+      host=document.createElement('div');host.id='kinojoAdminNotificationHost';
+      host.setAttribute('aria-live','polite');document.body.appendChild(host);
+    }
     const card=document.createElement('article');
-    card.className='kinojo-admin-notification-card '+toneClass;card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',item.title+' · '+item.message+' · 관리자 페이지 새 창 열기');
+    card.className='kinojo-admin-notification-card tone-'+item.tone;
     const nameToken='['+item.characterName+']';
-    const messageRest=String(item.message||'').startsWith(nameToken)?String(item.message||'').slice(nameToken.length):String(item.message||'');
-    card.innerHTML='<header class="kinojo-admin-notification-head"><h2 class="kinojo-admin-notification-title">'+esc(item.title)+'</h2></header>'
-      +'<button class="kinojo-admin-notification-close" type="button" aria-label="알림 닫기">×</button>'
-      +'<div class="kinojo-admin-notification-body"><p class="kinojo-admin-notification-message"><strong class="kinojo-admin-notification-accent">'+esc(nameToken)+'</strong>'+esc(messageRest)+'</p>'
-      +(item.moreCount>0?'<span class="kinojo-admin-notification-more">외 '+esc(item.moreCount)+'건</span>':'')+'</div>';
-    const open=()=>{
-      if(!item.href||card.dataset.navigating==='1')return;
-      card.dataset.navigating='1';card.classList.add('is-pressing');
-      const link=document.createElement('a');link.href=item.href;link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
-      card.appendChild(link);link.addEventListener('click',event=>event.stopPropagation());link.click();link.remove();
-      setTimeout(()=>{card.dataset.navigating='';card.classList.remove('is-pressing');},300);
-    };
-    card.addEventListener('click',event=>{if(event.target.closest('.kinojo-admin-notification-close'))return;open();});
-    card.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&!event.target.closest('.kinojo-admin-notification-close')){event.preventDefault();open();}});
-    card.querySelector('.kinojo-admin-notification-close')?.addEventListener('click',event=>{event.stopPropagation();finish(card);});
-    const hint=document.createElement('div');hint.className='kinojo-admin-notification-link-hint '+toneClass;hint.setAttribute('aria-hidden','true');
-    hint.innerHTML='관리자 페이지 새 창 열기 <span class="kinojo-admin-notification-link-hint-arrow">→</span>';
-    host.appendChild(card);host.appendChild(hint);requestAnimationFrame(()=>card.classList.add('show'));
+    const message=item.message.startsWith(nameToken)
+      ? '<strong class="kinojo-admin-notification-accent">'+esc(nameToken)+'</strong>'+esc(item.message.slice(nameToken.length))
+      : esc(item.message);
+    card.innerHTML=`
+      <div class="kinojo-admin-notification-head">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 20a2.5 2.5 0 0 0 4 0"/>
+        </svg><h2>${esc(item.title)}</h2>
+      </div>
+      <button class="kinojo-admin-notification-close" type="button" aria-label="알림 닫기">×</button>
+      <p>${message}${item.moreCount>0?' 외 '+esc(item.moreCount)+'건':''}</p>
+      <div class="notice-actions">
+        <a href="${esc(item.href)}" target="_blank" rel="noopener noreferrer" aria-label="관리자 페이지 새 창 열기">관리자 페이지 ↗</a>
+        <button type="button">확인</button>
+      </div>`;
+    const link=card.querySelector('a');
+    card.addEventListener('click',event=>{
+      if(!event.target.closest('button,a')){link.click();return;}
+      finish(item,true);
+    });
+    link.addEventListener('keydown',event=>{
+      if(event.key===' '){event.preventDefault();link.click();}
+    });
+    host.replaceChildren(card);
+    requestAnimationFrame(()=>card.classList.add('show'));
   }
 
   function enqueue(summary){
     if(!summary||summary.ok!==true||isAdminPage())return;
+    const current=accountKey();
+    if(owner!==current){clearRenderer();owner=current;}
+    if(!owner)return;
     const seen=readSeen();
     normalize(summary).forEach(item=>{
-      if(seen.has(item.eventKey)||queuedKeys.has(item.eventKey))return;
+      if(active?.eventKey===item.eventKey||seen.has(item.eventKey)||queuedKeys.has(item.eventKey))return;
       queuedKeys.add(item.eventKey);queue.push(item);
     });
     showNext();
@@ -240,7 +275,13 @@
     setTimeout(()=>clearInterval(wait),5000);
     setInterval(fallbackSummary,30000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(fallbackSummary,80);});
+    window.addEventListener('storage',event=>{
+      if(!active)return;
+      if(owner!==accountKey()){clearRenderer();return;}
+      if(active && event.key===owner && readSeen().has(active.eventKey))finish(active,false);
+    });
     window.addEventListener('kinojo:auth-changed',event=>{
+      if(owner!==accountKey())clearRenderer();
       lastSummaryAt=0;
       if(event.detail?.loggedIn===false){document.getElementById('kinojoStorageCapacityDialog')?.close();clearRenderer();}
       setTimeout(fallbackSummary,100);
