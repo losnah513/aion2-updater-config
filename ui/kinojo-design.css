@@ -1,0 +1,161 @@
+/* Shared web controls. Load before the legacy important layers.
+   Local layouts own widths, density, positioning and game-specific hit targets. */
+@layer kj-controls;
+:root {
+  --kj-control: 11px;
+  --kj-field: 12px;
+  --kj-panel: 16px;
+  --kj-dialog: 18px;
+  --kj-canvas: #f4f6fa;
+  --kj-surface: #fff;
+  --kj-text: #142642;
+  --kj-muted: #526986;
+  --kj-line: #dbe4f0;
+  --kj-border: #c6d6ee;
+  --kj-ink: #1b509e;
+  --kj-blue: #1956b7;
+  --kj-hover: #edf4ff;
+  --kj-focus: #4083e3;
+  --kj-sky: radial-gradient(circle at 12px 7px,#beeaff,transparent 1.6px) 0 0/137px 53px,
+    radial-gradient(circle at 51px 24px,#deefff,transparent 1.3px) 0 0/99px 37px,
+    radial-gradient(circle at 88px 14px,#99dcff,#75ceff70 1px,transparent 4px) 0 0/181px 61px,
+    linear-gradient(110deg,#162e56,#235cb7);
+  --kj-fast: 150ms;
+  --kj-normal: 220ms;
+  --kj-slide: 360ms;
+  --kj-ease: cubic-bezier(.22,.72,.22,1);
+  --kj-motion: color var(--kj-fast) ease, background-color var(--kj-fast) ease,
+    border-color var(--kj-fast) ease, scale var(--kj-normal) var(--kj-ease),
+    box-shadow var(--kj-fast) ease;
+}
+body[data-kinojo-layout] {
+  --kinojo-canvas:var(--kj-canvas);
+  --kinojo-surface:var(--kj-surface);
+  --kinojo-line:var(--kj-line);
+  --kinojo-ink:var(--kj-text);
+  --kinojo-muted:var(--kj-muted);
+  --kinojo-accent:var(--kj-blue);
+  --kinojo-accent-soft:var(--kj-hover);
+  --kinojo-focus:var(--kj-focus);
+  --kinojo-button-motion:var(--kj-motion);
+  --v3-blue:var(--kj-blue);
+  --v3-line:var(--kj-line);
+  --v3-tint:var(--kj-hover);
+  --v3-ease:var(--kj-ease);
+  --v3-normal:var(--kj-normal);
+  --v3-fast:var(--kj-fast);
+  --v3-slow:var(--kj-slide);
+  --admin-line:var(--kj-line);
+  --admin-blue:var(--kj-blue);
+  --admin-ink:var(--kj-text);
+}
+@layer kj-controls {
+  body[data-kinojo-layout] .kinojo-home-bgm button:not([data-bgm-track]) {border-radius:var(--kj-control)!important}
+  body[data-kinojo-layout=admin] .admin-access-block h1 {font-size:clamp(20px,5vw,26px);word-break:keep-all}
+  body[data-kinojo-layout=admin] .admin-access-block p {word-break:keep-all}
+  body[data-kinojo-layout=admin] .admin-shellbar {
+    background:var(--kj-surface)!important;color:var(--kj-text)!important;
+    box-shadow:0 1px 0 var(--kj-line)!important;
+  }
+  body[data-kinojo-layout=admin] .admin-shellbar-main {background:var(--kj-sky)!important;color:white!important}
+  body[data-kinojo-layout=admin] .admin-shellbar-main :is(.admin-shell-title,.admin-shell-title strong,.admin-shell-title span,.admin-shell-account strong) {color:white!important}
+  body[data-kinojo-layout=admin] .admin-dashboard-grid {gap:12px!important;background:transparent!important}
+  body[data-kinojo-layout=admin] :is(.admin-summary-card,.admin-card) {border:1px solid var(--kj-line)!important;background:white!important}
+  body[data-kinojo-layout=admin] .admin-summary-card::before {background:var(--kj-sky)!important}
+  body[data-kinojo-layout=admin] .admin-shellbar .admin-nav {background:white!important;border-color:var(--kj-line)!important}
+  body[data-kinojo-layout] :is(.danger,.admin-btn.danger,.admin-btn.warn,.admin-btn.warning) {
+    border-radius:var(--kj-control)!important;transition:var(--kj-motion)!important;
+  }
+  /* Structural rows, custom game controls, switches and icon masks keep their own geometry. */
+  body[data-kinojo-layout] :is(
+    .kinojo-top-nav-link,.kinojo-menu-toggle,.kinojo-top-page,.kinojo-login-btn,.kinojo-logout-btn,
+    .kinojo-drawer-link,.kinojo-drawer-action,.kinojo-top-sanctuary-menu a,.kinojo-drawer-sanctuary-list a,
+    .kinojo-page-filter>summary,.kinojo-page-heading button,#kinojoFrameRow button,
+    .kinojo-btn,.kinojo-login-submit,.kinojo-login-close,.admin-menu-btn,.admin-btn,.admin-icon-btn,
+    .admin-nav button,.admin-shell-control,.admin-top-subnav button,.admin-access-block button,.admin-mobile-launcher button,
+    .v3-chip,.v3-btn,.v3-go,.v3-seg button,.hof-table-actions button,.hof-v2-login-guide button,
+    .san-tools button,.san-forces button,.san-v3 .btn,.sg-tabs button,.sanctuary-management-wrap button,
+    .arcana-btn,.arcana-choice,.dv-heading button,.dv .settings button,.dv .board>header button,
+    #kjChoice button,#kjTop button,#dvPicker button,.mobile-bottom-nav a,.kinojo-action,
+    .kinojo-my-info-modal button,.kinojo-admin-console button,[role=dialog] button,dialog:not(.kinojo-bgm-dialog) button
+  ):not(.danger,.tree-zoom *,[role=switch],[role=radio],.panelToggle,.kinojo-filter-switch,.kinojo-bgm-tracks *) {
+    border-radius:var(--kj-control)!important;
+    transition:var(--kj-motion)!important;
+    -webkit-tap-highlight-color:transparent;
+    &:focus-visible {outline:2px solid var(--kj-focus)!important;outline-offset:2px}
+    &:is(:disabled,[aria-disabled=true]) {cursor:default}
+    @media (hover:hover) {
+      &:not(:disabled,[aria-disabled=true]):hover {
+        border-color:var(--kj-focus)!important;
+        box-shadow:inset 0 0 0 100vmax #619df018!important;
+      }
+    }
+    &:not(:disabled,[aria-disabled=true]):active {scale:.96}
+  }
+  body[data-kinojo-layout] :is(.kinojo-btn.secondary,.admin-btn,.admin-icon-btn,.admin-shell-control,
+    .admin-top-subnav button,.admin-nav button,.v3-btn,.v3-chip,.kinojo-page-filter>summary,
+    .arcana-btn-ghost,.dv-heading button,#kinojoFrameRow button,.kinojo-menu-toggle,.kinojo-login-close,
+    .kinojo-logout-btn,.kinojo-login-btn,.sg-tabs button,.san-v3 .btn)
+    :where(svg) {flex-shrink:0}
+  body[data-kinojo-layout] :is(.kinojo-btn.secondary,.admin-btn,.admin-icon-btn,.admin-shell-control,
+    .admin-top-subnav button,.admin-nav button,.v3-btn,.v3-chip,.kinojo-page-filter:not([open])>summary,
+    .arcana-btn-ghost,.dv-heading button,#kinojoFrameRow button,.kinojo-menu-toggle,.kinojo-login-close,
+    .sg-tabs button,.san-v3 .btn):not(.danger,.warn,.warning,.delete,.negative,.primary,.active,.on,.is-active,
+      [aria-pressed=true],[aria-selected=true],[aria-expanded=true],:disabled,[aria-disabled=true]) {
+    background:var(--kj-surface)!important;
+    color:var(--kj-ink)!important;
+    border-color:var(--kj-border)!important;
+  }
+  body[data-kinojo-layout] :is(
+    .kinojo-btn.primary,.kinojo-login-submit,.admin-access-block button,.admin-btn.primary,.admin-btn.active,
+    .admin-nav button.active,.admin-top-subnav button.active,.v3-go,.v3-chip[aria-pressed=true],
+    .arcana-btn-primary,.kinojo-page-filter[open]>summary,.san-v3 .btn.primary,.sg-tabs button.on,
+    #kinojoFrameRow button[aria-pressed=true],.kinojo-page-heading button[aria-pressed=true],.dv .settings button.primary
+  ):not(:disabled,[aria-disabled=true],.danger,.warn,.warning) {
+    background:var(--kj-blue)!important;color:white!important;border-color:var(--kj-blue)!important;
+  }
+  body[data-kinojo-layout] :is(.admin-btn,.kinojo-btn,.admin-icon-btn,.v3-btn,.v3-chip,.v3-go,.arcana-btn,.san-v3 .btn):disabled {
+    color:#7586a0!important;background:#f2f5fa!important;border-color:#dbe3ee!important;opacity:1!important
+  }
+  body[data-kinojo-layout] :is(.kinojo-top-nav-link,.kinojo-drawer-link,.kinojo-drawer-action,.kinojo-login-btn,.kinojo-logout-btn) {
+    &:is(.active,[aria-current=page],[aria-expanded=true]) {background:var(--kj-hover)!important;color:var(--kj-blue)!important}
+    @media (hover:hover) {&:hover {background:var(--kj-hover)!important;color:var(--kj-blue)!important}}
+  }
+  body[data-kinojo-layout] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden],[type=image]),select,textarea):not(.v3-search *,#search *) {
+    border-radius:var(--kj-field)!important;
+    &:focus-visible {outline:2px solid var(--kj-focus)!important;outline-offset:1px}
+  }
+  body[data-kinojo-layout] :is(.admin-card,.admin-summary-card,.admin-access-block,.admin-callout,.kinojo-page-filter-panel,
+    .kinojo-drawer-panel,.kinojo-top-sanctuary-menu,.kinojo-login-card,.kinojo-my-info-card,.kinojo-directory-list,
+    .sanctuary-row,.sanctuary-management-team-card,.sanctuary-management-week-panel,.hof-scroll-box,
+    .ranking-scroll-box,.roster-viewer,.legion-tree-viewer,.dv .panels section,.dv .board,.arcana-panel) {
+    border-radius:var(--kj-panel)!important;border-color:var(--kj-line)!important;
+  }
+  body[data-kinojo-layout] :is(dialog,.admin-panel-modal,.kinojo-login-box,.kinojo-my-info-dialog,.kinojo-safe-error-box) {
+    border-radius:var(--kj-dialog)!important;box-shadow:0 22px 72px #091e4140!important
+  }
+  body[data-kinojo-layout] :is(.kinojo-login-submit,.kinojo-btn.primary,.admin-btn.primary,.admin-access-block button,.arcana-btn-primary,.v3-go):enabled {
+    background:var(--kj-sky)!important;
+  }
+  body[data-kinojo-layout] :is(.admin-btn,.admin-icon-btn,.kinojo-btn,.kinojo-login-submit,.arcana-btn,.v3-btn,.v3-go,
+    #kinojoFrameRow button,.dv-heading button):not(.compact,.small,.tiny,.tree-zoom *) {
+    box-sizing:border-box;min-height:36px;
+  }
+  body[data-kinojo-layout] .kinojo-drawer-panel {transition:transform var(--kj-slide) var(--kj-ease),opacity var(--kj-normal) ease!important}
+  body[data-kinojo-layout] dialog::backdrop {background:#081b38a3;backdrop-filter:blur(3px)}
+  @media (prefers-reduced-motion:no-preference) {
+    body[data-kinojo-layout] :is(dialog[open],.kinojo-page-filter[open]>.kinojo-page-filter-panel,
+      .kinojo-top-sanctuary-menu:not([hidden]),.admin-subpane.active) {
+      animation:kj-enter var(--kj-normal) var(--kj-ease);
+    }
+    body[data-kinojo-layout] dialog[open]::backdrop {animation:kj-dim var(--kj-normal) ease}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    body[data-kinojo-layout] :is(button,a,summary,[role=button],[role=tab],dialog,.kinojo-drawer-panel,.kinojo-page-filter-panel,
+      .v3-thumb,.v3-ink,.kinojo-filter-switch-track,.admin-subpane,.kinojo-home-bgm *) {
+      animation:none!important;transition:none!important;scroll-behavior:auto!important;
+    }
+  }
+}
+@keyframes kj-enter {from {opacity:0;translate:0 7px}}
+@keyframes kj-dim {from {opacity:0}}

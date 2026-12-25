@@ -1,14 +1,9 @@
 /* Match Arcana within the same important layer as the public shell reset.
    These routes opt in via a stylesheet, without changing global chrome. */
 @layer kinojo-shell-chrome {
-  body:is(.kv3,[data-kinojo-layout="daevanion"]) {
-    --kj-control: 10px;
-    --kj-field: 12px;
-    --kj-panel: 16px;
-  }
   body.kv3 :is(.legion-bar,.ranking-wrap,.legion-tree-wrap,.roster-wrap,.roster-subbar,.legion-tree-search-results) :is(button,summary,select,input:not([type=checkbox],[type=range])),
   body :is(.dv-heading,.dv,#dvPicker,#arcanaImportDialog,#kjTop) :is(button,select,input:not([type=checkbox],[type=range])),
-  body .kinojo-menu-toggle, body .kinojo-bgm-compact button {
+  body .kinojo-menu-toggle {
     border-radius:var(--kj-control)!important;
   }
   body.kv3 :is(.v3-search,.v3-seg,.kj-lookup,.legion-tree-role-plate,.legion-tree-affiliation-plate),

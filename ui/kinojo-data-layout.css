@@ -1,8 +1,7 @@
 /* Legacy page styles also set important radii. Give the common surface priority. */
 @layer kinojo-surfaces {
   body[data-kinojo-layout] :where(
-    button, a, [role="button"], [role="tab"], summary, select, textarea,
-    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+    a,
     dialog, [role="dialog"], .card, [class$="-card"], [class*="-card "],
     [class$="-panel"], [class*="-panel "], [class$="-dialog"], [class*="-dialog "],
     .kinojo-main-banner, .mobile-og-banner, .mobile-action, .kinojo-mobile-home-wrap,
@@ -30,14 +29,14 @@
 
 /* Common work surface for the public pages and the administration console. */
 body[data-kinojo-layout] {
-  --data-background: #f4f6fa;
+  --data-background: var(--kj-canvas,#f4f6fa);
   --data-paper: #fff;
   --data-row-hover: #eef4fc;
   --data-header: #e9eff7;
-  --data-border: #d7e0ec;
+  --data-border: var(--kj-line,#d7e0ec);
   --data-ink: #14243b;
   --data-muted: #52647b;
-  --data-blue: #245aba;
+  --data-blue: var(--kj-blue,#245aba);
   --data-gutter: 24px;
   --data-width: 1180px;
   background: var(--data-background) !important;

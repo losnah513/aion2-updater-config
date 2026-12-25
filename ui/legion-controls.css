@@ -10,10 +10,10 @@ body.legion-desktop .kinojo-page-content { --v3-line:#d7e0ef }
 .legion-desktop .v3-btn:disabled {color:#8290a4;background:#f6f8fb;opacity:1}
 html.kinojo-content-only body.legion-desktop {--kinojo-shell-top:0px!important;--kinojo-bgm-bar-height:0px!important}
 @layer kinojo-shell-chrome {
-  body.kv3 .roster-filters .kinojo-filter-switch {border-radius:10px!important}
-  body.kv3 .roster-filters .kinojo-filter-switch-track {border-radius:12px!important}
+  body.kv3 .roster-filters .kinojo-filter-switch {border-radius:var(--kj-control,10px)!important}
+  body.kv3 .roster-filters .kinojo-filter-switch-track {border-radius:var(--kj-field,12px)!important}
   body.kv3 .roster-filters .kinojo-filter-switch-knob {border-radius:50%!important}
-  body.legion-desktop .kinojo-page-heading :is(button,summary,select,input:not([type=checkbox])) {border-radius:10px!important}
+  body.legion-desktop .kinojo-page-heading :is(button,summary,select,input:not([type=checkbox])) {border-radius:var(--kj-control,10px)!important}
   body.legion-desktop .kinojo-page-heading .v3-go {border-radius:9px!important}
 }
 /* Same two star layers and blue gradient as Arcana and Daevanion. */
