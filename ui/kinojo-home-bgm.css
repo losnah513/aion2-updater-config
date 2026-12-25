@@ -204,3 +204,6 @@ body.kinojo-bgm-host>:not([data-home-bgm]):not(.kinojo-bgm-page){display:none!im
 .kinojo-home-bgm[data-bgm-flow=on]::before {animation-play-state:running;opacity:.6}
 @keyframes bgm-flow {to {background-position:100% 0}}
 @media(prefers-reduced-motion:reduce){.kinojo-home-bgm::before{display:none}}
+
+/* The transport tracks pause, resume and end, including media-key changes. */
+.kinojo-home-bgm:not(:has([data-bgm-play][data-playing="true"])) .kinojo-bgm-lyrics {display:none!important}

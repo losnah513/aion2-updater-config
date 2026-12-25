@@ -1366,11 +1366,34 @@ function installLookup(container,controls,mine,form,board=false){
    }
    layoutSkills(head,info,box('meter',bar),seg,cols)
  }
+ skin.textContent+=`
+ #workspace[data-page=skills] #skills:has(>.panel:first-child),
+ #skills:has(>.panel:first-child){grid-template-rows:minmax(0,1fr);container-type:inline-size}
+ #skills .meterline{display:grid;grid-template-columns:1fr auto auto auto;gap:0 12px;padding:5px 12px;align-items:center;white-space:nowrap}
+ #skills .meterline h2{margin:0;font-size:16px;letter-spacing:-.05em}
+ #skills .meterline .points{font-size:12px;font-weight:600;color:#526681;text-align:right}
+ #skills .meterline .basis{padding:4px 0}
+ #skills .meterline>:last-child{text-align:right}
+ @media(min-width:560px) and (max-width:1049px) and (max-height:480px){
+   #skills .meterline{display:none}
+ }
+ @container (max-width:455px){
+   #skills .meterline{grid-template-columns:auto 1fr;column-gap:5px;padding:4px 9px}
+   #skills .meterline h2{font-size:15px}
+   #skills .meterline .points{grid-area:1/2}
+   #skills .meterline>:nth-child(2){justify-self:start}
+   #skills .meterline :is(.basis,.usageInfoBtn){padding:3px 0}
+ }
+ `
  function layoutSkills(head,info,meter,seg,cols){
+   const [title,points]=head.children
+   points.className='points'
+   info.prepend(title)
+   info.lastElementChild.before(points)
    if(split.matches){
      Array.from(seg.children).forEach((b,i)=>cols.children[i].prepend(node('b','groupName',b.textContent)))
-     left.replaceChildren(head,box('panel dualSkills',info,meter,cols))
-   }else left.replaceChildren(head,box('panel',info,meter,seg,...cols.firstChild.children))
+     left.replaceChildren(box('panel dualSkills',info,meter,cols))
+   }else left.replaceChildren(box('panel',info,meter,seg,...cols.firstChild.children))
 
  }
  function option(str,ring){
@@ -1587,15 +1610,16 @@ function installLookup(container,controls,mine,form,board=false){
    const emptyButton=(t,cls,on=false)=>{const b=btn(t,null,cls,on);b.disabled=true;return b}
    const list=part('skillList')
    for(let i=0;i<12;i++)list.append(box('skill',tile(),node('span'),node('span'),box('blankLevel')))
-   left.replaceChildren(heading('스킬 선택',node('span')),box('panel',
-     box('meterline',node('b','','목표 스킬'),node('span','subtle','목표 설정')),box('meter',node('i')),
-     box('seg',emptyButton('액티브','',true),emptyButton('패시브','')),
-     box('skill top',node('span','','스킬명'),'현재',node('span','','예상'),node('span','','목표 레벨 (채택률)')),list))
+   const group=box('skillCol',box('skill top',node('span','','스킬명'),'현재',node('span','','예상'),node('span','','목표 레벨 (채택률)')),list)
+   const cols=box('skillCols',group)
    if(split.matches){
-     const panel=left.lastChild,group=box('skillCol',panel.querySelector('.skill.top'),list)
-     layoutSkills(left.firstChild,panel.children[0],panel.children[1],panel.children[2],box('skillCols',group,group.cloneNode(true)))
-     left.querySelectorAll('#skillList')[1].id='passiveList'
+     const passive=group.cloneNode(true)
+     passive.querySelector('#skillList').id='passiveList'
+     cols.append(passive)
    }
+   layoutSkills(heading('스킬 선택',node('span')),
+     box('meterline',node('b','','목표 스킬'),node('span','subtle','목표 설정')),box('meter',node('i')),
+     box('seg',emptyButton('액티브','',true),emptyButton('패시브','')),cols)
    const pair=box('pair'),slots=box('slots'),tabs=box('types')
    for(let i=1;i<=2;i++){
      const b=emptyButton('','equip',i===1)
