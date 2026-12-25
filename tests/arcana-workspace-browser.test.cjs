@@ -250,8 +250,9 @@ async function checkCharacterImport(page, root, mobile){
         const boxes=await page.evaluate(()=>['#mobileNav','#actions','#skills'].map(sel=>document.querySelector('#kjLoadout').shadowRoot.querySelector(sel).getBoundingClientRect().toJSON()));
         const [tabs,dock,panel]=boxes;
         const detail=JSON.stringify({width,height,controls,layout,boxes});
-        assert.ok(controls.every((b,i)=>b.height===(height<=460?40:46)&&b.width>=44&&b.x>=0&&b.x+b.width<=width+1&&(!i||b.x>=controls[i-1].x+controls[i-1].width)),detail);
-        assert.ok(Math.abs(controls[1].width/controls[0].width-1.54)<.02&&Math.abs(controls[2].width/controls[0].width-.8)<.02,detail);
+        assert.ok(controls.every((b,i)=>b.height===42&&b.width>=44&&b.x>=0&&b.x+b.width<=width+1&&(!i||b.x>=controls[i-1].x+controls[i-1].width)),detail);
+        assert.ok(Math.abs(controls[1].width/controls[0].width-1.36)<.02&&Math.abs(controls[2].width-controls[0].width)<1,detail);
+        assert.ok(Math.abs(controls[1].x+controls[1].width/2-width/2)<1,detail);
         assert.ok(layout.space>=80&&layout.overflow<=0&&dock.bottom<=Math.min(height,layout.bgm)+1&&panel.bottom<=Math.min(height,layout.bgm)+1,detail);
         if(width>=560&&height<=480)assert.ok(tabs.right<=dock.left+1&&dock.bottom<=panel.top+1,detail);
         else assert.ok(tabs.bottom<=panel.top+1&&panel.bottom<=dock.top+1,detail);
