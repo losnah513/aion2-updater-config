@@ -25,6 +25,16 @@ function wave() {
   data.write('data',36); data.writeUInt32LE(data.length-44,40);
   return data;
 }
+async function openOptions(page) {
+  const more=page.locator('[data-bgm-more]');
+  assert.equal(await more.getAttribute('aria-expanded'),'false');
+  const initial=await more.boundingBox();
+  await more.click();
+  await page.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>=document.querySelector('.bgm-panel').offsetHeight);
+  assert.equal(await more.getAttribute('aria-expanded'),'true');
+  assert.ok(Math.abs((await more.boundingBox()).y-initial.y)<2);
+}
+
 test('BGM player and admin controls at PC and narrow mobile widths', async () => {
   for (const file of ['index.html','home.html','m/index.html']) {
     assert.match(read(file), /kinojo-bgm-navigation\.js/);
@@ -131,7 +141,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.equal(await page.locator('audio').evaluate(audio=>audio.paused),true);
       assert.equal(lyricsRequests,0,'lyrics are fetched only for the playing track');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      assert.equal(await page.locator('[data-bgm-like] + [data-bgm-play-count]').innerText(),'1.0천 회 재생');
+      assert.equal(await page.locator('[data-bgm-play-count]').textContent(),'1.0천 회 재생');
       const play=page.getByRole('button',{name:'재생',exact:true});
       const home=page.getByRole('button',{name:'홈 동작'});
       if(width<1000)await home.tap();else await home.click();
@@ -139,6 +149,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       await page.getByRole('button',{name:'일시정지'}).waitFor();
       await page.waitForFunction(()=>document.querySelector('audio').currentTime>0);
       await page.getByRole('button',{name:'일시정지'}).click();
+      await openOptions(page);
       await home.click();
       assert.equal(await page.locator('audio').evaluate(audio=>audio.paused),true);
       const seek=page.getByRole('slider',{name:'재생 위치'});
@@ -160,67 +171,23 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const listButton=page.getByRole('button',{name:'곡 목록',exact:true});
       await listButton.click();
       const dialog=page.getByRole('dialog',{name:'곡 목록'});
-      assert.equal(await dialog.locator('[data-cover-position="center"] > span:last-child').textContent(),await title.textContent());
-      assert.equal(await dialog.locator('[data-cover-position]').count(),3);
+      const items=dialog.locator('[data-bgm-track]');
+      assert.equal(await items.count(),tracks.length);
+      const currentRow=dialog.locator('[data-bgm-track][aria-current]');
+      assert.equal(await currentRow.getAttribute('aria-label'),await title.textContent());
+      assert.equal(await currentRow.evaluate(e=>e===document.activeElement),true);
+      assert.equal(await dialog.locator('[data-bgm-tracks]').evaluate(el=>{
+        const boxes=Array.from(el.children,e=>e.getBoundingClientRect());
+        return boxes.every((b,i)=>!i||(b.top>=boxes[i-1].bottom-1&&b.left===boxes[0].left));
+      }),true);
       await dialog.locator('[data-bgm-track="'+tracks[0].id+'"] img').waitFor();
       await page.waitForFunction(()=>document.querySelector('[data-bgm-tracks] img')?.naturalWidth===8);
-      const forwardCover = dialog.getByRole('button',{name:'목록에서 다음 곡 보기'});
-      const previousCover = dialog.getByRole('button',{name:'목록에서 이전 곡 보기'});
-      if (width < 600) {
-        assert.equal(await forwardCover.isVisible(),false);
-        assert.equal(await dialog.getByRole('button',{name:'곡 목록 닫기'}).isVisible(),true);
-        const stage=dialog.locator('[data-bgm-tracks]');
-        const layout=await stage.evaluate(element=>{
-          const positions=['left','center','right'].map(pos=>element.querySelector('[data-cover-position="'+pos+'"]').getBoundingClientRect());
-          const dialog=element.closest('dialog');
-          return {
-            vertical:positions[0].bottom<=positions[1].top&&positions[1].bottom<=positions[2].top,
-            square:Math.abs(positions[1].width-positions[1].height)<1,
-            width:positions[1].width,
-            backgrounds:[getComputedStyle(dialog).backgroundColor,getComputedStyle(dialog,'::backdrop').backgroundColor]
-          };
-        });
-        assert.equal(layout.vertical,true);
-        assert.equal(layout.square,true);
-        assert.ok(layout.width>=width-24);
-        assert.deepEqual(layout.backgrounds,['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
-        const swipe=(dx,dy)=>stage.evaluate((element,[dx,dy])=>{
-          const center=()=>element.querySelector('[data-cover-position="center"]');
-          const original=center().dataset.bgmTrack;
-          const touch=(clientX,clientY)=>new Touch({identifier:1,target:element,clientX,clientY});
-          element.dispatchEvent(new TouchEvent('touchstart',{touches:[touch(110,180)]}));
-          element.dispatchEvent(new TouchEvent('touchend',{changedTouches:[touch(110+dx,180+dy)],cancelable:true}));
-          return {
-            changed:original!==center().dataset.bgmTrack,
-            transforms:center().getAnimations().map(animation=>animation.effect.getKeyframes()[0].transform)
-          };
-        },[dx,dy]);
-        const horizontal=await swipe(-90,0);
-        assert.deepEqual(horizontal,{changed:false,transforms:[]});
-        const nextCover=await swipe(0,-90);
-        assert.equal(nextCover.changed,true);
-        assert.equal(nextCover.transforms.length,1);
-        assert.ok(nextCover.transforms[0].startsWith('translate(0px,'));
-        assert.equal((await swipe(0,90)).changed,true);
-        await page.emulateMedia({reducedMotion:'reduce'});
-        assert.deepEqual(await swipe(0,-90),{changed:true,transforms:[]});
-        await page.keyboard.press('ArrowUp');
-      } else {
-        assert.equal(await forwardCover.isVisible(),true);
-        const swipeAnimation=button=>{
-          button.click();
-          return button.closest('dialog').querySelector('[data-cover-position="center"]').getAnimations().length;
-        };
-        assert.equal(await forwardCover.evaluate(swipeAnimation),1);
-        await previousCover.click();
-        await page.emulateMedia({reducedMotion:'reduce'});
-        assert.equal(await forwardCover.evaluate(swipeAnimation),0);
-        await previousCover.click();
-      }
-      await page.emulateMedia({reducedMotion:'no-preference'});
-      await dialog.locator('.kinojo-bgm-cover-exit').first().waitFor({state:'detached'});
-      assert.equal(await dialog.locator('[data-bgm-track]').count(),3);
-      assert.equal(await dialog.locator('[data-cover-position="center"] > span:last-child').textContent(),await title.textContent());
+      await items.first().focus();
+      await page.keyboard.press('ArrowDown');
+      assert.equal(await items.nth(1).evaluate(e=>document.activeElement===e),true);
+      await page.keyboard.press('ArrowUp');
+      assert.equal(await items.first().evaluate(e=>document.activeElement===e),true);
+      assert.equal(await dialog.getByRole('button',{name:'곡 목록 닫기'}).isVisible(),true);
       await dialog.getByRole('button',{name:'첫 번째 곡',exact:true}).click();
       await dialog.waitFor({state:'hidden'});
       assert.equal(await title.textContent(),'첫 번째 곡');
@@ -267,6 +234,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
         return audio.currentTime;
       });
       const title=await page.locator('[data-bgm-title]').textContent();
+      await openOptions(page);
       const volume=page.getByRole('slider',{name:'볼륨',exact:true});
       await volume.fill('37');
       await page.getByRole('button',{name:'음소거',exact:true}).click();
@@ -308,6 +276,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       await popup.close();
       await page.reload();
       await page.locator('[data-home-bgm]').waitFor();
+      await openOptions(page);
       assert.deepEqual(await page.locator('audio').evaluate(audio=>[audio.volume,audio.muted]),[0.37,true]);
       await page.getByRole('button',{name:'음소거',exact:true}).click();
       assert.deepEqual(await page.locator('audio').evaluate(audio=>[audio.volume,audio.muted]),[0.37,false]);
@@ -321,6 +290,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       localStorage.setItem('kinojo-bgm-playback-modes', JSON.stringify({shuffle:false,repeat:'all'}));
     });
     await lyricsPage.goto(base+'/m/ranking/');
+    await openOptions(lyricsPage);
     const lyricsBar=lyricsPage.locator('[data-home-bgm]');
     const fullLyrics=lyricsPage.getByRole('button',{name:'전체 가사',exact:true});
     const lyricsDialog=lyricsPage.getByRole('dialog',{name:'전체 가사'});
@@ -336,9 +306,11 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     assert.equal(new URL(await artwork.getAttribute('src')).searchParams.get('id'), tracks[0].id);
     assert.equal(await lyricsDialog.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
     assert.equal(await artwork.evaluate(el => getComputedStyle(el).filter), 'none');
-    assert.equal(await artwork.evaluate(el => getComputedStyle(el).opacity), '0.36');
-    assert.equal(await scrollBody.evaluate(el => getComputedStyle(el).scrollbarColor),
-      'rgb(124, 142, 170) rgb(244, 246, 250)');
+    assert.equal(await scrollBody.evaluate(el => getComputedStyle(el).scrollbarWidth),'none');
+    const square=await artwork.boundingBox();
+    assert.ok(Math.abs(square.width-square.height)<1);
+    const header=await lyricsDialog.locator('header').boundingBox();
+    assert.ok(square.y>=header.y+header.height-1);
     const artworkY = (await artwork.boundingBox()).y;
     assert.deepEqual(await body.locator('[data-bgm-lyrics-row]').allTextContents(),
       ['♪ 전주 ♪','첫 번째 가사','♪ 간주 ♪',...followingLines.map((_,i)=>'가사 '+(i+1)),'♪ 후주 ♪']);
@@ -423,6 +395,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await isolatePlaywrightPage(bilingualPage);
     await bilingualPage.addInitScript(()=>localStorage.setItem('kinojo-bgm-playback-modes','{"shuffle":false,"repeat":"all"}'));
     await bilingualPage.goto(base+'/ranking/');
+    await openOptions(bilingualPage);
     await bilingualPage.getByRole('button',{name:'재생',exact:true}).click();
     const bilingualSecondary=bilingualPage.locator('[data-bgm-lyric-secondary]');
     const bilingualMain=bilingualPage.locator('[data-bgm-lyric-line]');
@@ -490,6 +463,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       localStorage.setItem('kinojo-bgm-playback-modes', JSON.stringify({shuffle:false,repeat:'all'}));
     });
     await plainPage.goto(base+'/m/ranking/');
+    await openOptions(plainPage);
     await plainPage.getByRole('button',{name:'전체 가사',exact:true}).click();
     const plainBody=plainPage.locator('[data-bgm-plain-lyrics]');
     await plainBody.waitFor();
@@ -504,6 +478,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await modePage.addInitScript(()=>{Math.random=()=>0;});
     // A direct subpage does not request autoplay, regardless of the browser policy.
     await modePage.goto(base+'/m/ranking/');
+    await openOptions(modePage);
     const modeLike=modePage.locator('[data-bgm-like]');
     const shuffleMode=modePage.getByRole('button',{name:'셔플'});
     const repeat=modePage.locator('[data-bgm-repeat]');
@@ -547,6 +522,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await modePage.getByRole('button',{name:'다음 곡'}).click();
     assert.equal(await modeTitle.textContent(),'첫 번째 곡');
     await modePage.reload();
+    await openOptions(modePage);
     await modePage.waitForFunction(()=>!document.querySelector('[data-bgm-repeat]').disabled);
     assert.equal(await modeTitle.textContent(),'첫 번째 곡');
     assert.equal(await shuffleMode.getAttribute('aria-pressed'),'false');
@@ -559,6 +535,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await isolatePlaywrightPage(countPage);
     await countPage.addInitScript(()=>localStorage.setItem('kinojo-bgm-playback-modes','{"shuffle":false,"repeat":"off"}'));
     await countPage.goto(base+'/m/ranking/');
+    await openOptions(countPage);
     const count=countPage.locator('[data-bgm-play-count]');
     await countPage.getByText('999회 재생',{exact:true}).waitFor();
     await countPage.evaluate(()=>{
@@ -595,6 +572,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await isolatePlaywrightPage(instPage);
     await instPage.addInitScript(()=>localStorage.setItem('kinojo-bgm-playback-modes','{"shuffle":false,"repeat":"all"}'));
     await instPage.goto(base+'/m/ranking/');
+    await openOptions(instPage);
     const vocals=instPage.getByRole('button',{name:'보컬',exact:true});
     await instPage.getByRole('button',{name:'다음 곡',exact:true}).click();
     assert.equal(await instPage.locator('[data-bgm-title]').textContent(),'<두 번째 곡>');
@@ -617,6 +595,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await instPage.waitForFunction(()=>document.querySelector('audio').currentTime>0.4);
     assert.equal(await instPage.evaluate(()=>document.documentElement.scrollWidth),320);
     await instPage.reload();
+    await openOptions(instPage);
     assert.equal(await vocals.getAttribute('aria-pressed'),'true');
     await instPage.close();
     for (const width of [1440, 320]) {
@@ -629,6 +608,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
         await route.fulfill({body:'<title>YouTube video fixture</title>',contentType:'text/html'});
       });
       await page.goto(base+(width===1440 ? '/ranking/' : '/m/ranking/'));
+      await openOptions(page);
       const video = page.getByRole('button',{name:'YouTube 영상 재생'});
       const audio = page.locator('audio');
       assert.equal(await page.locator('[data-bgm-video-dialog] iframe').count(),0);
