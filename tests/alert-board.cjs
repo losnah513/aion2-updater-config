@@ -21,7 +21,7 @@ async function check(browser,android){
    // Emulate the dedicated Android Portal and its native top margin.
    function panel(n,fraction){
      let frame=document.querySelector('iframe');
-     if(n!==3){if(frame)frame.hidden=true;return}
+     if(n!==2){if(frame)frame.hidden=true;return}
      if(!frame){
        frame=document.createElement('iframe');frame.title='데바니온';frame.src='/app/board/';
        frame.style.cssText='position:fixed;inset:52px 0 auto;width:100%;border:none;z-index:4';
