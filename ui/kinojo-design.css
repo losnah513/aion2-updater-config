@@ -275,3 +275,33 @@ body[data-kinojo-layout] .bgm-expanded .kinojo-bgm-lyrics {
 }
 @keyframes kj-enter {from {opacity:0;translate:0 7px}}
 @keyframes kj-dim {from {opacity:0}}
+
+/* Keep the synced identity on its own star field, including during refresh. */
+@layer kj-controls {
+  body[data-kinojo-layout="arcana"] #arcanaCharacterSummary.arcana-btn.arcana-btn-ghost[data-sync] {
+    background:transparent!important;
+    color:white!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+  }
+  /* Keep the logo, menu and account controls in separate tracks. */
+  @media (900px <= width < 1200px) {
+    body[data-kinojo-layout]:not(.kinojo-page-mobile) .kinojo-topbar-shell {
+      grid-template-columns:minmax(max-content,1fr) max-content max-content!important;
+      grid-template-areas:"left nav auth"!important;
+    }
+    body[data-kinojo-layout] .kinojo-top-visitor-row {display:none!important}
+    body[data-kinojo-layout] .kinojo-top-nav-link {padding-inline:6px!important}
+  }
+}
+/* The persistent player can belong to a different document after navigation. */
+body[data-kinojo-layout="arcana"]:not(.kinojo-content-host),
+body:has(#kinojoTopNav a.active[href$="/arcana/"]) {
+  /* Landscape phones move actions up beside the tabs. */
+  @media (width < 560px), (height > 480px) {
+    .kinojo-home-bgm:not(.bgm-expanded) .kinojo-bgm-lyrics {
+      bottom:calc(100% + 76px);
+    }
+  }
+  .kinojo-bgm-lyrics, .kinojo-bgm-lyrics * {pointer-events:none}
+}
