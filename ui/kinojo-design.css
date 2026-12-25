@@ -143,6 +143,82 @@ body[data-kinojo-layout] {
   }
   body[data-kinojo-layout] .kinojo-drawer-panel {transition:transform var(--kj-slide) var(--kj-ease),opacity var(--kj-normal) ease!important}
   body[data-kinojo-layout] dialog::backdrop {background:#081b38a3;backdrop-filter:blur(3px)}
+  /* Navigation outside the main toolbar, including dynamically rendered drawers. */
+  body[data-kinojo-layout] :is(.kinojo-drawer-nav a,.kinojo-drawer-nav summary,.home-heading a,
+      .footer-links a,.footer-links button,.footer a,.admin-shell-logout,.admin-lookup-filter-details>summary,
+      .admin-lookup-diagnostics>summary,.bew-filter,.bem-filter,.banner-tag-filter,.bal-tag-filter,
+      .kinojo-my-info-action-btn,.kinojo-image-editor__button,.kinojo-code-request-lookup,
+      .sanctuary-retry-btn,.sanctuary-editor-confirm-btn,.sanctuary-editor-cancel-btn,
+      .sanctuary-editor-auto-btn,.team-copy-btn,.team-group-copy-btn,.kinojo-copy-preview-download,
+      .kinojo-copy-preview-copyimage,.kinojo-safe-error-ok,.kinojo-safe-error-copy) {
+    border-radius:var(--kj-control)!important;
+    transition:var(--kj-motion)!important;
+    &:not(:disabled,[aria-disabled=true]):active {scale:.97}
+  }
+  body[data-kinojo-layout] :is(a,button,summary,[role=button],[role=tab]):focus-visible {
+    outline:2px solid var(--kj-focus)!important;outline-offset:2px;
+  }
+  body[data-kinojo-layout] :is(.kinojo-drawer-nav a,.kinojo-drawer-nav summary) {
+    min-height:40px;box-sizing:border-box;
+    &:is(.active,[aria-current=page]) {background:var(--kj-hover)!important;color:var(--kj-blue)!important}
+  }
+  body[data-kinojo-layout] :is(.footer-links a,.footer-links button,.footer a,.home-heading a) {
+    display:inline-flex;align-items:center;min-height:32px;text-underline-offset:3px;
+  }
+  @media (hover:hover) {
+    body[data-kinojo-layout] :is(.kinojo-drawer-nav a,.kinojo-drawer-nav summary,.home-heading a,
+      .footer-links a,.footer-links button,.footer a,.admin-lookup-filter-details>summary,
+      .admin-lookup-diagnostics>summary):hover {background:var(--kj-hover)!important;color:var(--kj-blue)!important}
+  }
+  body[data-kinojo-layout=admin] {
+    & .admin-shell-logout {height:36px!important;background:white!important;color:var(--kj-ink)!important;border-color:var(--kj-border)!important}
+    & .admin-top-subnav button {height:32px!important;font-size:12px!important;flex-shrink:0}
+    & :is(.bew-filter,.bem-filter,.banner-tag-filter,.bal-tag-filter) {min-height:32px}
+    & :is(.admin-lookup-filter-details,.admin-lookup-diagnostics) {border-radius:var(--kj-panel)!important;border-color:var(--kj-line)!important}
+    & .admin-shellbar-main :focus-visible {outline-color:white!important}
+    & .admin-shell-control.close {color:#a32c42!important}
+  }
+  body[data-kinojo-layout=document] {
+    & .wrap {padding-top:16px!important}
+    & .top {
+      background:var(--kj-sky)!important;color:white!important;border:0!important;
+      padding:12px 16px!important;border-radius:var(--kj-panel)!important;margin-bottom:12px!important;
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    & .top strong {color:white!important;letter-spacing:.02em}
+    & :is(.top a,.back) {
+      display:inline-flex;align-items:center;min-height:38px;padding:0 13px;
+      border:1px solid var(--kj-border);border-radius:var(--kj-control)!important;
+      background:white!important;color:var(--kj-ink)!important;font-size:14px;font-weight:700;
+      text-decoration:none;transition:var(--kj-motion)!important;
+      &:hover {background:var(--kj-hover)!important}
+      &:active {scale:.97}
+    }
+    & .card {border:1px solid var(--kj-line)!important;border-radius:var(--kj-panel)!important;background:white!important}
+    & .wrap .card h1 {font-size:clamp(22px,4vw,28px)!important;letter-spacing:-.04em}
+    & .footer {font-size:0!important}
+    & .footer div {font-size:12px}
+    & .footer a {font-size:12px;padding:0 8px;text-decoration:none;color:var(--kj-ink)!important}
+    @media(max-width:460px) {
+      & .footer a {width:46%;justify-content:center;min-height:40px}
+    }
+    & .mobile-bottom-nav a.is-active {background:var(--kj-sky)!important;color:white!important}
+  }
+  body[data-kinojo-layout=temporary] {
+    --blue:var(--kj-blue)!important;--line:var(--kj-line)!important;color:var(--kj-text)!important;
+    &.view {background:var(--kj-canvas)!important}
+    & :is(.panel,.bar,.hero) {border-radius:var(--kj-panel)}
+    & .hero {background:var(--kj-sky)!important}
+    & button:not(.slot,.vacant) {border-radius:var(--kj-control)!important;transition:var(--kj-motion)!important}
+    & button.primary:enabled {background:var(--kj-sky)!important}
+    & dialog {box-shadow:none!important}
+    & dialog::backdrop {background:transparent;backdrop-filter:none}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    body[data-kinojo-layout] :is(button,a,summary,[role=button],[role=tab]):active {scale:none!important}
+    body[data-kinojo-layout] :is(.top a,.back,.footer a,.home-heading a,.kinojo-drawer-nav a,.kinojo-drawer-nav summary,
+      .admin-lookup-filter-details>summary,.admin-lookup-diagnostics>summary,.footer-links a,.footer-links button) {transition:none!important}
+  }
   @media (prefers-reduced-motion:no-preference) {
     body[data-kinojo-layout] :is(dialog[open],.kinojo-page-filter[open]>.kinojo-page-filter-panel,
       .kinojo-top-sanctuary-menu:not([hidden]),.admin-subpane.active) {

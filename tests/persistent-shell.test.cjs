@@ -36,19 +36,28 @@ async function test(browser,width){
     await check();
     assert.equal(await p.locator('[data-bgm-play]').evaluate(el=>getComputedStyle(el).borderRadius),'11px');
     const more=p.locator('[data-bgm-more]');
-    await more.click();
-    await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>0);
-    await p.emulateMedia({reducedMotion:'reduce'});
-    await more.click();
-    await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight===0);
-    assert.equal(await more.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
-    await p.emulateMedia({reducedMotion:'no-preference'});
     if(mobile)await menu('ARCANA');
     else await p.locator('#kinojoTopNav a').filter({hasText:'아르카나'}).click();
 
     const lookup=child.getByRole('button',{name:'캐릭터 조회',exact:true});
     await lookup.waitFor();
     await check();
+    const measure=()=>p.evaluate(()=>[
+      document.querySelector('.kinojo-bgm-page').getBoundingClientRect().height,
+      document.querySelector('.kinojo-home-bgm').getBoundingClientRect().top,
+      document.documentElement.style.getPropertyValue('--kinojo-bgm-bar-height')
+    ]);
+    const closed=await measure();
+    await more.click();
+    await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>=document.querySelector('.bgm-panel').offsetHeight);
+    assert.deepEqual(await measure(),closed);
+    assert.ok(await p.evaluate(()=>document.querySelector('.kinojo-bgm-lyrics').getBoundingClientRect().bottom<=document.querySelector('.kinojo-bgm-slide').getBoundingClientRect().top));
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await more.click();
+    await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight===0);
+    assert.deepEqual(await measure(),closed);
+    assert.equal(await more.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+    await p.emulateMedia({reducedMotion:'no-preference'});
     await lookup.click();
     await child.locator('#kjChoice[open]').waitFor();
     await child.locator('#kjChoice .kjX').click();

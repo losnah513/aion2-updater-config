@@ -28,11 +28,14 @@ function wave() {
 async function openOptions(page) {
   const more=page.locator('[data-bgm-more]');
   assert.equal(await more.getAttribute('aria-expanded'),'false');
+  const bar=page.locator('.kinojo-home-bgm');
+  const initialBar=await bar.boundingBox();
   const initial=await more.boundingBox();
   await more.click();
   await page.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>=document.querySelector('.bgm-panel').offsetHeight);
   assert.equal(await more.getAttribute('aria-expanded'),'true');
   assert.ok(Math.abs((await more.boundingBox()).y-initial.y)<2);
+  assert.deepEqual(await bar.boundingBox(),initialBar);
 }
 
 test('BGM player and admin controls at PC and narrow mobile widths', async () => {

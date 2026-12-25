@@ -4,6 +4,7 @@
   if (document.querySelector('[data-home-bgm]')) return;
   const template = document.createElement('template');
   template.innerHTML = `<section class="kinojo-home-bgm" data-home-bgm aria-label="배경 음악">
+  <div class="bgm-overlay">
   <div class="kinojo-bgm-lyrics">
     <p data-bgm-lyrics data-bgm-lyric-line aria-label="현재 가사" hidden></p>
     <p data-bgm-lyric-secondary lang="ko" hidden></p>
@@ -27,6 +28,7 @@
       </div>
       <div class="bgm-options"></div>
     </div></div>
+  </div>
   </div>
   <div class="kinojo-bgm-inner">
     <div class="bgm-summary">

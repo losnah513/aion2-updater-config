@@ -1,3 +1,8 @@
+## Web controls and BGM overlay - 2026-12-25
+
+- The fixed transport alone reserves space. Keep the lyrics and expandable options inside .bgm-overlay, above the transport. Verify frame height, bottom scroll position and reduced motion with tests/persistent-shell.test.cjs and tests/home-bgm-ui.test.cjs.
+- Shared design covers 26 web entries plus the embedded temporary team editor. Preserve its transparent host backdrop. Check public drawers, document links and admin subnavigation at narrow widths. Revert this web commit as a unit to roll back the overlay and cache keys.
+
 ## Shared website design · 2026-12-25
 
 - Load ui/kinojo-design.css before route-specific styles on all 26 public and admin web entry points. The kj-controls layer owns the shared palette, focus, control, field and surface radii, press feedback and motion preferences. Preserve local layout dimensions, destructive action colors, game controls and the player’s own transport logic. The separately packaged app is outside this change.
