@@ -1563,8 +1563,22 @@ function installLookup(container,controls,mine,form,board=false){
    if(empty)entry.style.setProperty('display','none','important')
    else if(host.hasAttribute('data-empty'))entry.style.removeProperty('display')
    host.toggleAttribute('data-empty',empty)
+   for(const area of [workspace,nav,actions])area.inert=empty
  }
- skin.textContent+=':host([data-empty]) .meter i{width:0!important}'
+ host.addEventListener('click',()=>{
+   if(host.hasAttribute('data-empty'))change.click()
+ })
+ skin.textContent+=`
+ :host([data-empty]){cursor:pointer}
+ :host([data-empty]) :is(#workspace,#mobileNav,#actions){opacity:.62;filter:grayscale(.85)}
+ :host([data-empty]) :is(.panel,.type,.equip,#actions,.seg,.plate){background:#e9eef5}
+ :host([data-empty]) .meter i{width:0!important}
+ :host([data-empty]) button:disabled{opacity:1}
+ :host([data-empty]) :is(.compare.single,.skill.top){background:#dfe6ef}
+ :host([data-empty]) #card .type{justify-content:center;padding-inline:2px;background:#dce5f1}
+ :host([data-empty]) #card .type span{color:#344968;opacity:1}
+ :host([data-empty]) #actions button{color:#415674;background:#dae2ee}
+ `
  function placeholders(){
    failure='';who=model=null
    summary.replaceChildren()
@@ -1595,8 +1609,9 @@ function installLookup(container,controls,mine,form,board=false){
      const content=middle.lastChild
      layoutRings(middle.firstChild,pair,i=>{const c=content.cloneNode(true);c.querySelector('h3').textContent='반지 '+(i+1);return c})
    }
-   for(let i=1;i<=6;i++){
-     const b=emptyButton('','type',i===1);b.setAttribute('aria-label','아르카나 '+i);b.append(tile());tabs.append(b)
+   for(const name of S.arcanaTypes){
+     const b=emptyButton('','type')
+     b.append(node('span','',name));tabs.append(b)
    }
    const pane=box('panel content',box('plate',node('h3','','\u00a0')),line(1),line(2),line(3),line(4),foot())
    right.replaceChildren(heading('보유 아르카나',node('span')),box('rail',tabs,pane),box('panel passivePanel',box('plate',node('h3','','패시브 장비 옵션'))))
