@@ -1,0 +1,14 @@
+
+.method public tapFeedback()V
+    .locals 2
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+    iget-object v0, p0, Linfo/kinojo/alert/Main$Bridge;->this$0:Linfo/kinojo/alert/Main;
+    iget-object v0, v0, Linfo/kinojo/alert/Main;->web:Landroid/webkit/WebView;
+    if-eqz v0, :done
+    new-instance v1, Linfo/kinojo/alert/Tap;
+    invoke-direct {v1, v0}, Linfo/kinojo/alert/Tap;-><init>(Landroid/view/View;)V
+    invoke-virtual {v0, v1}, Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+    :done
+    return-void
+.end method
