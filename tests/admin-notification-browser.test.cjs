@@ -9,6 +9,10 @@ for(const [route,width]of [['/hof/',1440],['/m/hof/',320],['/admin/',1440]]){
  const context=await browser.newContext({viewport:{width,height:800}});const page=await context.newPage();await isolatePlaywrightPage(page);
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.fallback():r.abort());await page.goto(base+route);
  await page.evaluate(()=>{window.session={token:'offline-session-one'};window.summary={ok:true,totalCount:0};window.account={id:101};window.KinojoAuthSessionCore={getSession:()=>window.session,getAccount:()=>window.account};window.KinojoApi={getAction:async()=>window.defer?await new Promise(r=>window.release=r):window.summary};});
+ await page.evaluate(()=>document.body.dataset.kinojoLayout='daevanion');
+ for(const name of ['kinojo-page-theme','kinojo-data-layout']){
+   await page.addStyleTag({path:path.join(__dirname,'../ui/'+name+'.css')});
+ }
  await page.addScriptTag({url:base+'/bridge.js'});
  const send=async data=>page.evaluate(async d=>{window.summary=d;await window.KinojoApi.getAction('notificationSummary',{});},data);
  const payload=(bytes,key='a'.repeat(32))=>({ok:true,totalCount:0,storageAlert:{databaseBytes:bytes,alertBytes:400000000,targetBytes:500000000,loginKey:key}});
@@ -29,6 +33,8 @@ for(const [route,width]of [['/hof/',1440],['/m/hof/',320],['/admin/',1440]]){
  const card=page.locator('.kinojo-admin-notification-card');
  await card.waitFor({state:'visible',timeout:3500});
  assert.match(await card.innerText(),/지켈 21:40/);
+ assert.deepEqual(await card.evaluate(el=>[el,...el.querySelectorAll('button')].map(e=>getComputedStyle(e).borderRadius)),['17px','10px','10px']);
+ assert.notEqual(await card.evaluate(el=>getComputedStyle(el).boxShadow),'none');
  await send(row);
  await card.getByRole('button',{name:kind==='change'?'확인':'알림 닫기'}).click();
  await card.waitFor({state:'detached'});

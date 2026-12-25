@@ -52,11 +52,15 @@
     const style=document.createElement('style');
     style.id='kinojoAdminNotificationStyles';
     style.textContent=`
+      @layer kinojo-surfaces {
+        #kinojoAdminNotificationHost .kinojo-admin-notification-card{border-radius:17px!important;box-shadow:0 10px 34px #142f5726!important}
+        #kinojoAdminNotificationHost button{border-radius:10px!important}
+      }
       #kinojoAdminNotificationHost{position:fixed;z-index:2147483001;right:16px;bottom:calc(var(--kinojo-safe-bottom,0px) + 76px);pointer-events:none}
       #kinojoAdminNotificationHost .kinojo-admin-notification-card{
         box-sizing:border-box;position:relative;width:min(368px,calc(100vw - 32px));overflow:auto;max-height:calc(100dvh - 96px);
-        border:1px solid #d5e1f1;border-radius:17px!important;background:#fff;color:#172b49;text-align:left;
-        box-shadow:0 10px 34px #142f5726;font:500 14px/1.55 Pretendard,system-ui,sans-serif;letter-spacing:-.025em;
+        border:1px solid #d5e1f1;background:#fff;color:#172b49;text-align:left;
+        font:500 14px/1.55 Pretendard,system-ui,sans-serif;letter-spacing:-.025em;
         pointer-events:auto;cursor:pointer;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s
       }
       #kinojoAdminNotificationHost .show{opacity:1;transform:none}
@@ -75,7 +79,7 @@
       #kinojoAdminNotificationHost .notice-actions{display:flex;align-items:center;justify-content:space-between;padding:0 14px 13px 17px;gap:8px}
       #kinojoAdminNotificationHost a{color:#41628e;font-size:13px;text-decoration:none;font-weight:650}
       #kinojoAdminNotificationHost a:hover{text-decoration:underline}
-      #kinojoAdminNotificationHost button{cursor:pointer;border:0;background:#215bb7;color:#fff;border-radius:10px!important;font:700 14px/1.2 Pretendard,system-ui,sans-serif;padding:9px 20px}
+      #kinojoAdminNotificationHost button{cursor:pointer;border:0;background:#215bb7;color:#fff;font:700 14px/1.2 Pretendard,system-ui,sans-serif;padding:9px 20px}
       #kinojoAdminNotificationHost .kinojo-admin-notification-close{position:absolute;top:8px;right:9px;background:#ffffff16;width:34px;height:34px;padding:0;font:20px/1 system-ui}
       #kinojoAdminNotificationHost button:hover{filter:brightness(1.15)}
       #kinojoAdminNotificationHost :focus-visible{outline:2px solid #71baff;outline-offset:2px}
