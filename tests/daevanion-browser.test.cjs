@@ -34,9 +34,8 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(await page.locator('#tabs button,#grid g').count(),0);
     assert.equal(await page.locator('#points').inputValue(),'');
     assert(await page.locator('#points').isDisabled());
-    assert(await page.locator('#mode').isHidden());
-    assert(await page.locator('#expand').isHidden());
-    assert(await page.locator('#compare').isHidden());
+    assert.deepEqual(await page.locator('#tabs span').allTextContents(),require('../daevanion/data/boards.json').map(b=>b.name));
+    for(const id of ['mode','quick','expand','compare']) assert(await page.locator('#'+id).isVisible());
   }
   const sizes=[[1920,910],[1280,664],[1302,862],[375,667],[1920,902],[1366,768],[1024,768],[768,920],[390,844],[320,800]];
   const initial=new Map();
@@ -50,6 +49,14 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   for(const [w,h] of sizes) initial.set(w+"x"+h,await layout(w,h));
   await empty();
+  for(const selector of ['#tabs span','#quick button','.prompt b']){
+    const target=page.locator(selector).first();
+    await target.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const rect=await target.boundingBox();
+    await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+    await page.locator('#kjChoice[open] .kjX').click();
+  }
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   const before=await page.locator('.settings section').first().boundingBox();
   if(!await page.isVisible('#character'))await page.click('#kjSwitch');
   await page.fill('#character','형식오류');

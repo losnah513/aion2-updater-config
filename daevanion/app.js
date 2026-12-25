@@ -81,6 +81,13 @@
   const panels=Array.from(panelButtons,button=>({
     button,section:button.closest('section'),body:$(button.getAttribute('aria-controls'))
   }));
+  function setPreview(empty) {
+    const area = $('workspace');
+    area.classList.toggle('empty',empty);
+    for (const panel of area.querySelectorAll(':scope > .settings, :scope > .board, :scope > .boardDock')) {
+      panel.inert = empty;
+    }
+  }
   function openPanel(id, animate=false) {
     const smooth=animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Measure both layouts before starting either transition, including interrupted clicks.
@@ -117,7 +124,7 @@
     profile = data = boards = null;identity();
     current = false;
     tab = 0;
-    $('workspace').classList.add('empty');
+    setPreview(true);
     $('classLabel').textContent = '미선택';
     $('points').value = '';
     $('points').disabled = true;
@@ -125,15 +132,18 @@
     $('mode').selectedIndex = 0;
     $('numbers').checked = false;
     openPanel('settingsBody');
-    $('expand').hidden = $('compare').hidden = $('sequence').hidden = true;
+    $('expand').hidden = $('compare').hidden = false;
+    $('sequence').hidden = true;
+    $('recommend').setAttribute('aria-pressed','false');
+    $('current').setAttribute('aria-pressed','false');
     for (const id of ['tabs','grid','stepList','skillCount','uniqueCount','info','summary','modeHint']) $(id).replaceChildren();
     for (const [id,count] of [['skills',7],['unique',14],['common',6]]) {
       $(id).innerHTML = '<div aria-hidden="true">'+
         '<div class="line placeholder"></div>'.repeat(count)+'</div>';
     }
-    for (let i=0;i<5;i++) {
+    for (const name of ['네자칸','지켈','바이젤','트리니엘','루미엘']) {
       const tabSlot=document.createElement('span');
-      tabSlot.setAttribute('aria-hidden','true');
+      tabSlot.textContent=name;
       $('tabs').append(tabSlot);
     }
     message('');stage('');
@@ -149,9 +159,8 @@
       data = {...plan, icon:job.key === 'brawler' ? 'fighter' : job.key};
       profile = result;expires=Date.now()+86400000;identity();setTimeout(age,86400001);
       tab = 0;
-      $('workspace').classList.remove('empty');
+      setPreview(false);
       $('points').disabled = false;
-      $('expand').hidden = $('compare').hidden = false;
       $('classLabel').textContent = job.name;
       message('');
       $('character').value = profile.name+'['+profile.server+']';
@@ -387,6 +396,9 @@ function installLookup(container,controls,mine,form,board=false){
     document.body.append(pick)
   }
   const change=installLookup(top.firstChild,lookup,$('dvMine'),$('search'),true)
+  $('workspace').addEventListener('click',event=>{
+    if ($('workspace').classList.contains('empty') && !top.contains(event.target)) change.click();
+  })
   const refresh=$('dvSync')
 
  // Recheck on resume and while the screen is visible. Never infer maintenance from a failed request.

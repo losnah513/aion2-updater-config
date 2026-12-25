@@ -127,6 +127,15 @@ async function checkCharacterImport(page, root, mobile){
   await vacant.waitFor();
   assert.equal(await vacant.locator('[data-skill]').count(),0);
   assert.equal(await vacant.locator('#actions button:disabled').count(),3);
+  assert.deepEqual(await vacant.locator('#card .type').allTextContents(),['성배','양피지','나침반','종','거울','천칭']);
+  assert.equal(await vacant.locator('#card .type img').count(),0);
+  for(const selector of ['#skills .seg button','#actions button']){
+    const target=vacant.locator(selector).first();
+    await target.scrollIntoViewIfNeeded();
+    const rect=await target.boundingBox();
+    await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+    await page.locator('#kjChoice[open] .kjX').click();
+  }
   const emptyBox=await vacant.locator('#skills').boundingBox();
   assert.ok(emptyBox && emptyBox.height>0);
   if(!mobile){

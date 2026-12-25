@@ -130,13 +130,12 @@ html:has(#lookupNotice[open]){overscroll-behavior:none}
 }
 
 .dv .board>.line{min-height:35px}
-.dv .empty #points{background:#f5f7fa}
-.dv .empty .stage>:not(.prompt),.dv .empty .options>:is(input,select,#quick){visibility:hidden}
-.dv .empty .options{position:relative}
-.dv .empty .options::before,.dv .empty .modeLabel::after{content:"";position:absolute;left:0;right:0;border:1px solid var(--line);background:#f6f8fb}
-.dv .empty .options::before{top:7px;height:45px}
-.dv .empty .modeLabel::after{margin-top:27px;height:33px;top:0}
-.dv .empty .modeLabel{position:relative}
+.dv #workspace.empty{cursor:pointer}
+.dv #workspace.empty :is(.panels,.board,.boardDock){opacity:.65;filter:grayscale(.8)}
+.dv #workspace.empty :is(.board,.stage,.panels section,.panelToggle,.panelBody,button,input,select){background:#e9eef5;color:#344968}
+.dv #workspace.empty .stage>:not(.prompt){visibility:hidden}
+.dv #workspace.empty .prompt,.dv #workspace.empty .prompt b{color:#364e70}
+.dv #workspace.empty #tabs>span{display:grid;place-items:center;background:#dce5f1;border:1px solid #bccadd;color:#344968;font-weight:700;font-size:clamp(11px,3vw,14px)}
 .dv #modeHint{min-height:3em}
 .dv .empty #tabs span{height:45px;background:#f6f8fb;border:1px solid var(--line)}
 .dv #workspace:not(.empty) .prompt,.dv #viewer .prompt{display:none}
