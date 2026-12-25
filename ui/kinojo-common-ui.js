@@ -248,6 +248,7 @@
     }
   }
   function renderCommonNotificationToast_(summary,info){
+    if(window.__KINOJO_ADMIN_NOTIFICATION_BRIDGE__)return;
     const latest=summary?.latestSupportRequest;
     if(!latest?.id)return;
     const storageKey='kinojo_support_notice_seen_v316';

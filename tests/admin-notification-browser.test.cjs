@@ -6,9 +6,32 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const base='http://127.0.0.1:'+server.address().port;
 for(const [route,width]of [['/hof/',1440],['/m/hof/',320],['/admin/',1440]]){
+ const receipts=new Map();
+ async function connect(client){
+   await client.exposeFunction('receiptStore',(id,keys=[])=>{
+     if(!receipts.has(id))receipts.set(id,new Set());
+     const seen=receipts.get(id);
+     for(const key of keys)seen.add(key);
+     return [...seen];
+   });
+   await client.evaluate(()=>{
+     window.account={id:101};
+     window.session={token:'offline-session-one'};
+     window.summary={ok:true,totalCount:0};
+     window.KinojoAuthSessionCore={getSession:()=>window.session,getAccount:()=>window.account};
+     window.KinojoApi={getAction:async()=>window.defer?await new Promise(r=>window.release=r):
+       {...window.summary,confirmedNoticeKeys:await window.receiptStore(window.account.id)}};
+     window.KinojoSupabaseRpcCore={rpc:async(name,params)=>{
+       if(name!=='kinojo_ack_admin_notices'||params.p_session_token!==window.session.token||'p_member_id' in params)throw Error('unexpected RPC');
+       if(window.offline)throw Error('offline');
+       await window.receiptStore(window.account.id,params.p_keys);
+       return {ok:true};
+     }};
+   });
+ }
  const context=await browser.newContext({viewport:{width,height:800}});const page=await context.newPage();await isolatePlaywrightPage(page);
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.fallback():r.abort());await page.goto(base+route);
- await page.evaluate(()=>{window.session={token:'offline-session-one'};window.summary={ok:true,totalCount:0};window.account={id:101};window.KinojoAuthSessionCore={getSession:()=>window.session,getAccount:()=>window.account};window.KinojoApi={getAction:async()=>window.defer?await new Promise(r=>window.release=r):window.summary};});
+ await connect(page);
  await page.evaluate(()=>document.body.dataset.kinojoLayout='daevanion');
  for(const name of ['kinojo-page-theme','kinojo-data-layout']){
    await page.addStyleTag({path:path.join(__dirname,'../ui/'+name+'.css')});
@@ -56,24 +79,43 @@ for(const [route,width]of [['/hof/',1440],['/m/hof/',320],['/admin/',1440]]){
  }
  await page.evaluate(()=>window.account={id:101});
  await send(changed);assert.equal(await notice.count(),0);
- // A second tab must follow explicit acknowledgements without losing queued updates.
- const other=await context.newPage();
+ // Separate browser stores, shared account receipts.
+ const secondContext=await browser.newContext();
+ const other=await secondContext.newPage();
  await isolatePlaywrightPage(other);
  await other.goto(base+route);
  const batch={ok:true,calendarAlerts:['일반 이벤트 시간표 갱신 · 20261223 · 공식 매칭 우선','다음 일정'].map((msg,i)=>({kind:'change',msg,at:'2026-12-24T12:0'+(2-i)+':00Z'}))};
- await other.evaluate(data=>{
-   window.KinojoAuthSessionCore={getSession:()=>({mainCharacter:'관리자'}),getAccount:()=>({id:101})};
-   window.KinojoApi={getAction:async()=>data};
- },batch);
+ await connect(other);
+ await other.evaluate(data=>{window.summary=data;},batch);
  await other.addScriptTag({url:base+'/bridge.js'});
  await send(batch);
  await other.getByText(batch.calendarAlerts[0].msg).waitFor({timeout:5000});
  if(process.env.CHARACTER_UI_EVIDENCE)await notice.screenshot({path:path.join(process.env.CHARACTER_UI_EVIDENCE,'admin-notice-'+width+'.png')});
  await notice.getByRole('button',{name:'알림 닫기'}).click();
+ await page.getByText('다음 일정').waitFor({state:'visible'});
+ await other.evaluate(()=>window.KinojoApi.getAction('notificationSummary',{}));
  await other.getByText('다음 일정').waitFor({timeout:3000});
  await other.getByRole('button',{name:'확인'}).click();
+ await other.locator('article').waitFor({state:'detached'});
+ await send(batch);
  await notice.waitFor({state:'detached'});
- await other.close();
+ await secondContext.close();
+ assert.equal(await page.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith('kinojo_admin_notification_seen'))),false);
+ const legacy={ok:true,calendarAlerts:[{kind:'change',at:'2026-12-25',msg:'기존 확인'}]};
+ await page.evaluate(()=>localStorage.setItem('kinojo_admin_notification_seen_v444:id:101',JSON.stringify(['CALENDAR:["change","기존 확인"]'])));
+ await send(legacy);
+ assert.equal(await notice.count(),0);
+ assert(receipts.get(101).has('CALENDAR:["change","기존 확인"]'));
+ assert.equal(await page.evaluate(()=>localStorage.getItem('kinojo_admin_notification_seen_v444:id:101')),null);
+ await page.evaluate(()=>window.offline=true);
+ await send({ok:true,latestSupportRequest:{id:999}});
+ await notice.getByRole('button',{name:'확인'}).click();
+ await notice.getByRole('status').waitFor({state:'visible',timeout:3000});
+ assert(!receipts.get(101).has('FORCE_REQUEST:999'));
+ await page.evaluate(()=>window.offline=false);
+ await notice.getByRole('button',{name:'확인'}).click();
+ await notice.waitFor({state:'detached'});
+ assert(receipts.get(101).has('FORCE_REQUEST:999'));
  await send(batch);assert.equal(await notice.count(),0);
  for(const [type,hash]of [['code','#requests'],['image','#members/character-images']]){
  await send(type==='code'?{ok:true,totalCount:1,latestCodeRequest:{requestId:'fixture-code',characterName:'Synthetic',createdAt:'2026-11-06T00:00:00Z'}}:{ok:true,totalCount:1,latestImageRequest:{requestId:'fixture-image',characterName:'Synthetic',createdAt:'2026-11-06T00:01:00Z'}});
@@ -87,5 +129,5 @@ for(const [route,width]of [['/hof/',1440],['/m/hof/',320],['/admin/',1440]]){
  }else{await send({ok:true,latestCodeRequest:{requestId:'never-render',characterName:'Synthetic'}});assert.equal(await page.locator('.kinojo-admin-notification-card').count(),0);}
  await context.close();
 }
-console.log('PASS: >400MB boundary, per-login dedupe/relogin, admin+PC+320px dialog, Escape, notification mouse/keyboard new tabs and opener isolation; original URL preserved');
+console.log('PASS: account receipts across browser contexts, legacy import, retry, >400MB boundary, per-login dedupe/relogin, admin+PC+320px dialog, Escape, notification mouse/keyboard new tabs and opener isolation; original URL preserved');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1});

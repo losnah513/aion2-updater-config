@@ -23,7 +23,7 @@ assert.ok(authUi.includes('kinojo-admin-notifications.js?cache=2026082901'), 'au
 
 for (const expected of [
   "const SEEN_KEY='kinojo_admin_notification_seen_v444'",
-  "const LEGACY_SUPPORT_SEEN_KEY='kinojo_support_notice_seen_v316'",
+  'confirmedNoticeKeys',
   'latestCodeRequest',
   'latestSupportRequest',
   'latestImageRequest',
@@ -38,7 +38,7 @@ for (const expected of [
   "tone:'support'",
   "tone:'request'",
   'border-radius:17px',
-  'localStorage.setItem(owner',
+  'kinojo_ack_admin_notices',
   'background:#fff',
   'translateY(10px)',
   "adminHref('#requests')",
@@ -57,7 +57,8 @@ assert.ok(bridge.includes('kinojo-admin-notification-accent'), 'character name m
 assert.equal(bridge.includes('kinojo-admin-notification-character'), false, 'character name must not be duplicated as a standalone body row');
 assert.ok(bridge.includes("badge.textContent=total>99?'99+':String(total);badge.hidden=total<1"), 'admin red badge must continue to use server totalCount only');
 assert.ok(bridge.includes('Date.now()-lastSummaryAt<35000'), 'bridge must reuse common polling and only fall back when summary polling is absent');
-assert.ok(bridge.includes("sessionStorage.setItem(LEGACY_SUPPORT_SEEN_KEY,String(id))"), 'legacy support-only toast must be suppressed before common renderer resumes');
+assert.ok(read('ui/kinojo-common-ui.js').includes('if(window.__KINOJO_ADMIN_NOTIFICATION_BRIDGE__)return;'));
+assert.ok(!/Storage\.setItem/.test(bridge.slice(0,bridge.indexOf('function showCapacityAlert'))));
 assert.ok(bridge.includes('관리자 페이지 새 창 열기'), 'notification card must expose administrator-page hover/focus affordance');
 assert.equal(bridge.includes('location.href=item.href'),false,'current page must stay open');
 assert.ok(bridge.includes('target="_blank" rel="noopener noreferrer"'));
