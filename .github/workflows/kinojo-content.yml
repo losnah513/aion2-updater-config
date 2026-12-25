@@ -8,6 +8,8 @@ on:
     paths:
       - 'arcana/**'
       - 'app/board/index.html'
+      - 'app/board/preview.js'
+      - 'scripts/alert-preview.cjs'
       - 'sanctuary/**'
       - 'sanctuary-management/**'
       - 'm/sanctuary/**'

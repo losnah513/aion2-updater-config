@@ -130,13 +130,13 @@ html:has(#lookupNotice[open]){overscroll-behavior:none}
 }
 
 .dv .board>.line{min-height:35px}
-.dv .empty #points{background:#f5f7fa}
-.dv .empty .stage>:not(.prompt),.dv .empty .options>:is(input,select,#quick){visibility:hidden}
-.dv .empty .options{position:relative}
-.dv .empty .options::before,.dv .empty .modeLabel::after{content:"";position:absolute;left:0;right:0;border:1px solid var(--line);background:#f6f8fb}
-.dv .empty .options::before{top:7px;height:45px}
-.dv .empty .modeLabel::after{margin-top:27px;height:33px;top:0}
-.dv .empty .modeLabel{position:relative}
+/* Keep the app header and the lookup dialog at full contrast. */
+.dv #workspace.empty{cursor:pointer}
+.dv #workspace.empty :is(.panels,.board,.boardDock){opacity:.65;filter:grayscale(.8)}
+.dv #workspace.empty :is(.board,.stage,.boardTools button,.boardDock button,.panelBody){background:#e9eef5;color:#344968}
+.dv #workspace.empty .stage>:not(.prompt){visibility:hidden}
+.dv #workspace.empty .prompt,.dv #workspace.empty .prompt b{color:#364e70}
+.dv #workspace.empty #tabs>span{display:grid;place-items:center;background:#dce5f1;border:1px solid #bccadd;color:#344968;font-weight:700;font-size:clamp(11px,3vw,14px);min-width:0;word-break:keep-all}
 .dv #modeHint{min-height:3em}
 .dv .empty #tabs span{height:45px;background:#f6f8fb;border:1px solid var(--line)}
 .dv #workspace:not(.empty) .prompt,.dv #viewer .prompt{display:none}
@@ -4902,11 +4902,69 @@ for(const job of ArcanaApp.classService.list)if(job.icon.endsWith("class_icon_te
   const panels=Array.from(panelButtons,button=>({
     button,section:button.closest('section'),body:$(button.getAttribute('aria-controls'))
   }));
-  const packaged=!!window.KinojoBoardData;
+// Shared by the two app panels. Leave native scrolling and pinch zoom alone.
+// Only a completed tap may activate the existing lookup button.
+function bindPreviewLookup(root, enabled, trigger, header) {
+  let tap;
+  const cancel = () => { tap = null; };
+  const outsideHeader = e => !header || !header.contains(e.target);
+  root.addEventListener('pointerdown', e => {
+    cancel();
+    if (enabled() && outsideHeader(e) && e.isPrimary && e.button === 0)
+      tap = {id:e.pointerId, x:e.clientX, y:e.clientY, time:e.timeStamp};
+  }, true);
+  function track(e) {
+    if (!tap || tap.id !== e.pointerId || Math.hypot(e.clientX-tap.x,e.clientY-tap.y) > 8) cancel();
+  }
+  root.addEventListener('pointermove', track, true);
+  root.addEventListener('pointerup', e => {
+    track(e);
+    if (tap && e.timeStamp-tap.time < 500) tap.finished = true;
+    else cancel();
+  }, true);
+  for (const event of ['pointercancel','contextmenu','wheel']) root.addEventListener(event,cancel,{capture:true,passive:true});
+  window.addEventListener('scroll',cancel,true);
+  root.shadowRoot?.addEventListener('scroll',cancel,true);
+  root.addEventListener('click', e => {
+    const valid = tap?.finished && e.timeStamp-tap.time < 850;
+    cancel();
+    if (valid && enabled() && outsideHeader(e) && !document.querySelector('dialog[open]')) trigger.click();
+  });
+}
+
+// Resolve the server on every submit, including after returning to an open tab.
+function bindAlertServer(input) {
+  const saved = () => {
+    try {
+      const name = location.pathname.startsWith('/app/')
+        ? JSON.parse(localStorage.getItem('kj:prefs'))?.server
+        : window.kjAlertServer;
+      return typeof name === 'string' && /^[가-힣]{1,12}$/.test(name) ? name : '';
+    } catch { return ''; }
+  };
+  function hint() {
+    const name = saved();
+    input.placeholder = name ? '캐릭터명 · '+name : '캐릭터명[서버]';
+    input.setAttribute('aria-label', name ? '캐릭터명, 기본 서버 '+name+'. 다른 서버는 캐릭터명[서버]로 입력' : '캐릭터명[서버]');
+  }
+  hint();
+  window.addEventListener('kj-alert-server',hint);
+  document.getElementById('kjSwitch')?.addEventListener('click',hint,true);
+  input.addEventListener('focus',hint);
+  // Run before the existing modal and form validators. A fully qualified
+  // query, including one from the account picker, keeps its original server.
+  document.addEventListener('submit',event=>{
+    if (event.target !== input.form) return;
+    const name = input.value.normalize('NFKC').trim(), server = saved();
+    if (server && /^[가-힣a-zA-Z0-9]{1,20}$/.test(name)) {
+      input.value = name+'['+server+']';
+      input.setCustomValidity('');
+    }
+  },true);
+}
   function setPreview(empty) {
     const area = $('workspace');
     area.classList.toggle('empty',empty);
-    if(packaged){$('expand').hidden=$('compare').hidden=empty;return;}
     for (const panel of area.querySelectorAll(':scope > .settings, :scope > .board, :scope > .boardDock')) {
       panel.inert = empty;
     }
@@ -4979,7 +5037,7 @@ function reset() {
     $('mode').selectedIndex = 0;
     $('numbers').checked = false;
     openPanel(null);
-    $('expand').hidden = $('compare').hidden = packaged;
+    $('expand').hidden = $('compare').hidden = false;
     $('sequence').hidden = true;
     $('recommend').setAttribute('aria-pressed','false');
     $('current').setAttribute('aria-pressed','false');
@@ -4990,8 +5048,7 @@ function reset() {
     }
     for (const name of ['네자칸','지켈','바이젤','트리니엘','루미엘']) {
       const tabSlot=document.createElement('span');
-      if(packaged)tabSlot.setAttribute('aria-hidden','true');
-      else tabSlot.textContent=name;
+      tabSlot.textContent=name;
       $('tabs').append(tabSlot);
     }
     message('');stage('');
@@ -5258,9 +5315,8 @@ function installLookup(container,controls,mine,form,board=false){
     document.body.append(pick)
   }
   const change=installLookup(top.firstChild,lookup,$('dvMine'),$('search'),true)
-  if(!packaged)$('workspace').addEventListener('click',event=>{
-    if ($('workspace').classList.contains('empty') && !top.contains(event.target)) change.click();
-  })
+  bindAlertServer($('character'));
+  bindPreviewLookup(workspace,()=>workspace.classList.contains('empty'),change,top);
   const refresh=$('dvSync')
 
  // Recheck on resume and while the screen is visible. Never infer maintenance from a failed request.

@@ -29,7 +29,7 @@ async function check(browser,android){
      }
      frame.hidden=false;frame.style.height=Math.round(innerHeight*fraction)-52+'px';
    }
-   window.Kino=new Proxy({panel,feed:()=>feed,state:()=>'{}',art:()=>'{}',platform:'android',voices:()=>'[]'}, {get:(o,k)=>o[k]??(()=>false)});
+   window.Kino=new Proxy({panel,feed:()=>feed,state:()=>localStorage.getItem('androidState')||'{}',save:s=>localStorage.setItem('androidState',s),art:()=>'{}',platform:'android',voices:()=>'[]'}, {get:(o,k)=>o[k]??(()=>false)});
  },feed);
  const origin='http://127.0.0.1:'+server.address().port;
  const plan=require('../daevanion/data/cleric.json').modes[0];
@@ -43,12 +43,35 @@ async function check(browser,android){
  // WebKit's worker can bypass network routing. Install the fixture before loading the panel.
  await page.addInitScript(active=>{
    const original=window.fetch;
-   window.fetch=(url,...args)=>String(url).endsWith('/daevanion-lookup')?
+   window.fetch=(url,...args)=>String(url).includes('/kinojo-push-subscription')?
+     Promise.resolve(Response.json({ok:true})):String(url).endsWith('/daevanion-lookup')?
      Promise.resolve(Response.json({ok:true,name:'테스트',server:'지켈',className:'치유성',active,points:597})):
      original(url,...args);
  },active);
  await page.goto(origin+(android?'/android':'/app/'));
  if(!android)await page.waitForFunction(()=>navigator.serviceWorker.controller!=null,null,{timeout:15000});
+ const tap=k=>page.locator('[data-a="'+k+'"]:visible:not([inert] *)').first().tap();
+ await page.locator('[aria-label="내 서버 설정"]').waitFor();
+ assert.equal(await page.locator('.servergrid .on').count(),0);
+ await tap('choose:네자칸');
+ await page.reload();
+ await page.locator('header [data-a=server]').waitFor();
+ assert.match(await page.locator('header [data-a=server]').innerText(),/네자칸/);
+ await tap('prefs');
+ assert.equal(await page.locator('[data-a=bannerTest], [data-a=testPush]').count(),0);
+ await tap('about');
+ assert.match(await page.locator('#sheet').innerText(),/지켈 서버 청소기\(고데기\)[\s\S]*ChatGPT/);
+ await tap('prefs');
+ if(android){
+   for(const [menu,key] of [['audioPrefs','quiet'],['nightPrefs','night']]){
+     await tap(menu);await tap(key);
+     assert.equal(await page.locator('[data-a='+key+']').getAttribute('aria-checked'),'false');
+     await tap('prefs');
+   }
+ }
+ await tap('permissions');await tap('prefs');
+ await page.locator('#sheet [data-a=server]').tap();
+ await tap('choose:지켈');
  const tab=page.locator('nav button').last();
  assert.equal((await tab.innerText()).trim(),'데바니온');
  await tab.tap();

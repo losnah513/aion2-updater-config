@@ -1,5 +1,6 @@
 // Run from the repository root. Android and the home-screen app use the same panel.
 const fs=require('node:fs'),crypto=require('node:crypto');
+const preview=require('./alert-preview.cjs');
 const read=p=>fs.readFileSync(p,'utf8').replace(/\r\n/g,'\n');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 function replace(s,from,to){
@@ -42,7 +43,7 @@ function panel(){
   // The app owns its search header and has no website login picker.
   const app=read('daevanion/app.js');
   const desktop=app.match(/function openPanel\(id,[\s\S]*?(?=function reset\(\))/)[0];
-  const mobile=replace(app,desktop,read('app/board/drawer.js')+'\n')
+  const mobile=replace(preview.board(app),desktop,read('app/board/drawer.js')+'\n')
     .replaceAll("openPanel('settingsBody')","openPanel(null)")
     .replace("if(current && !$('steps').hidden)openPanel(null);","if(current)$('steps').closest('details').open=false;");
   const js=[
@@ -78,10 +79,17 @@ function android(src){
 if(process.argv[2]==='android'){
   fs.writeFileSync(process.argv[3],android(fs.readFileSync(process.argv[3],'utf8')));
 }else{
-  let index=require('./alert-shell.cjs')(read('app/index.html'),true);fs.writeFileSync('app/index.html',index);
+  let index=require('./alert-settings.cjs')(require('./alert-shell.cjs')(read('app/index.html'),true));fs.writeFileSync('app/index.html',index);
+  const overlay='app/character-panel.json';
+  const pack=JSON.parse(read(overlay));
+  const selector=pack['/arcana/js/skillSelector.js'];
+  selector[1]=Buffer.from(preview.arcana(Buffer.from(selector[1],'base64').toString())).toString('base64');
+  const panelData=JSON.stringify(pack);
+  fs.writeFileSync(overlay,panelData);
   const html=panel();
   fs.writeFileSync('app/board/index.html',html);
-  let sw=read('app/sw.js');
+  let sw=read('app/sw.js').replace(/'[a-f0-9]{64}'(?=\)throw Error\('stale character panel'\))/,()=>"'"+hash(panelData)+"'");
+  if(!sw.includes(hash(panelData)))throw Error('Missing panel hash');
   const files=JSON.parse(sw.match(/FILES=(.*?),ROUTES/)[1]);
   for(const path of Object.keys(files)){
     if(path.endsWith('.json'))files[path]=hash(fs.readFileSync(path.slice(1)));
@@ -89,7 +97,7 @@ if(process.argv[2]==='android'){
   files['/app/']=hash(index);
   files['/app/board/']=hash(html);
   const rev=hash(JSON.stringify(files)).slice(0,15);
-  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.49',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
+  sw=sw.replace(/^const VERSION=.*?,ROUTES=/,()=>"const VERSION='1.0.50',REV='"+rev+"',FILES="+JSON.stringify(files)+',ROUTES=');
   if(!sw.includes('"/app/board/"',sw.indexOf('ROUTES=')))sw=sw.replace('ROUTES=[','ROUTES=["/app/board/", ');
   fs.writeFileSync('app/sw.js',sw);
 }
