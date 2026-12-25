@@ -25,7 +25,7 @@ async function get(path:string,params:Record<string,string>){
   return res.json();
 }
 const pending=new Map<string,Promise<unknown>>();
-async function lookup(name:string,server:string){
+async function lookup(name:string,server:string,extra:string){
   const regions=await rest("server_master?select=server_id,server_name&is_active=eq.true&or="+encodeURIComponent("(server_name.eq."+server+",server_short_name.eq."+server+")"));
   if(regions.length!==1)return {ok:false,message:"서버 이름을 확인해 주세요."};
   const serverId=String(regions[0].server_id);
@@ -37,6 +37,21 @@ async function lookup(name:string,server:string){
   if(String(profile?.serverId)!==serverId||String(profile?.characterName).toLowerCase()!==name.toLowerCase()||!profile.className)throw Error("identity");
   const summary={name:profile.characterName,server:regions[0].server_name,className:profile.className};
   const list=daevanion?.boardList||daevanion?.daevanionList||[];
+  if(extra){
+    const b=list.find((v:any)=>(v.name||v.boardName)===extra);
+    const id=String(b?.id||b?.boardId||"");
+    if(!id||Number(b.totalNodeCount)!==152)throw Error("invalid extra board");
+    const {nodeList}=await get("/api/character/daevanion/detail",{...params,id,boardId:id});
+    const cells=nodeList.filter((n:any)=>n.type==="Stat").map((n:any)=>{
+      const p=(Number(n.row)-1)*15+Number(n.col);
+      if(String(n.boardId)!==id||!Number.isInteger(p)||p<1||p>225||p===113||!Object.hasOwn(costs,n.grade)||![0,1].includes(Number(n.open)))throw Error("bad cell");
+      const effects=n.effectList.map((e:any)=>String(e.desc)).filter(Boolean);
+      if(!effects.length)throw Error("missing effect");
+      return {p,grade:n.grade,on:!!Number(n.open),effects};
+    });
+    if(cells.length!==152||new Set(cells.map((n:any)=>n.p)).size!==152||cells.filter((n:any)=>n.on).length!==Number(b.openNodeCount))throw Error("missing cells");
+    return {ok:true,...summary,extra,cells};
+  }
   const active:number[][]=[];
   let points=0;
   for(const title of boards){
@@ -73,10 +88,12 @@ Deno.serve(async req=>{
     const body=await req.json().catch(()=>null);
     const name=String(body?.name||"").trim(),server=String(body?.server||"").trim();
     if(!/^[가-힣a-zA-Z0-9]{1,20}$/.test(name)||!/^[가-힣]{1,12}$/.test(server))return reply({ok:false,message:"캐릭터명[서버] 형식으로 입력해 주세요."});
-    const key=name.toLowerCase()+"@"+server;
-    if(!pending.has(key))pending.set(key,lookup(name,server).finally(()=>pending.delete(key)));
+    const extra=body?.extraBoard||"";
+    if(extra&&!["아리엘","아스펠","마르쿠탄","유스티엘"].includes(extra))return reply({ok:false,message:"추가 보드 이름을 확인해 주세요."});
+    const key=name.toLowerCase()+"@"+server+":"+extra;
+    if(!pending.has(key))pending.set(key,lookup(name,server,extra).finally(()=>pending.delete(key)));
     return reply(await pending.get(key));
   }catch(e){
-    return reply({ok:false,message:e instanceof Error&&e.message==="busy"?"공식 조회가 혼잡합니다. 잠시 후 다시 시도해 주세요.":"공식 보드 5개를 모두 확인하지 못했습니다. 잠시 후 다시 조회하거나 직접 입력해 주세요."});
+    return reply({ok:false,message:e instanceof Error&&e.message==="busy"?"공식 조회가 혼잡합니다. 잠시 후 다시 시도해 주세요.":"공식 보드를 확인하지 못했습니다. 잠시 후 다시 조회하거나 직접 입력해 주세요."});
   }
 });

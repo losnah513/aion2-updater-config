@@ -1,0 +1,73 @@
+name: Sign KINOJO Android 1.5.2
+on:
+  pull_request:
+    paths: ['.github/android44/**', '.github/workflows/android-152.yml']
+  push:
+    branches: [main]
+    paths: ['.github/android44/**', '.github/workflows/android-152.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Reconstruct pinned release
+        run: |
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
+          curl -fsSL --retry 2 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          node tests/alert-assets.cjs
+          node tests/mobile-150.cjs
+          node tests/mobile-151.cjs
+          /usr/bin/python3 .github/android44/build.py base.apk apktool.jar aligned.apk
+          sha256sum aligned.apk
+          echo '0852bfd921902103870b4a8e2a1d131a0e90b2da360ab7c0d91f11d43ad62478  aligned.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs base.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging aligned.apk | grep "^package: name='info.kinojo.alert.next' versionCode='44' versionName='1.5.2'"
+  sign:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: android-content-29
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Reconstruct pinned release
+        run: |
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
+          curl -fsSL --retry 2 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          node tests/alert-assets.cjs
+          node tests/mobile-150.cjs
+          node tests/mobile-151.cjs
+          /usr/bin/python3 .github/android44/build.py base.apk apktool.jar aligned.apk
+          sha256sum aligned.apk
+          echo '0852bfd921902103870b4a8e2a1d131a0e90b2da360ab7c0d91f11d43ad62478  aligned.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs base.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging aligned.apk | grep "^package: name='info.kinojo.alert.next' versionCode='44' versionName='1.5.2'"
+      - name: Sign only build 44
+        env:
+          P12_B64: ${{ secrets.KINOJO_ANDROID_P12_B64 }}
+          P12_PASSWORD: ${{ secrets.KINOJO_ANDROID_P12_PASSWORD }}
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
+          printf %s "$P12_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          unset P12_B64
+          apksigner sign --ks "$RUNNER_TEMP/release.p12" --ks-key-alias kinojo --ks-pass env:P12_PASSWORD --alignment-preserved true --v1-signing-enabled false --v4-signing-enabled false --out signed.apk aligned.apk
+      - name: Check certificate and detach public signature
+        run: |
+          apksigner verify --verbose --print-certs signed.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
+          python3 .github/android31/detach.py
+          echo "PUBLIC_APK_BLOCK=$(cat signature.json)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android44-signature
+          path: signature.json
+          retention-days: 2

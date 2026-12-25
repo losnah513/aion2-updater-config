@@ -161,6 +161,7 @@ def validate(name, data):
 def packaged_source(path, web):
     """Keep web-only assets out of the offline wrappers."""
     if path.endswith('index.html'):
+        web = web.replace(b'<script defer src="../ui/kinojo-orbit.js?v=2026122601"></script>\n', b'')
         web = re.sub(rb'(?m)^<link rel="stylesheet" href="(?:\.\./)*ui/kinojo-bgm-meter\.css\?v=\d+">\n', b'', web)
         web = re.sub(rb'(?m)^<script type="module" src="(?:\.\./)*ui/kinojo-bgm-meter\.js\?v=\d+"></script>\n', b'', web)
     if path in ('m/sanctuary/index.html', 'sanctuary/index.html'):
