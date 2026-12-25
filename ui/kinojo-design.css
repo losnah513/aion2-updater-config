@@ -49,6 +49,22 @@ body[data-kinojo-layout] {
   --admin-blue:var(--kj-blue);
   --admin-ink:var(--kj-text);
 }
+/* The artwork determines the shortcut size. Keep the tooltip outside its crop. */
+.kinojo-home-bgm .bgm-summary button.bgm-cover-lyrics {
+  width:auto;height:auto;border:0;background:transparent;
+}
+.kinojo-home-bgm .bgm-cover-lyrics .kinojo-bgm-cover-art {pointer-events:none}
+@media (hover:hover) {
+  .kinojo-home-bgm .bgm-summary button.bgm-cover-lyrics:enabled:hover::after {
+    left:0;transform:none;
+  }
+}
+@media (max-width:370px) {
+  .kinojo-home-bgm .bgm-summary .bgm-cover-lyrics .kinojo-bgm-cover-art {
+    display:grid;width:36px;height:36px;
+  }
+  .kinojo-home-bgm .bgm-summary:has(.bgm-cover-lyrics) {gap:5px}
+}
 /* The web shell measures the fixed transport for its iframe. Keep the options
    outside that box. The lyric offset follows the same easing and row sizes. */
 body[data-kinojo-layout] .kinojo-home-bgm {
