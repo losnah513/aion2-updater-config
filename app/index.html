@@ -642,6 +642,53 @@ function mountFeature(w,account,notify){
  #arcanaMainLayout #arcanaOwnedCardGrid .kj-head,.kj-title,.kj-group{justify-content:flex-start!important;text-align:left!important}
  }`
  d.head.append(css)
+ // Imported equipment uses an open shadow root independent of the manual editor.
+ function mountLoadout(){
+   const view=d.getElementById('kjLoadout')?.shadowRoot
+   if(!view||view.getElementById('kjTouch'))return
+   const style=d.createElement('style')
+   style.id='kjTouch'
+   style.textContent=`
+   :host{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+   button{touch-action:manipulation}
+   :host-context(html[data-touch]) button:focus{outline:none!important}
+   button:focus-visible{outline-offset:-3px}
+   button:active{filter:brightness(.93)}
+   @media(hover:none){button:is(.equip,.type):not(.on):hover{background:white}}
+   #card .types .type:has(img){justify-content:flex-start!important;flex-direction:row!important;gap:3px!important;padding-left:clamp(3px,1vw,9px)!important;text-align:left}
+   #card .types .type img{flex:0 0 auto;width:clamp(18px,6vw,30px)!important;max-width:38%!important;object-position:left center}
+   #card .type span{min-width:0;overflow-wrap:anywhere}
+   #ring .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+   #ring .pair .equip,#ring .ringLabel{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;justify-items:center;text-align:center;min-width:0;gap:4px}
+   #ring :is(.equip,.ringLabel):has(>img){grid-template-columns:clamp(24px,7vw,36px) minmax(0,1fr)}
+   #ring :is(.equip,.ringLabel)>img{width:100%;max-height:36px;object-fit:contain}
+   #ring :is(.equip,.ringLabel)>div{min-width:0;width:100%;text-align:center}
+   #ring :is(.equip,.ringLabel) small{display:block;margin:1px auto 0;overflow-wrap:anywhere;line-height:1.25}
+   #ring .pair .equip,#ring .ringLabel{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:2px}
+   #ring .pair .equip{padding-top:6px;grid-template-columns:none}
+   #ring .pair .equip>img,#ring .ringLabel>img{width:30px;height:30px;flex:none}
+   #ring .ringLabel{min-height:64px;padding:6px 50px;justify-content:center}
+   #ring .ringLabel>img{position:absolute;left:8px}
+   #ring .pair .equip>div,#ring .ringLabel>div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+   #ring :is(.equip,.ringLabel)>div>small{flex:0 0 100%}
+   #ring .pair .equip small{font-size:11px}
+   #ring .pair .equip b{white-space:nowrap}
+   #ring .ringLabel .cap{position:absolute;right:6px;font-size:11px}
+   #ring .slots .compare:not(.single),#ring .compare.top{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)!important;column-gap:4px!important;position:relative;padding-inline:4px!important}
+   #ring .slots .compare:not(.single)>.option:first-child,#ring .compare.top>span:first-child{padding-inline:15px 0!important;justify-content:flex-end!important;min-width:0}
+   #ring .slots .compare:not(.single)>.to,#ring .compare.top>span:last-child{padding-inline:0 15px!important;justify-content:flex-start!important;min-width:0}
+   #ring .slots .compare:not(.single)>.option>strong{position:absolute;left:2px;width:14px}
+   #ring .slots .compare:not(.single) :is(.option,.to)>.option{min-width:0;width:min(100%,116px)!important;justify-content:flex-start!important;overflow-wrap:anywhere}
+   @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+   `
+   view.append(style)
+ }
+ mountLoadout()
+ if(!d.getElementById('kjLoadout')){
+   const ready=new w.MutationObserver(()=>{if(d.getElementById('kjLoadout')?.shadowRoot){ready.disconnect();mountLoadout()}})
+   ready.observe(d.body,{childList:true,subtree:true})
+   w.setTimeout(()=>ready.disconnect(),15000)
+ }
  const fix=()=>{
    const modal=d.getElementById('kinojoLoginModal'),head=modal?.querySelector('.k-key-heading'),x=modal?.querySelector('#kinojoLoginCloseBtn')
    if(head&&x&&x.parentNode!==head)head.append(x)
