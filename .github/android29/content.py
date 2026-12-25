@@ -180,10 +180,25 @@ def packaged_source(path, web):
     return web
 
 
+# The live revision 42 predates the web-only player, preview and shell redesign.
+# For those divergent files, merge future edits against the reviewed web snapshot
+# and its signed phone counterpart, not the previous desktop layout.
+SHELL_BASE = "0c5d11827701f9eff4627e2e50ac39bc65e0c97c"
+SHELL_FILES = {
+    'arcana/index.html', 'arcana/js/skillSelector.js', 'm/sanctuary/index.html',
+    'core/kinojo-auth-ui.js', 'core/kinojo-motion.css', 'core/kinojo-motion.js',
+    'ui/kinojo-admin-notifications.js', 'ui/kinojo-common-ui.js',
+    'ui/kinojo-data-layout.css', 'ui/kinojo-home-bgm.css',
+    'ui/kinojo-home-bgm.js', 'ui/kinojo-public-shell.css',
+}
+
+
 def prepare(apk):
     check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33", "9bff893d2f214a96e920f1a97068130fb19d05d6c1fddbdc9b5513561629e82b", "1ce17d4051e5b1fb7b14d83d6f164cf73fac7eff8e6ef3d1b2f75ff238a90d07", "2a4a232c310731484270b22737b6a96b70cf6aaeeac0f17bb560cf54a4c4b211", "d3b741d8bb939be057bbb27071802822bbbb1f065fb0ce7a97564e9e7da65c2a", "df1431034a4b1a309cd9248712841ce9e32a9eb118cb220532a551199e8e366d"), "Expected a reviewed KINOJO APK (1.3.1–1.3.6 or 1.4.0). Review new APK before updating channel.")
     old = decode(MANIFEST.read_bytes())
     initial = decode(git("show", f"{BASE}:{MANIFEST.as_posix()}"))
+    shell = decode(git("show", f"{SHELL_BASE}:{MANIFEST.as_posix()}"))
+    check(shell["rev"] == 42, "Unexpected mobile shell baseline")
     check(old["rev"] >= initial["rev"], "Revision reduced")
     for path, item in old["files"].items():
         check(re.fullmatch("[0-9a-f]{64}", item["sha256"]), "Invalid hash")
@@ -201,9 +216,14 @@ def prepare(apk):
                 continue
             source = Path(path)
             check(source.is_file() and source.resolve() == source.absolute(), "Missing or linked: " + path)
-            base = git("show", f"{BASE}:{path}")
+            if path in SHELL_FILES:
+                baseline = shell
+                base = packaged_source(path, git("show", f"{SHELL_BASE}:{path}"))
+            else:
+                baseline = initial
+                base = git("show", f"{BASE}:{path}")
             web = packaged_source(path, source.read_bytes())
-            if web == base and name not in initial["files"]:
+            if web == base and name not in baseline["files"]:
                 continue
             original = z.read("assets/" + name)
             # 31 embeds the phone theme offline. Retain the shared 29/30 channel baseline.
@@ -211,8 +231,8 @@ def prepare(apk):
                 check(sha(base)=="34910e67b47be4fa8fa54aadd23c0723830e6070c7da8ab22a0b5c2435ca6649","Unexpected CSS baseline")
                 original = base
             app = original
-            if name in initial["files"]:
-                item = initial["files"][name]
+            if name in baseline["files"]:
+                item = baseline["files"][name]
                 app = (ROOT / "objects" / item["sha256"]).read_bytes()
                 check(info(app) == item, name)
             data = merge(path, app, base, web)
