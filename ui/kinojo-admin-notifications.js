@@ -1,11 +1,10 @@
-/* KINOJO administrator request notification bridge v20261225.01 */
+/* KINOJO administrator request notification bridge v20261225.03 */
 (function(){
   'use strict';
   if(window.__KINOJO_ADMIN_NOTIFICATION_BRIDGE__) return;
   window.__KINOJO_ADMIN_NOTIFICATION_BRIDGE__=true;
 
   const SEEN_KEY='kinojo_admin_notification_seen_v444';
-  const LEGACY_SUPPORT_SEEN_KEY='kinojo_support_notice_seen_v316';
   const queue=[];
   const queuedKeys=new Set();
   let active=null;
@@ -24,7 +23,8 @@
   function adminHref(hash){ return (isMobile()?'/m/admin/':'/admin/')+String(hash||''); }
 
   let owner='';
-  const fallback=new Map();
+  let confirmed=new Set();
+  let summaryVersion=0;
   function accountKey(){
     const auth=window.KinojoAuthSessionCore;
     const session=auth?.getSession?.();
@@ -32,19 +32,32 @@
     const id=auth.getAccount?.()?.id;
     return id!=null ? SEEN_KEY+':id:'+id : session.mainCharacter ? SEEN_KEY+':name:'+session.mainCharacter : '';
   }
-  function readSeen(){
+
+  async function acknowledge(keys){
+    const token=window.KinojoAuthSessionCore?.getSession?.()?.token;
+    if(!token || owner!==accountKey())return false;
     try{
-      const rows=JSON.parse(localStorage.getItem(owner)||'[]');
-      if(Array.isArray(rows))return new Set([...rows,...(fallback.get(owner)||[])]);
-    }catch(_err){}
-    return new Set(fallback.get(owner));
+      const result=await window.KinojoSupabaseRpcCore.rpc('kinojo_ack_admin_notices',{
+        p_session_token:token,p_keys:keys
+      },{timeoutMs:10000});
+      return result?.ok===true && token===window.KinojoAuthSessionCore?.getSession?.()?.token;
+    }catch(_err){return false;}
   }
-  function markSeen(key){
-    const seen=readSeen();
-    seen.add(key);
-    const rows=Array.from(seen).slice(-120);
-    try{localStorage.setItem(owner,JSON.stringify(rows));fallback.delete(owner);}
-    catch(_err){fallback.set(owner,rows);}
+
+  // Import only matching legacy receipts, never write new ones to browser storage.
+  async function importLegacy(rows){
+    const key=owner;
+    try{
+      const raw=localStorage.getItem(key);
+      if(!raw)return;
+      const old=JSON.parse(raw);
+      if(!Array.isArray(old))return;
+      const keys=[...new Set(rows.map(row=>row.eventKey).filter(k=>old.includes(k)&&!confirmed.has(k)))];
+      if(keys.length && !await acknowledge(keys))return;
+      if(owner!==key || key!==accountKey())return;
+      for(const k of keys)confirmed.add(k);
+      if(localStorage.getItem(key)===raw)localStorage.removeItem(key);
+    }catch(_err){}
   }
 
   function ensureStyles(){
@@ -130,14 +143,29 @@
   }
 
   function clearRenderer(){
-    queue.length=0;queuedKeys.clear();active=null;
+    queue.length=0;queuedKeys.clear();active=null;confirmed.clear();summaryVersion++;
     document.getElementById('kinojoAdminNotificationHost')?.remove();
   }
 
-  function finish(item,acknowledge){
+  async function finish(item,save){
     if(active!==item)return;
-    if(acknowledge && owner===accountKey())markSeen(item.eventKey);
     const card=document.querySelector('#kinojoAdminNotificationHost .kinojo-admin-notification-card');
+    if(save){
+      if(item.saving)return;
+      item.saving=true;
+      card.setAttribute('aria-busy','true');
+      const saved=await acknowledge([item.eventKey]);
+      if(active!==item)return;
+      item.saving=false;
+      card.removeAttribute('aria-busy');
+      if(!saved){
+        const status=card.querySelector('[role="status"]');
+        status.hidden=false;
+        status.textContent='확인 기록을 저장하지 못했습니다. 다시 시도해 주세요.';
+        return;
+      }
+      confirmed.add(item.eventKey);
+    }
     card?.classList.add('is-leaving');
     active=null;
     setTimeout(()=>{card?.remove();showNext();},210);
@@ -147,13 +175,12 @@
     if(isAdminPage()){clearRenderer();return;}
     if(active||!queue.length)return;
     if(owner!==accountKey()){clearRenderer();return;}
-    const seen=readSeen();
     let item;
     do {
       item=queue.shift();
       if(!item)return;
       queuedKeys.delete(item.eventKey);
-    }while(seen.has(item.eventKey));
+    }while(confirmed.has(item.eventKey));
     active=item;
     let host=document.getElementById('kinojoAdminNotificationHost');
     if(!host){
@@ -174,6 +201,7 @@
       </div>
       <button class="kinojo-admin-notification-close" type="button" aria-label="알림 닫기">×</button>
       <p>${message}${item.moreCount>0?' 외 '+esc(item.moreCount)+'건':''}</p>
+      <p role="status" hidden></p>
       <div class="notice-actions">
         <a href="${esc(item.href)}" target="_blank" rel="noopener noreferrer" aria-label="관리자 페이지 새 창 열기">관리자 페이지 ↗</a>
         <button type="button">확인</button>
@@ -190,23 +218,24 @@
     requestAnimationFrame(()=>card.classList.add('show'));
   }
 
-  function enqueue(summary){
+  async function enqueue(summary){
     if(!summary||summary.ok!==true||isAdminPage())return;
     const current=accountKey();
     if(owner!==current){clearRenderer();owner=current;}
-    if(!owner)return;
-    const seen=readSeen();
-    normalize(summary).forEach(item=>{
-      if(active?.eventKey===item.eventKey||seen.has(item.eventKey)||queuedKeys.has(item.eventKey))return;
+    if(!owner||!Array.isArray(summary.confirmedNoticeKeys))return;
+    const version=++summaryVersion;
+    const rows=normalize(summary);
+    for(const key of summary.confirmedNoticeKeys)confirmed.add(key);
+    await importLegacy(rows);
+    if(version!==summaryVersion||owner!==accountKey())return;
+    queue.length=0;queuedKeys.clear();
+    for(const item of rows){
+      if(active?.eventKey===item.eventKey||confirmed.has(item.eventKey)||queuedKeys.has(item.eventKey))continue;
       queuedKeys.add(item.eventKey);queue.push(item);
-    });
-    showNext();
-  }
-
-  function suppressLegacySupport(summary){
-    const id=summary?.latestSupportRequest?.id;
-    if(id){try{sessionStorage.setItem(LEGACY_SUPPORT_SEEN_KEY,String(id));}catch(_err){}}
-    document.querySelectorAll('.kinojo-request-toast').forEach(node=>node.remove());
+    }
+    if(active && (confirmed.has(active.eventKey)||!rows.some(row=>row.eventKey===active.eventKey))){
+      finish(active,false);
+    }else showNext();
   }
 
   function syncBadge(summary){
@@ -243,10 +272,10 @@
   function handleSummary(summary){
     showCapacityAlert(summary);
     lastSummaryAt=Date.now();
-    suppressLegacySupport(summary);
+    document.querySelectorAll('.kinojo-request-toast').forEach(node=>node.remove());
     syncBadge(summary);
     if(isAdminPage()){clearRenderer();return;}
-    enqueue(summary);
+    return enqueue(summary);
   }
 
   function installApiHook(){
@@ -257,7 +286,7 @@
     const wrapped=async function(name,extra){
       const requestToken=window.KinojoAuthSessionCore?.getSession?.()?.token;
       const result=await original(name,extra);
-      if(name==='notificationSummary'&&requestToken===window.KinojoAuthSessionCore?.getSession?.()?.token)handleSummary(result);
+      if(name==='notificationSummary'&&requestToken===window.KinojoAuthSessionCore?.getSession?.()?.token)await handleSummary(result);
       return result;
     };
     wrapped.__kinojoAdminNotificationWrapped=true;
@@ -279,10 +308,8 @@
     setTimeout(()=>clearInterval(wait),5000);
     setInterval(fallbackSummary,30000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(fallbackSummary,80);});
-    window.addEventListener('storage',event=>{
-      if(!active)return;
-      if(owner!==accountKey()){clearRenderer();return;}
-      if(active && event.key===owner && readSeen().has(active.eventKey))finish(active,false);
+    window.addEventListener('storage',()=>{
+      if(owner!==accountKey())clearRenderer();
     });
     window.addEventListener('kinojo:auth-changed',event=>{
       if(owner!==accountKey())clearRenderer();
