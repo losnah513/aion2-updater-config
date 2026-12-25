@@ -49,6 +49,30 @@ body[data-kinojo-layout] {
   --admin-blue:var(--kj-blue);
   --admin-ink:var(--kj-text);
 }
+/* The web shell measures the fixed transport for its iframe. Keep the options
+   outside that box. The lyric offset follows the same easing and row sizes. */
+body[data-kinojo-layout] .kinojo-home-bgm {
+  --options-height:calc(var(--button) + 26px + 24px + 1px);
+}
+body[data-kinojo-layout] .kinojo-bgm-slide {
+  position:absolute;inset:auto 0 100%;background:var(--kj-surface);
+  box-shadow:0 -6px 20px #0d27531a;
+}
+body[data-kinojo-layout] .kinojo-bgm-lyrics {
+  transition:bottom var(--kj-slide) var(--kj-ease);
+}
+body[data-kinojo-layout] .bgm-expanded .kinojo-bgm-lyrics {
+  bottom:calc(100% + 12px + min(var(--options-height),100dvh - 120px));
+}
+@media (max-width:800px) {
+  body[data-kinojo-layout] .kinojo-home-bgm {
+    /* Seek row, two control rows, gaps, padding and divider. */
+    --options-height:calc(48px + 2 * var(--button) + 22px + 20px + 1px);
+  }
+}
+@media (min-width:801px) {
+  body[data-kinojo-layout] .bgm-expanded .bgm-rail {display:block;visibility:hidden}
+}
 @layer kj-controls {
   body[data-kinojo-layout] .kinojo-home-bgm button:not([data-bgm-track]) {border-radius:var(--kj-control)!important}
   body[data-kinojo-layout=admin] .admin-access-block h1 {font-size:clamp(20px,5vw,26px);word-break:keep-all}

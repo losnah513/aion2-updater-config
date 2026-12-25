@@ -1,6 +1,6 @@
 ## Web controls and BGM overlay - 2026-12-25
 
-- The fixed transport alone reserves space. Keep the lyrics and expandable options inside .bgm-overlay, above the transport. Verify frame height, bottom scroll position and reduced motion with tests/persistent-shell.test.cjs and tests/home-bgm-ui.test.cjs.
+- The fixed transport alone reserves space. The web-only rules in kinojo-design.css position the expandable options above the transport. Keep the lyric offset in sync with the panel rows. Leave the four shared APK sources untouched. Verify frame height, bottom scroll position and reduced motion with tests/persistent-shell.test.cjs and tests/home-bgm-ui.test.cjs.
 - Shared design covers 26 web entries plus the embedded temporary team editor. Preserve its transparent host backdrop. Check public drawers, document links and admin subnavigation at narrow widths. Revert this web commit as a unit to roll back the overlay and cache keys.
 
 ## Shared website design · 2026-12-25

@@ -34,8 +34,7 @@
 .kinojo-bgm-track :is(strong,small) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kinojo-bgm-track strong {color:#142642;font-size:16px}
 .bgm-rail {height:3px;border-radius:6px;margin-top:3px;background:linear-gradient(to right,var(--blue) var(--progress),#e3ebf7 var(--progress))}
-.kinojo-bgm-track .bgm-stats,.bgm-expanded [data-bgm-time] {display:none}
-.bgm-expanded .bgm-rail {visibility:hidden}
+.kinojo-bgm-track .bgm-stats,.bgm-expanded [data-bgm-time],.bgm-expanded .bgm-rail {display:none}
 .bgm-expanded .bgm-stats {display:block}
 .bgm-end {justify-content:flex-end}
 .kinojo-home-bgm [data-bgm-more] {display:flex;justify-content:center;width:90px;gap:6px;font-size:13px;font-weight:750}
@@ -48,11 +47,6 @@
 .kinojo-home-bgm input::-moz-range-progress {background:var(--fill)}
 .kinojo-bgm-volume input {width:clamp(70px,8vw,98px)}
 .kinojo-bgm-status:not(:empty) {display:block;text-align:center;padding:0 8px 4px}
-/* Only the transport reserves space in the page and its persistent iframe. */
-.bgm-overlay {
-  position:absolute;inset:auto 0 100%;background:white;
-  box-shadow:0 -6px 20px #0d27531a;
-}
 .kinojo-bgm-slide {display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--kj-slide,.36s) var(--kj-ease,cubic-bezier(.22,.72,.22,1))}
 .bgm-expanded .kinojo-bgm-slide {grid-template-rows:1fr}
 .bgm-clip {min-height:0;overflow:hidden}

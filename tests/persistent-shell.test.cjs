@@ -51,7 +51,11 @@ async function test(browser,width){
     await more.click();
     await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>=document.querySelector('.bgm-panel').offsetHeight);
     assert.deepEqual(await measure(),closed);
-    assert.ok(await p.evaluate(()=>document.querySelector('.kinojo-bgm-lyrics').getBoundingClientRect().bottom<=document.querySelector('.kinojo-bgm-slide').getBoundingClientRect().top));
+    await p.waitForFunction(()=>{
+      const lyrics=document.querySelector('.kinojo-bgm-lyrics').getBoundingClientRect();
+      const panel=document.querySelector('.kinojo-bgm-slide').getBoundingClientRect();
+      return Math.abs(panel.top-lyrics.bottom-12)<1;
+    });
     await p.emulateMedia({reducedMotion:'reduce'});
     await more.click();
     await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight===0);
