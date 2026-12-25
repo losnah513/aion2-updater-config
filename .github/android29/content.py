@@ -236,6 +236,8 @@ def prepare(apk):
                 app = (ROOT / "objects" / item["sha256"]).read_bytes()
                 check(info(app) == item, name)
             data = merge(path, app, base, web)
+            if path == 'arcana/js/skillSelector.js':
+                data = subprocess.check_output(['node', 'scripts/alert-preview.cjs'], input=data)
             if data != original:
                 result[name] = data
             if path == GEAR and data != original:
