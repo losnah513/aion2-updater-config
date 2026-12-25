@@ -126,7 +126,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     const label = url.pathname.includes('ranking') ? '순위 화면' : url.pathname.includes('hof') ? '명예의 전당 화면' : '홈 화면';
     res.end('<meta name="viewport" content="width=device-width"><title>'+label+'</title><link rel="stylesheet" href="/ui/kinojo-design.css"><link rel="stylesheet" href="/ui/kinojo-home-bgm.css"><body data-kinojo-layout="home"><main><h1>'+label+'</h1><button id="homeAction" onclick="this.dataset.clicked=1">홈 동작</button>'+
       '<nav><a href="'+base+'ranking/?period=week#top">순위</a> <a href="'+base+'hof/">명예의 전당</a> <a href="'+base+'">홈</a> <a href="'+base+'hof/" target="_blank">새 탭</a></nav></main>'+
-      support+'<script src="/ui/kinojo-home-bgm.js"></script><script src="/ui/kinojo-bgm-navigation.js"></script><script type="module" src="/ui/kinojo-bgm-dismiss.js"></script>');
+      support+'<script src="/ui/kinojo-home-bgm.js"></script><script src="/ui/kinojo-bgm-navigation.js"></script><script type="module" src="/ui/kinojo-bgm-dismiss.js"></script><script type="module" src="/ui/kinojo-bgm-cover.js"></script>');
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
@@ -145,6 +145,19 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.equal(lyricsRequests,0,'lyrics are fetched only for the playing track');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       assert.equal(await page.locator('[data-bgm-play-count]').textContent(),'1.0천 회 재생');
+      const cover=page.getByRole('button',{name:'현재 곡 전체 가사',exact:true});
+      const modal=page.locator('[data-bgm-lyrics-dialog]');
+      const original=page.locator('[data-bgm-full-lyrics]');
+      const initialHeight=(await page.locator('[data-home-bgm]').boundingBox()).height;
+      if(width<1000)await cover.tap();else await cover.click();
+      await modal.waitFor();
+      assert.equal(await page.locator('[data-bgm-more]').getAttribute('aria-expanded'),'false');
+      assert.equal(await page.locator('audio').evaluate(el=>el.paused),true);
+      assert.equal(await original.count(),1);
+      await page.keyboard.press('Escape');
+      await modal.waitFor({state:'hidden'});
+      assert.ok(await cover.evaluate(el=>el===document.activeElement));
+      assert.equal((await page.locator('[data-home-bgm]').boundingBox()).height,initialHeight);
       const play=page.getByRole('button',{name:'재생',exact:true});
       const home=page.getByRole('button',{name:'홈 동작'});
       if(width<1000)await home.tap();else await home.click();
@@ -400,8 +413,9 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await lyricsPage.waitForFunction(()=>document.querySelector('[data-bgm-title]').textContent.includes('두 번째'));
     assert.equal(await lyricsPage.locator('[data-bgm-lyric-line]').isVisible(),false);
     assert.equal((await lyricsBar.boundingBox()).height,heightBefore);
-    await fullLyrics.click();
+    await lyricsPage.locator('.bgm-cover-lyrics').press('Enter');
     await lyricsDialog.getByText('등록된 가사가 없습니다.').waitFor();
+    assert.equal(await lyricsPage.locator('[data-bgm-more]').getAttribute('aria-expanded'),'true');
     assert.equal(await artwork.count(), 0);
     assert.equal(lyricsRequests,readsBefore+1);
     await lyricsPage.close();

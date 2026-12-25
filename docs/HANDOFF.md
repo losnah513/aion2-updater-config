@@ -1,3 +1,8 @@
+## BGM cover shortcut - 2026-12-25
+
+- The 14 web player entries load kinojo-bgm-cover.js beside the outside dismissal module. The thumbnail wraps the existing artwork and activates the original full lyrics control. Keep that control and the packaged sources unchanged.
+- Verify collapsed/expanded, touch, focus return, no lyrics and playback continuity with tests/home-bgm-ui.test.cjs. Direct Arcana and mobile Sanctuary entries are still shared with the legacy app.
+
 ## BGM outside dismissal - 2026-12-25
 
 - Web pages load ui/kinojo-bgm-dismiss.js as a separate module after the player. The shared drawer must not import it, as that file is delivered to older app versions. Handle completed clicks and short touch taps in the host and each managed frame document. WebKit can omit click on blank surfaces. Preserve interactions inside the player and its native dialogs. Leave packaged player files unchanged.
