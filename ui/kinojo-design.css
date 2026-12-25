@@ -298,7 +298,7 @@ body[data-kinojo-layout] .bgm-expanded .kinojo-bgm-lyrics {
 body[data-kinojo-layout="arcana"]:not(.kinojo-content-host),
 body:has(#kinojoTopNav a.active[href$="/arcana/"]) {
   /* Landscape phones move actions up beside the tabs. */
-  @media (width < 560px), (height > 480px) {
+  @media (width < 560px), (height > 480px), (width > 1000px), (width > 760px) and (pointer:fine) {
     .kinojo-home-bgm:not(.bgm-expanded) .kinojo-bgm-lyrics {
       bottom:calc(100% + 76px);
     }
