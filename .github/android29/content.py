@@ -61,6 +61,13 @@ def merge(name, app, base, web):
         return web
     if web == base:
         return app
+    # The packaged Arcana map uses compact JSON and its own icon URLs.
+    if name == 'arcana/data/skills/chanter.json':
+        old, new = '"질풍 난타"'.encode(), '"질풍 난무"'.encode()
+        if base.count(old) == 1 and web == base.replace(old, new):
+            check(app.count(old) == 1 and new not in app and
+                  'ICON_CH_SKILL_030.png' in json.loads(app)['질풍 난타'], 'Unexpected Chanter icon')
+            return app.replace(old, new)
     # The APK owns alerts. Keep its listener when adjacent web menu handlers change.
     if name == 'ui/kinojo-common-ui.js':
         start = b'    setTimeout(()=>loadSanctuaryAlert_(info,0),220);'

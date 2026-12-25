@@ -11,6 +11,10 @@ except InvalidSignature:
     pass
 else:
     raise AssertionError("Wrong signing key accepted")
+chanter_app = '{"질풍 난타":"https://kinojo.info/skills/ICON_CH_SKILL_030.png.webp"}'.encode()
+chanter_base = '{"질풍 난타": "ICON_CH_SKILL_030.png"}'.encode()
+assert merge('arcana/data/skills/chanter.json', chanter_app, chanter_base,
+             chanter_base.replace('난타'.encode(),'난무'.encode())) == chanter_app.replace('난타'.encode(),'난무'.encode())
 assert merge("x", b"app\nb\nc\n", b"a\nb\nc\n", b"a\nb\nweb\n") == b"app\nb\nweb\n"
 try:
     merge("x", b"app", b"base", b"web")
