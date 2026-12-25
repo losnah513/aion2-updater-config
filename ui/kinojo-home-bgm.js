@@ -8,41 +8,59 @@
     <p data-bgm-lyrics data-bgm-lyric-line aria-label="현재 가사" hidden></p>
     <p data-bgm-lyric-secondary lang="ko" hidden></p>
   </div>
-  <div class="kinojo-bgm-inner">
-    <button class="kinojo-bgm-list" type="button" data-bgm-list aria-label="곡 목록" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h13v2H3zm0 5h13v2H3zm0 5h8v2H3zm15-9h3v10a3.5 3.5 0 1 1-2-3.15V8h-1z"/></svg></button>
-    <div class="kinojo-bgm-track"><strong data-bgm-title aria-live="polite">BGM 목록 불러오는 중…</strong><small data-bgm-time>0:00 / 0:00</small><input data-bgm-seek type="range" min="0" max="1" step="0.1" value="0" aria-label="재생 위치" disabled></div>
-    <div class="kinojo-bgm-track-tools">
-      <button class="kinojo-bgm-like" type="button" data-bgm-like aria-label="좋아요" aria-pressed="false" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.2-8.8 9.3-8.8 9.3S3.2 12.8 3.2 8.6a4.65 4.65 0 0 1 8.8-2.1 4.65 4.65 0 0 1 8.8 2.1Z"/></svg><span data-bgm-like-count aria-hidden="true">—</span>
-      </button>
-      <span class="kinojo-bgm-play-count" data-bgm-play-count hidden></span>
-      <button class="kinojo-bgm-full-lyrics" type="button" data-bgm-full-lyrics aria-label="전체 가사" title="전체 가사" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h6l4 4v14H6V3h2Zm5 0v5h5M9 12h6m-6 4h6"/></svg></button>
-      <button class="kinojo-bgm-vocals" type="button" data-bgm-vocals aria-label="보컬" aria-pressed="true" title="보컬 켜짐" disabled>보컬</button>
-      <button class="kinojo-bgm-video" type="button" data-bgm-video aria-label="YouTube 영상 재생" title="등록된 영상이 없습니다" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 8a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zm8 0v8l6-4z"/></svg></button>
-    </div>
-    <div class="kinojo-bgm-transport">
-      <div class="kinojo-bgm-controls">
-        <button type="button" data-bgm-shuffle aria-label="셔플" aria-pressed="false" disabled><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c1.5 0 3-1.7 4.5-4m3-4C15 7.7 16.5 6 18 6h3m-4-4 4 4-4 4"/></svg></button>
-        <button type="button" data-bgm-repeat aria-label="반복" disabled><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7h-13a3 3 0 0 0-3 3v2m12-9 4 4-4 4M4 17h13a3 3 0 0 0 3-3v-2M8 13l-4 4 4 4"/></svg><span class="bgm-repeat-one" aria-hidden="true">1</span></button>
-        <button type="button" data-bgm-previous aria-label="이전 곡" title="이전 곡" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h3v16H4zm16 0v16L8 12z"/></svg></button>
-        <button type="button" data-bgm-play data-playing="false" aria-label="재생" disabled><svg class="bgm-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l14-8z"/></svg><svg class="bgm-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
-        <button type="button" data-bgm-next aria-label="다음 곡" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16l12-8zm13 0h3v16h-3z"/></svg></button>
+  <div class="kinojo-bgm-slide" id="bgm-options" inert>
+    <div class="bgm-clip"><div class="bgm-panel">
+      <div class="bgm-band">
+        <div class="bgm-progress"><small data-elapsed>0:00</small>
+          <input data-bgm-seek type="range" min="0" max="1" step="0.1" value="0" aria-label="재생 위치" disabled>
+          <small data-duration>0:00</small>
+        </div>
+        <div class="kinojo-bgm-track-tools">
+          <button class="kinojo-bgm-list" type="button" data-bgm-list aria-label="곡 목록" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h13v2H3zm0 5h13v2H3zm0 5h8v2H3zm15-9h3v10a3.5 3.5 0 1 1-2-3.15V8h-1z"/></svg></button>
+          <button class="kinojo-bgm-like" type="button" data-bgm-like aria-label="좋아요" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.2-8.8 9.3-8.8 9.3S3.2 12.8 3.2 8.6a4.65 4.65 0 0 1 8.8-2.1 4.65 4.65 0 0 1 8.8 2.1Z"/></svg>
+          </button>
+          <button class="kinojo-bgm-full-lyrics" type="button" data-bgm-full-lyrics aria-label="전체 가사" title="전체 가사" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h6l4 4v14H6V3h2Zm5 0v5h5M9 12h6m-6 4h6"/></svg></button>
+          <button class="kinojo-bgm-vocals" type="button" data-bgm-vocals aria-label="보컬" aria-pressed="true" title="보컬 켜짐" disabled><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/><path class="bgm-mic-off" d="M3 3l18 18"/></svg></button>
+          <button class="kinojo-bgm-video" type="button" data-bgm-video aria-label="YouTube 영상 재생" title="등록된 영상이 없습니다" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 8a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zm8 0v8l6-4z"/></svg></button>
+        </div>
       </div>
+      <div class="bgm-options"></div>
+    </div></div>
+  </div>
+  <div class="kinojo-bgm-inner">
+    <div class="bgm-summary">
+      <span class="kinojo-bgm-cover-art" aria-hidden="true">♫</span>
+      <div class="kinojo-bgm-track">
+        <strong data-bgm-title aria-live="polite">BGM 목록 불러오는 중…</strong><small data-bgm-time>0:00 / 0:00</small>
+        <small class="bgm-stats"><span class="kinojo-bgm-play-count" data-bgm-play-count hidden></span> ♡ <span data-bgm-like-count>—</span></small>
+        <div class="bgm-rail"></div>
+      </div>
+    </div>
+    <div class="kinojo-bgm-controls">
+      <button type="button" data-bgm-shuffle aria-label="셔플" aria-pressed="false" disabled><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c1.5 0 3-1.7 4.5-4m3-4C15 7.7 16.5 6 18 6h3m-4-4 4 4-4 4"/></svg></button>
+      <button type="button" data-bgm-previous aria-label="이전 곡" title="이전 곡" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h3v16H4zm16 0v16L8 12z"/></svg></button>
+      <button type="button" data-bgm-play data-playing="false" aria-label="재생" disabled><svg class="bgm-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l14-8z"/></svg><svg class="bgm-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+      <button type="button" data-bgm-next aria-label="다음 곡" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16l12-8zm13 0h3v16h-3z"/></svg></button>
+      <button type="button" data-bgm-repeat aria-label="반복" disabled><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7h-13a3 3 0 0 0-3 3v2m12-9 4 4-4 4M4 17h13a3 3 0 0 0 3-3v-2M8 13l-4 4 4 4"/></svg><span class="bgm-repeat-one" aria-hidden="true">1</span></button>
+    </div>
+    <div class="bgm-end">
       <div class="kinojo-bgm-volume">
         <button type="button" data-bgm-mute aria-label="음소거" aria-pressed="false" title="음소거"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="bgm-volume-waves" d="M15 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="bgm-volume-cross" d="m15 9 6 6m0-6-6 6"/></svg></button>
         <input type="range" data-bgm-volume min="0" max="100" step="1" value="100" aria-label="볼륨">
       </div>
+      <button type="button" data-bgm-more aria-controls="bgm-options" aria-expanded="false" aria-label="더보기"><span>더보기</span><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
     </div>
-    <small class="kinojo-bgm-status" data-bgm-status role="status"></small>
   </div>
+  <small class="kinojo-bgm-status" data-bgm-status role="status"></small>
   <audio preload="none"></audio>
   <dialog class="kinojo-bgm-dialog kinojo-bgm-cover-dialog" data-bgm-dialog aria-labelledby="bgm-list-heading">
     <header><h2 id="bgm-list-heading">곡 목록</h2><form method="dialog"><button type="submit" data-bgm-close aria-label="곡 목록 닫기">×</button></form></header>
     <div class="kinojo-bgm-tracks" data-bgm-tracks></div>
     <div class="kinojo-bgm-cover-nav" data-bgm-cover-nav hidden>
-      <button type="button" data-bgm-cover-back aria-label="목록에서 이전 곡 보기">‹</button>
+      <button type="button" data-bgm-cover-back aria-label="목록에서 이전 페이지 보기">⌃</button>
       <span data-bgm-cover-count aria-live="polite"></span>
-      <button type="button" data-bgm-cover-forward aria-label="목록에서 다음 곡 보기">›</button>
+      <button type="button" data-bgm-cover-forward aria-label="목록에서 다음 페이지 보기">⌄</button>
     </div>
   </dialog>
   <dialog class="kinojo-bgm-dialog kinojo-bgm-video-dialog" data-bgm-video-dialog aria-labelledby="bgm-video-heading">
@@ -51,53 +69,33 @@
     <a target="_blank" rel="noopener noreferrer">YouTube에서 보기</a>
   </dialog>
   <dialog class="kinojo-bgm-dialog kinojo-bgm-lyrics-dialog" data-bgm-lyrics-dialog aria-labelledby="bgm-full-lyrics-heading">
-    <div class="kinojo-bgm-lyrics-art" aria-hidden="true"></div>
-    <header><h2 id="bgm-full-lyrics-heading">전체 가사</h2><form method="dialog"><button type="submit" aria-label="전체 가사 닫기" autofocus>×</button></form></header>
-    <div class="kinojo-bgm-lyrics-body"><h3 data-bgm-lyrics-title></h3><p data-bgm-lyrics-status role="status"></p><ol data-bgm-lyrics-text role="list" hidden></ol><p data-bgm-plain-lyrics hidden></p></div>
+    <header><h2 id="bgm-full-lyrics-heading">전체 가사<small data-bgm-lyrics-title></small></h2><form method="dialog"><button type="submit" aria-label="전체 가사 닫기" autofocus>×</button></form></header>
+    <div class="bgm-square">
+      <div class="kinojo-bgm-lyrics-art" aria-hidden="true"></div>
+      <div class="kinojo-bgm-lyrics-body" tabindex="0"><p data-bgm-lyrics-status role="status"></p><ol data-bgm-lyrics-text role="list" hidden></ol><p data-bgm-plain-lyrics hidden></p></div>
+    </div>
   </dialog>
 </section>`;
   const root = template.content.firstElementChild;
-  if (document.body.dataset.kinojoLayout) {
-    const inner = root.querySelector('.kinojo-bgm-inner');
-    const track = root.querySelector('.kinojo-bgm-track');
-    const title = track.querySelector('[data-bgm-title]');
-    const makeMenu = (label, kind) => {
-      const menu = document.createElement('details');
-      menu.className = 'kinojo-bgm-compact-' + kind;
-      const summary = document.createElement('summary');
-      summary.textContent = label;
-      const content = document.createElement('div');
-      content.className = 'kinojo-bgm-compact-panel';
-      menu.append(summary, content);
-      menu.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && menu.open && summary.getClientRects().length) {
-          menu.open = false;
-          summary.focus();
-          event.stopPropagation();
-        }
-      });
-      return { menu, content };
-    };
-    const volume = makeMenu('음량', 'volume');
-    const options = makeMenu('더보기', 'options');
-    const fullTitle = document.createElement('strong');
-    fullTitle.textContent = title.textContent;
-    new MutationObserver(() => { fullTitle.textContent = title.textContent; })
-      .observe(title, { childList: true, subtree: true, characterData: true });
-    volume.content.append(root.querySelector('.kinojo-bgm-volume'));
-    options.content.append(
-      fullTitle, track.querySelector('[data-bgm-time]'), track.querySelector('[data-bgm-seek]'),
-      root.querySelector('.kinojo-bgm-list'), root.querySelector('.kinojo-bgm-track-tools'),
-      root.querySelector('.kinojo-bgm-controls'), root.querySelector('.kinojo-bgm-lyrics'),
-      root.querySelector('[data-bgm-status]')
-    );
-    inner.replaceChildren(track, options.content.querySelector('[data-bgm-play]'), volume.menu, options.menu);
-    root.classList.add('kinojo-bgm-compact');
-    const mobile = matchMedia('(width < 900px)');
-    const showDesktopVolume = () => { volume.menu.open = !mobile.matches; };
-    showDesktopVolume();
-    mobile.addEventListener('change', showDesktopVolume);
+  const more = root.querySelector('[data-bgm-more]');
+  const slide = root.querySelector('.kinojo-bgm-slide');
+  const thumbnail = root.querySelector('.bgm-summary .kinojo-bgm-cover-art');
+  const elapsed = root.querySelector('[data-elapsed]');
+  const totalTime = root.querySelector('[data-duration]');
+  function expand(open) {
+    root.classList.toggle('bgm-expanded', open);
+    slide.inert = !open;
+    more.setAttribute('aria-expanded', String(open));
+    more.firstElementChild.textContent = open ? '접기' : '더보기';
+    more.setAttribute('aria-label', more.firstElementChild.textContent);
   }
+  more.addEventListener('click', () => expand(slide.inert));
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !slide.inert && !root.querySelector('dialog[open]')) {
+      expand(false);
+      more.focus();
+    }
+  });
   document.body.append(root);
   function reportSize() {
     document.documentElement.style.setProperty('--kinojo-bgm-bar-height', Math.ceil(root.getBoundingClientRect().height) + 'px');
@@ -125,7 +123,7 @@
   const list = root.querySelector('[data-bgm-tracks]');
   const coverNav = root.querySelector('[data-bgm-cover-nav]');
   const coverCount = coverNav.querySelector('[data-bgm-cover-count]');
-  let coverOrder = [], coverIndex = 0, covers = {}, coverTouch;
+  let coverOrder = [], covers = {};
   const lyricLine = root.querySelector('[data-bgm-lyric-line]');
   const lyricSecondary = root.querySelector('[data-bgm-lyric-secondary]');
   const lyricsButton = root.querySelector('[data-bgm-full-lyrics]');
@@ -148,7 +146,24 @@
   let config, client, lyricRequest, cues = [], activeCue = -1, lyricSpans = [], lyricFrame = 0;
   let lyricsState = 'idle', plainLyrics = '', lyricsAlignment = '', lyricsColor = '', modalCue = -1, modalRows = [];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const narrowCovers = window.matchMedia('(max-width: 600px)');
+  const mobile = matchMedia('(max-width:800px)');
+  function layoutControls() {
+    const options = root.querySelector('.bgm-options');
+    const controls = root.querySelector('.kinojo-bgm-controls');
+    const sound = root.querySelector('.kinojo-bgm-volume');
+    const tools = root.querySelector('.kinojo-bgm-track-tools');
+    if (mobile.matches) {
+      options.before(tools);
+      options.append(shuffleButton, repeatButton, sound);
+    } else {
+      root.querySelector('.bgm-band').append(tools);
+      controls.prepend(shuffleButton);
+      controls.append(repeatButton);
+      more.before(sound);
+    }
+  }
+  layoutControls();
+  mobile.addEventListener('change', layoutControls);
   let autoPending = /^\/(?:m\/)?(?:index\.html|home\.html)?$/.test(location.pathname);
   const current = () => queue[index];
   const emptyMessage = () => vocalsOn ? '등록된 곡이 없습니다' : '등록된 반주곡이 없습니다';
@@ -193,6 +208,7 @@
     if (volumeAdjustable) audio.volume = volumeLevel / 100;
     audio.muted = muted;
     volume.value = volumeLevel;
+    volume.style.setProperty('--progress', volumeLevel + '%');
     volume.setAttribute('aria-valuetext', volumeLevel + '%');
     mute.setAttribute('aria-pressed', String(muted));
     mute.title = muted ? '음소거 해제' : '음소거';
@@ -352,6 +368,9 @@
     seek.max = duration || 1;
     seek.value = Math.min(duration, audio.currentTime);
     time.textContent = clock(audio.currentTime) + ' / ' + clock(duration);
+    elapsed.textContent = clock(audio.currentTime);
+    totalTime.textContent = clock(duration);
+    root.style.setProperty('--progress', (100 * seek.valueAsNumber / Number(seek.max)) + '%');
     seek.setAttribute('aria-valuetext', time.textContent);
   }
   function button() {
@@ -383,27 +402,21 @@
         coverOrder.splice(coverOrder.indexOf(active) + shift, 0, neighbor);
       }
     }
-    coverIndex = Math.max(0, coverOrder.indexOf(active));
   }
-  function renderList(focusCenter = false) {
+  function renderList(focusCurrent = false) {
     if (!dialog.open) return;
-    const focused = list.contains(document.activeElement) ? document.activeElement : null;
+    const focused = document.activeElement?.dataset.bgmTrack;
     list.replaceChildren();
-    coverNav.hidden = coverOrder.length < 2;
     if (!coverOrder.length) {
-      const empty = document.createElement('p');
-      empty.textContent = loading ? '곡 목록 불러오는 중…' : failed ? '곡 목록을 불러오지 못했습니다.' : emptyMessage();
-      list.append(empty);
-      return;
+      list.textContent = loading ? '곡 목록 불러오는 중…' : failed ? '곡 목록을 불러오지 못했습니다.' : emptyMessage();
     }
-    coverCount.textContent = (coverIndex + 1) + ' / ' + coverOrder.length;
-    for (const [offset, position] of [[-1, 'left'], [0, 'center'], [1, 'right']]) {
-      if (coverOrder.length === 1 && offset || coverOrder.length === 2 && offset === -1) continue;
-      const track = coverOrder[(coverIndex + offset + coverOrder.length) % coverOrder.length];
+    for (const [i, track] of coverOrder.entries()) {
       const item = document.createElement('button');
       item.type = 'button';
       item.dataset.bgmTrack = track.id;
-      item.dataset.coverPosition = position;
+      item.setAttribute('aria-label', track.title);
+      const number = document.createElement('small');
+      number.textContent = String(i + 1).padStart(2, '0');
       if (track === current()) item.setAttribute('aria-current', 'true');
       const artwork = document.createElement('span');
       artwork.className = 'kinojo-bgm-cover-art';
@@ -414,12 +427,17 @@
       setCoverArtwork(artwork, track.id);
       const label = document.createElement('span');
       label.textContent = track.title;
-      item.append(artwork, label);
+      const info = document.createElement('small');
+      info.textContent = track === current() ? '현재 곡' : Number.isSafeInteger(track.playCount) ? track.playCount.toLocaleString('ko-KR') + '회 재생' : '';
+      label.append(info);
+      const icon = document.createElement('span');
+      icon.textContent = track === current() ? '♫' : '▷';
+      item.append(number, artwork, label, icon);
       list.append(item);
-      if ((focusCenter && offset === 0) || (!focusCenter && track.id === focused?.dataset.bgmTrack)) {
-        item.focus({ preventScroll: true });
-      }
+      if (focusCurrent ? track === current() : track.id === focused) item.focus({ preventScroll: true });
     }
+    if (focusCurrent) list.querySelector('[aria-current]')?.scrollIntoView({block:'center'});
+    updatePage();
   }
   function setCoverArtwork(artwork, id) {
     const version = covers[id];
@@ -449,6 +467,7 @@
         return typeof version === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(version)
           ? [[track.id, version]] : [];
       }));
+      setCoverArtwork(thumbnail, current()?.id);
       if (lyricsDialog.open) setCoverArtwork(lyricsArtwork, current()?.id);
       if (!dialog.open) return;
       for (const card of list.querySelectorAll('[data-bgm-track]')) {
@@ -456,63 +475,23 @@
       }
     } catch { /* Track selection remains available. */ }
   }
-  function animateCoverMove(previous, step) {
-    const stage = list.getBoundingClientRect();
-    const vertical = narrowCovers.matches;
-    const distance = step * (vertical ? stage.height : stage.width) * 0.24;
-    const slots = { left: -1, center: 0, right: 1 };
-    const timing = { duration: 300, easing: 'cubic-bezier(0.22, 0.7, 0.25, 1)' };
-    const arriving = [...list.querySelectorAll('[data-bgm-track]')].map(card => ({
-      card, rect: card.getBoundingClientRect()
-    }));
-    for (const { card, rect } of arriving) {
-      const old = previous.get(card.dataset.bgmTrack);
-      const keepsMoving = old && slots[card.dataset.coverPosition] - slots[old.card.dataset.coverPosition] === -step;
-      const source = keepsMoving ? old.rect : null;
-      if (keepsMoving) {
-        previous.delete(card.dataset.bgmTrack);
-        const loadedImage = old.card.querySelector('img');
-        const newImage = card.querySelector('img');
-        if (loadedImage?.naturalWidth && loadedImage.dataset.version === newImage?.dataset.version) {
-          newImage.replaceWith(loadedImage);
-        }
-      }
-      const x = source ? source.left - rect.left : vertical ? 0 : distance;
-      const y = source ? source.top - rect.top : vertical ? distance : 0;
-      const scale = source && !vertical ? ' scale(' + source.width / rect.width + ',' + source.height / rect.height + ')' : '';
-      card.animate([
-        { transform: 'translate(' + x + 'px,' + y + 'px)' + scale, transformOrigin: 'top left', opacity: source ? 1 : 0 },
-        { transform: 'none', transformOrigin: 'top left', opacity: 1 }
-      ], timing);
-    }
-    for (const { card, rect } of previous.values()) {
-      card.getAnimations().forEach(animation => animation.cancel());
-      delete card.dataset.bgmTrack;
-      card.removeAttribute('aria-current');
-      card.inert = true;
-      card.setAttribute('aria-hidden', 'true');
-      card.classList.add('kinojo-bgm-cover-exit');
-      Object.assign(card.style, {
-        left: (rect.left - stage.left) + 'px', top: (rect.top - stage.top) + 'px',
-        width: rect.width + 'px', height: rect.height + 'px',
-      });
-      list.append(card);
-      card.animate([
-        { transform: 'none', opacity: 1 },
-        { transform: (vertical ? 'translateY(' : 'translateX(') + -distance + 'px)', opacity: 0 },
-      ], timing).addEventListener('finish', () => card.remove(), { once: true });
-    }
+  function pageRows() {
+    return Math.max(1, Math.floor(list.clientHeight / (list.firstElementChild?.offsetHeight || 1)));
   }
-  function browseCovers(step, focusCenter = false) {
-    if (coverOrder.length < 2) return;
-    const animated = !reducedMotion.matches && typeof list.animate === 'function';
-    const previous = animated ? new Map([...list.querySelectorAll('[data-bgm-track]')].map(card => [
-      card.dataset.bgmTrack, { card, rect: card.getBoundingClientRect() }
-    ])) : null;
-    coverIndex = (coverIndex + step + coverOrder.length) % coverOrder.length;
-    renderList(focusCenter || list.contains(document.activeElement));
-    if (previous?.size) animateCoverMove(previous, step);
+  function updatePage() {
+    if (!dialog.open) return;
+    coverNav.hidden = !coverOrder.length;
+    const start = Math.round(list.scrollTop / (list.firstElementChild?.offsetHeight || 1));
+    coverCount.textContent = (start + 1) + '–' + Math.min(coverOrder.length, start + pageRows()) + ' / ' + coverOrder.length;
+    coverNav.firstElementChild.disabled = list.scrollTop <= 1;
+    coverNav.lastElementChild.disabled = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
   }
+  function browseCovers(step) {
+    if (!list.firstElementChild) return;
+    list.scrollBy({top: step * pageRows() * list.firstElementChild.offsetHeight, behavior: reducedMotion.matches ? 'auto' : 'smooth'});
+  }
+  list.addEventListener('scroll', updatePage);
+  window.addEventListener('resize', updatePage);
   const hangul = /\p{Script=Hangul}/u;
   function separateTranslation(segments) {
     const lyric = segments.map(segment => segment.text).join('');
@@ -593,6 +572,10 @@
       return span;
     });
   }
+  let manualScrollUntil = 0;
+  for (const type of ['wheel', 'touchstart', 'keydown']) {
+    lyricsBody.addEventListener(type, () => { manualScrollUntil = performance.now() + 3500; }, {passive:true});
+  }
   function followModalCue(position) {
     if (!lyricsDialog.open || position === modalCue) return;
     modalRows[modalCue]?.row.removeAttribute('aria-current');
@@ -603,6 +586,7 @@
     const row = modalRows[position]?.row;
     if (!row) return;
     row.setAttribute('aria-current', 'true');
+    if (performance.now() < manualScrollUntil) return;
     const rowBox = row.getBoundingClientRect();
     const bodyTop = lyricsBody.getBoundingClientRect().top;
     const top = lyricsBody.scrollTop + rowBox.top - bodyTop + (rowBox.height - lyricsBody.clientHeight) / 2;
@@ -698,6 +682,11 @@
           row.append(translation);
         }
       }
+      row.addEventListener('click', () => {
+        if (!Number.isFinite(audio.duration)) return;
+        manualScrollUntil = 0;
+        audio.currentTime = Math.min(cue.start, audio.duration);
+      });
       if (cue.reveal) row.style.visibility = 'hidden';
       return {row, spans, reveal: cue.reveal};
     });
@@ -756,6 +745,7 @@
     audio.removeAttribute('src');
     audio.load();
     index = i;
+    setCoverArtwork(thumbnail, current()?.id);
     title.textContent = current()?.title || emptyMessage();
     selectLikes();
     renderPlayCount();
@@ -883,6 +873,7 @@
       queue = shuffleOn ? shuffle() : tracks;
       backTracks.length = forwardTracks.length = 0;
       select(0);
+      void loadCovers();
       if (autoPending && tracks.length) void start(true);
     } catch {
       failed = true;
@@ -966,6 +957,7 @@
   });
   lyricsButton.addEventListener('click', () => {
     setCoverArtwork(lyricsArtwork, current()?.id);
+    manualScrollUntil = 0;
     lyricsDialog.showModal();
     renderLyricsDialog();
     void loadCovers();
@@ -1001,30 +993,19 @@
   coverNav.querySelector('[data-bgm-cover-back]').addEventListener('click', () => browseCovers(-1));
   coverNav.querySelector('[data-bgm-cover-forward]').addEventListener('click', () => browseCovers(1));
   dialog.addEventListener('keydown', event => {
-    const backward = narrowCovers.matches ? 'ArrowUp' : 'ArrowLeft';
-    const forward = narrowCovers.matches ? 'ArrowDown' : 'ArrowRight';
-    if (event.key !== backward && event.key !== forward) return;
+    if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
-    browseCovers(event.key === backward ? -1 : 1, true);
+    const from = Array.from(list.children).indexOf(document.activeElement);
+    const target = from < 0 ? 0 : from + (event.key === 'ArrowDown' ? 1 : -1);
+    list.children[target]?.focus();
   });
-  list.addEventListener('touchstart', event => {
-    coverTouch = event.touches.length === 1 ? event.touches[0] : null;
-  }, { passive: true });
-  list.addEventListener('touchend', event => {
-    if (!coverTouch || !event.changedTouches.length) return;
-    const dx = event.changedTouches[0].clientX - coverTouch.clientX;
-    const dy = event.changedTouches[0].clientY - coverTouch.clientY;
-    coverTouch = null;
-    const distance = narrowCovers.matches ? dy : dx;
-    const crossDistance = narrowCovers.matches ? dx : dy;
-    if (Math.abs(distance) < 36 || Math.abs(distance) < Math.abs(crossDistance)) return;
-    if (event.cancelable) event.preventDefault();
-    browseCovers(distance < 0 ? 1 : -1);
-  }, { passive: false });
-  list.addEventListener('touchcancel', () => { coverTouch = null; });
-  dialog.addEventListener('click', event => {
-    if (narrowCovers.matches && event.target === dialog) dialog.close();
-  });
+  for (const modal of [dialog, lyricsDialog, videoDialog]) {
+    modal.addEventListener('click', event => {
+      if (event.target !== modal) return;
+      const box = modal.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) modal.close();
+    });
+  }
   dialog.addEventListener('close', () => listButton.focus());
   list.addEventListener('click', event => {
     const id = event.target.closest('[data-bgm-track]')?.dataset.bgmTrack;
