@@ -174,6 +174,10 @@ body[data-kinojo-layout] .bgm-expanded .kinojo-bgm-lyrics {
   body[data-kinojo-layout] :is(dialog,.admin-panel-modal,.kinojo-login-box,.kinojo-my-info-dialog,.kinojo-safe-error-box) {
     border-radius:var(--kj-dialog)!important;box-shadow:0 22px 72px #091e4140!important
   }
+  /* Arcana and Daevanion share this transparent character picker. */
+  body:is([data-kinojo-layout="arcana"],[data-kinojo-layout="daevanion"]) dialog#arcanaImportDialog.is-carousel {
+    box-shadow:none!important;
+  }
   body[data-kinojo-layout] :is(.kinojo-login-submit,.kinojo-btn.primary,.admin-btn.primary,.admin-access-block button,.arcana-btn-primary,.v3-go):enabled {
     background:var(--kj-sky)!important;
   }
