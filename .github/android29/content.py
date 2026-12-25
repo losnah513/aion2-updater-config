@@ -159,7 +159,10 @@ def validate(name, data):
 
 
 def packaged_source(path, web):
-    """Keep web-only page styles out of the offline Sanctuary wrapper."""
+    """Keep web-only assets out of the offline wrappers."""
+    if path.endswith('index.html'):
+        web = re.sub(rb'(?m)^<link rel="stylesheet" href="(?:\.\./)*ui/kinojo-bgm-meter\.css\?v=\d+">\n', b'', web)
+        web = re.sub(rb'(?m)^<script type="module" src="(?:\.\./)*ui/kinojo-bgm-meter\.js\?v=\d+"></script>\n', b'', web)
     if path in ('m/sanctuary/index.html', 'sanctuary/index.html'):
         web = re.sub(rb'(?m)^<link data-page-theme rel="stylesheet" href="(?:\.\./)+ui/kinojo-page-theme\.css\?v=\d+">\n\n', b'', web)
         web = re.sub(rb'(?m)^<link data-page-theme rel="stylesheet" href="(?:\.\./)+ui/legion-controls\.css\?v=\d+">\n', b'', web)
