@@ -126,7 +126,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     const label = url.pathname.includes('ranking') ? '순위 화면' : url.pathname.includes('hof') ? '명예의 전당 화면' : '홈 화면';
     res.end('<meta name="viewport" content="width=device-width"><title>'+label+'</title><link rel="stylesheet" href="/ui/kinojo-design.css"><link rel="stylesheet" href="/ui/kinojo-home-bgm.css"><body data-kinojo-layout="home"><main><h1>'+label+'</h1><button id="homeAction" onclick="this.dataset.clicked=1">홈 동작</button>'+
       '<nav><a href="'+base+'ranking/?period=week#top">순위</a> <a href="'+base+'hof/">명예의 전당</a> <a href="'+base+'">홈</a> <a href="'+base+'hof/" target="_blank">새 탭</a></nav></main>'+
-      support+'<script src="/ui/kinojo-home-bgm.js"></script><script src="/ui/kinojo-bgm-navigation.js"></script>');
+      support+'<script src="/ui/kinojo-home-bgm.js"></script><script src="/ui/kinojo-bgm-navigation.js"></script><script src="/ui/kinojo-bgm-dismiss.js"></script>');
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
@@ -153,7 +153,13 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       await page.waitForFunction(()=>document.querySelector('audio').currentTime>0);
       await page.getByRole('button',{name:'일시정지'}).click();
       await openOptions(page);
-      await home.click();
+      const options=page.locator('[data-bgm-more]');
+      await home.evaluate(el=>delete el.dataset.clicked);
+      if(width<1000)await home.tap();else await home.click();
+      assert.equal(await home.getAttribute('data-clicked'),'1');
+      assert.equal(await options.getAttribute('aria-expanded'),'false');
+      await page.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight===0);
+      await openOptions(page);
       assert.equal(await page.locator('audio').evaluate(audio=>audio.paused),true);
       const seek=page.getByRole('slider',{name:'재생 위치'});
       await seek.press('End');
@@ -193,6 +199,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.equal(await dialog.getByRole('button',{name:'곡 목록 닫기'}).isVisible(),true);
       await dialog.getByRole('button',{name:'첫 번째 곡',exact:true}).click();
       await dialog.waitFor({state:'hidden'});
+      assert.equal(await options.getAttribute('aria-expanded'),'true','selecting a song keeps options open');
       assert.equal(await title.textContent(),'첫 번째 곡');
       assert.equal(await listButton.evaluate(el=>el===document.activeElement),true);
       await page.waitForFunction(()=>document.querySelector('audio').currentTime>0);
@@ -210,6 +217,11 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       await page.getByText('다음 가사',{exact:true}).waitFor();
       await jump(1);
       await page.getByText('첫 번째 가사',{exact:true}).waitFor();
+      await listButton.click();
+      await dialog.waitFor();
+      if(width<1000)await page.touchscreen.tap(2,2);else await page.mouse.click(2,2);
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await options.getAttribute('aria-expanded'),'true','dialog backdrop only closes the list');
       await listButton.click();
       await page.keyboard.press('Escape');
       await dialog.waitFor({state:'hidden'});
@@ -320,6 +332,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     assert.equal(await body.locator('[aria-current="true"]').textContent(),'♪ 전주 ♪');
     assert.equal(lyricsRequests,readsBefore+1);
     assert.equal(await lyricsPage.locator('audio').evaluate(audio=>audio.paused),true);
+    await lyricsDialog.locator('header').click();
+    assert.equal(await lyricsPage.locator('[data-bgm-more]').getAttribute('aria-expanded'),'true');
     await lyricsPage.keyboard.press('Escape');
     await lyricsDialog.waitFor({state:'hidden'});
     assert.equal(await fullLyrics.evaluate(el=>el===document.activeElement),true);
