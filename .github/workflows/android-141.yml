@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Reconstruct pinned release
         run: |
-          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next&baseline=38' -o base.apk
           curl -fsSL --retry 2 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
           node tests/alert-assets.cjs
           /usr/bin/python3 .github/android39/build.py base.apk apktool.jar aligned.apk
@@ -38,7 +38,7 @@ jobs:
           persist-credentials: false
       - name: Reconstruct pinned release
         run: |
-          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next&baseline=38' -o base.apk
           curl -fsSL --retry 2 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
           node tests/alert-assets.cjs
           /usr/bin/python3 .github/android39/build.py base.apk apktool.jar aligned.apk
