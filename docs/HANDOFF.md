@@ -1,6 +1,6 @@
 ## BGM outside dismissal - 2026-12-25
 
-- The shared web drawer entry imports ui/kinojo-bgm-dismiss.js on player pages. Use completed clicks and the existing managed frame activation event. Preserve interactions inside the player and its native dialogs. Leave packaged player files unchanged.
+- The shared web drawer entry imports ui/kinojo-bgm-dismiss.js on player pages. Handle completed clicks and short touch taps in the host and each managed frame document. WebKit can omit click on blank surfaces. Preserve interactions inside the player and its native dialogs. Leave packaged player files unchanged.
 - Run home-bgm-ui and persistent-shell browser tests. Check both direct and in-frame navigation, dialog backdrops and narrow touch screens.
 
 ## Web controls and BGM overlay - 2026-12-25
