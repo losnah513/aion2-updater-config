@@ -197,6 +197,26 @@ SHELL_FILES = {
 }
 
 
+# Build 29 has no Orbit loader, login panel stylesheet or new skill view.
+# Exclude the coordinated web/PWA shell migration as a unit. Replay later
+# changes on the compatible wrapper, stopping on overlapping edits.
+WEB_SHELL = "d08c1f44eda87e3d5cbe9c491ce7cacdd01dbd29"
+WEB_SHELL_FILES = {
+    "arcana/index.html", "arcana/css/workspace.css", "arcana/js/characterCarousel.js",
+    "arcana/js/skillSelector.js", "core/kinojo-auth-ui.js", "ui/kinojo-common-ui.css",
+    "m/sanctuary/index.html", "sanctuary/css/public.css", "app/board/index.html",
+}
+
+
+def legacy_source(path):
+    current = Path(path).read_bytes()
+    if path not in WEB_SHELL_FILES:
+        return current
+    before = git("show", f"{WEB_SHELL}^:{path}")
+    after = git("show", f"{WEB_SHELL}:{path}")
+    return merge("legacy/" + path, before, after, current)
+
+
 def prepare(apk):
     check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33", "9bff893d2f214a96e920f1a97068130fb19d05d6c1fddbdc9b5513561629e82b", "1ce17d4051e5b1fb7b14d83d6f164cf73fac7eff8e6ef3d1b2f75ff238a90d07", "2a4a232c310731484270b22737b6a96b70cf6aaeeac0f17bb560cf54a4c4b211", "d3b741d8bb939be057bbb27071802822bbbb1f065fb0ce7a97564e9e7da65c2a", "df1431034a4b1a309cd9248712841ce9e32a9eb118cb220532a551199e8e366d"), "Expected a reviewed KINOJO APK (1.3.1–1.3.6 or 1.4.0). Review new APK before updating channel.")
     old = decode(MANIFEST.read_bytes())
@@ -226,7 +246,7 @@ def prepare(apk):
             else:
                 baseline = initial
                 base = git("show", f"{BASE}:{path}")
-            web = packaged_source(path, source.read_bytes())
+            web = packaged_source(path, legacy_source(path))
             if web == base and name not in baseline["files"]:
                 continue
             original = z.read("assets/" + name)
@@ -253,7 +273,7 @@ def prepare(apk):
     # Only override the offline board on APKs with the existing board asset.
     board = 'arcana/board/index.html'
     if board in names:
-        mobile = Path('app/board/index.html').read_bytes()
+        mobile = legacy_source('app/board/index.html')
         check(b'KinojoBoardData' in mobile and mobile.rstrip().endswith(b'</html>'), 'Incomplete board')
         check(not re.search(r'sanctuary|성역|san-v3', mobile.decode(), re.I), 'Legacy board module')
         result['site/' + board] = mobile
