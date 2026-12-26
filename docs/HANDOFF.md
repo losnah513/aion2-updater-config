@@ -1,3 +1,9 @@
+## Web BGM library · 2026-12-26
+
+- Base losnah513/aion2-updater-config@016c20c4, branch codex/web-bgm-library. Apply supabase/migrations/20261226030000_bgm_library.sql before the web release. Revert the web commit and use the matching rollback to restore the original playlist. The rollback archives metadata.
+- Both admin entry points load the library in a same-origin frame. The parent handles session, file requests and rich lyric editing. New uploads are unlisted until metadata is saved. Visibility controls playlist inclusion, not access to existing public object URLs. Category playback preferences are staged for the later web player. No Android or legacy sync change.
+- Run node --test tests/bgm-library*.test.cjs tests/home-bgm-*.test.cjs with Playwright and PGlite. Verify the hosted assets and playlist after deployment. Authenticated production checks require CODEX_ADMIN. Project log https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view
+
 ## BGM cover shortcut - 2026-12-25
 
 - The 14 web player entries load kinojo-bgm-cover.js beside the outside dismissal module. The thumbnail wraps the existing artwork and activates the original full lyrics control. Keep that control and the packaged sources unchanged.
