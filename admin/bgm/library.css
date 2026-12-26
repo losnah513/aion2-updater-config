@@ -505,10 +505,9 @@ h3 {
 }
 .grid {
   display: grid;
-  grid-template-columns: 24px minmax(245px, 1.4fr) minmax(100px, 0.46fr) minmax(
-      150px,
-      1fr
-    ) 86px 134px;
+  grid-template-columns:
+    24px minmax(245px, 1.4fr) minmax(100px, 0.46fr) minmax(150px, 1fr)
+    86px 134px;
   align-items: center;
   gap: 14px;
   padding: 0 24px;
@@ -1064,10 +1063,9 @@ dialog.slim {
 }
 @container (max-width:1050px) {
   .grid {
-    grid-template-columns: 20px minmax(225px, 1.2fr) 85px minmax(
-        135px,
-        1fr
-      ) 78px 115px;
+    grid-template-columns:
+      20px minmax(225px, 1.2fr) 85px minmax(135px, 1fr)
+      78px 115px;
     gap: 9px;
     padding-inline: 17px;
   }
@@ -2141,4 +2139,85 @@ body.saving #screen {
 }
 main.wrap {
   width: min(100% - 12px, 1180px);
+}
+
+.choiceSet {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.choiceSet button {
+  flex: 1 0 auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 38px;
+  padding: 6px 11px;
+  font-size: 13px;
+}
+.choiceSet button[aria-pressed="true"] {
+  background: #1956b7;
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 2px 5px #1956b721;
+}
+.choiceSet button:focus-visible {
+  outline: 2px solid #2874ed;
+  outline-offset: 2px;
+}
+.sheetbody .filePair:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sheetbody .two.songCategory {
+  grid-template-columns: minmax(0, 1fr) minmax(76px, 26%);
+  align-items: start;
+}
+.sortBar {
+  display: flex;
+  justify-content: flex-end;
+}
+.sortBar .choiceSet {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(100%, 395px);
+  background: #eef3fb;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.sortBar button {
+  border: 0;
+  background: transparent;
+  color: #46618b;
+  min-height: 30px;
+  padding: 3px 1px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+@container (max-width:830px) {
+  .sortBar .choiceSet {
+    width: 100%;
+  }
+  .sheetbody .choiceSet button {
+    padding-inline: 7px;
+    min-height: 36px;
+  }
+  .sheetbody .two.songCategory {
+    gap: 8px;
+  }
+}
+@media (max-height: 480px) {
+  .sortBar .choiceSet {
+    padding: 1px;
+  }
+  .sortBar button {
+    min-height: 24px;
+  }
+}
+
+.sheetbody .filePair + .small {
+  margin: 6px 0 16px;
+  color: #526a8b;
 }

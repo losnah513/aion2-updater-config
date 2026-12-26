@@ -1,3 +1,8 @@
+## BGM library controls · 2026-12-26
+
+- https://github.com/losnah513/aion2-updater-config · e685c340 · codex/bgm-admin-choices · web 2026122606. Original and instrumental inputs follow the title and cover. Short lists use buttons and lists longer than 12 keep a native select.
+- Run node --test tests/bgm-library.test.cjs with Playwright, then verify the three admin/bgm files on Pages. No known blockers or changes to Android or sync settings. Reverting this web change leaves music metadata intact. See the [project log](https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view) for the separate classification of the initial 13 songs.
+
 ## Web BGM playback scopes · 2026-12-26
 
 - https://github.com/losnah513/aion2-updater-config · base 98ac0819 · codex/web-player-scope · web 2026122605. Apply supabase/migrations/20261226050000_web_bgm_playback_scopes.sql before Pages. Roll back web first, then use the matching SQL rollback. Public playlist tracks is the default queue, library is the permitted catalog. No audio or classification data change.
