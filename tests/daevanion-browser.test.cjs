@@ -116,16 +116,23 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await page.locator('#grid image').count(),153);
   await page.waitForFunction(()=>document.querySelectorAll('#grid g.loaded').length===153,null,{timeout:15000});
   assert.equal(await page.textContent('#status'),'');
-  const selectedStars=()=>page.evaluate(()=>{
-    const image=el=>getComputedStyle(el).backgroundImage;
-    const hero=image(document.querySelector('#dvHero'));
-    const lit=[...document.querySelectorAll('#tabs button')].filter(b=>image(b)===hero);
-    return hero.includes('data:image') && lit.length===1 && lit[0].matches('[aria-pressed=true]');
-  });
-  assert(await selectedStars());
-  await page.locator('#tabs button').nth(1).click();
-  assert(await selectedStars());
-  await page.locator('#tabs button').first().click();
+  const tab=idx=>page.locator('#tabs button').nth(idx);
+  const aligned=idx=>page.waitForFunction(i=>{
+    const tabs=document.querySelector('#tabs'),b=tabs.children[i],css=getComputedStyle(tabs,'::before');
+    return b.hasAttribute('data-lit') && Math.abs(new DOMMatrix(css.transform).m41-b.offsetLeft)<1
+      && css.backgroundImage===getComputedStyle(document.querySelector('#dvHero')).backgroundImage;
+  },idx);
+  await aligned(0);
+  await tab(4).hover();
+  await aligned(4);
+  assert.equal(await tab(0).getAttribute('aria-pressed'),'true');
+  await page.mouse.move(1,1);
+  await aligned(0);
+  await tab(1).click();
+  await aligned(1);
+  assert.equal(await tab(1).getAttribute('aria-pressed'),'true');
+  await tab(0).click();
+  await aligned(0);
   const effects=page.locator('.orbSide .orbEffects');
   await effects.locator('.orbSwitch button').nth(1).click();
   await page.waitForFunction(()=>document.querySelector('.orbSide .orbEffects')?.hasAttribute('data-more-below'));
