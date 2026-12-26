@@ -1,3 +1,9 @@
+## Arcana skill goals · 2026-12-26
+
+- Web 2026122615 builds on #764. Keep its result tab refresh, the accessory views and shared links. Numeric passive goals use the same card and equipment feasibility checks as the solver. Active 20 goals take priority. Prefer normal skill slots and flag unavoidable expansion risk.
+- Exact level frequencies use 769 anonymous PvE builds from Dec 26. Condition other rows on the highest passive target. Equipment wear rates retain their Dec 23 source. No class picker or sample equipment in production.
+- Run the Arcana priority, workspace browser, guide, complete cards and card rules tests plus Android 29 preview. Revert this release together with its offline solver version mapping to roll back. No DB changes.
+
 ## Arcana result rows · 2026-12-26
 
 - Web 2026122614 rebuilds skill rows when analysis switches tabs. tests/arcana-guide.test.cjs checks the first desktop analysis and a mobile shared guide edit starting on Passive.

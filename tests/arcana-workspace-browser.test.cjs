@@ -617,8 +617,8 @@ async function checkLevelButtons(page,mobile){
   }
   const selected=[];
   const choices=name=>usage.find(row=>row[0].skill===name);
-  assert.deepEqual(choices('위세').map(o=>[o.level,o.pct]),[[36,'75%'],[35,'15.6%']]);
-  assert.deepEqual(choices('폭주 증폭').map(o=>[o.level,o.pct]),[[31,'21.9%'],[33,'20.3%']]);
+  assert.deepEqual(choices('위세').map(o=>[o.level,o.pct]),[[36,'82.9%'],[35,'7.1%']]);
+  assert.deepEqual(choices('폭주 증폭').map(o=>[o.level,o.pct]),[[34,'21.4%'],[33,'21.4%']]);
   const goals=[choices('위세')[0],choices('폭주 증폭')[1]];
   for(const {level:goal,skill:target} of goals){
     const b=passives.locator('[data-skill="'+target+'"][data-level="'+goal+'"]:enabled');
