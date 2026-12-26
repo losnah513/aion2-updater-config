@@ -141,7 +141,10 @@ async function checkCharacterImport(page, root, mobile){
   if(!mobile){
     const prompt=await page.locator('.kj-welcome').boundingBox();
     const header=await page.locator('.arcana-workspace-header').boundingBox();
-    assert.ok(Math.abs(prompt.x+prompt.width/2-header.x-header.width/2)<1);
+    const lookup=await page.locator('#kjSwitch').boundingBox();
+    assert.ok(lookup && lookup.x>=prompt.x+prompt.width);
+    assert.ok(Math.abs(prompt.x-header.x)<1 && Math.abs(lookup.x+lookup.width-header.x-header.width)<1);
+    assert.ok(Math.abs(prompt.height-lookup.height)<1 && Math.abs(prompt.y-lookup.y)<1);
     assert.ok(prompt.y+prompt.height<=emptyBox.y);
   }
   await page.evaluate(()=>{
@@ -387,7 +390,7 @@ async function checkCharacterImport(page, root, mobile){
   await open.click();
   await dialog.locator('.picker-trim').waitFor();
   assert.equal(await dialog.locator('.picker-name').innerText(),'테스트 본캐');
-  assert.match(await dialog.locator('.picker-trim').evaluate(el=>getComputedStyle(el).boxShadow),/2px/);
+  assert.match(await dialog.locator('.picker-trim').evaluate(el=>getComputedStyle(el).outlineWidth),/2px/);
   assert.equal(await dialog.locator('.picker-badge').evaluate(el=>getComputedStyle(el).borderTopWidth),'2px');
   await dialog.locator('.picker-next').click();
   const face=await dialog.locator('.picker-portrait').elementHandle();
@@ -1084,7 +1087,8 @@ async function main(){
           const get=cls=>document.querySelector('.picker-'+cls);
           const box=cls=>get(cls).getBoundingClientRect();
           return [box('portrait').width===box('identity').width,box('trim').height===box('badge').height,
-            getComputedStyle(get('trim')).boxShadow.includes('rgb(219, 107, 107)'),
+            getComputedStyle(get('trim')).outlineColor.includes('rgb(219, 107, 107)'),
+            getComputedStyle(get("trim")).boxShadow==="none",
             box('level').right<box('power').left,box('portrait').height<=396.1];
         });
         assert.ok(shape.every(Boolean),JSON.stringify({width,height,shape}));

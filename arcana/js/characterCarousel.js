@@ -428,10 +428,14 @@ window.KJLookup=(()=>{
      set(top.querySelector('#kjSwitch'),{'grid-column':'2','grid-row':'1','justify-self':'end'})
    }
    set(top,{'max-width':'none','row-gap':'var(--kj-gap)','column-gap':'var(--kj-col-gap)','grid-template-rows':'var(--kj-rows)'})
-   set(title,{display:'block',margin:'0',padding:'0','line-height':'1.3','font-size':'var(--kj-heading)','font-weight':'800','letter-spacing':'-.06em','white-space':'nowrap','min-width':'0'})
+   {
+    set(top,{'--kj-columns':'minmax(0,1fr) auto','--kj-area':'1/1/2/2','--kj-lookup':'var(--kj-bar)','--kj-rows':'var(--kj-bar)','grid-template-columns':'minmax(0,1fr) auto','grid-template-rows':'var(--kj-bar)',display:'grid'})
+    if(!arc)set(title.parentElement,{'grid-area':'1/2/2/3'})
+   }
+   set(title,{display:'none',margin:'0',padding:'0','line-height':'1.3','font-size':'var(--kj-heading)','font-weight':'800','letter-spacing':'-.06em','white-space':'nowrap','min-width':'0'})
    set(top.querySelector('#kjSwitch'),{height:'var(--kj-lookup)','min-height':'0','align-self':'center'})
    for(const bar of identity){
-     set(bar,{height:'var(--kj-bar)','min-height':'var(--kj-bar)','max-height':'var(--kj-bar)','box-sizing':'border-box','padding-block':'0','padding-inline':'var(--kj-inset)',margin:'0','border-radius':'17px','grid-area':arc?'var(--kj-area)':'auto','width':'100%','max-width':'none','background':'linear-gradient(108deg,#172f55,#225ab1)'})
+     set(bar,{height:'var(--kj-bar)','min-height':'var(--kj-bar)','max-height':'var(--kj-bar)','box-sizing':'border-box','padding-block':'0','padding-inline':'var(--kj-inset)',margin:'0','border-radius':'17px','grid-area':'1/1/2/2','width':'100%','max-width':'none','background':'linear-gradient(108deg,#172f55,#225ab1)'})
      const name=bar.querySelector('#dvIdentity,.kjWho,#arcanaCharacterName')
      set(name,{'font-size':'var(--kj-name)','font-weight':'800','line-height':'1.3','letter-spacing':'-.05em'})
      const refresh=bar.querySelector('#dvSync,#arcanaRefresh,.kjRetry')

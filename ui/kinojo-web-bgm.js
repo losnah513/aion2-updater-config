@@ -122,6 +122,9 @@ SOFTWARE.
 </section>`;
   const root = template.content.firstElementChild;
   const more = root.querySelector('[data-bgm-more]');
+  if (document.documentElement.classList.contains('kinojo-device-mobile')) {
+    more.querySelector('svg path').setAttribute('d','M6 11l6-6 6 6M6 19l6-6 6 6');
+  }
   const slide = root.querySelector('.kinojo-bgm-slide');
   const thumbnail = root.querySelector('.bgm-summary .kinojo-bgm-cover-art');
   const elapsed = root.querySelector('[data-elapsed]');
@@ -214,12 +217,18 @@ SOFTWARE.
     modalCue = -1,
     modalRows = [];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const mobile = matchMedia('(max-width:800px)');
+  const mobile = matchMedia('(width < 600px)');
   function layoutControls() {
     const options = root.querySelector('.bgm-options');
     const controls = root.querySelector('.kinojo-bgm-controls');
     const sound = root.querySelector('.kinojo-bgm-volume');
     const tools = root.querySelector('.kinojo-bgm-track-tools');
+    {
+      const lyrics = tools.querySelector('[data-bgm-full-lyrics]');
+      const video = tools.querySelector('[data-bgm-video]');
+      lyrics.before(mobile.matches ? vocalsButton : like);
+      video.before(mobile.matches ? like : vocalsButton);
+    }
     if (mobile.matches) {
       options.before(tools);
       options.append(shuffleButton, repeatButton, sound);
@@ -230,6 +239,7 @@ SOFTWARE.
       more.before(sound);
     }
   }
+  root.querySelector('.bgm-panel').classList.add('kj-more');
   layoutControls();
   mobile.addEventListener('change', layoutControls);
   let autoPending = /^\/(?:m\/)?(?:index\.html|home\.html)?$/.test(location.pathname);

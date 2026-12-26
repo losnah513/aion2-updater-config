@@ -266,7 +266,7 @@
     scope.className='v3-seg ranking-scope';
     scope.setAttribute('data-k-equal','');
     scope.innerHTML='<button type="button" data-ranking-subs="false" aria-pressed="true">본캐만</button><button type="button" data-ranking-subs="true" aria-pressed="false">부캐 포함</button>';
-    const splitLayout=matchMedia('(min-width:1024px)');
+    const splitLayout=matchMedia('(min-width:600px)');
     function placeScope(){
       const heading=document.querySelector('.kinojo-page-heading');
       const filter=heading?.querySelector('.kinojo-page-filter');

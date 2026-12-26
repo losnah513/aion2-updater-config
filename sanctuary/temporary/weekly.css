@@ -182,3 +182,31 @@ dialog.wizard[open]{display:block;overflow:visible;width:min(432px,97vw);margin:
 #result .rail button,#result .actions button,#result .options button,button.primary {border-radius:10px}
 #result .rail button.on small {color:inherit}
 #result .role,#result .vacant {border-radius:8px}
+
+:host([data-fixed-roster]) #result .rolebar{position:relative;display:flex;flex-flow:column;gap:6px;inset:auto}
+:host([data-fixed-roster]) #result .rolebar .spread{padding-right:0;height:auto;justify-content:flex-start;min-height:26px}
+:host([data-fixed-roster]) #result .rolebar .actions{position:static;inset:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;width:min(100%,440px);align-self:flex-end}
+:host([data-fixed-roster]) #result .rolebar .actions button{height:36px;padding:0 2px;font-size:12px;white-space:nowrap}
+:host([data-fixed-roster]) #result *{box-shadow:none!important;text-shadow:none!important}
+:host([data-fixed-roster]) #result .rolebar .palette:empty{display:none}
+:host([data-fixed-roster]) #result .partygrid .panel{min-width:0}
+
+@media(min-width:650px){
+:host([data-fixed-roster]) #result .partygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+:host([data-fixed-roster]) #result .partygrid>.panel{padding:5px}
+:host([data-fixed-roster]) #result .partygrid :is(.line,.label){grid-template-columns:minmax(0,1fr) 15% 16% 16% 25px;gap:2px;font-size:11px}
+:host([data-fixed-roster]) #result .partygrid .line{min-height:38px;padding-block:4px}
+:host([data-fixed-roster]) #result .partygrid .line :is(.role,.power){font-size:11px;padding-inline:0}
+:host([data-fixed-roster]) #result .partygrid .line .name span{font-size:12px}
+:host([data-fixed-roster]) #result .rolebar{gap:3px;padding-block:4px}
+}
+
+@media(min-width:650px) and (max-height:760px){
+:host([data-fixed-roster]) #result>.panel:first-child{display:flex;gap:10px;padding:4px 8px;align-items:center}
+:host([data-fixed-roster]) #result>.panel:first-child>.spread{flex:1}
+:host([data-fixed-roster]) #result .rail.under{margin:0;max-width:40%}
+:host([data-fixed-roster]) #result .rolebar{display:grid;grid-template-columns:minmax(0,1fr) minmax(288px,42%);align-items:center;gap:6px}
+:host([data-fixed-roster]) #result .rolebar .actions{align-self:center}
+:host([data-fixed-roster]) #result .partygrid .line{padding-block:2px}
+:host([data-fixed-roster]) #result .partygrid .label{padding-block:4px}
+}
