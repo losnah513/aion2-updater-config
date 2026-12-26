@@ -42,7 +42,7 @@ function installOrbit(w){
  for(const type of ['input','compositionupdate','compositionend','change','focusin'])d.addEventListener(type,update)
 })(w);
  const priority=d.createElement('style')
- priority.textContent='@layer kj-orbit;'
+ priority.textContent='@layer dv-board-web,kj-orbit;'
  d.head.prepend(priority)
  const make=(tag,cls,text)=>{const x=d.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x}
  const button=(label,fn)=>{const x=make('button','',label);x.type='button';x.onclick=fn;return x}
@@ -508,13 +508,14 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
   tools.prepend(origButton)
   hero.append(mode)
   panel.append(dock)
-  const side=make('div','orbSide'),title=make('strong'),pc=w.matchMedia('(min-width:960px) and (min-height:466px)')
+  const side=make('div','orbSide'),title=make('strong'),pc=w.matchMedia(isApp?'(min-width:960px) and (min-height:466px)':'(min-width:600px)')
   side.hidden=true
   if(!isApp){
    panel.append(side)
    const fit=()=>{
     if(!panel.isConnected||$('#viewer').open)return
     const bg=$('[data-home-bgm]'),edge=bg&&w.getComputedStyle(bg).position==='fixed'?Math.max(0,w.innerHeight-bg.getBoundingClientRect().top):0
+    panel.style.setProperty('--room',Math.max(128,w.innerHeight-panel.getBoundingClientRect().top-w.scrollY-edge-9)+'px')
     panel.style.setProperty('--compact-height',Math.max(128,w.innerHeight-panel.getBoundingClientRect().top-w.scrollY-edge-4)+'px')
     panel.style.setProperty('--orb-height',Math.max(385,w.innerHeight-panel.getBoundingClientRect().top-w.scrollY-edge-8)+'px')
    }
@@ -531,15 +532,21 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
    pc.addEventListener('change',placeEffects)
    new w.MutationObserver(placeEffects).observe($('#viewer'),{attributes:true,attributeFilter:['open']})
   }
+  const sideHead=make('div','effectHead')
+  sideHead.append(title)
   function placeEffects(){
    if(isApp)return
    const pin=pc.matches&&!$('#viewer').open&&side.isConnected
-   side.hidden=!pin||!rows.length
+   side.hidden=!pin||(!rows.length&&!ws.classList.contains('empty'))
    if(pin){
     if(dialog.open)dialog.close()
-    title.textContent=heading.textContent
-    if(body.parentNode!==side)side.append(title,body)
-   }else if(body.parentNode!==dialog)dialog.append(body)
+    title.textContent=ws.classList.contains('empty')?'데바니온 효과':heading.textContent
+    if(origButton.parentElement!==sideHead)sideHead.append(origButton)
+    if(body.parentNode!==side)side.append(sideHead,body)
+   }else {
+    if(body.parentNode!==dialog)dialog.append(body)
+    if(!$('#viewer').open && dock.querySelector('.orbSwitch'))dock.querySelector('.orbSwitch').after(origButton)
+   }
   }
   const switches=new Map()
   function switcher(key){
@@ -646,6 +653,31 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
     if(seq===id)showSpecial(r)
    }catch{if(id===seq)port.replaceChildren(make('span','',name+' 조회 실패'),button('다시 시도',()=>special(name,b)))}
   }
+  // Draw only the public board geometry. No profile, recommendation or point values.
+  function previewBoard(){
+   if(stage.querySelector('.boardPreview'))return
+   const svg=d.createElementNS('http://www.w3.org/2000/svg','svg')
+   svg.classList.add('boardPreview')
+   svg.setAttribute('viewBox','0 0 510 510')
+   svg.setAttribute('aria-hidden','true')
+   stage.querySelector('.viewport').append(svg)
+   w.fetch('./data/boards.json?v=2026122301').then(r=>r.json()).then(([map])=>{
+    const xy=p=>[((p-1)%15)*34+17,Math.floor((p-1)/15)*34+17]
+    const path=d.createElementNS(svg.namespaceURI,'path')
+    path.setAttribute('d',map.links.map(([a,b])=>'M'+xy(a)+'L'+xy(b)).join(''))
+    path.setAttribute('stroke','#a6c6dd')
+    path.setAttribute('stroke-width','2')
+    svg.append(path)
+    for(const {p,grade} of map.nodes){
+     const [x,y]=xy(p),img=d.createElementNS(svg.namespaceURI,'image')
+     const icon=p===113?'common':grade.toLowerCase()
+     img.setAttribute('href','/app/board/icons/board_icon_'+icon+'_open.png')
+     img.setAttribute('x',x-14);img.setAttribute('y',y-14)
+     img.setAttribute('width',28);img.setAttribute('height',28)
+     svg.append(img)
+    }
+   }).catch(()=>svg.remove())
+  }
   function sync(){
    resetExtra();side.hidden=true;dock.replaceChildren();rows=[]
    if(dialog.open)dialog.close()
@@ -657,7 +689,7 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
    if(!common.length)return
    if(!common[0].matches('button')){
     if(common.length===5)for(const title of titles)shelf.append(make('span','',title))
-    return
+    if(isApp||legacySurface)return
    }
    if(!shelf.querySelector('.orbSpecial'))for(const title of titles){
     const b=button(title,()=>special(title,b));b.className='orbSpecial';b.setAttribute('aria-pressed','false');shelf.append(b)
@@ -670,6 +702,16 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
     if(i===7)icon.style.filter='hue-rotate(56deg)'
     b.prepend(icon)
    })
+   if(ws.classList.contains('empty')){
+    previewBoard()
+    dock.append(switcher('dock'),make('span','','전체 보기 ⌃'))
+    body.replaceChildren(switcher('list'))
+    for(const label of ['스킬','능력치']){
+     body.append(make('h3','',label),make('div','previewLines'))
+    }
+    placeEffects()
+    return
+   }
    rings()
    const chosen=common.find(b=>b.getAttribute('aria-pressed')==='true')
    boardName=chosen?.childNodes[1]?.textContent||''

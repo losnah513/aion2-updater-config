@@ -35,7 +35,11 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(await page.locator('#points').inputValue(),'');
     assert(await page.locator('#points').isDisabled());
     assert.deepEqual(await page.locator('#tabs span').allTextContents(),require('../daevanion/data/boards.json').map(b=>b.name));
-    for(const id of ['expand','compare']) assert(await page.locator('#'+id).isHidden(),id);
+    assert.equal(await page.locator('#tabs .orbGem').count(),5);
+    assert(await page.isVisible('#resetPlaceholder'));
+    assert(await page.isDisabled('#resetPlaceholder'));
+    assert(await page.isVisible('#expand'));
+    assert(await page.isHidden('#compare'));
     if(await page.isVisible('#dvSync')) assert.match(await page.textContent('#dvSync'),/재시도/);
   }
   const sizes=[[1920,910],[1280,664],[1302,862],[375,667],[1920,902],[1366,768],[1024,768],[768,920],[390,844],[320,800]];
@@ -151,7 +155,8 @@ server.listen(0,'127.0.0.1',async()=>{
     const zoom=await view();
     if(!await page.locator('#viewer').isVisible()){
       const last=await page.locator('#tabs button').last().boundingBox();
-      assert(last.x+last.width<=(await page.locator('.orbShortcut').boundingBox()).x);
+      assert(last.x+last.width<=(await page.locator('#zoom').boundingBox()).x);
+      assert(await page.isHidden('#resetPlaceholder'));
     }
     const anchor=.5+(x-rect.x-rect.width/2)/Math.min(rect.width,rect.height);
     assert(Math.abs(zoom.x+zoom.width*anchor-510*anchor)<.1);
@@ -207,7 +212,11 @@ server.listen(0,'127.0.0.1',async()=>{
       assert(tabs.y+tabs.height<=grid.y+1 || tabs.x+tabs.width<=grid.x+1)
       assert(grid.y+grid.height<=(player?.y??height)+1,JSON.stringify({width,height,grid,player}))
       assert.equal(await page.locator('#tabs button').count(),5)
-      assert.equal(await page.locator('.orbSide:visible').count(),width>=960?1:0)
+      assert.equal(await page.locator('.orbSide:visible').count(),width>=600?1:0)
+      const settings=width>=600?'.effectHead .orbShortcut':'.orbBar .orbShortcut'
+      assert(await page.isVisible(settings))
+      const reset=await page.locator('#resetPlaceholder').boundingBox()
+      assert(reset && tabs.x+tabs.width<=reset.x && Math.abs(reset.height-tabs.height)<1)
     }else if(width>=931){
       const bottom=await page.evaluate(()=>parseFloat(getComputedStyle(document.body).paddingBottom));
       assert(Math.abs(actual['.board'][1]+actual['.board'][2]-(height-bottom-4))<1);
