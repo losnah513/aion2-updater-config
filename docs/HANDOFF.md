@@ -1,3 +1,8 @@
+## Arcana empty view and jewelry · 2026-12-26
+
+- Web 2026122613 uses ringView and cardView before lookup too. Keep the empty state inert. Cached jewelry uses exact item names from the equipment catalog when no CDN icon is present.
+- character-detail-refresh adds Earring1, Earring2 and Necklace icons to the running v30 projection. Preserve its engraving and extra slot metadata. Roll back to v30 and revert the web change if needed. No migration.
+
 ## Arcana selection · 2026-12-26
 
 - Web 2026122612. Equal accessory tabs and the full selected card header use the existing Orbit background. Analysis, route changes and mobile accessory entry prefer a changed item. Manual inspection remains available.

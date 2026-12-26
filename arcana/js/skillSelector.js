@@ -1517,7 +1517,7 @@ function installLookup(container,controls,mine,form,board=false){
    const tabs=box('types accessoryTabs')
    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','장신구 선택')
    for(const [key,label] of [['ear','귀걸이'],['neck','목걸이'],['ring','반지']]){
-     const n=key==='ring'?m?.changes.rings||0:accessories[key].reduce((sum,k)=>sum+changes(accessoryRows(k)),0)
+     const n=!m?0:key==='ring'?m.changes.rings||0:accessories[key].reduce((sum,k)=>sum+changes(accessoryRows(k)),0)
      const b=btn(label,()=>{
        accessory=key
        if(m)selectChangedAccessory([key])
@@ -1540,9 +1540,55 @@ function installLookup(container,controls,mine,form,board=false){
        '<circle cx="18" cy="8" r="4" fill="#b3e2ff"/><path d="M18 12C-4 39 40 39 18 12Z"/><path fill="#b3e2ff" d="M18 19l4 6-4 6-4-6z"/>')+'</g>'
    return svg
  }
- function ringView(){
+ // Older saved guides and cached snapshots only carry the equipped item name.
+ const jewelryFiles=new Map(Object.entries({
+   '건룡왕의 귀걸이':'Icon_ACC_ER_0036.png',
+   '건룡왕의 목걸이':'Icon_ACC_NL_0036.png',
+   '기룡왕의 귀걸이':'Icon_ACC_ER_0025.png',
+   '기룡왕의 목걸이':'Icon_ACC_NL_0025.png',
+   '마룡왕의 귀걸이':'Icon_ACC_ER_0038.png',
+   '마룡왕의 목걸이':'Icon_ACC_NL_0038.png',
+   '멸룡왕의 귀걸이':'Icon_ACC_ER_Beads_06.png',
+   '멸룡왕의 목걸이':'Icon_ACC_NL_Beads_06.png',
+   '비상하는 데바의 귀걸이':'Icon_ACC_ER_Beads_03.png',
+   '빛나는 기룡왕의 귀걸이':'Icon_ACC_ER_0025.png',
+   '빛나는 멸룡왕의 귀걸이':'Icon_ACC_ER_Beads_06.png',
+   '빛나는 멸룡왕의 목걸이':'Icon_ACC_NL_Beads_06.png',
+   '빛나는 적룡왕의 귀걸이':'Icon_ACC_ER_Moon_02.png',
+   '빛나는 적룡왕의 목걸이':'Icon_ACC_NL_Moon_02.png',
+   '빛나는 흑룡왕의 귀걸이':'Icon_ACC_ER_0035.png',
+   '심연의 귀걸이':'Icon_ACC_ER_Sun_02.png',
+   '아칸 백부장의 귀걸이':'Icon_ACC_ER_0083.png',
+   '아칸 백부장의 목걸이':'Icon_ACC_NL_0083.png',
+   '아칸 천부장의 귀걸이':'Icon_ACC_ER_0086.png',
+   '아칸 천부장의 목걸이':'Icon_ACC_NL_0086.png',
+   '암룡왕의 귀걸이':'Icon_ACC_ER_0047.png',
+   '암룡왕의 목걸이':'Icon_ACC_NL_0047.png',
+   '용암 심장의 귀걸이':'Icon_ACC_ER_0075.png',
+   '용암 심장의 목걸이':'Icon_ACC_NL_0075.png',
+   '초월하는 데바의 귀걸이':'Icon_ACC_ER_0015.png',
+   '초월하는 데바의 목걸이':'Icon_ACC_NL_0015.png',
+   '침식된 잔영의 귀걸이':'Icon_ACC_ER_0015.png',
+   '침식된 잔영의 목걸이':'Icon_ACC_NL_0015.png',
+   '흩어진 광휘의 귀걸이':'Icon_ACC_ER_Beads_03.png',
+   '흩어진 광휘의 목걸이':'Icon_ACC_NL_Beads_03.png',
+ }))
+ function jewelryArt(host,item,key){
+   const file=jewelryFiles.get(item?.name)
+   const cached=file&&'https://assets.playnccdn.com/static-aion2-gamedata/resources/'+file
+   const src=typeof item?.icon==='string'&&/^https:\/\/assets\.playnccdn\.com\//.test(item.icon)?item.icon:cached
+   if(!src){host.append(jewelryIcon(key));return}
+   const img=node('img');img.alt=''
+   img.onerror=()=>{
+     if(cached&&img.src!==cached){img.src=cached;return}
+     img.replaceWith(jewelryIcon(key))
+   }
+   img.src=src;host.append(img)
+ }
+ function ringView(blank=false){
+   if(blank){accessory='ring';earIndex=ri=0}
    if(accessoryOwner!==S.importedCharacter){accessoryOwner=S.importedCharacter;accessory='ring';earIndex=0}
-   const pair=box('pair'),m=result()
+   const pair=box('pair'),m=blank?null:result()
    const title=accessoryHeading(m)
    if(accessory!=='ring'){
      const group=accessories[accessory],active=accessory==='neck'?0:earIndex
@@ -1554,19 +1600,18 @@ function installLookup(container,controls,mine,form,board=false){
        if(n)desc.append(node('span','flag',n+'곳 변경'))
        const name=item?.name||(!rows.length?'장비 정보 없음':'패시브·스탯 옵션')
        desc.append(node('small','',name));b.title=name
-       if(item?.icon)art(b,item)
-       if(!b.childElementCount)b.append(jewelryIcon(k))
+       jewelryArt(b,item,k)
        b.append(desc);pair.append(b)
      }
      return layoutRings(title,pair,i=>comparisons(true,i,group[i]),null,active)
    }
    for(const [i,k] of keys.entries()){
-     const item=equipped().ringItems?.[k],b=btn('',()=>{if(ri!==i){ri=i;ringView()}},'equip',ri===i),n=changes(rowsFor(true,i))
+     const item=blank?null:equipped().ringItems?.[k],b=btn('',()=>{if(ri!==i){ri=i;ringView()}},'equip',ri===i),n=blank?0:changes(rowsFor(true,i))
      art(b,item);const desc=box('',node('b','','반지 '+(i+1)))
      if(n)desc.append(node('span','flag',n+'곳 변경'))
-     desc.append(node('small','',item?.name||'장비 정보 없음'));b.append(desc);pair.append(b)
+     desc.append(node('small','',blank?'':item?.name||'장비 정보 없음'));b.append(desc);pair.append(b)
    }
-   layoutRings(title,pair,i=>comparisons(true,i),m)
+   layoutRings(title,pair,i=>blank?blankOptions(true,i):comparisons(true,i),m)
  }
  function layoutRings(title,pair,make,m,active=ri){
    const build=i=>{
@@ -1629,15 +1674,17 @@ function installLookup(container,controls,mine,form,board=false){
  @media(max-width:1049px){#card .starRail .type.on .plate{padding-right:6px;gap:3px}#card .starRail .type.on .cardIdentity{gap:1px}}
  @media(min-width:720px) and (max-width:1049px){#card .starRail .type.on{grid-template-columns:19% minmax(0,1fr)}}
  `
- function cardView(){
-   const tabs=box('types'),m=result();let count=0
+ function cardView(blank=false){
+   if(blank)ci=0
+   const tabs=box('types'),m=blank?null:result();let count=0
    for(const [i,t] of S.arcanaTypes.entries()){
      const b=btn('',()=>{if(ci!==i){ci=i;cardView()}},'type',i===ci)
-     O.showItem(b,t,currentName(t));b.querySelector('span').textContent=t
+     if(blank)b.append(node('span','',t))
+     else {O.showItem(b,t,currentName(t));b.querySelector('span').textContent=t}
      if(m&&(refItem(t).changed||changes(rowsFor(false,i)))){count++;b.append(node('i','dot'))}
      tabs.append(b)
    }
-   const content=comparisons(false,ci),active=tabs.children[ci],plate=content.querySelector('.plate')
+   const content=blank?blankOptions(false,ci):comparisons(false,ci),active=tabs.children[ci],plate=content.querySelector('.plate')
    const identity=node('span','cardIdentity')
    identity.append(...active.childNodes)
    active.append(identity,plate)
@@ -1645,7 +1692,8 @@ function installLookup(container,controls,mine,form,board=false){
    tabs.prepend(active)
    const rail=box('rail starRail',tabs,content)
    if(right.firstChild){right.children[1].replaceWith(rail)}
-   else right.append(heading('보유 아르카나',chip(m?count+'개 변경':'6개 보유')),rail,passiveBox())
+   else right.append(heading('보유 아르카나',blank?node('span'):chip(m?count+'개 변경':'6개 보유')),rail,
+     blank?box('panel passivePanel',box('plate',node('h3','','패시브 장비 옵션'))):passiveBox())
    fade(right)
  }
  matchMedia('(max-height:480px)').addEventListener('change',refreshView)
@@ -1751,6 +1799,14 @@ function installLookup(container,controls,mine,form,board=false){
  :host([data-empty]) #card .type span{color:#344968;opacity:1}
  :host([data-empty]) #actions button{color:#415674;background:#dae2ee}
  `
+ function blankOptions(ring,index){
+   const pane=box('panel content',box('plate',node('h3','',ring?'반지 '+(index+1):''),node('small')))
+   const rows=ring?box('slots'):pane
+   for(let i=1;i<=(ring?8:4);i++)rows.append(box('compare single',node('strong','',i),node('span'),node('span')))
+   if(ring)pane.append(rows)
+   pane.append(box('foot',node('span','','\u00a0')))
+   return pane
+ }
  function placeholders(){
    failure='';who=model=null
    summary.replaceChildren()
@@ -1769,25 +1825,7 @@ function installLookup(container,controls,mine,form,board=false){
    layoutSkills(heading('스킬 선택',node('span')),
      box('meterline',node('b','','목표 스킬'),node('span','subtle','목표 설정')),box('meter',node('i')),
      box('seg',emptyButton('액티브','',true),emptyButton('패시브','')),cols)
-   const pair=box('pair'),slots=box('slots'),tabs=box('types')
-   for(let i=1;i<=2;i++){
-     const b=emptyButton('','equip',i===1)
-     b.append(tile(),box('',node('b','','반지 '+i)));pair.append(b)
-   }
-   const line=i=>box('compare single',node('strong','',i),node('span'),node('span'))
-   for(let i=1;i<=8;i++)slots.append(line(i))
-   const foot=()=>box('foot',node('span','','\u00a0'))
-   middle.replaceChildren(heading('반지 스킬 옵션',node('span')),pair,box('panel content',box('plate',node('h3','','반지 1')),slots,foot()))
-   if(split.matches){
-     const content=middle.lastChild
-     layoutRings(middle.firstChild,pair,i=>{const c=content.cloneNode(true);c.querySelector('h3').textContent='반지 '+(i+1);return c})
-   }
-   for(const name of S.arcanaTypes){
-     const b=emptyButton('','type')
-     b.append(node('span','',name));tabs.append(b)
-   }
-   const pane=box('panel content',box('plate',node('h3','','\u00a0')),line(1),line(2),line(3),line(4),foot())
-   right.replaceChildren(heading('보유 아르카나',node('span')),box('rail',tabs,pane),box('panel passivePanel',box('plate',node('h3','','패시브 장비 옵션'))))
+   ringView(true);right.replaceChildren();cardView(true)
    nav.children[1].textContent='장신구';nav.children[2].textContent='아르카나'
    actions.replaceChildren(emptyButton('저장',''),emptyButton('분석 시작','primary'),emptyButton('초기화','plain'))
    measure()
