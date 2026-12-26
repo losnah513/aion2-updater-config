@@ -206,6 +206,32 @@ for(const index of [0,1]){
 assert.equal(p.recommend({...lockedInput,rings:{ring1:[option('비각')],ring2:[option('비각')]}}).routes.length,1);
 console.log('Locked options and one/two ring upgrades passed');
 
+// Same goal and edit count: replace an optional skill first, then lower stats.
+{
+  const item=options=>({options,capacity:options.length,expanded:true,statCount:options.length-1});
+  const stats=['공격력 20','치명타 22','명중 19','지식 22'];
+  const ring=item(['기존 +1',...stats]);
+  for(let count=1;count<=5;count++){
+    const plans=p.recommend({...empty,pools:{},rings:{ring1:[option('기존')],ring2:[option('기존')]},
+      ringItems:{ring1:ring,ring2:ring},
+      targets:names.slice(0,count).map(skill=>({...active(skill),base:15,goal:16}))});
+    const removed=plans.routes[1].meta.edits.map(e=>e.from);
+    assert.deepEqual(removed,['1번 · 기존 +1','5번 · 지식 22','4번 · 명중 19','3번 · 치명타 22','2번 · 공격력 20'].slice(0,count));
+  }
+  assert.equal(p.statRank('치명타 저항 20'),0);
+  assert.equal(p.statRank('공격력 +20'),3);
+  const policy={passive:()=>({count:1,total:1,high:true}),stat:()=>({count:0,total:1})};
+  const targets=['A','B','C','D'].map((skill,i)=>({skill,passive:true,base:14,goal:36-i}));
+  const alloc=p.gearAllocation({gear:{Earring2:['B','C','D','기존'].map(option)},
+    gearMeta:{Earring2:{slots:5}},stats:{Earring2:[{name:'공격력',value:24}]},targets,policy});
+  assert.equal(alloc.plans.get('1,0,0,0').edits[0].from,'기존 +1');
+  const choices=[];
+  p.gearAllocation({gear:{Shoulder:[{...option('기존'),added:true}]},gearMeta:{Shoulder:{slots:7}},
+    stats:{Shoulder:['공격력 증가','치명타 피해 증폭','공격력','치명타','명중','비행력'].map(name=>({name}))},
+    targets,policy,collect:choices});
+  assert.deepEqual(choices.map(x=>x.from),['기존 +1','비행력','명중','치명타','공격력']);
+}
+
 require('../arcana/js/setSample.js');
 const sample=a.setSample;
 for(const {key} of a.classService.list){

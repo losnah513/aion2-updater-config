@@ -1,3 +1,8 @@
+## Arcana stat priority · 2026-12-26
+
+- Base c8672466, gearPlan.js 2026122610. Existing non-target skills may be exchanged without reserving space for an absent core stat. Spend ordinary stats before accuracy, critical and attack. Keep equipped protected options. Reanalyze to apply the change to a frozen guide.
+- Verify with tests/arcana-priority.test.cjs and the guide and workspace browser suites. No database change. Revert the calculation and cache bump together to roll back.
+
 ## Arcana guide links · 2026-12-26
 
 - Base 7fac4ced, web 2026122609. Apply supabase/migrations/20261226073000_arcana_guides.sql before publishing the web files. For rollback revert the web changes first, then apply the matching rollback. Private snapshots keep their 90-day expiry.
