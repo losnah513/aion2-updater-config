@@ -63,9 +63,19 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     a.characterImport.syncStatus('ready');
     a.state.passiveTargets=['노련한 반격'];a.state.passiveGoals={'노련한 반격':16};
     a.skillSelector.render();
-    document.querySelector('#arcanaRunSimulation').click();
   });
   const action=(page,n)=>page.locator('#kjLoadout #actions button').nth(n);
+  async function analyzeFromPassive(page){
+    const tabs=page.locator('#kjLoadout .seg button');
+    await page.locator('#kjLoadout:not([data-empty]) #skillList .skill').first().waitFor();
+    await tabs.last().click();
+    assert.equal(await tabs.last().getAttribute('aria-pressed'),'true');
+    await action(page,1).click();
+    await page.locator('.kj-inline-plans .pick').first().waitFor();
+    assert.equal(await tabs.first().getAttribute('aria-pressed'),'true');
+    await page.locator('#kjLoadout #skillList .skill.analyzed').first().waitFor();
+  }
+  await analyzeFromPassive(first);
   async function copy(page,note){
     await action(page,0).click();
     await page.locator('#kjLoadout textarea').fill(note);
@@ -73,7 +83,6 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     await page.waitForFunction(()=>window.copied);
     return page.evaluate(()=>window.copied);
   }
-  await first.locator('.kj-inline-plans .pick').first().waitFor();
   const tabs=page=>page.locator('#kjLoadout .accessoryTabs button');
   assert.deepEqual(await tabs(first).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['귀걸이','목걸이','반지']);
   assert.ok(await first.locator('#card .starRail .type.on').evaluate(b=>
@@ -154,7 +163,7 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
   await action(second,1).click();
   await second.locator('#kjLoadout .seg button').first().click();
   await second.locator('#kjLoadout [data-skill="절단의 맹타"][data-level="16"]').click();
-  await action(second,1).click();
+  await analyzeFromPassive(second);
   await second.getByText('수정본 복사',{exact:true}).waitFor();
   const fork=await copy(second,'수정 의견');
   assert.notEqual(fork,url);
