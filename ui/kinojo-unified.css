@@ -98,7 +98,7 @@ html.kj-portrait #kj-rotate{display:grid!important;position:fixed;inset:0;z-inde
 #sideDrawer .kinojo-drawer-nav a.active{opacity:1!important;color:white!important;overflow:hidden;border-radius:10px!important;padding-inline:10px!important}
 }
 @layer kinojo-unified{
-@media(min-width:1024px){
+@media(min-width:1024px), (min-width:600px) and (pointer:fine){
 body:is([data-kinojo-layout=hall],[data-kinojo-layout=ranking]) .kinojo-page-content{
  display:grid!important;grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--kinojo-shell-top,56px) - var(--kinojo-bgm-bar-height,0px));min-height:0}
 body:is([data-kinojo-layout=hall],[data-kinojo-layout=ranking]) .kinojo-page-content>main{
@@ -127,4 +127,12 @@ html.kinojo-device-mobile .kinojo-home-bgm button[data-bgm-more] span{display:no
 html.kinojo-device-mobile .kinojo-home-bgm button[data-bgm-more] svg{stroke-width:3.6!important}
 html.kinojo-device-desktop .kinojo-home-bgm button[data-bgm-more] span{display:inline!important}
 html.kinojo-device-desktop .kinojo-home-bgm button[data-bgm-more]{width:90px!important}
+}
+
+@layer kinojo-unified {
+.kinojo-bgm-lyrics,.kinojo-bgm-lyrics-body :is([data-bgm-lyric-word],.kinojo-bgm-lyric-part),
+.kinojo-image-editor__guide,.sanctuary-home-boss,.mobile-sanctuary-boss,.waitlist-sanctuary-copy,
+.slide-btn:is(:hover,:active),.arcana-cta-wave-line,
+:is(.arcana-target-panel,.arcana-skill-icon-btn,.arcana-panel)::before,
+:is(.arcana-target-panel,.arcana-skill-icon-btn,.arcana-panel)::after{filter:none!important}
 }

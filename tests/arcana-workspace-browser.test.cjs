@@ -141,7 +141,10 @@ async function checkCharacterImport(page, root, mobile){
   if(!mobile){
     const prompt=await page.locator('.kj-welcome').boundingBox();
     const header=await page.locator('.arcana-workspace-header').boundingBox();
-    assert.ok(Math.abs(prompt.x+prompt.width/2-header.x-header.width/2)<1);
+    const lookup=await page.locator('#kjSwitch').boundingBox();
+    assert.ok(lookup && lookup.x>=prompt.x+prompt.width);
+    assert.ok(Math.abs(prompt.x-header.x)<1 && Math.abs(lookup.x+lookup.width-header.x-header.width)<1);
+    assert.ok(Math.abs(prompt.height-lookup.height)<1 && Math.abs(prompt.y-lookup.y)<1);
     assert.ok(prompt.y+prompt.height<=emptyBox.y);
   }
   await page.evaluate(()=>{

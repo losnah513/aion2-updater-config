@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "95fc9fdb344367fd414e0b3927a2da4cb81f6b108a7f58755cba086a393840a1"
+      "sha256": "99ca2dbe66eeb90ba44cda3eb653d6cf7052f941fcdb1b6b8a82ba14768e394b"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "af46672fb9a57da4cc8c4a46ff92c83d3361a683f20e64e7194c82da2b8ab769"
+      "sha256": "cbf036af7e69bf592c8c2562f61aa6d95ed7f0a3e98d111c9935adad81eefe91"
     },
     {
       "path": "supabase/config.toml",
@@ -408,6 +408,22 @@
       "previousSha256": "be5bbba69ec8a9f4d49fc4226d66d232a554db263e1e1b599cb07db5fb34cced",
       "sha256": "af46672fb9a57da4cc8c4a46ff92c83d3361a683f20e64e7194c82da2b8ab769",
       "validation": "admin-sanctuary-loader.test.cjs, admin-dashboard-lazy-loader-contract.test.js"
+    },
+    {
+      "date": "2026-12-26",
+      "scope": "Web shell styles, navigation and player controls",
+      "path": "admin/index.html",
+      "previousSha256": "95fc9fdb344367fd414e0b3927a2da4cb81f6b108a7f58755cba086a393840a1",
+      "sha256": "99ca2dbe66eeb90ba44cda3eb653d6cf7052f941fcdb1b6b8a82ba14768e394b",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js"
+    },
+    {
+      "date": "2026-12-26",
+      "scope": "Web shell styles, navigation and player controls",
+      "path": "m/admin/index.html",
+      "previousSha256": "af46672fb9a57da4cc8c4a46ff92c83d3361a683f20e64e7194c82da2b8ab769",
+      "sha256": "cbf036af7e69bf592c8c2562f61aa6d95ed7f0a3e98d111c9935adad81eefe91",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js"
     }
   ]
 }

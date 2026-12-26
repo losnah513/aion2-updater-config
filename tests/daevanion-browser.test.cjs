@@ -34,7 +34,7 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(await page.locator('#tabs button,#grid g').count(),0);
     assert.equal(await page.locator('#points').inputValue(),'');
     assert(await page.locator('#points').isDisabled());
-    assert.deepEqual(await page.locator('#tabs span').allTextContents(),require('../daevanion/data/boards.json').map(b=>b.name).concat(['아리엘','아스펠','마르쿠탄','유스티엘']));
+    assert.deepEqual(await page.locator('#tabs span').allTextContents(),require('../daevanion/data/boards.json').map(b=>b.name));
     for(const id of ['expand','compare']) assert(await page.locator('#'+id).isHidden(),id);
     if(await page.isVisible('#dvSync')) assert.match(await page.textContent('#dvSync'),/재시도/);
   }
@@ -206,7 +206,7 @@ server.listen(0,'127.0.0.1',async()=>{
       const tabs=await page.locator('#tabs').boundingBox()
       assert(tabs.y+tabs.height<=grid.y+1 || tabs.x+tabs.width<=grid.x+1)
       assert(grid.y+grid.height<=(player?.y??height)+1,JSON.stringify({width,height,grid,player}))
-      assert.equal(await page.locator('#tabs button').count(),9)
+      assert.equal(await page.locator('#tabs button').count(),5)
       assert.equal(await page.locator('.orbSide:visible').count(),width>=960?1:0)
     }else if(width>=931){
       const bottom=await page.evaluate(()=>parseFloat(getComputedStyle(document.body).paddingBottom));
