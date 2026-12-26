@@ -27,8 +27,10 @@ function title(){
  name=name.trim();if(name==='KINOJO INFO')name='';
  const brief=innerWidth<520?name.replace('아르카나 스킬 시뮬레이터','아르카나').replace('데바니온 보드','데바니온').split(' · ')[0]:name;
  if(label.textContent!==brief)label.textContent=brief;
- label.hidden=!name;label.title=label.dataset.full=name
+ if(label.dataset.full!==name){label.hidden=!name;label.title=label.dataset.full=name;window.frameElement?.dispatchEvent(new Event('kj-title'))}
 }
+document.addEventListener('kj-title',mark,true);
+document.addEventListener('load',e=>{if(e.target?.matches?.('iframe[data-kinojo-content]'))mark()},true);
 const seen=new WeakSet;
 function refresh(){
  title();fields=[];
@@ -41,10 +43,10 @@ function refresh(){
  for(const e of qa(sel,r)){
  if(!e.offsetWidth||!e.offsetHeight||e.matches('input,img,svg,select'))continue;
  if(getComputedStyle(e).position==='static')e.classList.add('kj-static');
- e.classList.add('kj-live');
+ if(!e.classList.contains('kj-live'))e.classList.add('kj-live');
  let c=q(':scope>canvas.kj-field',e);if(!c){c=document.createElement('canvas');c.className='kj-field';c.setAttribute('aria-hidden','true');e.append(c)}
  const rect=e.getBoundingClientRect(),w=e.clientWidth,h=e.clientHeight;
- if(!w||!h)continue;
+ if(!w||!h||rect.bottom<0||rect.top>innerHeight)continue;
  if(c.width!==w*2)c.width=w*2;if(c.height!==h*2)c.height=h*2;
  e.style.setProperty('--cx',-rect.left+'px');e.style.setProperty('--cy',-rect.top+'px');
  fields.push({g:c.getContext('2d'),w,h,left:rect.left,top:rect.top});
@@ -67,7 +69,7 @@ reduce.addEventListener('change',invalidate);
 function paint(t){
  requestAnimationFrame(paint);
  if(document.hidden||(!dirty&&(reduce.matches||t-last<40)))return;
- if(dirty)refresh();else if(t-last>900)title();
+ if(dirty)refresh();
  last=t;
  dx+=.18*(x-dx);dy+=.18*(y-dy);
  const time=reduce.matches?0:(performance.timeOrigin+t)/1000;
@@ -143,4 +145,3 @@ function installStarMotion(w) {
   reduced.addEventListener('change', reset)
 }
 installStarMotion(window)
-
