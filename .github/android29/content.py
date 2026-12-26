@@ -158,12 +158,17 @@ def validate(name, data):
         json.loads(data)
 
 
+def without_web_meter(web):
+    web = re.sub(rb'(?m)^<link rel="stylesheet" href="(?:\.\./)*ui/kinojo-bgm-meter\.css\?v=\d+">\n', b'', web)
+    web = re.sub(rb'(?m)^<script type="module" src="(?:\.\./)*ui/kinojo-bgm-meter\.js\?v=\d+"></script>\n', b'', web)
+    return web
+
+
 def packaged_source(path, web):
     """Keep web-only assets out of the offline wrappers."""
     if path.endswith('index.html'):
         web = web.replace(b'<script defer src="../ui/kinojo-orbit.js?v=2026122602"></script>\n', b'')
-        web = re.sub(rb'(?m)^<link rel="stylesheet" href="(?:\.\./)*ui/kinojo-bgm-meter\.css\?v=\d+">\n', b'', web)
-        web = re.sub(rb'(?m)^<script type="module" src="(?:\.\./)*ui/kinojo-bgm-meter\.js\?v=\d+"></script>\n', b'', web)
+        web = without_web_meter(web)
     if path in ('m/sanctuary/index.html', 'sanctuary/index.html'):
         web = re.sub(rb'(?m)^<link data-page-theme rel="stylesheet" href="(?:\.\./)+ui/kinojo-page-theme\.css\?v=\d+">\n\n', b'', web)
         web = re.sub(rb'(?m)^<link data-page-theme rel="stylesheet" href="(?:\.\./)+ui/legion-controls\.css\?v=\d+">\n', b'', web)
@@ -208,13 +213,21 @@ WEB_SHELL_FILES = {
 }
 
 
+def merge_legacy_shell(path, before, after, current):
+    # Web player placement can overlap the Android-only script order.
+    # Remove only the web meter tags on all three sides before merging.
+    if path in ("arcana/index.html", "m/sanctuary/index.html"):
+        before, after, current = map(without_web_meter, (before, after, current))
+    return merge("legacy/" + path, before, after, current)
+
+
 def legacy_source(path):
     current = Path(path).read_bytes()
     if path not in WEB_SHELL_FILES:
         return current
     before = git("show", f"{WEB_SHELL}^:{path}")
     after = git("show", f"{WEB_SHELL}:{path}")
-    return merge("legacy/" + path, before, after, current)
+    return merge_legacy_shell(path, before, after, current)
 
 
 def prepare(apk):

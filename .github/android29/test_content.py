@@ -61,3 +61,21 @@ for entry in ("arcana/index.html", "m/sanctuary/index.html", "ui/kinojo-common-u
         assert missing not in offline, (entry, missing)
 assert merge("legacy/test", b"mobile\nb\nc\n", b"desktop\nb\nc\n",
              b"desktop\nb\nnext\n") == b"mobile\nb\nnext\n"
+
+# Moving the web player across a phone-only wrapper must not mask shared edits.
+for entry, root in (("arcana/index.html", b"../"), ("m/sanctuary/index.html", b"../../")):
+    meter = b'<script type="module" src="' + root + b'ui/kinojo-bgm-meter.js?v=1"></script>\n'
+    style = b'<link rel="stylesheet" href="' + root + b'ui/kinojo-bgm-meter.css?v=1">\n'
+    phone = b"mobile\nshared\nold\n"
+    web = b"desktop\nshared\nold\n"
+    before = style + phone + meter
+    after = style + web + meter
+    moved = (meter + style).replace(b"?v=1", b"?v=2") + web
+    assert merge_legacy_shell(entry, before, after, moved) == phone
+    assert merge_legacy_shell(entry, before, after, moved.replace(b"old", b"new")) == phone.replace(b"old", b"new")
+    try:
+        merge_legacy_shell(entry, before, after, moved.replace(b"desktop", b"other"))
+    except ValueError as error:
+        assert "Android patch conflict" in str(error)
+    else:
+        raise AssertionError("Conflicting wrapper edit accepted")
