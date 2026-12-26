@@ -53,7 +53,8 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     const a=ArcanaApp;
     a.characterImport.apply({characterId:'private-id'},{
       profile:{className:'검성',characterName:'테스트'},detailRefresh:{refreshedAt:new Date().toISOString()},
-      skillSources:{parts:[{slot:'Ring1',name:'반지',skills:[{name:'예리한 일격',level:1}]},
+      skillSources:{parts:[{slot:'Ring1',name:'반지',grade:'Unique',skills:[{name:'예리한 일격',level:1,added:true}],
+        stats:['공격력','치명타','명중','방어력'].map(name=>({name,value:20}))},
         {slot:'Arcana1',name:'활력의 성배',skills:[{name:'예리한 일격',level:3}]}],
         effects:['예리한 일격 +4','절단의 맹타 +4','노련한 반격 +4'],
         options:[{name:'예리한 일격',level:1},{name:'예리한 일격',level:3,arcana:true}]},
@@ -64,6 +65,12 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     a.state.passiveTargets=['노련한 반격'];a.state.passiveGoals={'노련한 반격':16};
     a.skillSelector.render();
   });
+  const added=first.locator('#kjLoadout #ring .compare:has(.extraSlot)');
+  await added.waitFor();
+  assert.match(await added.innerText(),/예리한 일격/);
+  assert.match(await added.locator('.extraSlot').getAttribute('aria-label'),/^5번 .*영혼 결속/);
+  assert.equal(await added.locator('img.soulStone').evaluate(async el=>{await el.decode();return el.naturalWidth>0}),true);
+  assert.equal(await added.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
   const action=(page,n)=>page.locator('#kjLoadout #actions button').nth(n);
   async function analyzeFromPassive(page){
     const tabs=page.locator('#kjLoadout .seg button');
@@ -151,6 +158,7 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     const widths=await tabs(second).evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().width));
     assert.ok(Math.max(...widths)-Math.min(...widths)<1);
     assert.equal(await gear(second).locator('.diff').count(),1);
+    assert.equal(await gear(second).locator('.diff .extraSlot img.soulStone').count(),1);
     await tabs(second).first().click();
     await gear(second).locator('.diff').first().waitFor();
   }

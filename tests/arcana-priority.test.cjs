@@ -385,3 +385,25 @@ console.log('Nine class set recommendations and equipped item fallback passed');
   delete a.kinoCaps;
 }
 console.log('Expansion placement, nine-class active reservations and erosion regression passed');
+
+{
+  // The API lists the added skill before both normal stats.
+  const skills=['화염 전소','원소 융합','협공: 저주','소환: 물의 정령','냉기 충격']
+    .map((name,i)=>({name,level:1,added:i===4}));
+  const stats=[{name:'공격력',value:20},{name:'치명타',value:22}];
+  const parts=[{slot:'Ring1',name:'기룡왕의 반지',grade:'Epic',skills,stats},
+    {slot:'Ring2',grade:'Unique',skills:skills.slice(0,3),stats}];
+  const eq=p.read({skillSources:{parts}},'elementalist');
+  assert.deepEqual(eq.ringItems.ring1.options.slice(-3),['공격력 20','치명타 22','냉기 충격 +1']);
+  assert.equal(eq.ringItems.ring1.extraIndex,6);
+  assert.equal(p.ringPlan(eq.ringItems.ring2,5).expanded,true);
+  assert.deepEqual(p.ringPlan({grade:'Unique',capacity:4},4),{capacity:5,expanded:false});
+  const result=p.recommend({...empty,...eq,pools:{},targets:[{skill:'냉기 충격',base:15,goal:16}]});
+  assert.equal(result.meta.changes.total,0);
+  assert.deepEqual(result.meta.replacement,[]);
+  assert.match(result.meta.slotWarning,/냉기 충격/);
+  const passive=p.recommend({...empty,pools:{},gear:{Earring1:[{skill:'정령 강림',level:1,added:true}]},
+    stats:{Earring1:stats},targets:[{skill:'정령 강림',passive:true,base:15,goal:16}]});
+  assert.equal(passive.meta.changes.total,0);
+  assert.match(passive.meta.slotWarning,/정령 강림/);
+}

@@ -1,3 +1,8 @@
+## Arcana added slots · 2026-12-26
+
+- Web 2026122616 keeps equipped expansion skills with an inheritance notice. Prefer normal slots only for new skills. Normalize added options last, including Unique 4+1 and seven-slot rings. The purple outline and the icon of the binding material (item 536900001) identify the last slot.
+- Verify arcana-priority, arcana-guide, workspace browser and Android preview. Revert with the gearPlan mapping to roll back. No schema or API changes.
+
 ## Arcana skill goals · 2026-12-26
 
 - Web 2026122615 builds on #764. Keep its result tab refresh, the accessory views and shared links. Numeric passive goals use the same card and equipment feasibility checks as the solver. Active 20 goals take priority. Prefer normal skill slots and flag unavoidable expansion risk.

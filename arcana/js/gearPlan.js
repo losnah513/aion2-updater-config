@@ -12,9 +12,9 @@ ArcanaApp.gearPlan = {
     const crafted=/룡왕의 반지$/.test(name);
     const standard=/^(흩어진 광휘|비상하는 데바|초월하는 데바|용암 심장|아티엘|고뇌하는 바카르마|아칸 천부장|아칸 백부장|침식된 잔영)의 반지$/.test(name);
     const base=(grade==='Unique'?4:grade==='Epic'?5:0);
-    const expected=base?base+Number(crafted):0;
+    const expected=base?base+Number(crafted&&base===5):0;
     if(!item||n!==item.capacity||n<4||n>7)return {capacity:n};
-    if(item.expanded===true||n===7||expected&&n===expected+1&&(standard||crafted))
+    if(grade==='Unique'&&n===5||item.expanded===true||n===7||expected&&n===expected+1&&(standard||crafted))
       return {capacity:n,expanded:true};
     const confirmed=item.expanded===false&&!!base && [4,5,6].includes(n) && (!base||n===base||n===base+1);
     const inferred=!!base&&n===expected&&(standard||crafted||n===4||n===5&&base===5);
@@ -31,7 +31,7 @@ ArcanaApp.gearPlan = {
   // Preserve the chosen skill totals and stat priority, then place the
   // surviving stats on transferable-risk slots instead of new skills.
   placeSkills(meta,input,caps){
-    const suffix=' (추가 슬롯)',notes=[],risk=[];
+    const suffix=' (추가 슬롯)',notes=[],risk=[],kept=[];
     const display=e=>e.part+' · '+e.from+' → '+e.to;
     const requested=new Set(input.targets.map(t=>t.skill+' +1'));
     const mapSlots=(part,slots,ring)=>{
@@ -43,10 +43,13 @@ ArcanaApp.gearPlan = {
       }
       for(const extra of slots.filter(s=>s.added)){
         const skill=extra.edit?.to??extra.label;
+        // Existing options cost nothing to keep. Never pay for a swap
+        // solely to relocate an equipped skill, even on a locked ring.
+        if(!extra.edit || skill===extra.label){
+          if(!extra.stat)kept.push(part+' · '+skill.replace(/ \+\d+$/,''));
+          continue;
+        }
         if(!requested.has(skill))continue;
-        // Only recommend relocating an already equipped skill when that
-        // slot is explicitly identified. An inferred expansion can be empty.
-        if(!extra.edit&&!extra.known)continue;
         const regular=slots.filter(s=>!s.added&&!s.edit&&s.stat)
           .sort((a,b)=>this.statRank(b.label)-this.statRank(a.label))[0];
         if(!regular){
@@ -54,14 +57,13 @@ ArcanaApp.gearPlan = {
           continue;
         }
         const prior=extra.edit;
-        if(prior)meta.advice=meta.advice.filter(v=>v!==display(prior));
+        meta.advice=meta.advice.filter(v=>v!==display(prior));
         const move={part,from:regular.source,to:skill};
         regular.edit=move;
         const stat=regular.label==='빈 슬롯'?'슬롯 비우기':regular.label;
         const back={part,from:extra.source,to:stat};
         const replacement=stat===extra.label?[move]:[move,back];
-        if(prior)meta.edits.splice(meta.edits.indexOf(prior),1,...replacement);
-        else meta.edits.push(...replacement);
+        meta.edits.splice(meta.edits.indexOf(prior),1,...replacement);
         meta.advice.push(...replacement.map(display));
         notes.push(part);
         if(ring&&!meta.replacement.includes(part))meta.replacement.push(part);
@@ -75,18 +77,18 @@ ArcanaApp.gearPlan = {
       const extra=item.extraIndex??(expanded?labels.length-1:-1);
       mapSlots('반지 '+(i+1),labels.map((label,j)=>({
         label,source:(j+1)+'번 · '+label,stat:!input.rings[key].some(x=>label===x.skill+' +'+x.level),
-        added:label==='확장 슬롯'||j===extra,known:item.extraIndex===j
+        added:label==='확장 슬롯'||j===extra
       })),true);
     }
     for(const [key,part] of Object.entries(this.gearNames)){
-      const slot=(label,added,stat)=>({label,source:label+(added?suffix:''),added,stat,known:true});
+      const slot=(label,added,stat)=>({label,source:label+(added?suffix:''),added,stat});
       mapSlots(part,[
         ...(input.gear?.[key]||[]).map(x=>slot(x.skill+' +'+x.level,x.added,false)),
         ...(input.stats?.[key]||[]).map(x=>slot([x.name,x.value].filter(v=>v!=null).join(' '),x.added,true))
       ],false);
     }
-    if(risk.length){
-      meta.slotWarning='계승 시 사라질 수 있는 확장 슬롯 스킬 · '+risk.join(', ');
+    if(risk.length||kept.length){
+      meta.slotWarning='계승 시 사라질 수 있는 확장 슬롯 스킬 · '+[...kept,...risk].join(', ');
       meta.advice.unshift(meta.slotWarning);
     }
     if(notes.length){
@@ -156,6 +158,12 @@ ArcanaApp.gearPlan = {
           if(/^https:\/\/assets\.playnccdn\.com\//.test(part.icon))gearMeta[key].icon=part.icon;
         }
         stats[key] = part.engravingStats || part.stats || [];
+        // Older snapshots may have the slot count but no per-option flag.
+        if(part.grade==='Unique' && gearMeta[key].slots===5 &&
+           ![...slots,...stats[key]].some(x=>x.added)){
+          if(stats[key].length)stats[key]=stats[key].map((x,i)=>i===stats[key].length-1?{...x,added:true}:x);
+          else slots.at(-1).added=true;
+        }
         continue;
       }
       const ring = key==='Ring1' || key==='Ring2';
@@ -199,7 +207,13 @@ ArcanaApp.gearPlan = {
         const options=[...slots.map(x=>x.skill+' +'+x.level),...extras.map(x=>[x.name,x.value].join(' ').trim())];
         const flags=[...part.skills||[],...extras];
         const expanded=flags.some(x=>x.added===true)?true:flags.length&&flags.every(x=>x.added===false)?false:null;
-        const extraIndex=flags.findIndex(x=>x.added===true);
+        // The API groups skills and stats separately. Restore the added
+        // option at the end before assigning display and edit numbers.
+        let extraIndex=flags.findIndex(x=>x.added===true);
+        if(extraIndex>=0){
+          options.push(...options.splice(extraIndex,1));
+          extraIndex=options.length-1;
+        }
         ringItems[type]={expanded,...(extraIndex>=0?{extraIndex}:{}),options,capacity:options.length,statCount:extras.length,name:String(part.name || '').trim(),itemId:part.itemId,grade:part.grade||ArcanaApp.equipmentEditor?.ringCatalog?.[part.name]?.[0],icon:part.icon};
       }
       else cards[type]=valid;
@@ -613,7 +627,8 @@ ArcanaApp.gearPlan = {
             const key='ring'+(i+1);
             const item=input.ringItems?.[key];
             const existing=[...(item?.options || original[i].map(x=>x.skill+' +'+x.level))];
-            const firstStat=item?.statCount==null?0:existing.length-item.statCount;
+            const firstStat=item?.statCount==null?0:existing.length-item.statCount-
+              Number(item.extraIndex===existing.length-1 && original[i].some(y=>existing.at(-1)===y.skill+' +'+y.level));
             if(existing.length<caps[i])existing.push('확장 슬롯');
             const edits=m.edits.filter(e=>e.part===name);
             const used=new Set();

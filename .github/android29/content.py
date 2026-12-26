@@ -168,7 +168,7 @@ def packaged_source(path, web):
     """Keep web-only assets out of the offline wrappers."""
     if path == "arcana/index.html":
         # The offline solver is refreshed by the signed content manifest.
-        web = web.replace(b'js/gearPlan.js?v=2026122615', b'js/gearPlan.js?v=2026122324')
+        web = web.replace(b'js/gearPlan.js?v=2026122616', b'js/gearPlan.js?v=2026122324')
     if path.endswith('index.html'):
         web = web.replace(b'<script defer src="../ui/kinojo-orbit.js?v=2026122602"></script>\n', b'')
         web = without_web_meter(web)
