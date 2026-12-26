@@ -124,7 +124,7 @@
     },
     {
       "path": "supabase/functions/character-detail-refresh/index.ts",
-      "sha256": "69704fdfc69e014ef2912e64d2218c119c851fb28c02affce96d2a9c871f25c1"
+      "sha256": "993a9372d62c887e7f092be5903da0412ffbc27e0554d46cdc01379db2ae782e"
     },
     {
       "path": "apps-script/list-master/BRIDGE.gs",
