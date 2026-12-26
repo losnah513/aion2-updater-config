@@ -1305,6 +1305,21 @@ html body .dv #workspace.orbWorkspace .stage .line{gap:2px!important;font-size:1
 }
 html body .dv #workspace .orbSwitch button,body .orbDialog .orbSwitch button{transition:none!important;animation:none!important}
 }
+@layer kj-orbit{
+html body .dv #workspace.orbWorkspace #tabs#tabs i.orbGem{border-radius:50%!important;overflow:visible!important}
+@media(max-width:959px) and (min-height:466px), (max-width:549px){
+html body .dv #workspace.orbWeb.orbWorkspace:not(.empty)>.board:has(#tabs){height:max(416px,var(--orb-height,calc(100dvh - 265px)))!important}
+}
+@media(min-width:550px) and (max-height:465px){
+html body .dv #workspace.orbWeb.orbWorkspace:not(.empty)>.board:has(#tabs){min-height:128px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .orbBar{padding:2px!important;gap:1px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .orbBar>.orbSwitch{padding:1px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .orbBar .orbPeek{font-size:10px!important;line-height:13px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .orbBar button{min-height:30px!important;height:30px!important}
+html body .dv #workspace.orbWeb.orbWorkspace #tabs#tabs button .orbGem{width:15px!important;height:15px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!important;min-height:0!important}
+}
+}
 `);boardUI()}
  w.requestAnimationFrame(step)
  function boardUI(){
@@ -1378,7 +1393,7 @@ html body .dv #workspace .orbSwitch button,body .orbDialog .orbSwitch button{tra
    const fit=()=>{
     if(!panel.isConnected||$('#viewer').open)return
     const bg=$('[data-home-bgm]'),edge=bg&&w.getComputedStyle(bg).position==='fixed'?Math.max(0,w.innerHeight-bg.getBoundingClientRect().top):0
-    panel.style.setProperty('--compact-height',Math.max(146,w.innerHeight-panel.getBoundingClientRect().top-w.scrollY-edge-4)+'px')
+    panel.style.setProperty('--compact-height',Math.max(128,w.innerHeight-panel.getBoundingClientRect().top-w.scrollY-edge-4)+'px')
     panel.style.setProperty('--orb-height',Math.max(385,w.innerHeight-panel.getBoundingClientRect().top-w.scrollY-edge-8)+'px')
    }
    const ro=new w.ResizeObserver(fit);ro.observe(hero);ro.observe(d.body)
