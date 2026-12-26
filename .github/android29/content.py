@@ -221,8 +221,23 @@ def merge_legacy_shell(path, before, after, current):
     return merge("legacy/" + path, before, after, current)
 
 
+# Build 29 has its own skill editor and no web guide dialog. Undo only the
+# coordinated web sharing change, retaining subsequent compatible edits.
+GUIDE_WEB = "020d83234699027b03791e11e9a6b0a81f44a366"
+GUIDE_HOSTS = {"arcana/index.html", "arcana/js/skillSelector.js", "arcana/js/app.js"}
+GUIDE_MODULE = "arcana/js/guideShare.js"
+
+
+def without_web_guides(path, current):
+    if path not in GUIDE_HOSTS:
+        return current
+    return merge("web-guides/" + path, git("show", f"{GUIDE_WEB}^:{path}"),
+                 git("show", f"{GUIDE_WEB}:{path}"), current)
+
+
 def legacy_source(path):
     current = Path(path).read_bytes()
+    current = without_web_guides(path, current)
     if path not in WEB_SHELL_FILES:
         return current
     before = git("show", f"{WEB_SHELL}^:{path}")
@@ -281,6 +296,8 @@ def prepare(apk):
                 result["site/" + WORKER] = worker(z.read("assets/site/" + WORKER), original, data)
         for path in git("diff", "--name-only", "--diff-filter=A", BASE, "HEAD",
                         "--", "arcana", "sanctuary", "m/sanctuary", "sanctuary-management").decode().splitlines():
+            if path == GUIDE_MODULE and git("show", f"HEAD:{path}") == git("show", f"{GUIDE_WEB}:{path}"):
+                continue
             if path.endswith((".js", ".css", ".json", ".html", ".png", ".webp")) and path not in names:
                 raise ValueError("New dependency needs APK review: " + path)
     # Only override the offline board on APKs with the existing board asset.
