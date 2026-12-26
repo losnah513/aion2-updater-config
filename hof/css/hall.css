@@ -268,3 +268,6 @@ body.reaction-popover-open::before { content: ""; position: fixed; inset: 0; z-i
   .hof-v2-my-stats{margin-top:2px}
   .hof-ranking-table tbody .v3-row>:is(th,td){padding-block:1px}
 }
+
+/* Keep local scroll indicators inside ranking tables. */
+body[data-kinojo-layout="hall"] > .v3-document-fades { display: none !important; }
