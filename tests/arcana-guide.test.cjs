@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const sql=folder=>fs.readFile(path.join(root,'supabase',folder,'20261226070000_arcana_guides.sql'),'utf8');
+const sql=folder=>fs.readFile(path.join(root,'supabase',folder,'20261226073000_arcana_guides.sql'),'utf8');
 require('node:test').test('anonymous Arcana guide round trip, fork, comparison and expiry',async t=>{
   const db=new PGlite();
   t.after(()=>db.close());

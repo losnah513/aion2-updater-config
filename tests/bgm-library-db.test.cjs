@@ -27,6 +27,36 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
       ),
     );
   await metadata('migrations');
+  await db.exec(`create schema realtime;
+    create table realtime.messages(topic text, extension text, payload jsonb, event text, private boolean);
+    alter table realtime.messages enable row level security;
+    create function realtime.topic() returns text language sql stable as $$ select current_setting('realtime.topic',true) $$;
+    create function realtime.send(jsonb,text,text,boolean) returns void language sql as $$
+      insert into realtime.messages values($3,'broadcast',$1,$2,$4)
+    $$;
+    alter table private.kinojo_home_bgm add column like_count int;`);
+  const realtime = (folder) =>
+    db.exec(
+      require('fs').readFileSync(
+        __dirname + '/../supabase/' + folder + '/20261226070000_bgm_realtime.sql',
+        'utf8',
+      ),
+    );
+  await realtime('migrations');
+  const events = async () => (await db.query('select * from realtime.messages')).rows;
+  await db.exec(`update private.kinojo_home_bgm set play_count=12,like_count=8;
+    update private.kinojo_home_bgm set title=title;
+    update private.kinojo_bgm_library set data=data;`);
+  assert.equal((await events()).length, 0);
+  await db.exec(`begin;
+    update private.kinojo_home_bgm set title='T';
+    update private.kinojo_home_bgm set lyrics_lrc='new lyrics';
+    commit;`);
+  assert.deepEqual(await events(), [
+    { event: 'changed', topic: 'kinojo:bgm:v1', private: true, payload: {}, extension: 'broadcast' },
+  ]);
+  await db.exec('update private.kinojo_home_bgm set lyrics_lrc=null');
+  assert.equal((await events()).length, 2);
   const get = async (q, args = []) => (await db.query('select public.' + q + ' result', args)).rows[0].result;
   const playlist = async () => (await get("kinojo_home_bgm_v1('playlist')")).tracks.length;
   const read = async () => get("kinojo_bgm_library_v1('local')");
@@ -38,6 +68,7 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
   d.tags = Array.from({ length: 11 }, (_, i) => 'tag' + i);
   d.tracks[id].public = false;
   assert.ok((await save(1, d)).ok);
+  assert.equal((await events()).length, 3);
   assert.equal(await playlist(), 0);
   d.tracks[id].public = true;
   assert.equal((await save(1, d)).code, 'CONFLICT');
@@ -75,6 +106,12 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
   await save(6, d);
   assert.equal(await playlist(), 0);
   assert.equal((await current()).library.length, 1);
+  const count = (await events()).length;
+  await db.exec('delete from private.kinojo_home_bgm_covers');
+  assert.equal((await events()).length, count + 1);
+  await realtime('rollbacks');
+  await db.exec("update private.kinojo_home_bgm set title='T2'");
+  assert.equal((await events()).length, count + 1);
   await metadata('rollbacks');
   assert.equal((await current()).library[0].lyricsVersion, undefined);
   await scopes('rollbacks');
