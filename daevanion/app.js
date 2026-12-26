@@ -660,15 +660,19 @@ function installLookup(container,controls,mine,form,board=false){
     hideTip();
     scale=next;
     const edge=size/scale, half=edge/2;
-    const limit=v=>Math.max(half,Math.min(size-half,v));
-    cx=limit(x);
-    cy=limit(y);
+    // SVG xMidYMid meet exposes the longer axis beyond the square viewBox.
+    const {width,height}=grid.getBoundingClientRect();
+    const unit=half/Math.max(1,Math.min(width,height));
+    const limit=(v,span)=>span>=size/2?size/2:Math.max(span,Math.min(size-span,v));
+    cx=limit(x,width*unit);
+    cy=limit(y,height*unit);
     grid.setAttribute('viewBox',[cx-half,cy-half,edge,edge].join(' '));
     grid.classList.toggle('pannable',scale>1);
     $('zoom').hidden=!viewer.open && scale===1;
     $('zoom').textContent=scale>1?'원위치':'2배';
     $('zoom').setAttribute('aria-pressed',String(scale>1));
   }
+  new ResizeObserver(()=>{if(scale>1)setView(scale,cx,cy)}).observe(grid);
   function resetView(){
     pointers.clear();
     grid.classList.remove('dragging');
@@ -804,4 +808,43 @@ function installLookup(container,controls,mine,form,board=false){
     if(notice.open) message('');
   };
   reset();
+  if(document.body.hasAttribute('data-board-web')){
+    const selector='.orbEffects,.dv .panelBody,.orbBar,.orbSettings,.orbDialog,.dv dialog,#dvMembers,#arcanaImportList,#tabs';
+    const update=el=>{
+      const more=el.clientHeight>0 && el.scrollHeight-el.clientHeight-el.scrollTop>1 &&
+        /^(auto|scroll)$/.test(getComputedStyle(el).overflowY);
+      el.toggleAttribute('data-more-below',more);
+    };
+    const resize=new ResizeObserver(entries=>{
+      const containers=new Set();
+      for(const {target} of entries){
+        if(target.matches(selector))containers.add(target);
+        if(target.parentElement?.matches(selector))containers.add(target.parentElement);
+      }
+      containers.forEach(update);
+    });
+    let pending=false;
+    function refresh(){
+      if(pending)return;
+      pending=true;
+      requestAnimationFrame(()=>{
+        pending=false;
+        resize.disconnect();
+        document.querySelectorAll(selector).forEach(el=>{
+          resize.observe(el);
+          for(const child of el.children)resize.observe(child);
+          update(el);
+        });
+      });
+    }
+    document.addEventListener('scroll',e=>{
+      if(e.target.matches?.(selector))update(e.target);
+    },{capture:true,passive:true});
+    const changes=new MutationObserver(records=>{
+      if(records.some(r=>!grid.contains(r.target)))refresh();
+    });
+    changes.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']});
+    window.addEventListener('resize',refresh);
+    refresh();
+  }
 })();

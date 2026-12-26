@@ -116,15 +116,37 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await page.locator('#grid image').count(),153);
   await page.waitForFunction(()=>document.querySelectorAll('#grid g.loaded').length===153,null,{timeout:15000});
   assert.equal(await page.textContent('#status'),'');
+  const selectedStars=()=>page.evaluate(()=>{
+    const image=el=>getComputedStyle(el).backgroundImage;
+    const hero=image(document.querySelector('#dvHero'));
+    const lit=[...document.querySelectorAll('#tabs button')].filter(b=>image(b)===hero);
+    return hero.includes('data:image') && lit.length===1 && lit[0].matches('[aria-pressed=true]');
+  });
+  assert(await selectedStars());
+  await page.locator('#tabs button').nth(1).click();
+  assert(await selectedStars());
+  await page.locator('#tabs button').first().click();
+  const effects=page.locator('.orbSide .orbEffects');
+  await effects.locator('.orbSwitch button').nth(1).click();
+  await page.waitForFunction(()=>document.querySelector('.orbSide .orbEffects')?.hasAttribute('data-more-below'));
+  assert.equal(await effects.evaluate(e=>getComputedStyle(e).scrollbarWidth),'none');
+  await effects.evaluate(e=>e.scrollTop=e.scrollHeight);
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.orbSide .orbEffects')).maskImage==='none');
+  await effects.locator('.orbSwitch button').first().click();
   async function gestures(){
     const grid=page.locator('#grid');
-    const rect=await grid.boundingBox(), x=Math.round(rect.x+rect.width*.6), y=rect.y+rect.height*.5;
+    const rect=await grid.boundingBox(), x=Math.round(rect.x+rect.width*.53), y=rect.y+rect.height*.5;
     const view=()=>grid.evaluate(g=>{const {x,y,width}=g.viewBox.baseVal;return {x,y,width}});
     await page.mouse.move(x,y);
-    await page.mouse.wheel(0,-350);
+    // Zoom past the horizontal fit limit before checking pointer anchoring.
+    await page.mouse.wheel(0,-640);
     await page.waitForFunction(()=>document.querySelector('#grid').viewBox.baseVal.width<510);
     const zoom=await view();
-    const anchor=(x-rect.x)/rect.width;
+    if(!await page.locator('#viewer').isVisible()){
+      const last=await page.locator('#tabs button').last().boundingBox();
+      assert(last.x+last.width<=(await page.locator('.orbShortcut').boundingBox()).x);
+    }
+    const anchor=.5+(x-rect.x-rect.width/2)/Math.min(rect.width,rect.height);
     assert(Math.abs(zoom.x+zoom.width*anchor-510*anchor)<.1);
     await page.mouse.down();
     await page.mouse.move(x+40,y+30,{steps:5});
@@ -203,7 +225,11 @@ server.listen(0,'127.0.0.1',async()=>{
     }
     const [w,h]=actual['#grid'];
     const stage=await page.locator('.stage').boundingBox();
-    assert(w<=stage.width+1 && w>0 && Math.abs(w-h)<1);
+    assert(w<=stage.width+1 && w>0 && h>0);
+    if(orbit){
+      assert(Math.abs(w-(await page.locator('.stage .viewport').boundingBox()).width)<2);
+      assert(await page.locator('#grid').evaluate(g=>Math.abs(g.getScreenCTM().a-g.getScreenCTM().d)<.001));
+    }
     assert(actual['#grid'][2]>=0 && actual['#grid'][2]+h<=height-56,'all 15 rows above the music bar');
     if(width>640)assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
     if(orbit){
