@@ -516,9 +516,9 @@ function allTags() {
 function settings() {
   draft = { ...db.settings };
   return `<div class="sections"><section class="card pad">
- <div class="row"><h2>기본 재생 정책</h2><span class="badge">플레이어 개편용</span></div>
+ <div class="row"><h2>기본 재생 정책</h2><span class="badge">웹 플레이어</span></div>
  <p class="hint">첫 방문 시 재생할 수 있는 곡의 범위를 정합니다.</p>
- <p class="soft">기본 분류 및 재생 정책은 저장 후 플레이어 개편 시 적용됩니다. 현재는 공개된 모든 카테고리의 공개 곡이 재생됩니다.</p>
+ <p class="soft">저장한 설정은 웹 플레이어를 새로 열 때 적용됩니다. 마지막 선택 기억을 켜면 방문자가 선택한 카테고리와 필터가 우선합니다.</p>
  <div class="block">${field(
    "기본 재생 카테고리",
    select(

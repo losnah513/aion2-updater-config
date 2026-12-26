@@ -1,41 +1,653 @@
-.bgm-meter-ready .kinojo-bgm-track {width:min(100%,360px);flex-shrink:1}
-.bgm-meter-ready .bgm-summary {container-type:inline-size}
-.bgm-meter {position:relative;height:22px;margin-top:.8px;border-radius:16px;background:#e0eeff;color:#123969}
-.bgm-meter [data-bgm-time],.bgm-sky,.bgm-sky span {
-  position:absolute;inset:0;text-align:center;font:700 12px/22px system-ui,sans-serif;
-  font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap
+.bgm-meter-ready .kinojo-bgm-track {
+  width: min(100%, 360px);
+  flex-shrink: 1;
 }
-.bgm-sky {background:var(--kj-sky,linear-gradient(110deg,#162e56,#235cb7));color:white;
-  border-radius:inherit;overflow:hidden;clip-path:inset(0 calc(100% - var(--progress,0%)) 0 0)}
-.bgm-sky span {text-shadow:0 1px 2px #002957}
-.bgm-sky i {translate:calc(var(--kj-star-x,0px) * .35) calc(var(--kj-star-y,0px) * .2);position:absolute;left:-4px;width:2px;height:2px;border-radius:50%;background:white;
-  box-shadow:0 0 4px 1px #96ddff;animation:bgm-drift linear infinite,bgm-twinkle ease-in-out infinite;
-  animation-play-state:paused}
-.bgm-sky i:nth-child(3n) {width:1px;height:1px}
-.bgm-meter-ready:has([data-bgm-play][data-playing=true]) .bgm-sky i {animation-play-state:running}
-@keyframes bgm-drift {to {transform:translateX(calc(100cqw + 8px))}}
-@keyframes bgm-twinkle {0%,100% {opacity:.12} 36% {opacity:1} 75% {opacity:.36} 81% {opacity:.7}}
-.bgm-meter-ready .bgm-meter input[type=range] {
-  position:absolute;inset:-3px 0;width:100%;height:calc(100% + 6px);opacity:0;touch-action:none;padding:0
+.bgm-meter-ready .bgm-summary {
+  container-type: inline-size;
 }
-.bgm-meter:has(:focus-visible) {outline:2px solid var(--blue);outline-offset:2px}
-.bgm-meter-ready.bgm-expanded .bgm-meter {display:none}
-.bgm-meter-ready.bgm-expanded .bgm-stats {margin-bottom:6px}
-.bgm-level {position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-100%);
-  color:white;background:#122e53;border-radius:8px;padding:5px 9px;font:bold 13px/18px system-ui;
-  font-variant-numeric:tabular-nums;animation:bgm-level-in .12s ease-out}
-.bgm-level::after {content:'';position:absolute;top:100%;left:50%;margin-left:-5px;
-  border:5px solid transparent;border-top-color:#122e53}
-.bgm-level.is-fading {opacity:0;transition:opacity .15s}
-@keyframes bgm-level-in {from {opacity:0}}
-@media(max-width:800px) {
-  .bgm-meter {height:20px;margin:0}
-  .bgm-meter [data-bgm-time],.bgm-sky span {font-size:11px;line-height:20px}
-  .bgm-meter-ready:not(.bgm-expanded) [data-bgm-title] {line-height:18px}
-  .bgm-meter-ready.bgm-expanded .bgm-stats {margin:0}
+.bgm-meter {
+  position: relative;
+  height: 22px;
+  margin-top: 0.8px;
+  border-radius: 16px;
+  background: #e0eeff;
+  color: #123969;
+}
+.bgm-meter [data-bgm-time],
+.bgm-sky,
+.bgm-sky span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font:
+    700 12px/22px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.bgm-sky {
+  background: var(--kj-sky, linear-gradient(110deg, #162e56, #235cb7));
+  color: white;
+  border-radius: inherit;
+  overflow: hidden;
+  clip-path: inset(0 calc(100% - var(--progress, 0%)) 0 0);
+}
+.bgm-sky span {
+  text-shadow: 0 1px 2px #002957;
+}
+.bgm-sky i {
+  translate: calc(var(--kj-star-x, 0px) * 0.35) calc(var(--kj-star-y, 0px) * 0.2);
+  position: absolute;
+  left: -4px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 4px 1px #96ddff;
+  animation:
+    bgm-drift linear infinite,
+    bgm-twinkle ease-in-out infinite;
+  animation-play-state: paused;
+}
+.bgm-sky i:nth-child(3n) {
+  width: 1px;
+  height: 1px;
+}
+.bgm-meter-ready:has([data-bgm-play][data-playing='true']) .bgm-sky i {
+  animation-play-state: running;
+}
+@keyframes bgm-drift {
+  to {
+    transform: translateX(calc(100cqw + 8px));
+  }
+}
+@keyframes bgm-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  36% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.36;
+  }
+  81% {
+    opacity: 0.7;
+  }
+}
+.bgm-meter-ready .bgm-meter input[type='range'] {
+  position: absolute;
+  inset: -3px 0;
+  width: 100%;
+  height: calc(100% + 6px);
+  opacity: 0;
+  touch-action: none;
+  padding: 0;
+}
+.bgm-meter:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.bgm-meter-ready.bgm-expanded .bgm-meter {
+  display: none;
+}
+.bgm-meter-ready.bgm-expanded .bgm-stats {
+  margin-bottom: 6px;
+}
+.bgm-level {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  color: white;
+  background: #122e53;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font: bold 13px/18px system-ui;
+  font-variant-numeric: tabular-nums;
+  animation: bgm-level-in 0.12s ease-out;
+}
+.bgm-level::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #122e53;
+}
+.bgm-level.is-fading {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+@keyframes bgm-level-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 800px) {
+  .bgm-meter {
+    height: 20px;
+    margin: 0;
+  }
+  .bgm-meter [data-bgm-time],
+  .bgm-sky span {
+    font-size: 11px;
+    line-height: 20px;
+  }
+  .bgm-meter-ready:not(.bgm-expanded) [data-bgm-title] {
+    line-height: 18px;
+  }
+  .bgm-meter-ready.bgm-expanded .bgm-stats {
+    margin: 0;
+  }
 }
 @container (max-width:131px) {
-  .bgm-meter [data-bgm-time],.bgm-sky span {font-size:10px;letter-spacing:-.35px}
+  .bgm-meter [data-bgm-time],
+  .bgm-sky span {
+    font-size: 10px;
+    letter-spacing: -0.35px;
+  }
 }
-@media(prefers-reduced-motion:reduce) {.bgm-sky i,.bgm-level {animation:none}}
-@media(forced-colors:active) {.bgm-sky {display:none}.bgm-meter {outline:1px solid CanvasText}}
+@media (prefers-reduced-motion: reduce) {
+  .bgm-sky i,
+  .bgm-level {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .bgm-sky {
+    display: none;
+  }
+  .bgm-meter {
+    outline: 1px solid CanvasText;
+  }
+}
+
+:where([data-home-bgm]) {
+  .kinojo-home-bgm dialog[data-bgm-dialog][open] {
+    width: min(546px, 100% - 24px);
+    height: min(704px, 100dvh - 32px);
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+  }
+  [data-bgm-dialog] header {
+    flex: none;
+  }
+  #liveScope {
+    margin-right: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: #daeaff;
+    border-left: 1px solid #ffffff55;
+    padding-left: 12px;
+  }
+  .filters {
+    display: grid;
+    gap: 11px;
+    flex: none;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid #e2eaf5;
+    min-width: 0;
+  }
+  .filters > * {
+    min-width: 0;
+  }
+  .cats,
+  .searchrow,
+  .searchrow label,
+  .filterhead,
+  .scopefoot,
+  .applied,
+  .applied > div,
+  .rowtags {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .cats {
+    background: #eef3fa;
+    padding: 4px;
+    border-radius: 12px;
+    gap: 3px;
+  }
+  .filters button,
+  .scopefoot button.playResults,
+  .nothing button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    padding: 0 13px;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    height: 38px;
+  }
+  .cats button {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    color: #536983;
+    height: 35px;
+    padding: 0 5px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+  .cats button small {
+    font-size: 11px;
+    opacity: 0.86;
+  }
+  .cats button[aria-pressed='true'],
+  .pick button[aria-pressed='true'],
+  .scopefoot button.playResults:enabled {
+    background: #1b59bc;
+    color: white;
+    box-shadow: 0 2px 4px #18499a18;
+  }
+  .filters svg,
+  .scopefoot svg,
+  .rowicon svg,
+  .rowtags svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    fill: none;
+  }
+  .cats svg {
+    width: 14px;
+    height: 14px;
+    color: #f6b640;
+    fill: #ffcf56;
+  }
+  .searchrow label {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+    height: 38px;
+    background: #f7f9fd;
+    border: 1px solid #d6e2f1;
+    border-radius: 10px;
+    color: #657fa6;
+  }
+  .searchrow label:focus-within {
+    border-color: #4180e0;
+  }
+  .searchrow label input {
+    flex: 1;
+    width: 0;
+    background: none;
+    border: 0;
+    outline: none !important;
+    font: inherit;
+    font-size: 13px;
+    color: #18345f;
+  }
+  .searchrow button.chosen {
+    background: #e6f0ff;
+    border-color: #8cb4ee;
+    color: #1255be;
+  }
+  .choices {
+    background: #f6f9fe;
+    border: 1px solid #d9e5f6;
+    padding: 8px 11px 11px;
+    border-radius: 12px;
+  }
+  .filterhead {
+    justify-content: space-between;
+    color: #465d7e;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .filterhead button,
+  .applied button[data-clear] {
+    border: 0;
+    background: none;
+    padding: 0 3px;
+    height: 27px;
+    color: #1659bf;
+  }
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: min(16dvh, 116px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .pick button {
+    height: 34px;
+    font-size: 12px;
+    border-radius: 9px;
+    padding: 0 10px;
+  }
+  .applied > div {
+    overflow: auto;
+    scrollbar-width: none;
+    flex: 1;
+  }
+  .applied button {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    background: #eff5ff;
+    border: 0;
+    color: #195abc;
+  }
+  .applied [data-drop='jobs'] {
+    color: #076b75;
+    background: #e6f7f8;
+  }
+  .kinojo-bgm-tracks {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    padding: 5px 10px;
+    scroll-padding: 5px;
+  }
+  .kinojo-bgm-tracks button[data-bgm-track] {
+    height: 74px;
+    border-radius: 10px;
+    padding: 7px 11px;
+    gap: 12px;
+  }
+  .kinojo-bgm-tracks button > small {
+    width: 19px;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: #788daa;
+  }
+  .kinojo-bgm-tracks [aria-current] > small {
+    color: var(--blue);
+  }
+  .kinojo-bgm-tracks .rowtags {
+    font-size: 12px;
+    gap: 4px;
+    margin-top: 4px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+  .rowtags em {
+    font-style: normal;
+    font-size: 11px;
+    border-radius: 6px;
+    background: #f0f4fa;
+    color: #506786;
+    padding: 2px 6px;
+  }
+  .rowtags em.job {
+    background: #e4f5f6;
+    color: #096572;
+  }
+  .rowtags em.here {
+    color: #1356ba;
+    background: #dceaff;
+    font-weight: 700;
+  }
+  .rowtags em.kind {
+    background: #edeaff;
+    color: #614aaa;
+  }
+  .rowicon {
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    color: #61799d;
+    gap: 3px;
+    font-weight: 500;
+  }
+  .rowicon.real {
+    color: #1255b5;
+    font-weight: 700;
+  }
+  .rowicon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .scopefoot {
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    justify-content: space-between;
+    background: #f8faff;
+  }
+  .scopefoot .kinojo-bgm-cover-nav {
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #536b91;
+    border: none;
+    padding: 0;
+  }
+  .scopefoot .kinojo-bgm-cover-nav button {
+    width: 35px;
+    height: 36px;
+    font-size: 17px;
+  }
+  .scopefoot button.playResults {
+    height: 41px;
+    margin-left: auto;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .playResults svg {
+    fill: currentColor;
+  }
+  .nothing {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    min-height: 100%;
+    gap: 12px;
+    color: #556b88;
+    padding: 10px;
+  }
+  .nothing button {
+    border: 1px solid #b6cdf3;
+    color: #1755b0;
+    font-weight: 700;
+    border-radius: 9px;
+  }
+  @media (max-width: 530px) {
+    .kinojo-home-bgm dialog[data-bgm-dialog][open] {
+      width: calc(100% - 16px);
+      height: min(745px, 100dvh - 18px);
+    }
+    .filters {
+      padding: 10px;
+      gap: 8px;
+    }
+    .searchrow button {
+      padding: 0 8px;
+      font-size: 12px;
+      gap: 3px;
+    }
+    .searchrow {
+      gap: 5px;
+    }
+    .cats button {
+      font-size: 13px;
+    }
+    .kinojo-bgm-tracks {
+      padding: 4px 6px;
+    }
+    .kinojo-bgm-tracks button[data-bgm-track] {
+      gap: 8px;
+      padding: 7px;
+      height: 71px;
+    }
+    .kinojo-bgm-tracks button > small {
+      width: 15px;
+      font-size: 11px;
+    }
+    .scopefoot {
+      padding: 9px 10px;
+    }
+    .scopefoot button.playResults {
+      padding: 0 11px;
+      font-size: 13px;
+    }
+    .scopefoot .kinojo-bgm-cover-nav {
+      gap: 6px;
+    }
+    .searchrow label {
+      padding: 0 7px;
+      gap: 4px;
+    }
+    .searchrow input::placeholder {
+      font-size: 12px;
+    }
+    .kinojo-bgm-tracks .kinojo-bgm-cover-art {
+      width: 42px;
+      height: 42px;
+    }
+    .rowtags em {
+      font-size: 10.5px;
+      padding: 2px 4px;
+    }
+  }
+  @media (max-width: 365px) {
+    .searchrow button svg,
+    .kinojo-bgm-tracks button > small {
+      display: none;
+    }
+    .scopefoot .kinojo-bgm-cover-nav button {
+      width: 31px;
+    }
+    .cats button {
+      gap: 3px;
+      padding: 0;
+    }
+    .rowtags em:nth-child(n + 4) {
+      display: none;
+    }
+    .scopefoot button.playResults {
+      padding: 0 8px;
+    }
+    #liveScope {
+      font-size: 11px;
+      padding-left: 7px;
+    }
+  }
+  @media (max-height: 575px) {
+    .kinojo-home-bgm dialog[data-bgm-dialog][open] {
+      height: calc(100dvh - 10px);
+      overflow: auto;
+      display: block;
+    }
+    .filters {
+      gap: 5px;
+      padding: 6px 10px;
+    }
+    .kinojo-bgm-tracks {
+      height: 42dvh;
+    }
+    .scopefoot {
+      position: sticky;
+      bottom: 0;
+      padding: 4px 10px;
+    }
+    .pick {
+      max-height: 25dvh;
+    }
+    .kinojo-bgm-dialog header {
+      padding: 4px 10px;
+    }
+  }
+
+  @media (max-height: 665px) and (min-height: 576px) {
+    .kinojo-home-bgm dialog[data-bgm-dialog][open] {
+      height: calc(100dvh - 12px);
+    }
+    .filters {
+      gap: 6px;
+      padding: 7px 10px;
+    }
+    .pick {
+      max-height: 75px;
+    }
+    .kinojo-bgm-dialog header {
+      padding: 5px 12px;
+    }
+    .scopefoot {
+      padding: 6px 10px;
+    }
+  }
+
+  .cats {
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .cats button {
+    white-space: nowrap;
+    min-width: max-content;
+    padding-inline: 9px;
+  }
+  .filters [hidden] {
+    display: none !important;
+  }
+  #liveScope {
+    min-width: 0;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .scopefoot {
+    background: white;
+  }
+  .filters {
+    min-width: 0;
+  }
+}
+#playerTip {
+  position: fixed;
+  inset: auto;
+  z-index: 2147483647;
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  background: #102440;
+  color: #fff;
+  box-shadow: 0 3px 12px #04142f30;
+  padding: 6px 10px;
+  font:
+    600 12px/1.45 system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+}
+#playerTip[hidden] {
+  display: none;
+}
+#playerTip::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .kinojo-bgm-tracks button[data-bgm-track]:enabled:hover {
+    box-shadow: none;
+    background-color: #eaf2ff;
+  }
+  .kinojo-bgm-tracks button[data-bgm-track][aria-current]:enabled:hover {
+    background-color: #deebff;
+  }
+}
+
+.kinojo-home-bgm button:hover::after {
+  content: none !important;
+}
