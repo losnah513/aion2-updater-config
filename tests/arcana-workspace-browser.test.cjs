@@ -390,7 +390,7 @@ async function checkCharacterImport(page, root, mobile){
   await open.click();
   await dialog.locator('.picker-trim').waitFor();
   assert.equal(await dialog.locator('.picker-name').innerText(),'테스트 본캐');
-  assert.match(await dialog.locator('.picker-trim').evaluate(el=>getComputedStyle(el).boxShadow),/2px/);
+  assert.match(await dialog.locator('.picker-trim').evaluate(el=>getComputedStyle(el).outlineWidth),/2px/);
   assert.equal(await dialog.locator('.picker-badge').evaluate(el=>getComputedStyle(el).borderTopWidth),'2px');
   await dialog.locator('.picker-next').click();
   const face=await dialog.locator('.picker-portrait').elementHandle();
@@ -1087,7 +1087,8 @@ async function main(){
           const get=cls=>document.querySelector('.picker-'+cls);
           const box=cls=>get(cls).getBoundingClientRect();
           return [box('portrait').width===box('identity').width,box('trim').height===box('badge').height,
-            getComputedStyle(get('trim')).boxShadow.includes('rgb(219, 107, 107)'),
+            getComputedStyle(get('trim')).outlineColor.includes('rgb(219, 107, 107)'),
+            getComputedStyle(get("trim")).boxShadow==="none",
             box('level').right<box('power').left,box('portrait').height<=396.1];
         });
         assert.ok(shape.every(Boolean),JSON.stringify({width,height,shape}));

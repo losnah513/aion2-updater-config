@@ -1,6 +1,7 @@
 @layer kinojo-unified;
 @layer kinojo-unified{
 *,*::after,*::before {text-shadow:none!important;box-shadow:none!important}
+.picker-trim{outline:2px solid var(--class-line)!important;outline-offset:-2px!important}
 :focus-visible{outline:2px solid #1682e7!important;outline-offset:2px}
 .kinojo-top-left{min-width:0!important}
 .kinojo-site-name{flex:none!important}
