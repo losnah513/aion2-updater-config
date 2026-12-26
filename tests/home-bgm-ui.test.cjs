@@ -126,13 +126,69 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     const label = url.pathname.includes('ranking') ? '순위 화면' : url.pathname.includes('hof') ? '명예의 전당 화면' : '홈 화면';
     res.end('<meta name="viewport" content="width=device-width"><title>'+label+'</title><link rel="stylesheet" href="/ui/kinojo-design.css"><link rel="stylesheet" href="/ui/kinojo-home-bgm.css"><link rel="stylesheet" href="/ui/kinojo-bgm-meter.css"><body data-kinojo-layout="home"><main><h1>'+label+'</h1><button id="homeAction" onclick="this.dataset.clicked=1">홈 동작</button>'+
       '<nav><a href="'+base+'ranking/?period=week#top">순위</a> <a href="'+base+'hof/">명예의 전당</a> <a href="'+base+'">홈</a> <a href="'+base+'hof/" target="_blank">새 탭</a></nav></main>'+
-      support+'<script src="/ui/kinojo-home-bgm.js"></script><script src="/ui/kinojo-bgm-navigation.js"></script><script type="module" src="/ui/kinojo-bgm-dismiss.js"></script><script type="module" src="/ui/kinojo-bgm-cover.js"></script><script type="module" src="/ui/kinojo-bgm-meter.js"></script>');
+      support+'<script type="module" src="/ui/kinojo-bgm-meter.js"></script><script defer src="/ui/kinojo-home-bgm.js"></script><script defer src="/ui/kinojo-bgm-navigation.js"></script><script type="module" src="/ui/kinojo-bgm-dismiss.js?v=2026122501"></script><script type="module" src="/ui/kinojo-bgm-cover.js?v=2026122501"></script>');
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
   const launch=policy=>chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--autoplay-policy='+policy]});
   const browser=await launch('user-gesture-required');
   try {
+    for(const width of [1440,390,320]){
+      const page=await browser.newPage({viewport:{width,height:width===320?620:820},hasTouch:width<1000,isMobile:width<1000});
+      await isolatePlaywrightPage(page);
+      page.setDefaultTimeout(6500);
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      const settings={main:'a',choose:true,all:true,remember:true,shuffle:false};
+      const library=tracks.map((t,i)=>({...t,cat:i===1?'g':'a',skip:i===2,tags:i===1?['팝']:['EDM','댄스'],classes:i===0?['치유성']:i===2?['정령성']:[]}));
+      await page.route('**/kinojo-home-bgm?action=playlist',route=>route.fulfill({json:{ok:true,tracks:[library[0]],settings,library,categories:[{id:'a',name:'아이온2'},{id:'g',name:'일반'}]}}));
+      const press=selector=>page.locator(selector)[width===1440?'click':'tap']();
+      const title=page.locator('[data-bgm-title]');
+      await page.goto(base+(width===1440?'/':'/m/'));
+      await page.waitForFunction(()=>document.querySelector('[data-bgm-title]')?.textContent==='첫 번째 곡');
+      assert.equal(await page.locator('[data-home-bgm]').count(),1);
+      assert.ok(await page.locator('[data-bgm-next]').isDisabled());
+      await openOptions(page);
+      await press('[data-bgm-list]');
+      await press('[data-cat="g"]');
+      assert.equal(await page.locator('[data-bgm-track]').count(),1);
+      assert.equal(await title.textContent(),tracks[0].title);
+      await press('[data-bgm-close]');
+      await press('[data-bgm-list]');
+      await press('[data-cat="*"]');
+      assert.equal(await page.locator('[data-bgm-track]').count(),3);
+      await press('[data-panel=tags]');
+      await press('[data-pick=EDM]');
+      await press('[data-panel=jobs]');
+      await press('[data-pick=정령성]');
+      assert.equal(await page.locator('[data-bgm-track]').count(),1);
+      assert.ok(await page.locator('[data-bgm-dialog]').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+      await page.locator('input[type=search]').fill('없음');
+      assert.ok(await page.locator('.playResults').isDisabled());
+      await page.locator('input[type=search]').fill('');
+      await press('.playResults');
+      assert.equal(await title.textContent(),tracks[2].title);
+      await page.reload();
+      await page.waitForFunction(()=>document.querySelector('[data-bgm-title]')?.textContent==='세 번째 곡');
+      await openOptions(page);
+      await press('[data-bgm-list]');
+      await press('[data-cat="g"]');
+      await press('[data-bgm-track]');
+      assert.equal(await title.textContent(),tracks[1].title);
+      await press('[data-bgm-list]');
+      await press('[data-cat="*"]');
+      await press('.playResults');
+      await press('[data-bgm-next]');
+      assert.equal(await title.textContent(),tracks[1].title);
+      settings.choose=settings.all=settings.remember=false;
+      await page.reload();
+      await page.waitForFunction(()=>document.querySelector('[data-bgm-title]')?.textContent==='첫 번째 곡');
+      await openOptions(page);
+      await press('[data-bgm-list]');
+      assert.equal(await page.locator('[data-cat]').count(),1);
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
     for(const width of [1440,390,320]){
       requests=0;lyricsRequests=0;editedLyric=lyric;
       const page=await browser.newPage({viewport:{width,height:840},hasTouch:width<1000});

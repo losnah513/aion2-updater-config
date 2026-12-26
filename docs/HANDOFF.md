@@ -1,3 +1,9 @@
+## Web BGM playback scopes · 2026-12-26
+
+- https://github.com/losnah513/aion2-updater-config · base 98ac0819 · codex/web-player-scope · web 2026122605. Apply supabase/migrations/20261226050000_web_bgm_playback_scopes.sql before Pages. Roll back web first, then use the matching SQL rollback. Public playlist tracks is the default queue, library is the permitted catalog. No audio or classification data change.
+- The web meter module starts kinojo-web-bgm.js before the unchanged shared fallback. Preserve script order and the web-only meter URLs. No Android or sync setting change. Verify with Playwright and PGlite using node --test tests/home-bgm-ui.test.cjs tests/bgm-library-db.test.cjs tests/home-bgm-server.test.cjs and node tests/persistent-shell.test.cjs.
+- Check hosted HTML, web module and playlist after release. No known release blockers. Only assigned tags and classes appear as selectable filters. Project log https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view
+
 ## Web BGM library · 2026-12-26
 
 - Base losnah513/aion2-updater-config@016c20c4, branch codex/web-bgm-library. Apply supabase/migrations/20261226030000_bgm_library.sql before the web release. Revert the web commit and use the matching rollback to restore the original playlist. The rollback archives metadata.

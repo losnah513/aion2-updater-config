@@ -47,6 +47,9 @@ async function test(browser,width){
       document.querySelector('.kinojo-home-bgm').getBoundingClientRect().top,
       document.documentElement.style.getPropertyValue('--kinojo-bgm-bar-height')
     ]);
+    // This fixture blocks all audio. Exercise both paused and playing CSS states.
+    assert.equal(await p.locator('.kinojo-bgm-lyrics').evaluate(el=>getComputedStyle(el).display),'none');
+    await p.locator('[data-bgm-play]').evaluate(el=>el.dataset.playing='true');
     const closed=await measure();
     await more.click();
     await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>=document.querySelector('.bgm-panel').offsetHeight);
@@ -56,6 +59,7 @@ async function test(browser,width){
       const panel=document.querySelector('.kinojo-bgm-slide').getBoundingClientRect();
       return Math.abs(panel.top-lyrics.bottom-12)<1;
     });
+    await p.locator('[data-bgm-play]').evaluate(el=>el.dataset.playing='false');
     await p.emulateMedia({reducedMotion:'reduce'});
     await more.click();
     await p.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight===0);

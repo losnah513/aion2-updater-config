@@ -1,3 +1,6 @@
+import './kinojo-web-bgm.js?v=2026122605';
+import './kinojo-bgm-cover.js?v=2026122501';
+import './kinojo-bgm-dismiss.js?v=2026122501';
 // Web-only transport. The drawer's seek control owns playback and play accounting.
 const root = document.querySelector('.kinojo-home-bgm[data-home-bgm]');
 if (root?.querySelector('.bgm-rail') && root.querySelector('[data-bgm-time]')) {

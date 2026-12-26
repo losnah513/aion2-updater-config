@@ -680,6 +680,7 @@ async function main(){
     };
     // A normal page load does not exercise the persistent player and its projected toolbar.
     const host=await setup(await browser.newContext({viewport:{width:1440,height:900}}));
+    await host.route('**/ui/kinojo-web-bgm.js*',route=>route.fulfill({contentType:'text/javascript',body:''}));
     await host.route('**/ui/kinojo-home-bgm.js*',route=>route.fulfill({
       contentType:'text/javascript',body:'if(self===top){const player=document.createElement("div");player.dataset.homeBgm="";player.style="position:fixed;bottom:0;height:56px";document.body.append(player)}'
     }));
