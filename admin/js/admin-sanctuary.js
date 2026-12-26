@@ -181,7 +181,7 @@
     return '<article class="admin-sanctuary-request-row" data-sanctuary-request-id="'+esc(item.id)+'"><header><div><span class="admin-pill">'+esc(sanctuaryRequestStatusLabel(item.status))+'</span><strong>'+esc(item.characterName||'캐릭터')+'</strong><small>'+esc(item.className||'직업 미확인')+' · 아이템레벨 '+Number(item.itemLevel||0).toLocaleString('ko-KR')+' · 전투력 '+Number(item.combatPower||0).toLocaleString('ko-KR')+'</small></div><time>'+esc(A.formatDateTime?.(item.createdAt)||String(item.createdAt||''))+'</time></header><div class="admin-sanctuary-request-target"><strong>'+esc(item.sanctuaryName||item.sanctuaryCode)+'</strong><span>'+esc(item.teamGroupName||item.teamGroupNo+'팀')+' · '+esc(item.forceName||item.forceNo+'포스')+' · '+esc(item.partyNo)+'파티 '+esc(item.slotNo)+'번</span><small>신청자 '+esc(item.requesterName||'-')+'</small></div>'+(item.lastErrorMessage?'<p class="admin-sanctuary-request-error">'+esc(item.lastErrorMessage)+'</p>':'')+(pending?'<footer><button class="admin-btn primary" type="button" data-sanctuary-request-approve>승인·편성</button><button class="admin-btn danger" type="button" data-sanctuary-request-reject>거절</button></footer>':'')+'</article>';
   }
   function setSanctuaryRequestBadges(count){
-    ['#adminSanctuaryRequestBadge','#adminSanctuarySubBadge'].forEach(selector=>{const target=$(selector);if(target)target.textContent=String(Number(count||0));});
+    $$('#adminSanctuaryRequestBadge,#adminSanctuarySubBadge,#adminTopSubnav [data-admin-subtab="requests"] .badge').forEach(target=>{target.textContent=String(Number(count||0));});
   }
   async function loadSanctuarySupportRequests(force=false){
     const root=$('#sanctuaryRequestList');if(!root)return;
