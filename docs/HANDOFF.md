@@ -1,3 +1,8 @@
+## Arcana selection · 2026-12-26
+
+- Web 2026122612. Equal accessory tabs and the full selected card header use the existing Orbit background. Analysis, route changes and mobile accessory entry prefer a changed item. Manual inspection remains available.
+- Check tests/arcana-guide.test.cjs and the Android 29 overlay. Revert this release to restore the prior selection behavior. No database changes.
+
 ## Arcana accessory tabs · 2026-12-26
 
 - Web 2026122611. Ring is the initial view. Earring and necklace tabs compare passive skill and stat options, and changed jewelry rows link to their item. Existing guides without a tab or item name use the ring view and generic jewelry labels. Reopen the target editor and analyze again to use the new priorities.

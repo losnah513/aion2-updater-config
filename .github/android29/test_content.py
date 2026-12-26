@@ -61,8 +61,9 @@ for entry in GUIDE_HOSTS:
     assert without_web_guides(entry, after) == before
     assert without_web_guides(entry, b"future\n" + after) == b"future\n" + before
     assert b"guideShare" not in legacy_source(entry)
-assert b'accessoryTabs' in legacy_source('arcana/js/skillSelector.js')
-assert b'guides.' not in legacy_source('arcana/js/skillSelector.js')
+selector = legacy_source('arcana/js/skillSelector.js')
+assert all(key in selector for key in (b'accessoryTabs', b'starRail', b'selectChangedAccessory()'))
+assert b'guides.' not in selector and b'pendingView' not in selector
 assert b'gearPlan.js?v=2026122610' not in packaged_source('arcana/index.html', legacy_source('arcana/index.html'))
 
 for entry in ("arcana/index.html", "m/sanctuary/index.html", "ui/kinojo-common-ui.css"):
