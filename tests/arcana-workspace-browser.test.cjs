@@ -184,7 +184,7 @@ async function checkCharacterImport(page, root, mobile){
         detailRefresh:{jobId:job.id,refreshedAt:new Date().toISOString()},
         profile:{className:alt?'정령성':'검성',characterName:alt?'테스트 부캐':'테스트 본캐'},
         skillSources:alt?{effects:['소환 : 불의 정령 +2','냉기 충격 +4'],options:[{name:'냉기 충격',level:3,arcana:true}]}:
-          {parts:[{slot:'Ring1',name:'반지',skills:[{name:'예리한 일격',level:1}]},
+          {parts:[{slot:'Ring1',name:'빛나는 기룡왕의 반지',skills:[{name:'예리한 일격',level:1}]},
             {slot:'Arcana1',name:'활력의 성배',skills:[{name:'예리한 일격',level:3}]}],
            effects:['예리한 일격 +2','예리한 일격 +2','절단의 맹타 +4','테스트 패시브 +1'],
            options:[{name:'예리한 일격',level:1,arcana:false},{name:'예리한 일격',level:3,arcana:true}]},
@@ -224,6 +224,32 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.waitFor({state:'hidden'});
   await vacant.waitFor({state:'hidden'});
   await page.waitForTimeout(180);
+  if(!mobile){
+    const original=page.viewportSize();
+    for(const [width,height] of [[1050,720],[1308,1268],[1440,900],[1920,1080]]){
+      await page.setViewportSize({width,height});
+      for(const tab of ['귀걸이','목걸이','반지']){
+        await page.locator('#ring .accessoryTabs button').filter({hasText:tab}).click();
+        const rows=await page.locator('#kjLoadout').evaluate(host=>{
+          const root=host.shadowRoot;
+          const row=el=>{
+            const {top,height}=el.getBoundingClientRect();
+            return {top,height};
+          };
+          return [row(root.querySelector('#card .type.on')),...Array.from(root.querySelectorAll('#skills .seg button,#ring .pair .equip'),row)];
+        });
+        assert.equal(rows.length,tab==='목걸이'?4:5);
+        for(const row of rows.slice(1)){
+          assert.ok(Math.abs(rows[0].top-row.top)<1 && Math.abs(rows[0].height-row.height)<1,JSON.stringify({tab,width,height,rows}));
+        }
+      }
+      const name=page.locator('#ring .equip.on small');
+      assert.equal(await name.innerText(),'빛나는 기룡왕의 반지');
+      assert.ok(await name.evaluate(el=>getComputedStyle(el).color==='rgb(255, 255, 255)' && el.scrollWidth<=el.clientWidth));
+    }
+    await page.setViewportSize(original);
+    await page.locator('#ring .accessoryTabs button').first().click();
+  }
   const populated=await page.locator('#kjLoadout #skills').boundingBox();
   assert.ok(populated && (mobile || Math.abs(populated.y-emptyBox.y)<=1) && Math.abs(populated.width-emptyBox.width)<=1,JSON.stringify({populated,emptyBox}));
   assert.match(await page.locator('#arcanaImportSource').textContent(),/테스트 본캐.*공식 스킬/);
