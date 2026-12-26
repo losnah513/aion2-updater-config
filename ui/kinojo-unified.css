@@ -131,9 +131,35 @@ html.kinojo-device-desktop .kinojo-home-bgm button[data-bgm-more]{width:90px!imp
 }
 
 @layer kinojo-unified {
-.kinojo-bgm-lyrics,.kinojo-bgm-lyrics-body :is([data-bgm-lyric-word],.kinojo-bgm-lyric-part),
+
 .kinojo-image-editor__guide,.sanctuary-home-boss,.mobile-sanctuary-boss,.waitlist-sanctuary-copy,
 .slide-btn:is(:hover,:active),.arcana-cta-wave-line,
 :is(.arcana-target-panel,.arcana-skill-icon-btn,.arcana-panel)::before,
 :is(.arcana-target-panel,.arcana-skill-icon-btn,.arcana-panel)::after{filter:none!important}
+}
+
+@layer kinojo-unified {
+ /* The content frame is already between the navigation and transport. */
+ body.san-v3 #sanctuaryManagementContent {
+   height:calc(100dvh - var(--kinojo-shell-top,56px) - var(--san-heading-height,48px) - var(--san-panel,0px) - var(--kinojo-bgm-bar-height,0px) - 16px)!important;
+   min-height:0;
+ }
+ html.kinojo-content-only body.san-v3 #sanctuaryManagementContent {
+   height:calc(100dvh - var(--san-heading-height,0px) - var(--san-panel,0px) - 16px)!important;
+ }
+ /* The character chooser covers the action dock. Keep the player clear of the card. */
+ body:has(#arcanaImportDialog[open],iframe.kinojo-bgm-page[data-picker-open]:not([hidden]))
+ .kinojo-home-bgm:not(.bgm-expanded) .kinojo-bgm-lyrics {
+   bottom:calc(100% + 12px)!important;
+ }
+ html.kinojo-content-only #arcanaImportDialog.is-carousel[open] {
+   bottom:clamp(0px,calc(2 * var(--kj-caption-room,0px) + 510px - 100dvh),var(--kj-caption-room,0px))!important;
+   --portrait-width:min(247.5px,100vw - 88px,(100dvh - 118px - var(--kj-caption-room,0px)) * .625)!important;
+ }
+ .kinojo-bgm-lyrics-body :is([data-bgm-lyric-word],.kinojo-bgm-lyric-part){filter:none!important}
+ @media (forced-colors:none) {
+   .kinojo-bgm-lyrics {
+     filter:drop-shadow(0 1px 0 #071b39) drop-shadow(0 -1px 0 #071b39) drop-shadow(1px 0 0 #071b39) drop-shadow(-1px 0 0 #071b39)!important;
+   }
+ }
 }

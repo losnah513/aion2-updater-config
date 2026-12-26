@@ -31,9 +31,47 @@ function title(){
 }
 document.addEventListener('kj-title',mark,true);
 document.addEventListener('load',e=>{if(e.target?.matches?.('iframe[data-kinojo-content]'))mark()},true);
+// The fixed player stays in the parent document during in-site navigation.
+const hostFrame=window.frameElement;
+const picker=q('#arcanaImportDialog');
+if(hostFrame?.matches('iframe.kinojo-bgm-page') && picker){
+ const captions=hostFrame.ownerDocument.querySelector('.kinojo-bgm-lyrics');
+ const player=captions?.closest('.kinojo-home-bgm');
+ const panel=player?.querySelector('.kj-more');
+ const fit=()=>{
+  const h=captions?.offsetHeight;
+  const extra=player?.classList.contains('bgm-expanded') ? panel?.offsetHeight||0 : 0;
+  if(picker.open && h)picker.style.setProperty('--kj-caption-room',(Math.max(64,h+22)+extra)+'px');
+  else picker.style.removeProperty('--kj-caption-room');
+ };
+ const observer=captions && new ResizeObserver(fit);
+ const changes=new MutationObserver(fit);
+ const stop=()=>{observer?.disconnect();changes.disconnect()};
+ const syncPicker=()=>{
+  hostFrame.toggleAttribute('data-picker-open',picker.open);
+  if(picker.open && player){
+   observer.observe(captions);
+   if(panel)observer.observe(panel);
+   changes.observe(player,{attributes:true,attributeFilter:['class']});
+  }else stop();
+  fit();
+ };
+ new MutationObserver(syncPicker).observe(picker,{attributes:true,attributeFilter:['open']});
+ addEventListener('pagehide',()=>{stop();hostFrame.removeAttribute('data-picker-open')});
+ addEventListener('pageshow',syncPicker);
+ syncPicker();
+}
 const seen=new WeakSet;
 function refresh(){
  title();fields=[];
+ const panel=q('.kinojo-home-bgm .kj-more');
+ if(panel && !seen.has(panel)){
+  seen.add(panel);
+  new ResizeObserver(()=>{
+   const lyrics=q('.kinojo-bgm-lyrics');
+   if(lyrics && panel.offsetHeight)lyrics.style.setProperty('--options-height',panel.offsetHeight+'px');
+  }).observe(panel);
+ }
  for(const e of qa('[style*="drop-shadow"]'))if(e.style.filter.includes("drop-shadow("))e.style.setProperty("filter","none","important");
  const roots=[document,...qa('#kjLoadout,[data-fixed-roster],[data-sanctuary-team] *').map(e=>e.shadowRoot).filter(Boolean)];
  for(const r of roots){
