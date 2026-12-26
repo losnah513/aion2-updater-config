@@ -1226,7 +1226,7 @@ SOFTWARE.
       void load();
       return;
     }
-    void refreshLibrary();
+    if (!subscribed) invalidate();
     draft = structuredClone(active);
     delete draft.defaultOnly;
     search.value = draft.q;
@@ -1352,23 +1352,25 @@ SOFTWARE.
   }
 
   let checking = false,
-    pendingRefresh = false,
-    lastCheck = 0;
-  async function refreshLibrary(force = false) {
+    pendingRefresh = false;
+  async function refreshLibrary() {
     if (!config || loading || checking) {
-      if (force) pendingRefresh = true;
+      pendingRefresh = true;
       return;
     }
-    if (!force && Date.now() - lastCheck < 5000) return;
-    if (navigator.onLine === false) return;
+    if (suspended || navigator.onLine === false) return;
     if (failed) return void load();
     checking = true;
-    lastCheck = Date.now();
     try {
-      const result = await playlist(client, config, true);
+      const result = await playlist(client, config);
       reconcile(result);
+      syncFailures = 0;
     } catch {
-      // Keep the last successful queue on timeouts, offline transitions or denial.
+      // Retries are bounded and only follow an invalidation that failed.
+      if (!suspended && syncFailures < 3) {
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => void refreshLibrary(), 2000 * 2 ** syncFailures++);
+      }
     } finally {
       checking = false;
       flushRefresh();
@@ -1377,39 +1379,148 @@ SOFTWARE.
   function flushRefresh() {
     if (!pendingRefresh) return;
     pendingRefresh = false;
-    void refreshLibrary(true);
+    void refreshLibrary();
   }
-  let saveTimer;
+  // Supabase Realtime, Phoenix JSON protocol v1. Messages only invalidate the
+  // catalog. Always obtain actual tracks and visibility from the playlist API.
+  const topic = 'realtime:kinojo:bgm:v1';
+  let socket, reconnectTimer, heartbeatTimer, joinTimer, changeTimer, retryTimer;
+  let subscribed = false,
+    suspended = false,
+    failures = 0,
+    syncFailures = 0;
+  let firstJoin,
+    joinResolved = false;
+
+  function invalidate() {
+    clearTimeout(changeTimer);
+    clearTimeout(retryTimer);
+    syncFailures = 0;
+    changeTimer = setTimeout(() => void refreshLibrary(), 400 + Math.random() * 300);
+  }
+  function disconnect() {
+    clearTimeout(reconnectTimer);
+    clearTimeout(joinTimer);
+    clearInterval(heartbeatTimer);
+    const old = socket;
+    socket = null;
+    subscribed = false;
+    old?.close();
+  }
+  function connect() {
+    if (socket || suspended || navigator.onLine === false || !config?.publishableKey || !window.WebSocket) return;
+    clearTimeout(reconnectTimer);
+    let ws;
+    function recover() {
+      if (socket !== ws) return;
+      disconnect();
+      const backoff = Math.min(60000, 1000 * 2 ** Math.min(6, failures++));
+      reconnectTimer = setTimeout(connect, backoff + Math.random() * 1000);
+    }
+    try {
+      const url = new URL('/realtime/v1/websocket', config.url);
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+      url.searchParams.set('apikey', config.publishableKey);
+      url.searchParams.set('vsn', '1.0.0');
+      socket = ws = new WebSocket(url);
+    } catch {
+      return;
+    }
+    let serial = 1,
+      outstanding;
+    const send = (message) => {
+      if (socket !== ws) return;
+      try {
+        ws.send(JSON.stringify(message));
+      } catch {
+        recover();
+      }
+    };
+    joinTimer = setTimeout(recover, 12000);
+    ws.onclose = ws.onerror = recover;
+    ws.onopen = () =>
+      send({
+        topic,
+        event: 'phx_join',
+        join_ref: '1',
+        ref: '1',
+        payload: {
+          config: {
+            private: true,
+            broadcast: { self: false, ack: false },
+            presence: { enabled: false },
+            postgres_changes: [],
+          },
+        },
+      });
+    ws.onmessage = ({ data }) => {
+      if (ws !== socket) return;
+      let m;
+      try {
+        m = JSON.parse(data);
+      } catch {
+        return;
+      }
+      if (m?.topic === 'phoenix' && m.event === 'phx_reply' && m.ref === outstanding) {
+        outstanding = undefined;
+        return;
+      }
+      if (m?.topic !== topic) return;
+      if (m.event === 'phx_error' || m.event === 'phx_close' || m.payload?.status === 'error') return recover();
+      if (m.event === 'phx_reply' && m.ref === '1' && m.payload?.status === 'ok' && !subscribed) {
+        subscribed = true;
+        failures = 0;
+        clearTimeout(joinTimer);
+        // Heartbeats keep the socket alive. They never read the playlist.
+        heartbeatTimer = setInterval(() => {
+          if (outstanding) return recover();
+          outstanding = String(++serial);
+          send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: outstanding });
+        }, 25000);
+        if (joinResolved) invalidate();
+        else firstJoin?.();
+      }
+      if (subscribed && m.event === 'broadcast' && m.payload?.event === 'changed') invalidate();
+    };
+  }
+  async function startSubscription() {
+    if (joinResolved || !config.publishableKey || !window.WebSocket) return;
+    // Join before reading to avoid missing a concurrent save. Slow/offline
+    // connections must not block playback. A late join reconciles once.
+    await new Promise((resolve) => {
+      const timeout = setTimeout(done, 800);
+      function done() {
+        clearTimeout(timeout);
+        firstJoin = undefined;
+        joinResolved = true;
+        resolve();
+      }
+      firstJoin = done;
+      connect();
+    });
+  }
   window.addEventListener('storage', (event) => {
-    if (event.key !== 'kinojo-bgm-changed') return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => void refreshLibrary(true), 200);
+    if (!subscribed && event.key === 'kinojo-bgm-changed') invalidate();
   });
-  window.addEventListener('online', () => void refreshLibrary(true));
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) void refreshLibrary(true);
+  window.addEventListener('offline', disconnect);
+  window.addEventListener('online', connect);
+  window.addEventListener('pagehide', () => {
+    suspended = true;
+    disconnect();
+  });
+  window.addEventListener('pageshow', (event) => {
+    suspended = false;
+    if (event.persisted) connect();
   });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void refreshLibrary();
+    if (!document.hidden && !subscribed) connect();
   });
-  setInterval(() => {
-    if (!document.hidden || !audio.paused) void refreshLibrary();
-  }, 60000);
 
-  async function playlist(client, config, freshRead = false) {
+  async function playlist(client, config) {
     const key = 'kj:playlist:3:' + config.url;
     try {
       const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
       const age = Date.now() - cached?.time;
-      if (
-        !freshRead &&
-        age >= 0 &&
-        age < 30000 &&
-        performance.getEntriesByType('navigation')[0]?.type !== 'reload' &&
-        cached?.data?.ok === true &&
-        Array.isArray(cached.data.tracks)
-      )
-        return cached.data;
       if (age >= 0 && age < 15000 && cached?.denied) throw new Error('playlist-denied');
     } catch (e) {
       if (e?.message === 'playlist-denied') throw e;
@@ -1428,7 +1539,7 @@ SOFTWARE.
     const result = await response.json();
     if (!response.ok || result.ok !== true || !Array.isArray(result.tracks)) throw new Error('playlist');
     try {
-      sessionStorage.setItem(key, JSON.stringify({ time: Date.now(), data: result }));
+      sessionStorage.removeItem(key);
     } catch {}
     return result;
   }
@@ -1441,9 +1552,9 @@ SOFTWARE.
     try {
       client = window.KinojoSupabaseClientCore;
       config = await client.ensureConfig();
+      await startSubscription();
       const result = await playlist(client, config);
       allSongs = readSongs(result);
-      lastCheck = Date.now();
       configureLibrary(result);
       tracks = vocalsOn ? catalog : catalog.filter((t) => t.instUrl);
       failed = false;
