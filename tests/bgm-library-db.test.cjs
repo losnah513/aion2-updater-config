@@ -1,0 +1,54 @@
+const { PGlite } = require(process.env.PGLITE_MODULE || "@electric-sql/pglite"),
+  assert = require("assert/strict");
+require("node:test").test(
+  "BGM library permissions, visibility, conflict, limits and rollback",
+  async () => {
+    const db = new PGlite(),
+      id = "00000000-0000-4000-8000-000000000001";
+    await db.exec(`create schema private; create role anon;create role authenticated;create role service_role;
+ create table private.kinojo_home_bgm(id uuid primary key,title text,extension text,state text,created_at timestamptz,sort_order int,lyrics_lrc text,play_count bigint,inst_slot int,inst_version uuid,youtube_id text);
+ insert into private.kinojo_home_bgm(id,state) values('${id}','READY');
+ create function public.kinojo_web_admin_actor_v323(text) returns jsonb language sql as $$ select jsonb_build_object('level',case when $1='local' then 3 else 0 end) $$;`);
+    await db.exec(
+      require("fs").readFileSync(
+        __dirname + "/../supabase/migrations/20261226030000_bgm_library.sql",
+        "utf8",
+      ),
+    );
+    const get = async (q, args = []) =>
+      (await db.query("select public." + q + " result", args)).rows[0].result;
+    const playlist = async () =>
+      (await get("kinojo_home_bgm_v1('playlist')")).tracks.length;
+    const read = async () => get("kinojo_bgm_library_v1('local')");
+    const save = (rev, data) =>
+      get("kinojo_bgm_library_v1('local',$1,$2)", [rev, JSON.stringify(data)]);
+    assert.equal((await get("kinojo_bgm_library_v1(null)")).ok, false);
+    assert.equal(await playlist(), 1);
+    let { library: d } = await read();
+    d.kinds = {};
+    d.tags = Array.from({ length: 11 }, (_, i) => "tag" + i);
+    d.tracks[id].public = false;
+    assert.ok((await save(1, d)).ok);
+    assert.equal(await playlist(), 0);
+    d.tracks[id].public = true;
+    assert.equal((await save(1, d)).code, "CONFLICT");
+    d.tracks[id].tags = d.tags;
+    await assert.rejects(save(2, d), /INVALID_TRACK_TAGS/);
+    d.tracks[id].tags = d.tags.slice(0, 10);
+    d.tracks[id].classes = ["치유성", "정령성"];
+    await save(2, d);
+    assert.equal(await playlist(), 1);
+    d.tracks[id].cat = "g";
+    d.cats[1].public = false;
+    await save(3, d);
+    assert.equal(await playlist(), 0);
+    await db.exec(
+      require("fs").readFileSync(
+        __dirname + "/../supabase/rollbacks/20261226030000_bgm_library.sql",
+        "utf8",
+      ),
+    );
+    assert.equal(await playlist(), 1);
+    await db.close();
+  },
+);

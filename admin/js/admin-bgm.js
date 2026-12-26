@@ -62,10 +62,15 @@
         + '</div></form>';
     }).join('') : '<div class="admin-empty">등록된 곡이 없습니다.</div>';
   }
+  let mountLibrary;
   async function refresh() {
     const { tracks } = await request('list');
     if (!Array.isArray(tracks)) throw new Error('BGM 목록을 확인할 수 없습니다.');
     render(tracks);
+    if (window.KinojoBgmLibrary) {
+      mountLibrary ||= window.KinojoBgmLibrary({request, prepareCover, openLyrics, list, form, refresh});
+      await mountLibrary(tracks);
+    }
     return tracks.length;
   }
   function setLyricStatus(message, tone = '') {

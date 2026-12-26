@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "e30821abd43275deaf7f1daf8c2a89edc51c657d86c925ebbe4c0dc5f2937580"
+      "sha256": "85d14a1a230d2b8bdf61e324c6c43de00b2d0783ff126ceda49a2fee3428c552"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "3779ea825e69c38841ec811ef3e8dde9f7a683a68b0a5f033c162a04f8f7b7fb"
+      "sha256": "be5bbba69ec8a9f4d49fc4226d66d232a554db263e1e1b599cb07db5fb34cced"
     },
     {
       "path": "supabase/config.toml",
@@ -360,6 +360,22 @@
       "previousSha256": "775989e6a4d62e97cd9a2629fbfcf2aa5d132ffe8cf88a048d0a8d528be35c31",
       "sha256": "3779ea825e69c38841ec811ef3e8dde9f7a683a68b0a5f033c162a04f8f7b7fb",
       "validation": "Verified parent hash and shared resource references. Character refresh implementation and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-26",
+      "scope": "Web BGM administration and admin cache revision",
+      "path": "admin/index.html",
+      "previousSha256": "e30821abd43275deaf7f1daf8c2a89edc51c657d86c925ebbe4c0dc5f2937580",
+      "sha256": "85d14a1a230d2b8bdf61e324c6c43de00b2d0783ff126ceda49a2fee3428c552",
+      "validation": "Verified the previous hash and identical markup outside the BGM adapter and cache revisions. Character refresh and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-26",
+      "scope": "Web BGM administration and admin cache revision",
+      "path": "m/admin/index.html",
+      "previousSha256": "3779ea825e69c38841ec811ef3e8dde9f7a683a68b0a5f033c162a04f8f7b7fb",
+      "sha256": "be5bbba69ec8a9f4d49fc4226d66d232a554db263e1e1b599cb07db5fb34cced",
+      "validation": "Verified the previous hash and identical markup outside the BGM adapter and cache revisions. Character refresh and deployment authorization unchanged."
     }
   ]
 }
