@@ -70,7 +70,9 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
   }
   await first.locator('.kj-inline-plans .pick').first().waitFor();
   const tabs=page=>page.locator('#kjLoadout .accessoryTabs button');
-  assert.deepEqual(await tabs(first).allTextContents(),['귀걸이','목걸이','반지']);
+  assert.deepEqual(await tabs(first).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['귀걸이','목걸이','반지']);
+  assert.ok(await first.locator('#card .starRail .type.on').evaluate(b=>
+    !!b.querySelector('.plate small') && b.offsetWidth>=b.closest('.rail').clientWidth-2));
   assert.equal(await tabs(first).last().getAttribute('aria-pressed'),'true');
   // Force a second route even if the current solver finds only one for this small fixture.
   await first.evaluate(()=>{
@@ -85,6 +87,7 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     a.ui.renderRecommendationResult({...result,routes:[result.routes[0],alternate]});
   });
   await first.locator('.kj-inline-plans .pick').nth(1).click();
+  assert.equal(await tabs(first).first().getAttribute('aria-pressed'),'true');
   await tabs(first).first().click();
   const gear=page=>page.locator('#kjLoadout #ring');
   assert.equal(await gear(first).locator('.plate h3').innerText(),'귀걸이 2');
@@ -109,12 +112,25 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
   await second.locator('.sharedGuide').waitFor();
   await second.locator('#kjLoadout #mobileNav button').nth(1).click();
   assert.equal(await gear(second).locator('.plate h3').innerText(),'귀걸이 2');
+  const edits=await second.evaluate(()=>{
+    const m=ArcanaApp.state.recommendationMeta, original=m.edits;
+    m.edits=original.filter(e=>e.part!=='목걸이');
+    return original;
+  });
+  await tabs(second).nth(1).click();
+  assert.equal(await gear(second).locator('.plate h3').innerText(),'목걸이');
+  await second.locator('#kjLoadout #mobileNav button').first().click();
+  await second.locator('#kjLoadout #mobileNav button').nth(1).click();
+  assert.equal(await gear(second).locator('.plate h3').innerText(),'귀걸이 2');
+  await second.evaluate(edits=>{ArcanaApp.state.recommendationMeta.edits=edits},edits);
   for(const width of [320,390,820,1280]){
     await second.setViewportSize({width,height:900});
     await second.waitForFunction(w=>innerWidth===w,width);
     await tabs(second).nth(1).click();
     const overflow=await gear(second).locator('.accessoryHead').evaluate(el=>el.scrollWidth-el.clientWidth);
     assert.ok(overflow<=1,'accessory heading overflow at '+width);
+    const widths=await tabs(second).evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().width));
+    assert.ok(Math.max(...widths)-Math.min(...widths)<1);
     assert.equal(await gear(second).locator('.diff').count(),1);
     await tabs(second).first().click();
     await gear(second).locator('.diff').first().waitFor();

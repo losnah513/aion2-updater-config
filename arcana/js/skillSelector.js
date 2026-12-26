@@ -1077,7 +1077,10 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    ;[...nav.children].forEach((n,i)=>n.setAttribute('aria-pressed',String(['skills','ring','card'][i]===k)))
    requestAnimationFrame(measure)
  }
- for(const [key,label] of [['skills','스킬'],['ring','반지'],['card','아르카나']])nav.append(btn(label,()=>switchPage(key)))
+ for(const [key,label] of [['skills','스킬'],['ring','장신구'],['card','아르카나']])nav.append(btn(label,()=>{
+   if(key==='ring'&&result()){selectChangedAccessory();ringView()}
+   switchPage(key)
+ }))
  const fade=el=>{
    el.classList.toggle('moreAbove',el.scrollTop>1)
    el.classList.toggle('moreBelow',el.scrollTop+el.clientHeight<el.scrollHeight-1)
@@ -1428,6 +1431,19 @@ function installLookup(container,controls,mine,form,board=false){
  const changes=rows=>rows.filter(x=>x.status==='변경'||x.status==='자유 선택'&&x.from!=='—').length
  const accessories={ear:['Earring1','Earring2'],neck:['Necklace'],ring:keys}
  let accessory='ring',earIndex=0,accessoryOwner
+ function selectChangedAccessory(groups=[accessory,'ring','ear','neck']){
+   for(const group of new Set(groups)){
+     const current=group==='ring'?ri:group==='ear'?earIndex:0
+     const changed=accessories[group].map((key,i)=>changes(group==='ring'?rowsFor(true,i):accessoryRows(key)))
+     const index=changed[current]?current:changed.findIndex(Boolean)
+     if(index<0)continue
+     accessory=group
+     if(group==='ear')earIndex=index
+     if(group==='ring')ri=index
+     middle.scrollTop=0
+     return
+   }
+ }
  function accessoryRows(key){
    const eq=equipped(),edits=(result()?.edits||[]).filter(e=>e.part===G.gearNames[key])
    const skills=(eq.gear?.[key]||[]).map(x=>({from:fmt(x),added:!!x.added}))
@@ -1471,10 +1487,13 @@ function installLookup(container,controls,mine,form,board=false){
    return content
  }
  skin.textContent+=`
- #ring .accessoryTabs{display:flex;align-items:center;min-width:0;gap:2px}
- #ring .accessoryTabs button{position:relative;white-space:nowrap;color:#667793;font-size:clamp(13px,1.4vw,16px);padding:7px 12px}
- #ring .accessoryTabs .on{color:#095bdb;background:#e3edff}
- #ring .accessoryTabs button[data-changed]::after{content:"";background:#1767eb;border:1px solid white;border-radius:50%;position:absolute;width:6px;height:6px;right:3px;top:4px}
+ #ring .accessoryTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;gap:4px;padding:3px;background:#fff;border:1px solid #deE6f4;border-radius:14px}
+ #ring .accessoryTabs button{display:flex;align-items:center;justify-content:center;gap:5px;position:relative;white-space:nowrap;color:#546886;font-size:clamp(13px,1.25vw,16px);min-height:34px;padding:4px;border-radius:10px}
+ #ring .accessoryTabs button:not(.on):hover{background:#eef4ff}
+ #ring .accessoryTabs .on{color:white;background:#075dd3}
+ #ring .accessoryTabs .tabChanges{color:#1557c1;background:#e7efff;font-size:11px;line-height:18px;min-width:18px;padding:0 4px;border-radius:6px;font-weight:750}
+ #ring .accessoryTabs .on .tabChanges{color:white;background:#ffffff38}
+ @media(max-height:870px),(max-width:1049px){#ring .accessoryTabs{padding:2px}#ring .accessoryTabs button{min-height:30px}}
  #ring .accessoryHead{gap:4px}
  #ring .accessoryHead .chip{white-space:nowrap}
  #ring .pair.solo,#ring .ringCols.solo{grid-template-columns:minmax(0,1fr)}
@@ -1494,25 +1513,23 @@ function installLookup(container,controls,mine,form,board=false){
  }
  `
  function accessoryHeading(m){
-   const tabs=box('accessoryTabs')
+   // Orbit paints pressed buttons inside .types using its existing viewport layers.
+   const tabs=box('types accessoryTabs')
    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','장신구 선택')
-   let count=0
    for(const [key,label] of [['ear','귀걸이'],['neck','목걸이'],['ring','반지']]){
      const n=key==='ring'?m?.changes.rings||0:accessories[key].reduce((sum,k)=>sum+changes(accessoryRows(k)),0)
      const b=btn(label,()=>{
-       if(accessory===key)return
        accessory=key
-       if(key==='ear'&&m)earIndex=changes(accessoryRows('Earring1'))?0:changes(accessoryRows('Earring2'))?1:earIndex
+       if(m)selectChangedAccessory([key])
        ringView()
        middle.querySelector('.accessoryTabs .on')?.focus({preventScroll:true})
      },'',key===accessory)
      b.title=label+(m?' · '+n+'곳 변경':'')
-     if(n)b.dataset.changed=''
-     if(key===accessory)count=n
+     b.setAttribute('aria-label',label)
+     if(n)b.append(node('span','tabChanges',n))
      tabs.append(b)
    }
-   const info=accessory==='ring'&&m?.expansion?btn('영혼각인 필수 ›',()=>detail('분석 가이드',guidePanel()),'chip'):chip(!m?'현재 장비':count?count+'곳 변경':'모두 유지')
-   return box('heading accessoryHead',tabs,info)
+   return box('heading accessoryHead',tabs)
  }
  function jewelryIcon(key){
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -1554,7 +1571,7 @@ function installLookup(container,controls,mine,form,board=false){
  function layoutRings(title,pair,make,m,active=ri){
    const build=i=>{
      const content=make(i)
-     if(m?.expansion&&rowsFor(true,i).some(x=>x.from==='확장 슬롯'))content.querySelector('.foot b').textContent='확장 후 기준'
+     if(m?.expansion&&rowsFor(true,i).some(x=>x.from==='확장 슬롯'))content.querySelector('.foot b').replaceWith(btn('영혼각인 필수 ›',()=>detail('분석 가이드',guidePanel()),'chip'))
      return content
    }
    if(split.matches){
@@ -1594,6 +1611,24 @@ function installLookup(container,controls,mine,form,board=false){
    const panel=box('panel passivePanel',box('plate',node('h3','','패시브 장비 옵션'),chip(edits.length+'곳 변경')),items)
    requestAnimationFrame(()=>fade(items));return panel
  }
+ skin.textContent+=`
+ #card .rail.starRail{grid-template-rows:repeat(6,minmax(0,1fr));row-gap:5px;column-gap:5px}
+ #card .starRail>.types{display:contents}
+ #card .starRail .type{grid-column:1;min-height:0;min-width:0;padding:0 2px}
+ #card .starRail .type.on{grid-area:1/1/2/-1;display:grid;grid-template-columns:22% minmax(0,1fr);width:100%;height:100%;margin:0;padding:0;border:0;border-radius:14px;gap:5px;overflow:hidden;background:#075dd3;color:#fff}
+ #card .starRail .type.on::before,#card .starRail .type.on::after{display:none}
+ #card .starRail .type.on .cardIdentity{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:100%;position:relative}
+ #card .starRail .type.on .cardIdentity::after{position:absolute;right:0;top:21%;bottom:21%;width:1px;content:'';background:#ffffff48}
+ #card .starRail .type.on .cardIdentity img{max-height:92%;object-fit:contain}
+ #card .starRail .type.on .dot{right:5px;top:6px;width:6px;height:6px;box-shadow:0 0 0 1px white}
+ #card .starRail .type.on .plate{width:100%;min-width:0;min-height:0;text-align:left;padding:0 11px 0 5px;gap:6px;color:white}
+ #card .starRail .type.on .plate :is(h3,b,small,.arrow){color:inherit}
+ #card .starRail .type.on .plate h3{white-space:normal;line-height:1.12;overflow-wrap:anywhere;word-break:keep-all}
+ #card .starRail .type.on .plate small{white-space:nowrap;font-weight:650}
+ #card .starRail>.content{grid-area:2/2/7/3;padding-block:6px;min-height:0;border-radius:14px}
+ @media(max-width:1049px){#card .starRail .type.on .plate{padding-right:6px;gap:3px}#card .starRail .type.on .cardIdentity{gap:1px}}
+ @media(min-width:720px) and (max-width:1049px){#card .starRail .type.on{grid-template-columns:19% minmax(0,1fr)}}
+ `
  function cardView(){
    const tabs=box('types'),m=result();let count=0
    for(const [i,t] of S.arcanaTypes.entries()){
@@ -1602,7 +1637,13 @@ function installLookup(container,controls,mine,form,board=false){
      if(m&&(refItem(t).changed||changes(rowsFor(false,i)))){count++;b.append(node('i','dot'))}
      tabs.append(b)
    }
-   const rail=box('rail',tabs,comparisons(false,ci))
+   const content=comparisons(false,ci),active=tabs.children[ci],plate=content.querySelector('.plate')
+   const identity=node('span','cardIdentity')
+   identity.append(...active.childNodes)
+   active.append(identity,plate)
+   active.setAttribute('aria-label',S.arcanaTypes[ci]+' · '+plate.textContent)
+   tabs.prepend(active)
+   const rail=box('rail starRail',tabs,content)
    if(right.firstChild){right.children[1].replaceWith(rail)}
    else right.append(heading('보유 아르카나',chip(m?count+'개 변경':'6개 보유')),rail,passiveBox())
    fade(right)
@@ -1791,7 +1832,7 @@ function installLookup(container,controls,mine,form,board=false){
      offset=[0,0]
      pass=!m.rows.some(x=>!S.passiveSkills.includes(x.skill))
      switchPage('skills')
-     ri=Math.max(0,keys.findIndex((_,i)=>changes(rowsFor(true,i))))
+     if(!pendingView)selectChangedAccessory()
      ci=Math.max(0,S.arcanaTypes.findIndex((t,i)=>changes(rowsFor(false,i))||refItem(t).changed))
    }
    if(m&&pendingView&&guides.shared()){

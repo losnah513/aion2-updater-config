@@ -221,6 +221,10 @@ def merge_legacy_shell(path, before, after, current):
     # Remove only the web meter tags on all three sides before merging.
     if path in ("arcana/index.html", "m/sanctuary/index.html"):
         before, after, current = map(without_web_meter, (before, after, current))
+    # Both shells share accessory selection next to the web-only page reset.
+    if path == "arcana/js/skillSelector.js" and b'function selectChangedAccessory(' in current:
+        old = b'ri=Math.max(0,keys.findIndex((_,i)=>changes(rowsFor(true,i))))'
+        before, after = (src.replace(old, b'selectChangedAccessory()') for src in (before, after))
     return merge("legacy/" + path, before, after, current)
 
 
@@ -239,6 +243,7 @@ def without_web_guides(path, current):
     # Preserve accessory tabs in the offline editor but omit their web-only
     # link state together with the rest of the guide bridge.
     if path == "arcana/js/skillSelector.js":
+        current = current.replace(b'if(!pendingView)selectChangedAccessory()', b'selectChangedAccessory()')
         bridge = rb'(?ms)^ const guides=A[.]guides=A[.]guideShare\(A,\{.*?^ \}\)$'
         match = re.search(bridge, current)
         if match:
