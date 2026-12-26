@@ -55,6 +55,13 @@ for asset in (b'kinojo-common-ui.css',b'sanctuary-management-draft.js',b'sanctua
     assert merge('m/sanctuary/index.html', b'phone', base_lookup, web_lookup) == b'phone'
 
 # The old WebView cannot load the new shared login and pointer assets.
+for entry in GUIDE_HOSTS:
+    before = git("show", f"{GUIDE_WEB}^:{entry}")
+    after = git("show", f"{GUIDE_WEB}:{entry}")
+    assert without_web_guides(entry, after) == before
+    assert without_web_guides(entry, b"future\n" + after) == b"future\n" + before
+    assert b"guideShare" not in legacy_source(entry)
+
 for entry in ("arcana/index.html", "m/sanctuary/index.html", "ui/kinojo-common-ui.css"):
     offline = legacy_source(entry)
     for missing in (b"kinojo-star-motion.js", b"kinojo-login-panel.css", b"&amp;login=2026122603"):
