@@ -1,3 +1,9 @@
+## BGM change notifications · 2026-12-26
+
+- https://github.com/losnah513/aion2-updater-config · base 04f39259 · codex/bgm-notify · web 2026122608. Apply supabase/migrations/20261226070000_bgm_realtime.sql before Pages. Roll back web first, then apply the matching rollback. Android and its sync settings are unchanged.
+- Database triggers publish an invalidation on the private kinojo:bgm:v1 topic. Anonymous web clients have receive-only access to this topic. The existing playlist endpoint remains authoritative. No timed playlist reads. Rejoining reconciles missed changes, and local storage remains a fallback when disconnected.
+- Run node --test tests/bgm-library-db.test.cjs tests/home-bgm-ui.test.cjs with PGlite and Playwright. Confirm channel join and broadcast delivery on deployment. No known blockers. [Project log](https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view)
+
 ## Web BGM updates · 2026-12-26
 
 - https://github.com/losnah513/aion2-updater-config · base 9c86dcb4 · codex/web-bgm-live · web 2026122607. Apply supabase/migrations/20261226060000_bgm_live_metadata.sql before Pages. Revert the web change first and run the matching rollback if needed. No audio or Android settings changed.

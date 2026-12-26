@@ -115,7 +115,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       res.setHeader('Content-Type',url.pathname.endsWith('.js')?'application/javascript':'text/css');
       return res.end(read(url.pathname.slice(1)));
     }
-    const support='<script>window.KinojoSupabaseClientCore={ensureConfig:async()=>({url:location.origin}),headers:()=>({"content-type":"application/json"})};window.KinojoAuthSessionCore={getToken:()=>"fixture"};window.KinojoAdmin={esc:s=>String(s).replace(/[&<>"\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\x27":"&#39;"})[c])};</script>';
+    const support='<script>window.KinojoSupabaseClientCore={ensureConfig:async()=>({url:location.origin,publishableKey:window.mockSocket?"local-test":""}),headers:()=>({"content-type":"application/json"})};window.KinojoAuthSessionCore={getToken:()=>"fixture"};window.KinojoAdmin={esc:s=>String(s).replace(/[&<>"\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\x27":"&#39;"})[c])};</script>';
     res.setHeader('Content-Type','text/html; charset=utf-8');
     if(url.pathname.includes('admin')){
       const admin = read(url.pathname.startsWith('/m/')?'m/admin/index.html':'admin/index.html');
@@ -137,20 +137,28 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const context=await browser.newContext({viewport:{width,height:840},hasTouch:width<800,isMobile:width<800});
       const page=await context.newPage();
       await isolatePlaywrightPage(page);
-      const admin=await page.context().newPage();
-      await isolatePlaywrightPage(admin);
-      await admin.route('**/signal',r=>r.fulfill({contentType:'text/html',body:'<title>library</title>'}));
-      await admin.goto(base+'/signal');
-      await page.bringToFront();
       page.setDefaultTimeout(5000);
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       await page.addInitScript(()=>{
+        window.mockSocket=true;
+        window.polled=false;
         const interval=window.setInterval;
         window.setInterval=(fn,ms,...args)=>{
-          if(ms===60000)window.pollLibrary=fn;
+          if(ms===60000)window.polled=true;
           return interval(fn,ms,...args)
         };
+        window.WebSocket=class {
+          constructor(){window.testChannel=this;setTimeout(()=>this.onopen(),0)}
+          close(){}
+          send(data){
+            const {event,topic,payload,ref}=JSON.parse(data);
+            if(event==='phx_join'&&!payload.config.private)throw Error('expected a private subscription');
+            this.onmessage({data:JSON.stringify({topic,event:'phx_reply',payload:{status:'ok'},ref})});
+          }
+          change(){this.onmessage({data:JSON.stringify({topic:'realtime:kinojo:bgm:v1',event:'broadcast',payload:{event:'changed',payload:{}}})})}
+        };
+
       });
       const song={...tracks[0],cat:'a',lyricsVersion:null,hasLyrics:false,coverVersion:null};
       const library=[song];
@@ -162,7 +170,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
           categories:[{id:'a',name:'아이온2'},{id:'g',name:'일반'}]
         }});
       });
-      const signal=()=>admin.evaluate(()=>localStorage.setItem('kinojo-bgm-changed',String(Date.now())));
+      const signal=()=>page.evaluate(()=>window.testChannel.change());
       await page.goto(base+(width===390?'/m/':'/'));
       await page.locator('[data-bgm-play]:enabled').click();
       await page.waitForFunction(()=>!document.querySelector('audio').paused);
@@ -172,6 +180,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
         window.restarts=[];
         for(const e of ['pause','emptied','loadstart'])a.addEventListener(e,()=>window.restarts.push(e));
       });
+      assert.equal(await page.evaluate(()=>window.polled),false);
+      assert.equal(reads,1);
       await openOptions(page);
       await page.locator('[data-bgm-list]').click();
       await page.locator('input[type=search]').fill('번째');
@@ -193,15 +203,20 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.equal(await page.locator('[data-bgm-title]').textContent(),song.title);
       song.lyricsVersion='2';
       editedLyric='[00:00.00]두 번째 수정';
-      await page.evaluate(()=>{const now=Date.now();Date.now=()=>now+65000;window.pollLibrary()});
+      await page.evaluate(()=>{window.testChannel.change();window.testChannel.change();window.testChannel.change()});
       await dialog.getByText('두 번째 수정',{exact:true}).first().waitFor();
+      assert.equal(reads,4,'a burst produces only one lookup');
+      song.title='복구 후 변경';
+      await page.evaluate(()=>{window.testChannel.onclose()});
+      await page.waitForFunction(()=>document.querySelector('[data-bgm-title]').textContent==='복구 후 변경');
+      assert.equal(reads,5);
       deny=true;
       const rejected=page.waitForResponse(r=>r.status()===503);
       await signal();
       await rejected;
       assert.deepEqual(await page.evaluate(()=>window.restarts),[]);
       assert.ok(await page.evaluate(()=>testAudio===document.querySelector('audio')&&!testAudio.paused&&testAudio.currentTime>0));
-      assert.ok(reads>=4);
+      assert.equal(reads,6);
       assert.deepEqual(errors,[]);
       await context.close();
       editedLyric=lyric;
