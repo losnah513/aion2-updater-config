@@ -175,9 +175,9 @@
     modal.innerHTML = '<div class="kinojo-login-card" role="dialog" aria-modal="true" aria-labelledby="kinojoLoginTitle">'
       + '<button class="kinojo-login-close" id="kinojoLoginCloseBtn" type="button" aria-label="닫기">×</button>'
       + '<div class="kinojo-login-kicker">KINOJO LOGIN</div>'
-      + '<h2 id="kinojoLoginTitle">PASS KEY</h2>'
+      + '<h2 id="kinojoLoginTitle">패스키 로그인</h2>'
       + '<p id="kinojoLoginHelpText" hidden></p>'
-      + '<input id="kinojoLoginCodeInput" class="kinojo-login-input kinojo-login-text-input" type="text" autocomplete="one-time-code" inputmode="text" spellcheck="false" placeholder="PASS KEY를 입력하세요" aria-label="PASS KEY 입력" />'
+      + '<input id="kinojoLoginCodeInput" class="kinojo-login-input kinojo-login-text-input" type="text" autocomplete="one-time-code" inputmode="text" spellcheck="false" placeholder="패스키를 입력하세요" aria-label="PASS KEY 입력" />'
       + '<div class="kinojo-code-otp kinojo-login-otp kinojo-login-otp-display" id="kinojoLoginOtp" aria-label="입력된 PASS KEY 미리보기">'
       + '<span class="kinojo-code-otp-cell"></span>'
       + '<span class="kinojo-code-otp-cell"></span>'
@@ -189,7 +189,7 @@
       + '<button id="kinojoLoginSubmitBtn" class="kinojo-login-submit" type="button"><span class="kinojo-login-btn-text">로그인</span></button>'
       + '<div id="kinojoLoginStatus" class="kinojo-login-status"></div>'
       + '<div class="kinojo-code-request-panel" id="kinojoCodeRequestPanel">'
-      + '<div class="kinojo-code-request-title"><span>코드가 없거나</span> <span class="kinojo-code-request-title-blue">잊으셨나요?</span></div>'
+      + '<button type="button" id="kKeyHelp" aria-expanded="false" aria-controls="kKeyForm">패스키가 없거나 잊으셨나요?</button><div id="kKeyForm" hidden>'
       + '<div class="kinojo-code-request-row">'
       + '<input id="kinojoCodeRequestCharacterInput" class="kinojo-login-input kinojo-code-request-character" placeholder="캐릭터 이름" autocomplete="off" />'
       + '<button id="kinojoCodeRequestLookupBtn" class="kinojo-code-request-lookup" type="button">조회</button>'
@@ -209,8 +209,27 @@
       + '<button id="kinojoCodeRequestSubmitBtn" class="kinojo-login-submit kinojo-code-request-submit" type="button" disabled>요청하기</button>'
       + '</div>'
       + '</div>'
-      + '</div>';
+      + '</div></div>';
     document.body.appendChild(modal);
+    const toggle=modal.querySelector('#kKeyHelp'), form=modal.querySelector('#kKeyForm');
+    let slide;
+    toggle.addEventListener('click',()=>{
+      const opening=toggle.getAttribute('aria-expanded')!=='true';
+      const start=form.getBoundingClientRect().height;
+      slide?.cancel();
+      toggle.setAttribute('aria-expanded', String(opening));
+      form.hidden=false;
+      form.inert=!opening;
+      const finish=()=>{
+        form.hidden=!opening;
+        form.style.removeProperty('overflow');
+        if(opening)form.querySelector('input').focus();
+      };
+      if(!form.animate || matchMedia('(prefers-reduced-motion: reduce)').matches)return finish();
+      form.style.overflow='hidden';
+      slide=form.animate([{height:start+'px'},{height:(opening?form.scrollHeight:0)+'px'}],{duration:220,easing:'ease-out'});
+      slide.onfinish=finish;
+    });
     modal.addEventListener('click', e=>{ if(e.target === modal) closeLoginModal(); });
     modal.querySelector('#kinojoLoginCloseBtn')?.addEventListener('click', closeLoginModal);
     modal.querySelector('#kinojoLoginSubmitBtn')?.addEventListener('click', submitLogin);
@@ -237,6 +256,11 @@
     if(status) status.textContent = reason || '';
     if(input) input.value = '';
     setLoginOtpValue(modal.querySelector('#kinojoLoginOtp'), '');
+    const requestForm=modal.querySelector('#kKeyForm');
+    requestForm.getAnimations?.().forEach(animation=>animation.cancel());
+    requestForm.hidden=true;
+    requestForm.style.removeProperty('overflow');
+    modal.querySelector('#kKeyHelp').setAttribute('aria-expanded','false');
     resetCodeRequestPanel(true);
     modal.classList.add('open');
     modal.setAttribute('aria-hidden','false');
@@ -254,7 +278,7 @@
     if(!button) return;
     button.disabled = !!loading;
     button.innerHTML = loading
-      ? '<span class="kinojo-spinner" aria-hidden="true"></span><span class="kinojo-login-btn-text">PASS KEY 확인 중...</span>'
+      ? '<span class="kinojo-spinner" aria-hidden="true"></span><span class="kinojo-login-btn-text">로그인 중</span>'
       : '<span class="kinojo-login-btn-text">로그인</span>';
   }
 

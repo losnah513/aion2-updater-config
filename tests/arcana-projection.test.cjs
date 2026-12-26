@@ -25,13 +25,15 @@ test('reject partial, duplicate, expired, mismatched or superseded data',async()
   assert.equal(await lib.projectedSnapshot(master,{job,at:'2099-01-01',levels:[{category:'active',name:'불꽃 화살',level:17}]}),null);
 });
 test('installed web app uses the web importer and guards the local solver',()=>{
-  const pack=JSON.parse(fs.readFileSync('app/pack0.json'));
+  // The service worker installs character-panel last, replacing the baseline importer.
+  const pack={...JSON.parse(fs.readFileSync('app/pack0.json')),...JSON.parse(fs.readFileSync('app/character-panel.json'))};
+  const script=path=>Buffer.from(fs.readFileSync(path,'utf8').replace(/\r\n/g,'\n'));
   const importer=Buffer.from(pack['/arcana/js/characterImport.js'][1],'base64');
-  assert.deepEqual(importer,fs.readFileSync('arcana/js/characterImport.js'));
+  assert.deepEqual(importer,script('arcana/js/characterImport.js'));
   const app=Buffer.from(pack['/arcana/js/app.js'][1],'base64').toString();
   assert.match(app,/importedCharacter\?\.verification/);
   assert.match(app,/gearPlan\.generate\(ArcanaApp\.runLocal\)/);
-  assert.deepEqual(Buffer.from(pack['/arcana/js/snapshotCache.js'][1],'base64'),fs.readFileSync('arcana/js/snapshotCache.js'));
+  assert.deepEqual(Buffer.from(pack['/arcana/js/snapshotCache.js'][1],'base64'),script('arcana/js/snapshotCache.js'));
 });
 test('same setup tolerates time, power and ordering but not equipment, board or skill changes',()=>{
   const info={profile:{combatPower:100},daevanion:{boardList:job.boards.map(({name},i)=>({name,id:i+1,openNodeCount:12}))}};

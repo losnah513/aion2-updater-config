@@ -106,7 +106,7 @@
     const area = $('workspace');
     area.classList.toggle('empty',empty);
     if(packaged){$('expand').hidden=$('compare').hidden=empty;return;}
-    for (const panel of area.querySelectorAll(':scope > .settings, :scope > .board, :scope > .boardDock')) {
+    for (const panel of area.querySelectorAll(':scope > .settings, :scope > .orbSettings > .settings, :scope > .board, :scope > .boardDock')) {
       panel.inert = empty;
     }
   }
@@ -198,6 +198,7 @@
     KJLookup.flow($('dvHero'),text,pct)
     const prompt=document.querySelector('.prompt')
     if(prompt)prompt.style.visibility=text?'hidden':''
+    $('compare').hidden=!!text||!profile||failed
     if(text){refresh.hidden=false;refresh.disabled=true;refresh.textContent='확인 중'}
   }
   $('search').onsubmit = async event => {
@@ -469,12 +470,12 @@ function installLookup(container,controls,mine,form,board=false){
     row.append(p?.name||'캐릭터 미선택')
     change.lastElementChild.textContent=p?'다른 캐릭터 조회':'캐릭터 조회'
     refresh.disabled=true
-    refresh.hidden=!!p&&!inMaintenance
+    refresh.hidden=!inMaintenance
     refresh.textContent=inMaintenance?'점검 중':'↻ 최신화'
   }
   let expires=0
   function age(){
-    refresh.hidden=!!profile&&!inMaintenance&&!failed&&!$('submit').disabled&&Date.now()<expires
+    refresh.hidden=!inMaintenance&&!failed&&!$('submit').disabled&&(!profile||Date.now()<expires)
     if(inMaintenance){refresh.disabled=true;refresh.textContent='점검 중';return}
     if($('submit').disabled){refresh.disabled=true;refresh.textContent='확인 중';return}
     if(failed){refresh.disabled=false;refresh.textContent='↻ 재시도';return}

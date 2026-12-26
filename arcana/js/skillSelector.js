@@ -1338,10 +1338,13 @@ function installLookup(container,controls,mine,form,board=false){
      for(const l of lines)rates.set(l,{count:policy.worn[l.querySelector('button').dataset.skill]||0,total:policy.n*10})
 
    }
-   for(const [index,line] of lines.entries()){
+   // Keep the original usage rank when bringing analyzed skills into view.
+   const ranked=lines.map((line,index)=>({line,index,row:metaRow(line.querySelector('button[data-skill]')?.dataset.skill)}))
+   if(m)ranked.sort((a,b)=>Number(!!b.row)-Number(!!a.row))
+   for(const {index,line,row} of ranked){
      const opts=[...line.querySelectorAll('button[data-skill]')];if(!opts.length)continue
      const name=opts[0].dataset.skill,now=S.importedCharacter.rows.find(x=>x.name===name)?.official
-     const expected=metaRow(name)?.finalLevel
+     const expected=row?.finalLevel
      const values=box('level')
      const rate=rates.get(line)
      const rank=rate?index+1:0
@@ -1358,7 +1361,10 @@ function installLookup(container,controls,mine,form,board=false){
        if(opts.length===1)b.style.width='100%'
        b.append(node('small','',orig.querySelector('small')?.textContent||'—'));values.append(b)
      }
-     list.append(box('skill',label,node('span','muted',now??'—'),node('span',expected>now?'inc':'',expected??'—'),values))
+     const before=node('span','muted',now??'—')
+     const after=node('span',expected>now?'inc':expected<now?'dec':'',expected??'—')
+     if(row)after.title=name+' · 현재 '+(now??'—')+' → 예상 '+expected
+     list.append(box(row?'skill analyzed':'skill',label,before,after,values))
    }
    const column=box('skillCol',box('skill top',node('span','',policy?'스킬명 · 장비 채용률':'스킬명'),'현재',node('span','','예상'),node('span','',pass?'레벨 · 채택률':'목표 레벨 (채택률)')),list)
    cols.append(column)
@@ -1399,7 +1405,7 @@ function installLookup(container,controls,mine,form,board=false){
  function option(str,ring){
    const el=box('option'),match=String(str||'').match(/^(.+?)\s*\+(\d+)$/)
    if(!match){el.textContent=str||'—';return el}
-   el.append(icon(match[1]),node('span','',match[1]))
+   el.append(icon(match[1]),node('span','optionName',match[1]))
    if(!ring)el.append(node('em','rank rank-'+match[2],match[2]))
    return el
  }
@@ -1664,6 +1670,9 @@ function installLookup(container,controls,mine,form,board=false){
    const m=result(),r=S.recommendationResult
    if(who!==S.importedCharacter){who=S.importedCharacter;ri=ci=0;offset=[0,0];switchPage('skills')}
    if(m&&model!==m){
+     offset=[0,0]
+     pass=!m.rows.some(x=>!S.passiveSkills.includes(x.skill))
+     switchPage('skills')
      ri=Math.max(0,keys.findIndex((_,i)=>changes(rowsFor(true,i))))
      ci=Math.max(0,S.arcanaTypes.findIndex((t,i)=>changes(rowsFor(false,i))||refItem(t).changed))
    }
