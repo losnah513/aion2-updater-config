@@ -15,7 +15,7 @@
     requests:['admin-members.js'],
     members:['admin-members.js','admin-member-image-download.js'],
     characters:['admin-characters.js'],
-    sanctuary:[],
+    sanctuary:['admin-sanctuary.js'],
     notices:['admin-bgm.js','admin-notices.js'],
     system:['admin-system.js'],
     logs:['admin-system.js'],

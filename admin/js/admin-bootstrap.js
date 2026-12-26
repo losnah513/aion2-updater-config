@@ -49,14 +49,13 @@
   const loadVisitorHistory=(...args)=>A.loadVisitorHistory(...args);
   const handleMemberImageReviewClick_=(...args)=>A.handleMemberImageReviewClick_(...args);
   const lookupExitSafety=(...args)=>A.lookupExitSafety(...args);
-  const handleCharacterLookupVisibilityChange=(...args)=>A.handleCharacterLookupVisibilityChange(...args);
+  const handleCharacterLookupVisibilityChange=(...args)=>A.handleCharacterLookupVisibilityChange?.(...args);
   const openEventNoticePreview=(...args)=>A.openEventNoticePreview(...args);
   const option=(...args)=>A.option(...args);
   const probeCharacterIdentity=(...args)=>A.probeCharacterIdentity(...args);
   const processRequest=(...args)=>A.processRequest(...args);
   const refreshCharacterLookupStatus=(...args)=>A.refreshCharacterLookupStatus(...args);
   const refreshServerStatus=(...args)=>A.refreshServerStatus(...args);
-  const refreshSystemSettings=(...args)=>A.refreshSystemSettings(...args);
   const renderCharacterLookupConsole=(...args)=>A.renderCharacterLookupConsole(...args);
   const renderCharacters=(...args)=>A.renderCharacters(...args);
   const renderEventNoticeEditorCard=(...args)=>A.renderEventNoticeEditorCard(...args);
@@ -77,7 +76,6 @@
   const setStatus=(...args)=>A.setStatus(...args);
   const startCharacterServerQueue=(...args)=>A.startCharacterServerQueue(...args);
   const startEventNoticeCreate=(...args)=>A.startEventNoticeCreate(...args);
-  const testWebAppConnection=(...args)=>A.testWebAppConnection(...args);
   const todayDateInputValue=(...args)=>A.todayDateInputValue(...args);
   const updateSanctuaryScheduleSaveState=(...args)=>A.updateSanctuaryScheduleSaveState(...args);
   const TAB_LABELS={alert:'키노조 알리미',dashboard:'대시보드',requests:'코드 요청',members:'회원 관리',characters:'캐릭터 관리',sanctuary:'성역 관리',notices:'BGM 관리',images:'이미지 관리',system:'시스템 설정',logs:'로그 관리'};
@@ -123,7 +121,6 @@
       if(tab==='notices'&&subtab==='event') loadEventNoticeGroups();
       if(tab==='system'&&subtab==='server-status') refreshServerStatus();
       if(tab==='system'&&subtab==='routines') A.refreshServerRoutines();
-      if(tab==='system'&&subtab==='environment') refreshSystemSettings();
       if(tab==='logs'&&subtab==='visitors') loadVisitorDashboard(force===true);
     };
     const fail=error=>{
@@ -249,7 +246,7 @@
     const imageRequestCount=Math.max(0,Number(data.memberImageRequestPendingCount||0));
     if($('#adminPendingBadge'))$('#adminPendingBadge').textContent=String(codeCount);
     if($('#adminSanctuaryRequestBadge'))$('#adminSanctuaryRequestBadge').textContent=String(supportCount);
-    if($('#adminSanctuarySubBadge'))$('#adminSanctuarySubBadge').textContent=String(supportCount);
+    $$('#adminSanctuarySubBadge,#adminTopSubnav [data-admin-subtab="requests"] .badge').forEach(badge=>{badge.textContent=String(supportCount);});
     document.querySelectorAll('#adminMemberImageBadge,[data-admin-subtab="character-images"] .badge').forEach(badge=>{badge.textContent=String(imageRequestCount);});
     state.memberImageRequestPendingCount=imageRequestCount;
     if(typeof A.renderMemberImageReviewSummary_==='function')A.renderMemberImageReviewSummary_(imageRequestCount,state.memberImageReviewTotalCount);
@@ -375,7 +372,7 @@
       if(e.target.matches('[data-event-card-down]')){ const next=card.nextElementSibling; if(next) card.parentNode.insertBefore(next,card); renumberEventNoticeEditor(); }
     });
     $('#eventNoticeEditorCards')?.addEventListener('change',e=>{ if(e.target.matches('[data-event-field="noticeType"]')) applyEventNoticeTypeTemplate(e.target.closest('[data-event-notice-card]')); });
-    $('#webAppTestBtn')?.addEventListener('click',()=>testWebAppConnection('#serverStatus')); $('#webAppTestBtnSystem')?.addEventListener('click',()=>testWebAppConnection('#systemStatus')); $('#serverRefreshBtn')?.addEventListener('click',refreshServerStatus); $('#goSystemSettingsBtn')?.addEventListener('click',()=>switchTab('system',{subtab:'environment'}));
+    $('#serverRefreshBtn')?.addEventListener('click',refreshServerStatus); $('#goSystemSettingsBtn')?.addEventListener('click',()=>switchTab('system',{subtab:'environment'}));
     $('#serverRoutineReloadBtn')?.addEventListener('click',()=>A.refreshServerRoutines());
     document.addEventListener('click',e=>{ if(e.target.matches('[data-jump-server]')) switchTab('system',{subtab:'server-status'}); if(e.target.matches('[data-jump-system]')) switchTab('system',{subtab:'environment'}); });
     $$('[data-visitor-days]').forEach(button=>button.addEventListener('click',()=>{state.visitorDays=Number(button.dataset.visitorDays||7);$$('[data-visitor-days]').forEach(item=>item.classList.toggle('active',item===button));loadVisitorDashboard(true);}));

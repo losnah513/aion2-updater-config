@@ -2,7 +2,6 @@
 (function(global){
   'use strict';
   const A=global.KinojoAdmin=global.KinojoAdmin||{};
-  const lookupExitSafety=(...args)=>A.lookupExitSafety(...args);
   const renderLogs=(...args)=>A.renderLogs(...args);
 
   const $ = (s,r=document)=>r.querySelector(s);

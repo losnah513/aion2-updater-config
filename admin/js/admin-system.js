@@ -9,8 +9,6 @@
   const addLog=(...args)=>A.addLog(...args);
   const adminVisitor=(...args)=>A.adminVisitor(...args);
   const esc=(...args)=>A.esc(...args);
-  const formatServerTime=(...args)=>A.formatServerTime(...args);
-  const isMaster=(...args)=>A.isMaster(...args);
   const setStatus=(...args)=>A.setStatus(...args);
   const toast=(...args)=>A.toast(...args);
   let routineRequest=null;
@@ -160,20 +158,10 @@
       +row('Updater Runtime',rpcOk?'실행 중':'확인 필요',rpcOk?'ok':'error')
       +row('성역 팀 데이터','Server DB','ok')
       +row('성역 Sheet 동기화','종료','ok')
-      +row('공통 Apps Script Bridge','Secret 연결','ok')
       +'</div>';
     roots.forEach(root=>{root.innerHTML=html;});
   }
 
-  async function refreshSystemSettings(){
-    if(!isMaster()){
-      $('#webAppTestBtnSystem') && ($('#webAppTestBtnSystem').disabled=true);
-      setStatus('#systemStatus','현재 계정은 MASTER가 아니므로 인프라 연결 진단을 실행할 수 없습니다.','error');
-    }else{
-      $('#webAppTestBtnSystem') && ($('#webAppTestBtnSystem').disabled=false);
-      setStatus('#systemStatus','Bridge URL은 Supabase Edge Function Secret에서만 관리됩니다. 브라우저에는 저장하지 않습니다.','ok');
-    }
-  }
 
   function visitorDate(value){
     if(!value)return '-';
@@ -225,5 +213,5 @@
     }catch(err){setStatus('#visitorHistoryStatus',err.message||String(err),'error');}
   }
 
-  Object.assign(A,{refreshServerRoutines,renderServerRoutines,refreshServerStatus,renderServerBox,refreshSystemSettings,visitorDate,visitorNumber,renderVisitorTrend,renderVisitorPages,loadVisitorDashboard,loadVisitorHistory});
+  Object.assign(A,{refreshServerRoutines,renderServerRoutines,refreshServerStatus,renderServerBox,visitorDate,visitorNumber,renderVisitorTrend,renderVisitorPages,loadVisitorDashboard,loadVisitorHistory});
 })(window.KinojoAdmin);

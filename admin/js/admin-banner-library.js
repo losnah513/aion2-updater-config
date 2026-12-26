@@ -5,7 +5,7 @@ if(!A)throw Error('KINOJO Admin shared module is required.');
 
 const EDGE='kinojo-banner-media',BUCKET='kinojo-site-banners',TAG_LIMIT=5,TITLE_LIMIT=120;
 const S={root:null,url:'',loaded:false,busy:false,saving:false,context:'main',assets:[],tagGroups:[],summary:{},mode:'library',query:'',characterFilter:'ALL',selectedTag:'',selectedId:0,draftTitle:'',draftTags:[],titleState:'idle',tagError:'',characterQuery:'',characterResults:[],characterSearching:false,characterSearched:false,characterComposing:false,linkingCharacterId:0,message:'',messageKind:'',titleTimer:0,titleNonce:0,characterTimer:0,characterNonce:0,composing:false};
-const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>Array.from(r.querySelectorAll(q));
+const $=(q,r=document)=>r.querySelector(q);
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const normalizeTitle=value=>String(value??'').trim().replace(/\s+/g,' ');
 const normalizeTag=value=>String(value??'').trim().replace(/^#+/,'').replace(/\s+/g,' ');
