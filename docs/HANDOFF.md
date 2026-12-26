@@ -1,3 +1,9 @@
+## Web BGM updates · 2026-12-26
+
+- https://github.com/losnah513/aion2-updater-config · base 9c86dcb4 · codex/web-bgm-live · web 2026122607. Apply supabase/migrations/20261226060000_bgm_live_metadata.sql before Pages. Revert the web change first and run the matching rollback if needed. No audio or Android settings changed.
+- Same-origin admin saves notify other tabs via storage. Other clients refresh the playlist every minute while visible or playing and on return. The playlist includes lyric and artwork versions for public tracks only. Keep the current audio element when refreshing eligible tracks.
+- Run node --test tests/home-bgm-ui.test.cjs tests/bgm-library-db.test.cjs tests/bgm-library.test.cjs with Playwright and PGlite. Verify the deployed assets and playlist. No known blockers. [Project log](https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view)
+
 ## BGM library controls · 2026-12-26
 
 - https://github.com/losnah513/aion2-updater-config · e685c340 · codex/bgm-admin-choices · web 2026122606. Original and instrumental inputs follow the title and cover. Short lists use buttons and lists longer than 12 keep a native select.

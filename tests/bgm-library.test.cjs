@@ -122,7 +122,9 @@ test("library: fixed header, persistent publication toggle, class and music tags
       await action("clearFilters");
       assert.equal(await page.locator("#state").inputValue(), "");
       await action("close");
+      await page.evaluate(()=>localStorage.removeItem("kinojo-bgm-changed"));
       await click(button);
+      await page.waitForFunction(()=>!!localStorage.getItem("kinojo-bgm-changed"));
       assert.equal(await button.getAttribute("aria-pressed"), "false");
       await action("reload");
       assert.equal(await button.textContent(), "비공개");

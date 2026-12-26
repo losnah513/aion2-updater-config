@@ -133,6 +133,79 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
   const launch=policy=>chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--autoplay-policy='+policy]});
   const browser=await launch('user-gesture-required');
   try {
+    for(const width of [1440,390]){
+      const context=await browser.newContext({viewport:{width,height:840},hasTouch:width<800,isMobile:width<800});
+      const page=await context.newPage();
+      await isolatePlaywrightPage(page);
+      const admin=await page.context().newPage();
+      await isolatePlaywrightPage(admin);
+      await admin.route('**/signal',r=>r.fulfill({contentType:'text/html',body:'<title>library</title>'}));
+      await admin.goto(base+'/signal');
+      await page.bringToFront();
+      page.setDefaultTimeout(5000);
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.addInitScript(()=>{
+        const interval=window.setInterval;
+        window.setInterval=(fn,ms,...args)=>{
+          if(ms===60000)window.pollLibrary=fn;
+          return interval(fn,ms,...args)
+        };
+      });
+      const song={...tracks[0],cat:'a',lyricsVersion:null,hasLyrics:false,coverVersion:null};
+      const library=[song];
+      let deny=false,reads=0;
+      await page.route('**/kinojo-home-bgm?action=playlist',r=>{
+        reads++;
+        return deny?r.fulfill({status:503,json:{ok:false}}):r.fulfill({json:{
+          ok:true,tracks:library,library,settings:{main:'a',choose:true,all:true,shuffle:width===390},
+          categories:[{id:'a',name:'아이온2'},{id:'g',name:'일반'}]
+        }});
+      });
+      const signal=()=>admin.evaluate(()=>localStorage.setItem('kinojo-bgm-changed',String(Date.now())));
+      await page.goto(base+(width===390?'/m/':'/'));
+      await page.locator('[data-bgm-play]:enabled').click();
+      await page.waitForFunction(()=>!document.querySelector('audio').paused);
+      await page.evaluate(()=>{
+        const a=window.testAudio=document.querySelector('audio');
+        a.loop=true;
+        window.restarts=[];
+        for(const e of ['pause','emptied','loadstart'])a.addEventListener(e,()=>window.restarts.push(e));
+      });
+      await openOptions(page);
+      await page.locator('[data-bgm-list]').click();
+      await page.locator('input[type=search]').fill('번째');
+      library.unshift({...tracks[1],cat:'a',coverVersion:null});
+      library.push({...tracks[2],cat:'g',coverVersion:null});
+      await signal();
+      await page.waitForFunction(()=>document.querySelectorAll('[data-bgm-track]').length===2);
+      assert.equal(await page.locator('input[type=search]').inputValue(),'번째');
+      assert.equal(await page.locator('[data-bgm-title]').textContent(),tracks[0].title);
+      assert.ok(await page.locator('[data-bgm-next]').isEnabled());
+      await page.locator('[data-bgm-close]').click();
+      await page.locator('[data-bgm-full-lyrics]').click();
+      const dialog=page.locator('[data-bgm-lyrics-dialog]');
+      Object.assign(song,{title:'제목 변경',hasLyrics:true,lyricsVersion:'1',coverVersion});
+      editedLyric='[00:00.00]새 가사';
+      await signal();
+      await dialog.getByText('새 가사',{exact:true}).first().waitFor();
+      await dialog.locator('img').waitFor();
+      assert.equal(await page.locator('[data-bgm-title]').textContent(),song.title);
+      song.lyricsVersion='2';
+      editedLyric='[00:00.00]두 번째 수정';
+      await page.evaluate(()=>{const now=Date.now();Date.now=()=>now+65000;window.pollLibrary()});
+      await dialog.getByText('두 번째 수정',{exact:true}).first().waitFor();
+      deny=true;
+      const rejected=page.waitForResponse(r=>r.status()===503);
+      await signal();
+      await rejected;
+      assert.deepEqual(await page.evaluate(()=>window.restarts),[]);
+      assert.ok(await page.evaluate(()=>testAudio===document.querySelector('audio')&&!testAudio.paused&&testAudio.currentTime>0));
+      assert.ok(reads>=4);
+      assert.deepEqual(errors,[]);
+      await context.close();
+      editedLyric=lyric;
+    }
     for(const width of [1440,390,320]){
       const page=await browser.newPage({viewport:{width,height:width===320?620:820},hasTouch:width<1000,isMobile:width<1000});
       await isolatePlaywrightPage(page);

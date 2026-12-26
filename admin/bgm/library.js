@@ -159,9 +159,17 @@ let api,
   snapshot,
   locked = false,
   unfinished = [];
+function notifyPlayers() {
+  try {
+    localStorage.setItem("kinojo-bgm-changed", String(Date.now()));
+  } catch {
+    /* Other devices also poll. */
+  }
+}
 window.mountLibrary = async function (service, tracks) {
   api = service;
   try {
+    const reloading = !!db;
     const info = await api.read(tracks);
     base = info.base;
     revision = info.revision;
@@ -216,6 +224,7 @@ window.mountLibrary = async function (service, tracks) {
     if (!cat(category)) category = "";
     if (modal.open) modal.close();
     render();
+    if (reloading) notifyPlayers();
   } catch (e) {
     get("content").textContent = e.message;
     get("hero").innerHTML = btn("reload", "RotateCcw", "다시 불러오기");
@@ -250,6 +259,7 @@ async function commit(msg, editWork) {
       kinds,
       tracks,
     });
+    notifyPlayers();
     snapshot = structuredClone(db);
     if (modal.open) modal.close();
     selection.clear();
@@ -277,6 +287,7 @@ async function removeSong(t) {
   let msg = "곡을 삭제했습니다.";
   try {
     await api.remove(t.id);
+    notifyPlayers();
   } catch (e) {
     msg = e.message;
   } finally {
