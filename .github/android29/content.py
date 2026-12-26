@@ -1,6 +1,7 @@
 """Rebuild the complete Android 29 overlay from the original signed release."""
 import base64
 import hashlib
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -256,8 +257,26 @@ def without_web_guides(path, current):
     return merge("web-guides/" + path, before, after, current)
 
 
+# The desktop/Fold web chrome in #769 is not part of the packaged UI.
+# Reverse just that commit on shared paths before replaying later changes.
+WEB_LAYOUT = "9668d2254a5d03be5b6940187b063870f2389f64"
+
+
+@lru_cache(maxsize=1)
+def web_layout_paths():
+    return set(git("diff", "--diff-filter=M", "--name-only", WEB_LAYOUT + "^", WEB_LAYOUT).decode().splitlines())
+
+
+def without_web_layout(path, current):
+    if path not in web_layout_paths():
+        return current
+    before = git("show", f"{WEB_LAYOUT}^:{path}")
+    after = git("show", f"{WEB_LAYOUT}:{path}")
+    return merge("web-layout/" + path, before, after, current)
+
+
 def legacy_source(path):
-    current = Path(path).read_bytes()
+    current = without_web_layout(path, Path(path).read_bytes())
     current = without_web_guides(path, current)
     if path not in WEB_SHELL_FILES:
         return current
