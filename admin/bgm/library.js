@@ -292,15 +292,12 @@ let tab = 0,
   selection = new Set(),
   tagSearch = "",
   draft,
-  action,
-  kind,
   saveHandler,
   timer,
   filterDraft,
   pending = {},
   modal = get("modal"),
-  audio = get("audio"),
-  stage = 0;
+  audio = get("audio");
 const track = (i) => db.tracks.find((t) => t.id === i),
   cat = (i) => db.cats.find((c) => c.id === i),
   tagCount = (t) => db.tracks.filter((x) => x.tags.includes(t)).length;
@@ -360,7 +357,6 @@ function artwork() {
   return `<svg class="art" viewBox="0 0 1240 116" preserveAspectRatio="none">${lines + stars + bars}</svg>`;
 }
 function render() {
-  const ph = document.body.classList.contains("phone");
   get("hero").innerHTML =
     artwork() +
     `<div class="heroicon">${icon("Headphones", 32)}</div><div><h1>BGM 관리</h1><p>기본 재생 · ${esc(cat(db.settings.main).name)} · ${queue().length}곡</p></div>${btn("new", "Plus", "음원 등록", "right add")}`;

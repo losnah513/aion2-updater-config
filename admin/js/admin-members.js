@@ -9,10 +9,7 @@
   const adminAccount=(...args)=>A.adminAccount(...args);
   const esc=(...args)=>A.esc(...args);
   const isMaster=(...args)=>A.isMaster(...args);
-  const option=(...args)=>A.option(...args);
   const refreshDashboard=(...args)=>A.refreshDashboard(...args);
-  const roleKey=(...args)=>A.roleKey(...args);
-  const roleLabel=(...args)=>A.roleLabel(...args);
   const setStatus=(...args)=>A.setStatus(...args);
   const toast=(...args)=>A.toast(...args);
 

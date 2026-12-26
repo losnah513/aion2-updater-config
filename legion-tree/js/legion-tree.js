@@ -80,10 +80,6 @@
     return Array.isArray(value)?value:[];
   }
 
-  function wait(ms){
-    return new Promise(resolve=>setTimeout(resolve,Math.max(0,Number(ms)||0)));
-  }
-
   function transientTreeReadError(error){
     const message=text(error?.message||error?.code||error,500).toLowerCase();
     return /statement timeout|canceling statement|query_canceled|57014|pgrst00[013]|fetch failed|failed to fetch|networkerror|network error|gateway timeout|timed out|timeout/.test(message);

@@ -9,7 +9,6 @@
   const addLog=(...args)=>A.addLog(...args);
   const adminVisitor=(...args)=>A.adminVisitor(...args);
   const esc=(...args)=>A.esc(...args);
-  const formatServerTime=(...args)=>A.formatServerTime(...args);
   const isMaster=(...args)=>A.isMaster(...args);
   const setStatus=(...args)=>A.setStatus(...args);
   const toast=(...args)=>A.toast(...args);

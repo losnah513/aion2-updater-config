@@ -5,7 +5,7 @@ if(!A)throw Error('KINOJO Admin shared module is required.');
 
 const EDGE='kinojo-banner-media',BUCKET='kinojo-site-banners',LIMIT=99,WINDOW=32;
 const S={root:null,url:'',loaded:false,busy:false,dirty:false,context:'main',assets:[],pools:[],targetContract:null,selectedPoolId:0,visible:WINDOW,query:'',queryComposing:false,characterFilter:'ALL',form:null,message:'',messageKind:''};
-const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>Array.from(r.querySelectorAll(q));
+const $=(q,r=document)=>r.querySelector(q);
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const session=()=>{const token=String(window.KinojoAuth?.getSession?.()?.token||'').trim();return /^kws_[A-Za-z0-9_-]{40,80}$/.test(token)?token:''};
 const uuid=()=>crypto.randomUUID();

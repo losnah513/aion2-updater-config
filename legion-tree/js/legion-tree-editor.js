@@ -562,10 +562,6 @@
     renderDialog();
   }
 
-  function sourceLegion(name){
-    return sourceModel?.legions?.find(legion=>legion.legionName===name)||null;
-  }
-
   function saveErrorMessage(error){
     const data=error?.data&&typeof error.data==='object'?error.data:{};
     const code=text(data.code||error?.code,100);

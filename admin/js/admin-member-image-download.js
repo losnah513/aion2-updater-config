@@ -3,7 +3,6 @@
   'use strict';
   if(!A)throw new Error('KINOJO Admin shared module is required.');
   const $=A.$;
-  const esc=(...args)=>A.esc(...args);
   const isMaster=(...args)=>A.isMaster(...args);
   const toast=(...args)=>A.toast(...args);
   const SLOTS=['PROFILE','FRONT','BACK','UPPER_BODY'];

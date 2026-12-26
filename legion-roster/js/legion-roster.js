@@ -69,7 +69,7 @@
   let revision=0,timers=[],audio=null;
   const scopes=new Map();
   const label=i=>items[i]?.name||'';
-  let listRevision=0,selectionRevision=0,listCursor=null,familyCursor=null,listBusy=false,familyBusy=false,activeQuery='';
+  let listRevision=0,selectionRevision=0,listCursor=null,familyCursor=null,listBusy=false,activeQuery='';
   const inFlight=new Map(),cacheKeys=new Set();
   let cacheEpoch=0;
   const scopeKey=()=>el('rosterScope').checked?'all':String(legion);

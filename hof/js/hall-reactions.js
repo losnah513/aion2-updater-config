@@ -193,7 +193,6 @@ function openReactionModal(item,anchor){
 }
 async function submitReaction(){
   if(!currentReactionItem||reactionSubmitting)return;
-  const submitBtn=document.getElementById("reactionSubmitBtn");
   const status=document.getElementById("reactionStatus");
   const input=document.getElementById("reactionComment");
   const comment=(input?.value||"").trim().slice(0,20);

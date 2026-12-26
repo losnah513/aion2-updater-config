@@ -3,7 +3,6 @@ function renderChicks(){const items=(hallData?.newChicks||[]);const card=documen
 function profileImageUrlFor(item){
   return String(item?.profileImageUrl||"").trim();
 }
-function reactionDataFor(item){const by=hallData?.reactionSummary?.byName||{};return by[item?.name]||{like:0,dislike:0,comments:[]}}
 
 const HOF_OFFICIAL_METRIC_ICONS=Object.freeze({
   enhance:'https://assets.playnccdn.com/static-aion2/characters/img/info/profile_level_icon_pc.png',
@@ -75,15 +74,6 @@ function hofMetricRawValue(item,metric){
   if(metric==='enhance')return hofFirstDefined(item.itemLevelDelta,item.item_level_delta,item.valueDelta,item.value_delta,item.value,'');
   return hofFirstDefined(item.value,'');
 }
-function hofMetricLabel(metric){
-  if(metric==='like')return '좋아요';
-  if(metric==='dislike')return '싫어요';
-  if(metric==='growth')return '성장량';
-  if(metric==='enhance')return '강화 수치';
-  if(metric==='pvp')return 'PVP 전투력';
-  if(metric==='pve')return 'PVE 전투력';
-  return '포인트';
-}
 function hofNormalizeName(value){
   return String(value||'').trim().replace(/\s+/g,'').toLowerCase();
 }
@@ -100,15 +90,6 @@ function hofFindMyMetric(metric){
   const serverResult=hallData?.myRanking?.[metric];
   if(serverResult&&Number(serverResult.rank||0)>0)return serverResult;
   return null;
-}
-function hofRankSummaryText(item,metric){
-  if(!item)return '';
-  const bits=[];
-  const server=hofServerName(item);
-  const cls=hofClassName(item);
-  if(server)bits.push(server);
-  if(cls)bits.push(cls);
-  return bits.filter(Boolean).join(' · ');
 }
 function hofRankPortrait(item,rank,size){
   const url=profileImageUrlFor(item);

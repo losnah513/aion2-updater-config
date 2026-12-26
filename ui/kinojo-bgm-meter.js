@@ -1,7 +1,6 @@
 // Web-only transport. The drawer's seek control owns playback and play accounting.
 const root = document.querySelector('.kinojo-home-bgm[data-home-bgm]');
 if (root?.querySelector('.bgm-rail') && root.querySelector('[data-bgm-time]')) {
-  const audio = root.querySelector('audio');
   const seek = root.querySelector('[data-bgm-seek]');
   const time = root.querySelector('[data-bgm-time]');
   const rail = root.querySelector('.bgm-rail');
