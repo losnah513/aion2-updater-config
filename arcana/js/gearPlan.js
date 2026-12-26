@@ -21,6 +21,13 @@ ArcanaApp.gearPlan = {
     return {capacity:n+Number(n<7&&(confirmed||inferred)),expanded:false};
   },
 
+  // Lower values are spent first. Match whole stat names, not critical
+  // resistance, damage amplification, or the separate attack increase stat.
+  statRank(label){
+    const name=String(label).normalize('NFKC').replace(/\s*[+-]?[\d,.]+%?\s*$/,'').replace(/\s/g,'');
+    return name==='공격력'?3:name==='치명타'?2:name==='명중'?1:0;
+  },
+
   priorities(key,job=ArcanaApp.state.currentClassKey){
     const core={
       Helmet:['강타','공격력 증가'],Shoulder:['치명타 피해 증폭','공격력 증가'],
@@ -66,6 +73,10 @@ ArcanaApp.gearPlan = {
       if (Object.hasOwn(this.gearNames,key)) {
         gear[key] = slots;
         gearMeta[key]={grade:part.grade,slots:slots.length+(part.engravingStats||part.stats||[]).length};
+        if(/^(Earring[12]|Necklace)$/.test(key)){
+          if(part.name)gearMeta[key].name=String(part.name);
+          if(/^https:\/\/assets\.playnccdn\.com\//.test(part.icon))gearMeta[key].icon=part.icon;
+        }
         stats[key] = part.engravingStats || part.stats || [];
         continue;
       }
@@ -232,7 +243,7 @@ ArcanaApp.gearPlan = {
         if(!skill||level!==1||protectedNames.has(skill))continue;
         const rate=policy?.passive(skill);
         if(!rate)continue;
-        options.push({from:skill+' +1',added,caution:rate.high,
+        options.push({from:skill+' +1',added,caution:rate.high,existingSkill:true,
           cost:(rate.high?100000:0)+Math.round(rate.count/rate.total*1000)});
       }
       for(const {name,value,added} of attrs){
@@ -240,13 +251,20 @@ ArcanaApp.gearPlan = {
         const rate=policy?.stat(this.gearNames[key],name);
         if(!rate)continue;
         options.push({from:[name,value].filter(v=>v!=null).join(' '),added,
-          cost:(clean(name)===clean(third)?30000:0)+Math.round(rate.count/rate.total*1000)});
+          // At most 20 edits in the two-passive search. One higher stat
+          // outweighs all lower tiers, including added-slot penalties.
+          cost:1e9*21**this.statRank(name)+(clean(name)===clean(third)?30000:0)+Math.round(rate.count/rate.total*1000)});
       }
-      // Reserve missing core slots, never spend an unopened engraving.
+      // Missing core stats may restrict new skill slots, but replacing an
+      // existing non-target skill never consumes another slot.
       const free=Math.max(0,totalSlots-core.length-gear[key].filter(x=>protectedNames.has(x.skill)).length);
-      const regular=options.filter(o=>!o.added).sort((a,b)=>a.cost-b.cost).slice(0,Math.max(0,maxBase-baseUsed));
-      const extra=options.filter(o=>o.added).sort((a,b)=>a.cost-b.cost);
-      options.splice(0,options.length,...regular.concat(extra).slice(0,free));
+      const replacements=options.filter(o=>o.existingSkill);
+      const regularSpace=Math.max(0,maxBase-baseUsed-replacements.filter(o=>!o.added).length);
+      const order=(a,b)=>a.cost-b.cost || Number(!!a.added)-Number(!!b.added);
+      const regular=options.filter(o=>!o.existingSkill&&!o.added).sort(order).slice(0,regularSpace);
+      const extra=options.filter(o=>!o.existingSkill&&o.added);
+      const attrsToSpend=regular.concat(extra).sort(order).slice(0,Math.max(0,free-replacements.length));
+      options.splice(0,options.length,...replacements.sort(order),...attrsToSpend);
       }
       if(collect){collect.push(...options);continue}
       const next=new Map(plans);
@@ -482,6 +500,7 @@ ArcanaApp.gearPlan = {
         m.ranking=[passiveFirst?'패시브 우선 → 액티브 16 확보 → 선호 순위별 20':'액티브 선호 순위', ...m.rows.map(r=>
           r.priority+'순위 '+r.skill+' · 예상 '+r.finalLevel+' / 목표 '+r.targetLevel+' · '+(r.achieved?'달성':r.shortage+' 부족'))];
         m.replacement=[];
+        let ringStatLoss=0;
         if(!blank){
           m.label=[mask?'반지 옵션 '+m.changes.rings+'곳 변경':'현재 반지 유지',
             ...m.label.split(' / ').filter(x=>!x.startsWith('반지 ')&&x!=='현재 세팅 유지')].join(' · ');
@@ -491,7 +510,9 @@ ArcanaApp.gearPlan = {
             const name='반지 '+(i+1);
             m.replacement.push(name);
             const key='ring'+(i+1);
-            const existing=[...(input.ringItems?.[key]?.options || original[i].map(x=>x.skill+' +'+x.level))];
+            const item=input.ringItems?.[key];
+            const existing=[...(item?.options || original[i].map(x=>x.skill+' +'+x.level))];
+            const firstStat=item?.statCount==null?0:existing.length-item.statCount;
             if(existing.length<caps[i])existing.push('확장 슬롯');
             const edits=m.edits.filter(e=>e.part===name);
             const used=new Set();
@@ -500,7 +521,15 @@ ArcanaApp.gearPlan = {
               let pos=existing.findIndex((x,n)=>x===edit.from&&!used.has(n));
               if(edit.from==='빈 슬롯'){
                 pos=existing.findIndex((x,n)=>x==='확장 슬롯'&&!used.has(n));
-                if(pos<0)pos=existing.findIndex((x,n)=>!used.has(n)&&!slots.some(y=>x===y.skill+' +'+y.level)&&!edits.some(e=>e.from===x));
+                if(pos<0)pos=existing.findIndex((x,n)=>x==='빈 슬롯'&&!used.has(n));
+                if(pos<0){
+                  for(const [n,x] of existing.entries()){
+                    if(used.has(n)||original[i].some(y=>x===y.skill+' +'+y.level))continue;
+                    if(n<firstStat)continue;
+                    if(pos<0||this.statRank(x)<this.statRank(existing[pos]))pos=n;
+                  }
+                  if(pos>=0)ringStatLoss+=15**this.statRank(existing[pos]);
+                }
                 if(pos>=0)edit.from=existing[pos];
               }
               if(pos>=0){
@@ -511,7 +540,7 @@ ArcanaApp.gearPlan = {
             }
           });
         }
-        candidates.push({route,scenario,match,ringCaps});
+        candidates.push({route,scenario,match,ringCaps,ringStatLoss});
       }
       return candidates;
     };
@@ -519,7 +548,7 @@ ArcanaApp.gearPlan = {
       const x=a.route.meta,y=b.route.meta;
       const priority=this.compareLevels(steps,y.rows.map(r=>r.finalLevel),x.rows.map(r=>r.finalLevel));
       return priority || x.changes.gear-y.changes.gear || x.changes.cards-y.changes.cards ||
-        x.changes.total-y.changes.total;
+        x.changes.total-y.changes.total || a.ringStatLoss-b.ringStatLoss;
     };
     const base=search(0);
     const selected=blank?base:[base[0]];
@@ -600,11 +629,13 @@ ArcanaApp.gearPlan = {
 
   // Enumerate one skill's legal distribution, then fit all selected skills
   // into the same card slots and growth points. Unselected options stay when possible.
-  solve({cards, rings, gear, allocation, policy, targets, pools, types, manual = false, ringCaps, witness, limit = 1600000}) {
+  solve({cards, rings, ringItems, gear, allocation, policy, targets, pools, types, manual = false, ringCaps, witness, limit = 1600000}) {
     const parts = [...types,'ring1','ring2'];
     const original = parts.map(k => (cards[k] || rings[k] || []).filter(x=>x.skill));
     const caps = original.map((list,i) => i<6 ? 4 : (ringCaps?.[i-6] ?? (list.length || (manual ? 6 : 0))));
     const baseline = original.map(list => new Map(list.map(x=>[x.skill,x.level])));
+    // Do not keep an optional ring skill at the expense of a stat slot.
+    const keepCaps=parts.map((part,i)=>i<6?caps[i]:Math.max(0,caps[i]-(ringItems?.[part]?.statCount||0)));
     const names = new Set(targets.map(t=>t.skill));
     // Keep high-adoption unselected skills when equally costly slots compete.
     const keepScore=new Map(original.flat().map(s=>[s.skill,policy?.keepScore(s.skill)??0]));
@@ -716,7 +747,7 @@ ArcanaApp.gearPlan = {
           }
           let left=5-growth[i];
           for(const slot of other[i]){
-            if(list.length===caps[i])break;
+            if(list.length>=keepCaps[i])break;
             if(slot.level-1<=left){ list.push(slot); left-=slot.level-1; }
             else {list.push({skill:slot.skill,level:left+1});left=0;}
           }

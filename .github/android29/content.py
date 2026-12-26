@@ -166,6 +166,9 @@ def without_web_meter(web):
 
 def packaged_source(path, web):
     """Keep web-only assets out of the offline wrappers."""
+    if path == "arcana/index.html":
+        # The offline solver is refreshed by the signed content manifest.
+        web = web.replace(b'js/gearPlan.js?v=2026122610', b'js/gearPlan.js?v=2026122324')
     if path.endswith('index.html'):
         web = web.replace(b'<script defer src="../ui/kinojo-orbit.js?v=2026122602"></script>\n', b'')
         web = without_web_meter(web)
@@ -231,8 +234,21 @@ GUIDE_MODULE = "arcana/js/guideShare.js"
 def without_web_guides(path, current):
     if path not in GUIDE_HOSTS:
         return current
-    return merge("web-guides/" + path, git("show", f"{GUIDE_WEB}^:{path}"),
-                 git("show", f"{GUIDE_WEB}:{path}"), current)
+    before = git("show", f"{GUIDE_WEB}^:{path}")
+    after = git("show", f"{GUIDE_WEB}:{path}")
+    # Preserve accessory tabs in the offline editor but omit their web-only
+    # link state together with the rest of the guide bridge.
+    if path == "arcana/js/skillSelector.js":
+        bridge = rb'(?ms)^ const guides=A[.]guides=A[.]guideShare\(A,\{.*?^ \}\)$'
+        match = re.search(bridge, current)
+        if match:
+            after = re.sub(bridge, lambda _: match[0], after)
+    if path == "arcana/index.html":
+        tag = rb'js/skillSelector[.]js[?]v=\d+'
+        match = re.search(tag, current)
+        if match and match[0] not in after:
+            after = re.sub(tag, match[0], after)
+    return merge("web-guides/" + path, before, after, current)
 
 
 def legacy_source(path):

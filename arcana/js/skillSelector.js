@@ -1426,19 +1426,41 @@ function installLookup(container,controls,mine,form,board=false){
  }
  const refItem=k=>C.recommendedItem(k,C.rankedSet())
  const changes=rows=>rows.filter(x=>x.status==='변경'||x.status==='자유 선택'&&x.from!=='—').length
- function comparisons(isRing,index){
-   const m=result(),rows=rowsFor(isRing,index),type=S.arcanaTypes[index],title=node('h3','',isRing?'반지 '+(index+1):currentName(type))
-   const before=isRing?equipped().ringItems?.[keys[index]]?.capacity:0
+ const accessories={ear:['Earring1','Earring2'],neck:['Necklace'],ring:keys}
+ let accessory='ring',earIndex=0,accessoryOwner
+ function accessoryRows(key){
+   const eq=equipped(),edits=(result()?.edits||[]).filter(e=>e.part===G.gearNames[key])
+   const skills=(eq.gear?.[key]||[]).map(x=>({from:fmt(x),added:!!x.added}))
+   const attrs=(eq.stats?.[key]||[]).map(x=>({from:[x.name,x.value].filter(v=>v!=null).join(' '),added:!!x.added,stat:true}))
+   const rows=skills.concat(attrs).sort((a,b)=>Number(a.added)-Number(b.added))
+   for(const edit of edits){
+     const added=edit.from.endsWith(' (추가 슬롯)')
+     const from=edit.from.replace(/ \([^()]+\)$/,'')
+     const row=rows.find(r=>!r.to&&r.from===from&&r.added===added)
+     if(row){row.to=edit.to;row.status='변경'}
+   }
+   return rows
+ }
+ function comparisons(isRing,index,gearKey){
+   const m=result(),rows=gearKey?accessoryRows(gearKey):rowsFor(isRing,index),type=S.arcanaTypes[index],title=node('h3','',gearKey?G.gearNames[gearKey]:isRing?'반지 '+(index+1):currentName(type))
+   const before=isRing&&!gearKey?equipped().ringItems?.[keys[index]]?.capacity:0
    if(!isRing&&m&&refItem(type).changed)title.append(node('span','arrow','›'),node('b','blue',refItem(type).name))
    const caption=isRing?'각인 '+(before&&before<rows.length?before+' → ':'')+rows.length+'칸':'성장 포인트 '+rows.reduce((n,x)=>n+Math.max(0,Number((m?x.to:x.from)?.match(/\+(\d+)$/)?.[1]||0)-1),0)+' / 5'
    const content=box('panel content',box('plate',title,node('small','',caption)))
+   if(gearKey&&!rows.length){
+     content.querySelector('.plate small').textContent=''
+     content.append(node('p','accessoryEmpty','확인된 장신구 옵션이 없습니다.'))
+     return content
+   }
    if(m)content.append(box('compare top',node('span','','현재 옵션'),node('span'),node('span','','추천 옵션')))
    const area=isRing?box('slots'):content
    for(const [j,r] of rows.entries()){
-     const num=node('strong','',j+1),old=option(r.from,isRing)
+     const num=node('strong','',j+1),old=r.stat?box('option',r.from):option(r.from,isRing)
+     if(r.added){num.title='추가 슬롯';num.className='extraSlot';num.setAttribute('aria-label',(j+1)+'번 추가 슬롯')}
      if(!m){area.append(box('compare single',num,old,node('span')));continue}
      const change=r.status==='변경'||r.status==='자유 선택'&&r.from!=='—'
-     area.append(box('compare'+(change?' diff':''),box('option',num,old),box('tag',change?'변경':r.status==='확인 필요'?'확인':'유지'),box('to',option(r.status==='자유 선택'?'자유 선택':r.to,isRing))))
+     const next=r.stat&&!change?box('option',r.from):option(r.status==='자유 선택'?'자유 선택':r.to||r.from,isRing)
+     area.append(box('compare'+(change?' diff':''),box('option',num,old),box('tag',change?'변경':r.status==='확인 필요'?'확인':'유지'),box('to',next)))
    }
    if(isRing){
      for(let i=rows.length;i<8;i++)area.append(inactiveSlot(i+1))
@@ -1448,32 +1470,102 @@ function installLookup(container,controls,mine,form,board=false){
    content.append(box('foot',node('b','',!m?'장착 중':!isRing&&refItem(type).changed?'세트 변경':n?isRing?'각인 변경':'새로 제작':'현재 구성 유지'),node('span',n?'blue':'',m?n+'개 변경':'보유 옵션 '+rows.filter(x=>x.from!=='—').length+' / '+rows.length)))
    return content
  }
+ skin.textContent+=`
+ #ring .accessoryTabs{display:flex;align-items:center;min-width:0;gap:2px}
+ #ring .accessoryTabs button{position:relative;white-space:nowrap;color:#667793;font-size:clamp(13px,1.4vw,16px);padding:7px 12px}
+ #ring .accessoryTabs .on{color:#095bdb;background:#e3edff}
+ #ring .accessoryTabs button[data-changed]::after{content:"";background:#1767eb;border:1px solid white;border-radius:50%;position:absolute;width:6px;height:6px;right:3px;top:4px}
+ #ring .accessoryHead{gap:4px}
+ #ring .accessoryHead .chip{white-space:nowrap}
+ #ring .pair.solo,#ring .ringCols.solo{grid-template-columns:minmax(0,1fr)}
+ #ring .solo .equip.on::after{display:none}
+ #ring .accessoryIcon{width:34px;height:38px;flex:none;color:#416db4}
+ #ring .accessoryEmpty{text-align:center;color:#65758b;padding:28px 8px;font-size:13px}
+ #ring .extraSlot{color:#1663d5}
+ #ring .extraSlot::after{content:'+';vertical-align:super;font-size:9px}
+ #ring .accessoryName{min-width:0}
+ #ring .accessoryName small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #card button.gearRow{width:100%;text-align:left;color:inherit;border-radius:6px}
+ #card button.gearRow b{color:#145ec8;text-decoration:underline;text-underline-offset:3px}
+ @media(max-width:410px),(min-width:1050px) and (max-width:1200px){
+   #ring .accessoryTabs button{font-size:13px;padding:7px 9px}
+   #ring .accessoryHead .chip{font-size:11px;padding:5px 6px}
+   #ring .accessoryIcon{width:24px;height:30px}
+ }
+ `
+ function accessoryHeading(m){
+   const tabs=box('accessoryTabs')
+   tabs.setAttribute('role','group');tabs.setAttribute('aria-label','장신구 선택')
+   let count=0
+   for(const [key,label] of [['ear','귀걸이'],['neck','목걸이'],['ring','반지']]){
+     const n=key==='ring'?m?.changes.rings||0:accessories[key].reduce((sum,k)=>sum+changes(accessoryRows(k)),0)
+     const b=btn(label,()=>{
+       if(accessory===key)return
+       accessory=key
+       if(key==='ear'&&m)earIndex=changes(accessoryRows('Earring1'))?0:changes(accessoryRows('Earring2'))?1:earIndex
+       ringView()
+       middle.querySelector('.accessoryTabs .on')?.focus({preventScroll:true})
+     },'',key===accessory)
+     b.title=label+(m?' · '+n+'곳 변경':'')
+     if(n)b.dataset.changed=''
+     if(key===accessory)count=n
+     tabs.append(b)
+   }
+   const info=accessory==='ring'&&m?.expansion?btn('영혼각인 필수 ›',()=>detail('분석 가이드',guidePanel()),'chip'):chip(!m?'현재 장비':count?count+'곳 변경':'모두 유지')
+   return box('heading accessoryHead',tabs,info)
+ }
+ function jewelryIcon(key){
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+   svg.setAttribute('viewBox','0 0 36 40');svg.setAttribute('class','accessoryIcon');svg.setAttribute('aria-hidden','true')
+   const neck=key==='Necklace'
+   svg.innerHTML='<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">'+
+     (neck?'<path d="M3 5Q4 21 18 25Q32 21 33 5M7 4Q8 16 18 19Q28 16 29 4"/><path fill="#b3e2ff" d="M18 23l6 7-6 7-6-7z"/>':
+       '<circle cx="18" cy="8" r="4" fill="#b3e2ff"/><path d="M18 12C-4 39 40 39 18 12Z"/><path fill="#b3e2ff" d="M18 19l4 6-4 6-4-6z"/>')+'</g>'
+   return svg
+ }
  function ringView(){
+   if(accessoryOwner!==S.importedCharacter){accessoryOwner=S.importedCharacter;accessory='ring';earIndex=0}
    const pair=box('pair'),m=result()
+   const title=accessoryHeading(m)
+   if(accessory!=='ring'){
+     const group=accessories[accessory],active=accessory==='neck'?0:earIndex
+     if(group.length===1)pair.classList.add('solo')
+     for(const [i,k] of group.entries()){
+       const item=equipped().gearMeta?.[k],rows=accessoryRows(k),n=changes(rows)
+       const b=btn('',()=>{if(active!==i){earIndex=i;ringView()}},'equip',i===active)
+       const desc=box('accessoryName',node('b','',G.gearNames[k]))
+       if(n)desc.append(node('span','flag',n+'곳 변경'))
+       const name=item?.name||(!rows.length?'장비 정보 없음':'패시브·스탯 옵션')
+       desc.append(node('small','',name));b.title=name
+       if(item?.icon)art(b,item)
+       if(!b.childElementCount)b.append(jewelryIcon(k))
+       b.append(desc);pair.append(b)
+     }
+     return layoutRings(title,pair,i=>comparisons(true,i,group[i]),null,active)
+   }
    for(const [i,k] of keys.entries()){
      const item=equipped().ringItems?.[k],b=btn('',()=>{if(ri!==i){ri=i;ringView()}},'equip',ri===i),n=changes(rowsFor(true,i))
      art(b,item);const desc=box('',node('b','','반지 '+(i+1)))
      if(n)desc.append(node('span','flag',n+'곳 변경'))
      desc.append(node('small','',item?.name||'장비 정보 없음'));b.append(desc);pair.append(b)
    }
-   const title=heading('반지 스킬 옵션',m?.expansion?btn('영혼각인 필수 ›',()=>detail('분석 가이드',guidePanel()),'chip'):chip(!m?'현재 장비':m.changes.rings?m.changes.rings+'곳 변경':'모두 유지'))
    layoutRings(title,pair,i=>comparisons(true,i),m)
  }
- function layoutRings(title,pair,make,m){
+ function layoutRings(title,pair,make,m,active=ri){
    const build=i=>{
      const content=make(i)
      if(m?.expansion&&rowsFor(true,i).some(x=>x.from==='확장 슬롯'))content.querySelector('.foot b').textContent='확장 후 기준'
      return content
    }
    if(split.matches){
-     const columns=box('ringCols')
+     const columns=box(pair.children.length===1?'ringCols solo':'ringCols')
      Array.from(pair.children).forEach((b,i)=>{
        const label=box('ringLabel',...b.childNodes)
        const content=build(i);label.append(node('small','cap',content.querySelector('.plate small')?.textContent||''))
        columns.append(box('ringSide',label,content))
      })
      middle.replaceChildren(title,columns)
-   }else middle.replaceChildren(title,pair,build(ri))
+   }else middle.replaceChildren(title,pair,build(active))
    fade(middle)
  }
  function passiveBox(){
@@ -1486,7 +1578,17 @@ function installLookup(container,controls,mine,form,board=false){
        items.append(goal)
        if(!r.achieved)items.append(node('div','whyText',[r.reason,r.tip].filter(Boolean).join(' · ')))
      }
-     for(const e of edits)items.append(box('gearRow',node('b','',e.part),node('span','',e.from),node('i','','→'),node('span','blue',e.to)))
+     for(const e of edits){
+       const key=['Earring1','Earring2','Necklace'].find(k=>G.gearNames[k]===e.part)
+       const row=key?btn('',()=>{
+         accessory=key==='Necklace'?'neck':'ear'
+         if(accessory==='ear')earIndex=key==='Earring2'?1:0
+         switchPage('ring');ringView()
+         middle.querySelector('.accessoryTabs .on')?.focus({preventScroll:true})
+       },'gearRow'):box('gearRow')
+       row.append(node('b','',e.part),node('span','',e.from),node('i','','→'),node('span','blue',e.to))
+       items.append(row)
+     }
      if(!edits.length)items.append(node('p','','장비 옵션을 그대로 유지해요.'))
    }
    const panel=box('panel passivePanel',box('plate',node('h3','','패시브 장비 옵션'),chip(edits.length+'곳 변경')),items)
@@ -1645,7 +1747,7 @@ function installLookup(container,controls,mine,form,board=false){
    }
    const pane=box('panel content',box('plate',node('h3','','\u00a0')),line(1),line(2),line(3),line(4),foot())
    right.replaceChildren(heading('보유 아르카나',node('span')),box('rail',tabs,pane),box('panel passivePanel',box('plate',node('h3','','패시브 장비 옵션'))))
-   nav.children[1].textContent='반지';nav.children[2].textContent='아르카나'
+   nav.children[1].textContent='장신구';nav.children[2].textContent='아르카나'
    actions.replaceChildren(emptyButton('저장',''),emptyButton('분석 시작','primary'),emptyButton('초기화','plain'))
    measure()
  }
@@ -1654,8 +1756,13 @@ function installLookup(container,controls,mine,form,board=false){
  let pendingView
  const guides=A.guides=A.guideShare(A,{
    node,box,btn,detail,dialog:dialogBox,setTargets:targets,passives:selected,
-   readView:()=>({pass,ri,ci,page}),
-   restoreView:v=>{pendingView=v;refreshView()}
+   readView:()=>({pass,ri,ci,page,accessory,earIndex}),
+   restoreView:v=>{
+     accessoryOwner=S.importedCharacter
+     accessory=Object.hasOwn(accessories,v.accessory)?v.accessory:'ring'
+     earIndex=v.earIndex===1?1:0
+     pendingView=v;refreshView()
+   }
  })
  skin.textContent+=`
  .guideCompare{display:grid;gap:12px;overflow-wrap:anywhere}
@@ -1756,7 +1863,7 @@ function installLookup(container,controls,mine,form,board=false){
 `),bar)
    }
    skillView();ringView();right.replaceChildren();cardView()
-   nav.children[1].textContent='반지'+(m?.expansion?' · 확장':m?.changes.rings?' · 변경':'')
+   nav.children[1].textContent='장신구'+(m?.expansion?' · 확장':m?.changes.rings||m?.edits.some(e=>/^(귀걸이 [12]|목걸이)$/.test(e.part))?' · 변경':'')
    nav.children[2].textContent='아르카나'+(m?' · '+right.querySelectorAll('.dot').length:'')
    const save=btn(m?(guides.changed()?'수정본 복사':'링크 복사'):'저장',()=>m?guides.copy():id('SaveAll').click())
    const analyze=btn(m?'목표 수정':run.textContent,()=>{if(m){A.app.resetRecommendation();switchPage('skills');refreshView()}else run.click()},'primary')
