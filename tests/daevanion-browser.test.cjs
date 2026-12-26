@@ -34,8 +34,9 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(await page.locator('#tabs button,#grid g').count(),0);
     assert.equal(await page.locator('#points').inputValue(),'');
     assert(await page.locator('#points').isDisabled());
-    assert.deepEqual(await page.locator('#tabs span').allTextContents(),require('../daevanion/data/boards.json').map(b=>b.name));
-    for(const id of ['mode','quick','expand','compare']) assert(await page.locator('#'+id).isVisible());
+    assert.deepEqual(await page.locator('#tabs span').allTextContents(),require('../daevanion/data/boards.json').map(b=>b.name).concat(['아리엘','아스펠','마르쿠탄','유스티엘']));
+    for(const id of ['expand','compare']) assert(await page.locator('#'+id).isHidden(),id);
+    if(await page.isVisible('#dvSync')) assert.match(await page.textContent('#dvSync'),/재시도/);
   }
   const sizes=[[1920,910],[1280,664],[1302,862],[375,667],[1920,902],[1366,768],[1024,768],[768,920],[390,844],[320,800]];
   const initial=new Map();
@@ -49,7 +50,7 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   for(const [w,h] of sizes) initial.set(w+"x"+h,await layout(w,h));
   await empty();
-  for(const selector of ['#tabs span','#quick button','.prompt b']){
+  for(const selector of ['#tabs span','.prompt b']){
     const target=page.locator(selector).first();
     await target.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const rect=await target.boundingBox();
@@ -152,7 +153,8 @@ server.listen(0,'127.0.0.1',async()=>{
     const summary=await page.textContent('#info');
     await node.scrollIntoViewIfNeeded();
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    if(touch)await node.tap();else await node.hover();
+    // Keep the emulated mouse off the enlarged grid during touch tests.
+    if(touch){await page.mouse.move(1,1);await node.tap()}else await node.hover();
     await tip.waitFor({state:'visible',timeout:2000});
     const box=await tip.boundingBox(), anchor=await node.boundingBox(), view=page.viewportSize();
     assert.equal(await page.textContent('#nodeTip strong'),(await node.getAttribute('aria-label')).split(' · ')[0]);
@@ -168,7 +170,16 @@ server.listen(0,'127.0.0.1',async()=>{
     const switcher=await page.locator('#kjSwitch').boundingBox();
     assert(switcher.x+switcher.width<=heading.x+heading.width+1);
     assert(await page.isDisabled('#dvSync'));
-    if(width>=931){
+    const orbit=await page.locator('#workspace.orbWeb').count();
+    if(orbit){
+      const player=await page.locator('[data-home-bgm]').first().boundingBox()
+      const grid=await page.locator('#grid').boundingBox()
+      const tabs=await page.locator('#tabs').boundingBox()
+      assert(tabs.y+tabs.height<=grid.y+1 || tabs.x+tabs.width<=grid.x+1)
+      assert(grid.y+grid.height<=(player?.y??height)+1,JSON.stringify({width,height,grid,player}))
+      assert.equal(await page.locator('#tabs button').count(),9)
+      assert.equal(await page.locator('.orbSide:visible').count(),width>=960?1:0)
+    }else if(width>=931){
       const bottom=await page.evaluate(()=>parseFloat(getComputedStyle(document.body).paddingBottom));
       assert(Math.abs(actual['.board'][1]+actual['.board'][2]-(height-bottom-4))<1);
     }
@@ -181,26 +192,37 @@ server.listen(0,'127.0.0.1',async()=>{
       const h=el.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
       return w>=640 && h>=380 && w/h>=1.1;
     });
-    if(sideTabs){
+    if(!orbit&&sideTabs){
       const expand=await page.locator('#expand').boundingBox();
       const legend=await page.locator('.legend').boundingBox();
       assert(tabs.x+tabs.width<boardGrid.x && expand.x+expand.width<boardGrid.x);
       assert(expand.y+expand.height<legend.y || expand.x+expand.width<legend.x);
       if(width===1920 && height===910)assert(boardGrid.width>=actual['.board'][1]-32);
     }else{
-      assert(tabs.y+tabs.height<=boardGrid.y);
+      assert(tabs.y+tabs.height<=boardGrid.y+1 || tabs.x+tabs.width<=boardGrid.x+1);
     }
     const [w,h]=actual['#grid'];
     const stage=await page.locator('.stage').boundingBox();
     assert(w<=stage.width+1 && w>0 && Math.abs(w-h)<1);
     assert(actual['#grid'][2]>=0 && actual['#grid'][2]+h<=height-56,'all 15 rows above the music bar');
     if(width>640)assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
-    for(const [key,rect] of Object.entries(actual)){
+    if(orbit){
+      const first=initial.get(width+"x"+height)['.board']
+      assert(Math.abs(first[0]-actual['.board'][0])<1)
+      assert(await page.isVisible('.orbShortcut'))
+    }else for(const [key,rect] of Object.entries(actual)){
       assert(rect.every((x,i)=>Math.abs(x-initial.get(width+"x"+height)[key][i])<1),width+'px '+key+' moved: '+initial.get(width+"x"+height)[key]+' -> '+rect);
     }
     console.log(width,'stable panels, board width',w);
 
-    if(width===1302){
+    if(orbit && [1302,1366,390].includes(width)){
+      await page.click('.orbShortcut')
+      assert(await page.isVisible('.orbSettings[open] #points'))
+      assert.equal(await page.locator('#points').evaluate(e=>!!e.closest('[inert]')),false)
+      await page.click('.orbClose')
+      assert(await page.isHidden('.orbSettings'))
+    }
+    if(!orbit && width===1302){
       const motion=await page.evaluate(async()=>{
         const section=id=>document.getElementById(id).closest('section');
         const h=()=>section('settingsBody').offsetHeight;
@@ -218,7 +240,7 @@ server.listen(0,'127.0.0.1',async()=>{
       await page.click('[aria-controls="settingsBody"]');
       await page.waitForFunction(()=>!document.querySelector('.panels').getAnimations({subtree:true}).length);
     }
-    if(width===1366 || width===390){
+    if(!orbit && (width===1366 || width===390)){
       for(const id of ['skills','common','helpBody','unique']){
         await page.click('[aria-controls="'+id+'"]');
         assert.equal(await page.locator('.panelToggle[aria-expanded=true]').count(),1);
@@ -239,15 +261,18 @@ server.listen(0,'127.0.0.1',async()=>{
     await tooltip(width<=768,113);
     await tooltip(width<=768,225);
     await page.click('#expand');
+    await page.waitForTimeout(250);
     const modal=await page.locator('#viewer').boundingBox();
     const grid=await page.locator('#grid').boundingBox();
-    assert(grid.width>w && grid.y>=0 && grid.y+grid.height<=height+1);
+    assert(grid.width>w && grid.y>=0 && grid.y+grid.height<=height+1,JSON.stringify({width,height,grid,w}));
     if(width<=768)assert(Math.abs(modal.height-height)<0.01);
     assert(await page.evaluate(()=>document.querySelector('#viewer').scrollWidth<=document.querySelector('#viewer').clientWidth));
     if(width===1366)await gestures();
     if(process.env.DV_SHOTS)await page.screenshot({path:'../dvmodal'+width+'.png'});
     await tooltip(width<=768,113);
     await page.click('#zoom');
+    await page.mouse.move(1,1);
+    await page.waitForTimeout(300);
     assert.equal(await page.locator('#grid').evaluate(g=>g.viewBox.baseVal.width),255);
     await tooltip(width<=768,113);
     if(width>768)await page.keyboard.press('Escape');else await page.click('#collapse');
@@ -256,10 +281,12 @@ server.listen(0,'127.0.0.1',async()=>{
     if(process.env.DV_SHOTS)await page.screenshot({path:'../dvboard'+width+'.png'});
   }
   await page.setViewportSize({width:1360,height:920});
+  if(await page.isVisible('.orbShortcut'))await page.click('.orbShortcut');
   await page.locator('#points').fill('0');assert.equal(await page.locator('#grid .active').count(),1);
   await page.locator('#quick button').last().click();
   await page.selectOption('#mode','0');
-  for(let b of await page.locator('#tabs button').all()){await b.click();assert.equal(await page.locator('#grid .active.Unique').count(),8)}
+  if(await page.isVisible('.orbClose'))await page.click('.orbClose');
+  for(let b of await page.locator('#tabs button:not(.orbSpecial)').all()){await b.click();assert.equal(await page.locator('#grid .active.Unique').count(),8)}
   await page.check('#numbers');
   await page.click('#expand');
   await page.locator('#tabs button').first().click();

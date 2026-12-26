@@ -64,9 +64,9 @@ function installOrbit(w){
   }
   return 'url('+c.toDataURL()+')'
  })
- const selectors='#kinojoCodeRequestLookupBtn,#numbers:checked,.orbShortcut,.orbActive,#kjLogin,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome,#dvHero,#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry,.kjFlow>i,.kj-refresh-hero,.kj-refresh-track span,.kj-refresh-line>i,#compare button[aria-pressed=true],.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
+ const selectors='#kinojoCodeRequestLookupBtn,#numbers:checked,.orbShortcut,.orbActive,#kjLogin,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome:not([data-flow]),#dvHero:not([data-flow]),#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry:not([data-flow]),.kjFlow>i,.kj-refresh-hero,.kj-refresh-track span,.kj-refresh-line>i,.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
  const shadowSelectors='#actions .primary,#mobileNav button[aria-pressed=true],.meter>*,.compare.diff>.tag,.types button[aria-pressed=true]'
- const paintCSS=`background-color:#074cb3!important;background-image:${layers.join(',')},radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:${'640px 700px,'.repeat(5)}var(--ow,100vw) var(--oh,100vh),var(--ow,100vw) var(--oh,100vh)!important;background-position:${speeds.map((k,i)=>'calc(var(--ox,0px) + var(--x'+i+',0px)) calc(var(--oy,0px) + var(--y'+i+',0px))').join(',')},var(--ox,0px) var(--oy,0px),var(--ox,0px) var(--oy,0px)!important;color:white!important;text-shadow:0 1px 3px #052b7566`
+ const paintCSS=`background-color:#074cb3!important;background-image:${layers.join(',')},radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:${'640px 700px,'.repeat(5)}var(--ow,100vw) var(--oh,100vh),var(--ow,100vw) var(--oh,100vh)!important;background-position:${speeds.map((k,i)=>'calc(var(--ox,0px) + var(--x'+i+',0px) + var(--kj-star-x,0px) * '+(k/36)+') calc(var(--oy,0px) + var(--y'+i+',0px) + var(--kj-star-y,0px) * '+(k/36)+')').join(',')},var(--ox,0px) var(--oy,0px),var(--ox,0px) var(--oy,0px)!important;color:white!important;text-shadow:0 1px 3px #052b7566`
  const rule=sel=>'@layer kj-orbit { :is(#orbA#orbB#orbC,'+sel+'){'+paintCSS+'}}'
  style(d.head,rule(selectors.replace(',#app .toggle.on',''))+`
  @layer kj-orbit{
@@ -75,19 +75,7 @@ function installOrbit(w){
  html body .kjFlow>i:before,html body #dvHero:before,html body #dvHero:after,html body #kjLogin:after,html body #app .hero .tag:before{background-image:none!important}
  }`)
  style(d.head,`@layer kj-orbit {
- #kinojoLoginModal .kinojo-login-card{width:min(405px,93vw)!important;padding:22px!important;border-radius:24px!important;border:0!important;background:white!important;color:#152c4c!important;max-height:92dvh!important;overflow-y:auto}
- #kinojoLoginModal .kinojo-login-kicker{display:none!important}
- #kinojoLoginModal #kinojoLoginTitle{display:flex;align-items:center;gap:11px;font-size:21px!important;font-weight:800!important;margin:0 0 16px!important}
- #kinojoLoginModal #kinojoLoginTitle:before{content:"";background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23195fd1' stroke-width='2'%3E%3Cpath d='M10 14a6 6 0 1 0-1-4l-7 7v5h4v-3h3z'/%3E%3Ccircle cx='16' cy='7' r='1'/%3E%3C/svg%3E");background-size:23px;background-position:center;background-repeat:no-repeat;display:grid;place-items:center;color:#125dc1;width:38px;height:38px;background-color:#edf4ff;border-radius:12px;font-size:26px}
- #kinojoLoginModal #kinojoLoginCloseBtn{position:absolute!important;top:19px!important;right:18px!important;background:#eef4fc!important;color:#425a77!important;width:36px!important;height:36px!important;border-radius:50%!important;border:0!important}
- #kinojoLoginModal #kinojoLoginCodeInput{height:50px!important;text-align:center!important;border-radius:14px!important;border:1px solid #abc7ea!important;box-shadow:none!important;font-size:20px!important}
- #kinojoLoginModal #kinojoLoginCodeInput:focus{border:2px solid #2669e7!important}
- #kinojoLoginModal #kinojoLoginOtp{gap:6px!important;margin:10px 0!important}
- #kinojoLoginModal #kinojoLoginOtp span{border-radius:10px!important;display:grid!important;place-items:center;font-size:19px!important;height:44px!important;box-shadow:none!important;background:#f2f6fc!important;border:1px solid #dae4f3!important}
- #kinojoLoginModal #kinojoLoginOtp span.filled{background:#e0eeff!important;border-color:#75a1ec!important;color:#154793!important}
- #kinojoLoginModal button.kinojo-login-submit,#kinojoCodeRequestPanel .kinojo-code-request-row,#kinojoCodeRequestPanel input,#kinojoCodeRequestLookupBtn,#kjChoice,#kjChoice .kjFields>button,#kjChoice form{border-radius:13px!important}
- #kinojoLoginModal #kinojoLoginStatus:empty{min-height:0!important;margin:0!important}
- #kinojoLoginModal #kinojoCodeRequestPanel{margin-top:14px!important;padding-top:12px!important}
+ #kjChoice .kjFields>button,#kjChoice form{border-radius:13px!important}
  #kjChoice{border-radius:22px!important}
  }`)
  const decorateLogin=()=>{const heading=$('#kinojoLoginTitle');if(heading?.textContent==='PASS KEY')heading.textContent='패스키 로그인'}
@@ -115,6 +103,19 @@ function installOrbit(w){
   if(shadow&&shadow!==sr){
    sr=shadow;observe(sr)
    style(sr,rule(shadowSelectors)+`
+   #actions#actions{border:1px solid #d9e6fb!important;border-radius:17px!important;background:white!important;box-shadow:0 3px 12px #18366a0a}
+   #actions#actions button{border-radius:12px!important}
+   #skills .skill.analyzed>span:nth-child(3){color:#135bd0;font-weight:800;background:#e9f2ff;border-radius:7px;padding:4px 0}
+   #skills .skill.analyzed>span.dec:nth-child(3){color:#b14535;background:#fff0ea}
+   #workspace :is(#ring,#card) .compare:not(.single)>.option>.option{justify-content:flex-end!important}
+   #workspace .compare .option>.icon{flex:none}
+   @media(max-width:520px){
+    #workspace #card .compare:not(.single)>.option>strong{display:none}
+    #workspace #card .compare:not(.single) .optionName{white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}
+   }
+   @media(max-height:480px) and (min-width:640px) and (max-width:1049px){
+    #actions#actions{padding:1px 4px!important;align-self:center}
+   }
    #actions#actions{display:grid!important;grid-template-columns:1fr 1.36fr 1fr!important;gap:6px!important;width:min(100%,540px)!important;justify-self:center!important;margin-inline:auto!important;padding:4px 6px!important;box-sizing:border-box}
    #actions#actions button{min-width:0!important;height:42px!important;min-height:40px!important;padding:3px!important}
    @media(min-width:640px) and (max-width:1049px) and (max-height:480px){
@@ -127,7 +128,7 @@ function installOrbit(w){
    #workspace .compare:not(.single)>.option{justify-content:flex-end!important;text-align:right;padding:0!important}
    #workspace .compare:not(.single)>.option>strong{margin-right:auto}
    #workspace .compare:not(.single)>.option>.option{display:flex!important;flex-direction:row!important;justify-content:flex-end!important;text-align:right!important;margin:0!important;gap:3px!important}
-   #workspace .compare:not(.single)>.option>.option>span{order:-1}
+   #workspace .compare:not(.single)>.option>.option>.optionName{order:-1}
    #workspace .compare:not(.single)>.to{padding:0!important}
    #workspace .compare:not(.single)>.to>.option{display:flex!important;justify-content:flex-start!important;gap:3px!important}
    #workspace .compare:not(.single)>.to .rank{order:-2}
@@ -172,7 +173,7 @@ html body .dv #workspace .board{background:transparent!important;border:0!import
 html body .dv #workspace .board>.line{justify-content:flex-end!important}
 html body .dv #workspace #tabs{background:white!important;border-radius:16px!important;border:1px solid #dae5f5!important;gap:5px!important;padding:5px!important}
 html body .dv #workspace #tabs#tabs button{border:0!important;border-radius:11px!important;display:flex!important;align-items:center!important;background:white!important;color:#294562!important}
-html body .dv #workspace .board:not(.orbExtra) #tabs#tabs button[aria-pressed=true],html body .dv #workspace .orbExtra #tabs#tabs .orbSpecial[aria-pressed=true]{background:#e6f1ff!important;color:#005cc6!important}
+html body .dv #workspace .board:not(.orbExtra) #tabs#tabs button[aria-pressed=true],html body .dv #workspace .orbExtra #tabs#tabs .orbSpecial[aria-pressed=true]{background:transparent!important;color:#075fc4!important;box-shadow:none!important}
 html body .dv #workspace .orbGem{border-radius:50%!important;outline:2px solid #83c2fc!important;outline-offset:2px}
 html body .dv #workspace .stage,html body .dv #workspace .orbPort{border-radius:18px!important}
 html body .dv #dvHero #compare,html body .dv #workspace .orbSwitch,.orbDialog .orbSwitch{border-radius:13px!important;padding:3px!important}
@@ -267,9 +268,9 @@ html body .dv #workspace.orbWorkspace .orbPort>div:first-child{font-size:10px}
 }
 @layer kj-orbit{
 @media(min-width:550px) and (max-height:465px){
-html body .dv #kjTop #dvHero #compare{width:106px!important;min-width:0!important;flex:0 0 106px!important;position:static!important;inset:auto!important;transform:none!important;display:flex!important;margin-left:auto!important}
-html body .dv #kjTop #dvHero #compare[hidden]{display:none!important}
-html body .dv #kjTop #dvHero #compare button{font-size:11px!important;height:28px!important;min-width:0!important;padding:2px 4px!important;flex:1!important}
+html body #kjTop #dvHero #compare{width:106px!important;min-width:0!important;flex:0 0 106px!important;position:static!important;inset:auto!important;transform:none!important;display:flex!important;margin-left:auto!important}
+html body #kjTop #dvHero #compare[hidden]{display:none!important}
+html body #kjTop #dvHero #compare button{font-size:11px!important;height:28px!important;min-width:0!important;padding:2px 4px!important;flex:1!important}
 html body .dv #workspace.orbWorkspace .board .boardTools #expand{width:36px!important;min-width:32px!important;flex:0 0 36px!important}
 html body .dv #workspace.orbWorkspace .board .boardTools button:first-child{white-space:nowrap!important;flex:1!important;min-width:0!important}
 html body .dv #workspace.orbWorkspace #tabs#tabs button{line-height:1.15!important}
@@ -296,6 +297,54 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
 }
 }
 `);boardUI()}
+ style(d.head,`@layer kj-simulator {
+ html body .dv #viewer[open] .board{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;height:96dvh!important;gap:4px;background:white}
+ html body .dv #viewer[open] .board>.line{grid-area:1/1!important;padding:4px!important;justify-content:flex-end}
+ html body .dv #viewer[open] .board #tabs{grid-area:2/1!important;margin:0!important}
+ html body .dv #viewer[open] .board #tabs button{display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;min-height:36px;padding:2px;border-radius:10px!important}
+ html body .dv #viewer[open] .board #tabs small,html body .dv #viewer[open] .orbShortcut{display:none!important}
+ @media(max-height:480px) and (min-width:560px){
+  html body .dv #viewer[open] .board{height:100dvh!important;grid-template-columns:128px minmax(0,1fr)!important;grid-template-rows:40px minmax(0,1fr)!important}
+  html body .dv #viewer[open] .board #tabs{grid-area:2/1!important;grid-template-columns:1fr 1fr!important;grid-template-rows:repeat(5,minmax(0,1fr))!important;min-height:0!important}
+  html body .dv #viewer[open] .board #tabs button{flex-direction:column!important;min-height:0!important;height:auto!important;font-size:10px!important}
+  html body .dv #viewer[open] .board.board .stage,html body .dv #viewer[open] .board.board .orbPort{grid-area:1/2/3/3!important}
+  html body .dv #viewer[open] .orbBar{display:none!important}
+ }
+ html body .dv #viewer[open] .board .stage,html body .dv #viewer[open] .board .orbPort{grid-area:3/1!important;min-height:0!important;border-radius:16px!important}
+ html body .dv #viewer[open] .orbBar{grid-area:4/1!important}
+ html body .dv #viewer[open] #numbers{appearance:none;width:42px;height:24px;position:relative;border:none;border-radius:14px!important;background-color:#586c83}
+ html body .dv #viewer[open] #numbers::after{content:"";position:absolute;inset:3px auto auto 3px;background:white;width:18px;height:18px;border-radius:50%!important}
+ html body .dv #viewer[open] #numbers:checked::after{transform:translateX(18px)}
+ @media(max-width:768px){html body .dv #viewer[open] .board{height:100dvh!important}html body .dv #viewer[open] .board #tabs button{flex-direction:column;font-size:11px}}
+ html body .dv #workspace .orbGem::after,html body .dv #viewer .orbGem::after,html body .dv #workspace .stage #numbers::after{border-radius:50%!important}
+ html body .dv #workspace .stage #numbers:checked{background-color:#075dcc!important}
+ html body .dv #workspace.empty :is(.board,.boardDock,.panels){opacity:1!important;filter:none!important}
+ @media(max-width:374px){
+  html body .dv #workspace.orbWorkspace .board .stage>.line{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;gap:0!important;min-height:36px!important;height:auto!important;line-height:16px!important;padding:2px 6px!important}
+  html body .dv #workspace.orbWorkspace .stage>.line label{grid-area:1/2/3/3!important;white-space:nowrap}
+  html body .dv #workspace.orbWorkspace .stage>.line #summary{grid-area:2/1!important;text-align:left}
+ }
+ html body .dv #workspace.empty .stage .prompt b{color:white!important}
+ html body .dv #workspace.empty .stage .prompt{opacity:1!important;color:#e2edfc!important}
+ html body .dv #workspace.empty #tabs>span{display:grid!important;place-items:center;background:transparent!important;color:#59708e!important;border:0!important}
+ html body .dv #workspace.empty .boardTools{display:none!important}
+ html body .dv #workspace.empty :is(.orbShortcut,#expand,.boardTools,.orbBar){visibility:hidden!important}
+ html body .dv #workspace #tabs#tabs button[aria-pressed=true]{background:transparent!important;border:none!important;box-shadow:none!important;color:#095bd3!important;font-weight:850!important;text-decoration:underline;text-underline-offset:4px}
+ html body .dv #workspace #tabs#tabs button .orbGem{background-color:transparent!important;border:0!important;box-shadow:none!important}
+ html body #kjTop #dvHero #compare{background:none!important;box-shadow:none!important;border:0!important;gap:6px!important;padding:0!important}
+ html body #kjTop #dvHero #compare button{background:transparent!important;border:none!important;box-shadow:none!important;border-radius:99px!important;color:white!important;font-weight:700!important;padding:0 10px;height:32px}
+ html body #kjTop #dvHero #compare button[aria-pressed=true]{background:white!important;color:#105fc3!important;text-shadow:none!important}
+ html body #kjTop #dvHero #compare[hidden],html body #kjTop #dvHero #dvSync[hidden]{display:none!important}
+ html body #kjTop #dvHero[data-flow] #dvSync{border:none!important;background:none!important;box-shadow:none!important;color:#174987!important;opacity:1!important;text-shadow:0 0 5px white,0 0 3px white!important}
+ html body #kjTop #dvHero[data-flow]:has(.kjFlow[style*="100%"]) #dvSync{color:white!important;text-shadow:0 1px 3px #12396f!important}
+ html body :is(#dvHero,.arcana-character-entry,.kj-welcome)[data-flow]{background:transparent!important;box-shadow:none!important}
+ html body [data-flow] .kjFlow{background:transparent!important}
+ html body [data-flow] .kjFlow>i{mask-image:linear-gradient(to right,black max(0px,100% - clamp(36px,7vw,96px)),transparent)}
+ html body [data-flow] .kjFlow>i:after{content:none!important}
+ html body [data-flow] :is(#dvIdentity,#arcanaCharacterSummary,.kjWho,.kjFlow>b){text-shadow:0 1px 3px #12396f,0 0 4px #12396f!important}
+ }`)
+ refresh()
+ w.requestAnimationFrame(()=>root.classList.add('kjReady'))
  w.requestAnimationFrame(step)
  function boardUI(){
   const shelf=$('#tabs'),grid=$('#grid'),stage=grid.closest('.stage'),panel=stage.closest('.board'),ws=$('#workspace'),hero=$('#dvHero')
@@ -354,8 +403,8 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
   }
   ws.classList.add('orbWorkspace',isApp?'orbApp':'orbWeb')
   const origButton=button('포인트 설정 ⚙',()=>point?.click())
+  origButton.className='orbShortcut'
   if(!isApp){
-   origButton.className='orbShortcut'
    origButton.onclick=()=>{if(point?.getAttribute('aria-expanded')==='false')point.click();point?.scrollIntoView({block:'center'})}
   }
   tools.prepend(origButton)
@@ -507,7 +556,11 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
    identity=who
    const common=[...shelf.children].filter(x=>!x.classList.contains('orbSpecial'))
    origButton.disabled=ws.classList.contains('empty')
-   if(!common.length||!common[0].matches("button"))return
+   if(!common.length)return
+   if(!common[0].matches('button')){
+    if(common.length===5)for(const title of titles)shelf.append(make('span','',title))
+    return
+   }
    if(!shelf.querySelector('.orbSpecial'))for(const title of titles){
     const b=button(title,()=>special(title,b));b.className='orbSpecial';b.setAttribute('aria-pressed','false');shelf.append(b)
    }
@@ -534,6 +587,9 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
    if(rows.length)effects();else dock.replaceChildren()
   }
   new w.MutationObserver(sync).observe(grid,{childList:true})
+  new w.MutationObserver(()=>{
+   if(ws.classList.contains('empty')&&shelf.children.length===5)sync()
+  }).observe(shelf,{childList:true})
   $('#search').addEventListener('submit',()=>{memo.clear();resetExtra()},true)
   sync()
   style(d.head,`#workspace.orbWorkspace .panels section:has(.panelToggle:is([aria-controls=skills],[aria-controls=unique],[aria-controls=common])),#workspace.orbApp .boardDock{display:none!important}
@@ -546,13 +602,13 @@ html body .dv #workspace.orbWorkspace>.board:has(#tabs){display:grid!important;g
 html body .dv #workspace.orbWorkspace .board>.line{grid-area:1/1!important;min-height:0!important;height:auto!important;position:static!important;padding:0!important}
 .orbWorkspace .board>.line h2{display:none!important}
 .orbWorkspace .board .boardTools{display:flex!important;align-items:center;gap:6px}
-#dvHero #compare{display:flex;gap:3px;padding:3px;border-radius:12px;background:#082e7070}
+#dvHero #compare{display:flex;gap:4px;padding:0;background:none}
 #dvHero #compare button{width:auto;height:32px;padding:0 10px;background:transparent;color:white;border:0;border-radius:10px}
 #dvHero #compare button[aria-pressed=true]{background:white!important;color:#0956b8!important;text-shadow:none!important}
 #dvHero #dvIdentity{min-width:0;overflow:hidden;text-overflow:ellipsis}
 html body .dv #workspace.orbWorkspace #tabs,.dv #viewer #tabs{display:grid!important;grid-area:2/1!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;grid-template-rows:auto!important;gap:2px!important;padding:2px!important;margin:0!important;height:auto!important;min-width:0}
 html body .dv #tabs#tabs>button,html body .dv #tabs#tabs>span{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:2px;font-size:12px!important;font-weight:700;min-width:0;min-height:44px!important;height:auto!important;white-space:nowrap;padding:3px 0!important;border:0!important;background:#f3f7fc!important;color:#314e75!important;border-radius:11px!important}
-html body .dv .board:not(.orbExtra) #tabs#tabs button[aria-pressed=true],html body .dv .orbExtra #tabs#tabs button.orbSpecial[aria-pressed=true]{background:#dbeaff!important;color:#064db7!important;box-shadow:inset 0 0 0 1px #80b4fc!important}
+html body .dv .board:not(.orbExtra) #tabs#tabs button[aria-pressed=true],html body .dv .orbExtra #tabs#tabs button.orbSpecial[aria-pressed=true]{background:transparent!important;color:#075fc4!important;box-shadow:none!important}
 .orbGem{display:block;width:24px;height:24px;border-radius:50%;outline:2px solid #69aff8;outline-offset:1px;margin:3px;flex:none}
 html body .dv #workspace.orbWorkspace .board .stage,.orbPort{grid-area:3/1!important;min-width:0;min-height:0;background:radial-gradient(ellipse at 45% 118%,#10568a,transparent 65%),#0b2445!important;border-radius:16px!important}
 html body .dv #workspace.orbWorkspace .stage{display:flex!important;flex-direction:column;align-items:stretch;padding:4px!important}

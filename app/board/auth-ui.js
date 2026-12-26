@@ -173,9 +173,9 @@
     modal.setAttribute('aria-hidden','true');
     modal.innerHTML = '<div class="kinojo-login-card" role="dialog" aria-modal="true" aria-labelledby="kinojoLoginTitle">'
       + '<button class="kinojo-login-close" id="kinojoLoginCloseBtn" type="button" aria-label="닫기">×</button>'
-      + '<div class="k-key-heading"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M14 13a6 6 0 1 0-3-3l-8 8v3h4v-3h3v-2z"/><circle cx="16.5" cy="7.5" r="1"/></svg><h2 id="kinojoLoginTitle">패스키 로그인</h2></div>'
+      + '<h2 id="kinojoLoginTitle">패스키 로그인</h2>'
       + '<p id="kinojoLoginHelpText" hidden></p>'
-      + '<input id="kinojoLoginCodeInput" class="kinojo-login-input kinojo-login-text-input" type="text" autocomplete="one-time-code" inputmode="text" spellcheck="false" placeholder="PASS KEY 입력" autocapitalize="characters" autocorrect="off" enterkeyhint="go" aria-label="PASS KEY 입력" />'
+      + '<input id="kinojoLoginCodeInput" class="kinojo-login-input kinojo-login-text-input" type="text" autocomplete="one-time-code" inputmode="text" spellcheck="false" placeholder="패스키를 입력하세요" autocapitalize="characters" autocorrect="off" enterkeyhint="go" aria-label="PASS KEY 입력" />'
       + '<div class="kinojo-code-otp kinojo-login-otp kinojo-login-otp-display" id="kinojoLoginOtp" aria-hidden="true">'
       + '<span class="kinojo-code-otp-cell"></span>'
       + '<span class="kinojo-code-otp-cell"></span>'
@@ -210,13 +210,23 @@
       + '</div></div>';
     document.body.appendChild(modal);
     const toggle=modal.querySelector('#kKeyHelp'), form=modal.querySelector('#kKeyForm');
+    let slide;
     toggle.addEventListener('click',()=>{
-      form.hidden=!form.hidden;
-      toggle.setAttribute('aria-expanded',String(!form.hidden));
-      modal.querySelector('#kinojoLoginTitle').textContent=form.hidden?'패스키 로그인':'패스키 요청';
-      toggle.textContent=form.hidden?'패스키가 없거나 잊으셨나요?':'로그인으로 돌아가기';
-      modal.querySelector('.kinojo-login-card').scrollTop=0;
-      (form.hidden?modal.querySelector('#kinojoLoginCodeInput'):form.querySelector('input')).focus();
+      const opening=toggle.getAttribute('aria-expanded')!=='true';
+      const start=form.getBoundingClientRect().height;
+      slide?.cancel();
+      toggle.setAttribute('aria-expanded', String(opening));
+      form.hidden=false;
+      form.inert=!opening;
+      const finish=()=>{
+        form.hidden=!opening;
+        form.style.removeProperty('overflow');
+        if(opening)form.querySelector('input').focus();
+      };
+      if(!form.animate || matchMedia('(prefers-reduced-motion: reduce)').matches)return finish();
+      form.style.overflow='hidden';
+      slide=form.animate([{height:start+'px'},{height:(opening?form.scrollHeight:0)+'px'}],{duration:220,easing:'ease-out'});
+      slide.onfinish=finish;
     });
     modal.addEventListener('click', e=>{ if(e.target === modal) closeLoginModal(); });
     modal.querySelector('#kinojoLoginCloseBtn')?.addEventListener('click', closeLoginModal);
@@ -244,11 +254,12 @@
     if(status) status.textContent = reason || '';
     if(input) input.value = '';
     setLoginOtpValue(modal.querySelector('#kinojoLoginOtp'), '');
-    resetCodeRequestPanel(true);
-    modal.querySelector('#kinojoLoginTitle').textContent='패스키 로그인';
-    modal.querySelector('#kKeyHelp').textContent='패스키가 없거나 잊으셨나요?';
-    modal.querySelector('#kKeyForm').hidden=true;
+    const requestForm=modal.querySelector('#kKeyForm');
+    requestForm.getAnimations?.().forEach(animation=>animation.cancel());
+    requestForm.hidden=true;
+    requestForm.style.removeProperty('overflow');
     modal.querySelector('#kKeyHelp').setAttribute('aria-expanded','false');
+    resetCodeRequestPanel(true);
     modal.classList.add('open');
     modal.setAttribute('aria-hidden','false');
     modal.querySelector('.kinojo-login-card').scrollTop=0;
@@ -266,7 +277,7 @@
     if(!button) return;
     button.disabled = !!loading;
     button.innerHTML = loading
-      ? '<span class="kinojo-spinner" aria-hidden="true"></span><span class="kinojo-login-btn-text">PASS KEY 확인 중...</span>'
+      ? '<span class="kinojo-spinner" aria-hidden="true"></span><span class="kinojo-login-btn-text">로그인 중</span>'
       : '<span class="kinojo-login-btn-text">로그인</span>';
   }
 

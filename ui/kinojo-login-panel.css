@@ -1,0 +1,36 @@
+/* Shared by the public shell and packaged feature views. */
+@layer kj-login {
+ #kinojoLoginModal .kinojo-login-card #kinojoLoginCodeInput::placeholder,#kinojoLoginModal #kinojoCodeRequestCharacterInput::placeholder {font:500 15px system-ui!important;letter-spacing:0!important;color:#667a98!important}
+ #kinojoLoginModal #kinojoLoginCodeInput {background:white!important}
+ #kinojoLoginModal #kinojoLoginSubmitBtn {opacity:1!important;font:750 16px system-ui!important;height:48px!important}
+ #kinojoLoginModal #kinojoCodeRequestLookupBtn {position:static!important;transform:none!important;grid-column:2!important;margin:0!important;font:700 14px system-ui!important;width:64px!important;height:36px!important;min-width:0!important;min-height:0!important;color:white!important;border:0!important}
+ #kinojoLoginModal #kKeyForm .kinojo-code-request-row {display:grid!important;grid-template-columns:minmax(0,1fr) 64px!important;min-height:0!important;height:auto!important}
+ #kinojoLoginModal #kinojoCodeRequestCharacterInput:focus {outline:none!important;box-shadow:none!important}
+ #kinojoLoginModal #kKeyForm .kinojo-code-request-row:focus-within {border-color:#246bdd!important}
+ #kinojoLoginModal #kinojoLoginCodeInput:focus-visible {outline:none!important}
+ #kinojoLoginModal #kinojoCodeRequestPanel {margin:0!important}
+
+ #kinojoLoginModal .kinojo-login-card {position:relative!important;display:flex!important;flex-direction:column;gap:14px!important;box-sizing:border-box!important;width:min(405px,93vw)!important;max-height:92dvh!important;overflow-y:auto!important;padding:22px!important;border-radius:24px!important;background:white!important}
+ #kinojoLoginModal .kinojo-login-card>* {flex-shrink:0;margin:0!important}
+ #kinojoLoginModal .kinojo-login-kicker,#kinojoLoginModal [hidden],#kinojoLoginModal .kinojo-login-status:empty {display:none!important}
+ #kinojoLoginModal #kinojoLoginTitle {display:block!important;text-align:center!important;color:#162b47;font-size:21px!important;line-height:38px!important;letter-spacing:-.04em;font-weight:800!important;padding:0 32px}
+ #kinojoLoginModal #kinojoLoginTitle::before {content:none!important}
+ #kinojoLoginModal #kinojoLoginCloseBtn {position:absolute!important;inset:22px 18px auto auto!important;transform:none!important;background:#eef4fc!important;color:#425a77!important;width:36px!important;height:36px!important;border-radius:50%!important;border:0!important}
+ #kinojoLoginModal #kinojoLoginCodeInput {height:50px!important;font-size:18px!important;text-align:center!important;border:1px solid #abc7ea!important;border-radius:13px!important;box-shadow:none!important}
+ #kinojoLoginModal #kinojoLoginCodeInput:focus {outline:none!important;border:2px solid #246bdd!important}
+ #kinojoLoginModal #kinojoLoginOtp {display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important;height:44px!important}
+ #kinojoLoginModal #kinojoLoginOtp span {display:grid!important;place-items:center;height:44px!important;box-sizing:border-box;font-size:19px!important;border:1px solid #d5e2f6!important;border-radius:10px!important;background:#f2f6fc!important;color:#154793!important}
+ #kinojoLoginModal #kinojoLoginOtp span.filled {background:#dfedff!important;border-color:#74a3ed!important}
+ #kinojoLoginModal #kinojoLoginSubmitBtn {display:flex!important;justify-content:center;align-items:center;gap:8px;min-height:48px!important;border:0!important;border-radius:13px!important}
+ #kinojoLoginModal #kinojoCodeRequestPanel {display:block!important;border:none!important;padding:0!important}
+ #kinojoLoginModal #kKeyHelp {display:flex!important;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px!important;border:0!important;background:#f1f6fe!important;border-radius:13px!important;color:#20599a!important;font:700 14px system-ui!important;cursor:pointer}
+ #kinojoLoginModal #kKeyHelp::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+ #kinojoLoginModal #kKeyHelp[aria-expanded=true]::after {transform:rotate(225deg)}
+ #kinojoLoginModal #kKeyForm:not([hidden]) {display:grid;gap:8px}
+ #kinojoLoginModal #kKeyForm .kinojo-code-request-row {margin:10px 0 0!important;display:flex;align-items:center;gap:6px;border:1px solid #cfdff6!important;border-radius:13px!important;padding:5px!important}
+ #kinojoLoginModal #kinojoCodeRequestCharacterInput {flex:1;grid-column:1!important;min-width:0;width:100%!important;padding:0 5px!important;border:0!important;height:36px!important;text-align:center}
+ #kinojoLoginModal #kinojoCodeRequestLookupBtn {border-radius:10px!important;padding:6px 14px!important;min-height:36px;color:white;background-color:#175ac9}
+ #kinojoLoginModal .kinojo-spinner {display:inline-block!important;box-sizing:border-box!important;width:18px!important;height:18px!important;border:2px solid #ffffff60!important;border-top-color:white!important;border-radius:50%!important;background:none!important;box-shadow:none!important;mask:none!important;animation:kjLoginSpin .75s linear infinite!important}
+ #kinojoLoginModal .kinojo-spinner::before,#kinojoLoginModal .kinojo-spinner::after {content:none!important;display:none!important}
+ @keyframes kjLoginSpin {to{transform:rotate(360deg)}}
+}
