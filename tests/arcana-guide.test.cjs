@@ -69,14 +69,31 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     return page.evaluate(()=>window.copied);
   }
   await first.locator('.kj-inline-plans .pick').first().waitFor();
+  const tabs=page=>page.locator('#kjLoadout .accessoryTabs button');
+  assert.deepEqual(await tabs(first).allTextContents(),['귀걸이','목걸이','반지']);
+  assert.equal(await tabs(first).last().getAttribute('aria-pressed'),'true');
   // Force a second route even if the current solver finds only one for this small fixture.
   await first.evaluate(()=>{
     const a=ArcanaApp, result=a.state.recommendationResult;
     const alternate=structuredClone(result.routes[0]);
     alternate.meta.summary='추천 2 테스트';
+    const eq=a.state.importedCharacter.equipped;
+    Object.assign(eq.gear,{Earring1:[],Earring2:[{skill:'살기 파열',level:1}],Necklace:[{skill:'각오',level:1,added:true}]});
+    Object.assign(eq.stats,{Earring1:[{name:'치명타',value:18}],Earring2:[{name:'공격력',value:24}],Necklace:[{name:'명중',value:15}]});
+    alternate.meta.edits.push({part:'귀걸이 2',from:'살기 파열 +1',to:'노련한 반격 +1'},
+      {part:'목걸이',from:'각오 +1 (추가 슬롯)',to:'노련한 반격 +1'});
     a.ui.renderRecommendationResult({...result,routes:[result.routes[0],alternate]});
   });
   await first.locator('.kj-inline-plans .pick').nth(1).click();
+  await tabs(first).first().click();
+  const gear=page=>page.locator('#kjLoadout #ring');
+  assert.equal(await gear(first).locator('.plate h3').innerText(),'귀걸이 2');
+  assert.match(await gear(first).locator('.diff').textContent(),/살기 파열.*변경.*노련한 반격/);
+  assert.match(await gear(first).innerText(),/공격력 24/);
+  await tabs(first).nth(1).click();
+  assert.equal(await gear(first).locator('.equip').count(),1);
+  assert.match(await gear(first).locator('.diff').textContent(),/각오.*변경.*노련한 반격/);
+  await first.locator('#kjLoadout button.gearRow').filter({hasText:'귀걸이 2'}).click();
   await first.locator('#kjLoadout .seg button').last().click();
   const url=await copy(first,'원본');
   const id=new URL(url).searchParams.get('guide'), raw=await read(id);
@@ -84,10 +101,26 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
   assert.ok(!raw.includes('private-id'));
   const data=JSON.parse(raw);
   assert.equal(data.view.pass,true);
+  assert.equal(data.view.accessory,'ear');
+  assert.equal(data.view.earIndex,1);
   assert.equal(data.index,data.routes.length-1);
   assert.equal(data.index,1);
   const second=await open(url,390);
   await second.locator('.sharedGuide').waitFor();
+  await second.locator('#kjLoadout #mobileNav button').nth(1).click();
+  assert.equal(await gear(second).locator('.plate h3').innerText(),'귀걸이 2');
+  for(const width of [320,390,820,1280]){
+    await second.setViewportSize({width,height:900});
+    await second.waitForFunction(w=>innerWidth===w,width);
+    await tabs(second).nth(1).click();
+    const overflow=await gear(second).locator('.accessoryHead').evaluate(el=>el.scrollWidth-el.clientWidth);
+    assert.ok(overflow<=1,'accessory heading overflow at '+width);
+    assert.equal(await gear(second).locator('.diff').count(),1);
+    await tabs(second).first().click();
+    await gear(second).locator('.diff').first().waitFor();
+  }
+  await second.setViewportSize({width:390,height:900});
+  await second.locator('#kjLoadout #mobileNav button').first().click();
   assert.equal(await second.locator('.kj-inline-plans .pick.on').innerText().then(x=>x.split('\n')[0]),'추천 2');
   assert.equal(await second.locator('#kjLoadout .seg button').last().getAttribute('aria-pressed'),'true');
   assert.deepEqual(await second.evaluate(()=>[ArcanaApp.state.passiveGoals,ArcanaApp.state.recommendationResult.selectedRoute,

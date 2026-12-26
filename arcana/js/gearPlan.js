@@ -73,6 +73,10 @@ ArcanaApp.gearPlan = {
       if (Object.hasOwn(this.gearNames,key)) {
         gear[key] = slots;
         gearMeta[key]={grade:part.grade,slots:slots.length+(part.engravingStats||part.stats||[]).length};
+        if(/^(Earring[12]|Necklace)$/.test(key)){
+          if(part.name)gearMeta[key].name=String(part.name);
+          if(/^https:\/\/assets\.playnccdn\.com\//.test(part.icon))gearMeta[key].icon=part.icon;
+        }
         stats[key] = part.engravingStats || part.stats || [];
         continue;
       }

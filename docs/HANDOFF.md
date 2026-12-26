@@ -1,3 +1,8 @@
+## Arcana accessory tabs · 2026-12-26
+
+- Web 2026122611. Ring is the initial view. Earring and necklace tabs compare passive skill and stat options, and changed jewelry rows link to their item. Existing guides without a tab or item name use the ring view and generic jewelry labels. Reopen the target editor and analyze again to use the new priorities.
+- Test with tests/arcana-guide.test.cjs at 320, 390, 820 and 1280 px. The Android 29 overlay keeps the accessory UI and excludes the guide bridge. Verify the content workflow alongside Pages. No SQL migration.
+
 ## Arcana stat priority · 2026-12-26
 
 - Base c8672466, gearPlan.js 2026122610. Existing non-target skills may be exchanged without reserving space for an absent core stat. Spend ordinary stats before accuracy, critical and attack. Keep equipped protected options. Reanalyze to apply the change to a frozen guide.

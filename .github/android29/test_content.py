@@ -61,6 +61,8 @@ for entry in GUIDE_HOSTS:
     assert without_web_guides(entry, after) == before
     assert without_web_guides(entry, b"future\n" + after) == b"future\n" + before
     assert b"guideShare" not in legacy_source(entry)
+assert b'accessoryTabs' in legacy_source('arcana/js/skillSelector.js')
+assert b'guides.' not in legacy_source('arcana/js/skillSelector.js')
 
 for entry in ("arcana/index.html", "m/sanctuary/index.html", "ui/kinojo-common-ui.css"):
     offline = legacy_source(entry)
