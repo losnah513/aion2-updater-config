@@ -1,3 +1,9 @@
+## Arcana guide links · 2026-12-26
+
+- Base 04f39259, web 2026122608. Apply supabase/migrations/20261226070000_arcana_guides.sql before publishing the web files. For rollback revert the web changes first, then apply the matching rollback. Private snapshots keep their 90-day expiry.
+- The analysis footer opens the existing dialog with an optional comment. Links open a frozen view without fetching a new profile. Editing creates a separate guide with the previous goal summary. Anyone with the link can read it. The private table has no direct anonymous grants. The public create RPC limits new snapshots to 256 KiB each, 60 per minute, 1000 per day and 64 MiB stored payloads across the site.
+- Run node --test tests/arcana-guide.test.cjs tests/arcana-projection.test.cjs tests/arcana-workspace-browser.test.cjs with Playwright and PGlite. Existing arcana-power and arcana-storage failures reproduce on the unchanged base.
+
 ## Web BGM updates · 2026-12-26
 
 - https://github.com/losnah513/aion2-updater-config · base 9c86dcb4 · codex/web-bgm-live · web 2026122607. Apply supabase/migrations/20261226060000_bgm_live_metadata.sql before Pages. Revert the web change first and run the matching rollback if needed. No audio or Android settings changed.

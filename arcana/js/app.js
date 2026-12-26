@@ -19,6 +19,7 @@ ArcanaApp.app = {
 
     ArcanaApp.ui.renderAll();
     ArcanaApp.app.bindEvents();
+    await ArcanaApp.guides?.load();
   },
 
 
@@ -57,7 +58,9 @@ ArcanaApp.app = {
   hydrateSavedState(data = {}) {
     const state = ArcanaApp.state;
     ArcanaApp.app.defaultOwnedCards = data.ownedCards || {};
-    const savedCharacter = ArcanaApp.api.loadCharacterLevelsFromLocal();
+    // Loading a shared guide should leave even legacy local entries untouched.
+    const savedCharacter = new URLSearchParams(location.search).has('guide')
+      ? {} : ArcanaApp.api.loadCharacterLevelsFromLocal();
     const savedEquipment = ArcanaApp.api.loadEquipmentOptionsFromLocal();
     const savedOwnedCards = ArcanaApp.api.mergeOwnedCards(data.ownedCards || {});
     const selectedSkills = Array.isArray(savedCharacter.selectedTargetSkills)

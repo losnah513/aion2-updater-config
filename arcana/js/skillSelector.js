@@ -1067,7 +1067,7 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    const area=scroller(box('dialogBody',body))
    dialogBox.setAttribute('aria-label',title)
    dialogBox.replaceChildren(box('heading',node('h2','',title),btn('닫기',()=>dialogBox.close(),'chip')),area)
-   if(body.classList.contains('report'))dialogBox.append(box('dialogActions',btn('가이드 복사',()=>C.copyGuideText(),'chip'),btn('이미지 저장',()=>C.saveGuideImage(),'chip')))
+   if(body.classList.contains('report'))dialogBox.append(box('dialogActions',btn('텍스트 복사',()=>C.copyGuideText(),'chip'),btn('이미지 저장',()=>C.saveGuideImage(),'chip')))
    area.addEventListener('toggle',()=>fade(area),true)
    requestAnimationFrame(()=>fade(area))
    dialogBox.showModal()
@@ -1651,6 +1651,17 @@ function installLookup(container,controls,mine,form,board=false){
  }
  wideScreen.addEventListener('change',refreshView)
  new MutationObserver(refreshView).observe(id('ClassPrompt'),{attributes:true,attributeFilter:['hidden']})
+ let pendingView
+ const guides=A.guides=A.guideShare(A,{
+   node,box,btn,detail,dialog:dialogBox,setTargets:targets,passives:selected,
+   readView:()=>({pass,ri,ci,page}),
+   restoreView:v=>{pendingView=v;refreshView()}
+ })
+ skin.textContent+=`
+ .guideCompare{display:grid;gap:12px;overflow-wrap:anywhere}
+ .guideNote{width:100%;font:inherit;color:inherit;border:1px solid #dce6fa;border-radius:10px;padding:12px;background:#f5f8ff;white-space:pre-wrap;resize:vertical}
+ .guideCompare button.chip{justify-content:center;min-height:42px;color:#1657c7}
+ `
  function paint(){
    decorateLabels(strip)
    const empty=!enabled()&&!S.hasSelectedClass&&!id('ClassPrompt').hidden
@@ -1676,6 +1687,10 @@ function installLookup(container,controls,mine,form,board=false){
      ri=Math.max(0,keys.findIndex((_,i)=>changes(rowsFor(true,i))))
      ci=Math.max(0,S.arcanaTypes.findIndex((t,i)=>changes(rowsFor(false,i))||refItem(t).changed))
    }
+   if(m&&pendingView&&guides.shared()){
+     ri=pendingView.ri;ci=pendingView.ci;pass=!!pendingView.pass
+     switchPage(pendingView.page);pendingView=null;T.render()
+   }
    model=m;summary.replaceChildren()
    if(!m&&!brief.offsetWidth){
      const status=trigger.dataset.sync==='changed'?'최신 정보를 적용한 뒤 분석해 주세요.':trigger.dataset.sync==='failed'?'확인에 실패했어요. 다시 조회해 주세요.':failure
@@ -1688,7 +1703,7 @@ function installLookup(container,controls,mine,form,board=false){
      // Reserve the natural identity width before distributing room among the plans.
      important(entry,'grid-template-columns','minmax(0,max-content) minmax(0,1fr)'+(ref.hasAttribute('data-current')?'':' auto'))
      important(entry,'gap','5px')
-     important(inlinePlans,'max-width',(total*111)+'px')
+     important(inlinePlans,'max-width',(total*111+(guides.shared()?100:0))+'px')
      important(trigger,'flex-wrap','nowrap')
      important(trigger,'overflow','hidden')
      important(id('CharacterName'),'min-width','0')
@@ -1710,8 +1725,19 @@ function installLookup(container,controls,mine,form,board=false){
        pick.append(node('b','','추천 '+(i+1)),count)
        compact.append(pick)
      }
+     const bar=box('bar',compact)
+     if(guides.shared()){
+       const compare=guides.changed()||guides.hasParent()
+       const badge=btn(compare?'원본 비교':'공유 가이드',guides.compare,'sharedGuide')
+       badge.setAttribute('aria-label','공유 가이드 및 원본 비교')
+       if(guides.hasNote())badge.append(' ✉')
+       bar.prepend(badge)
+     }
      dock.append(skin.cloneNode(true),node('style','',`:host{display:block;min-width:0}
 .bar{background:none;padding:0;min-height:0;margin:0;box-shadow:none;display:block}
+.bar:has(.sharedGuide){display:flex;gap:5px}
+.sharedGuide{flex:none;color:white;font-size:12px;padding:6px;background:#ffffff21;border:1px solid #ffffff66;white-space:nowrap}
+@media(max-width:550px){.sharedGuide{font-size:10px;white-space:normal;word-break:keep-all;width:36px;padding:2px;line-height:1.2}}
 .bar .plans{container-type:inline-size;display:flex;width:100%;max-width:none;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .bar .plans button.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:10px;min-width:32px;flex:1 0 calc((100% - 8px)/3);min-height:44px;padding:3px 0;text-align:center;line-height:1.3;font-size:12px;white-space:nowrap;scroll-snap-align:start}
 .bar .plans button.pick small{display:block;font-size:11px;font-weight:600;line-height:1.3;opacity:1;padding:0;white-space:nowrap}
@@ -1727,12 +1753,12 @@ function installLookup(container,controls,mine,form,board=false){
 }
 @container (max-width:127px){.bar .plans:has(button:nth-child(3)) button.pick{font-size:10px}}
 @container (max-width:132px){.plans:has(button:nth-child(2)) .suffix{display:none}}
-`),box('bar',compact))
+`),bar)
    }
    skillView();ringView();right.replaceChildren();cardView()
    nav.children[1].textContent='반지'+(m?.expansion?' · 확장':m?.changes.rings?' · 변경':'')
    nav.children[2].textContent='아르카나'+(m?' · '+right.querySelectorAll('.dot').length:'')
-   const save=btn(m?'가이드 복사':'저장',()=>m?C.copyGuideText():id('SaveAll').click())
+   const save=btn(m?(guides.changed()?'수정본 복사':'링크 복사'):'저장',()=>m?guides.copy():id('SaveAll').click())
    const analyze=btn(m?'목표 수정':run.textContent,()=>{if(m){A.app.resetRecommendation();switchPage('skills');refreshView()}else run.click()},'primary')
    analyze.disabled=!m&&run.disabled
    const last=btn(m?'상세 보기':'초기화',()=>m?detail('분석 가이드',guidePanel()):(targets({},{}),T.render(),A.app.resetRecommendation(),A.app.updateCharacterSaveButtonState()),'plain')
