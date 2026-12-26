@@ -370,3 +370,11 @@ html body .dv-heading h1{font-size:clamp(18px,5.3vw,23px);font-weight:800;letter
  .dv #workspace .board>.line{--tabs-height:clamp(178px,100cqh - 205px,230px)}
  .dv #workspace #tabs button{font-size:12px;padding:0}
 }
+
+/* Keep native scrolling and fade only scrollable content. */
+:is(html:has(> body[data-board-web]),body[data-board-web],body[data-board-web] *) { scrollbar-width:none!important; scrollbar-gutter:auto!important }
+:is(html:has(> body[data-board-web]),body[data-board-web],body[data-board-web] *)::-webkit-scrollbar { display:none!important; width:0!important; height:0!important }
+[data-more-below] {
+  -webkit-mask-image:linear-gradient(to bottom,black calc(100% - min(58px,25%)),transparent);
+  mask-image:linear-gradient(to bottom,black calc(100% - min(58px,25%)),transparent);
+}

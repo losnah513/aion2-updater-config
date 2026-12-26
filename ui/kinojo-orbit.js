@@ -64,9 +64,35 @@ function installOrbit(w){
   }
   return 'url('+c.toDataURL()+')'
  })
+ const selectedBoard='body[data-board-web] :is(#workspace,#viewer) .board:not(.orbExtra) #tabs>button[aria-pressed=true],body[data-board-web] :is(#workspace,#viewer) .board.orbExtra #tabs>button.orbSpecial[aria-pressed=true]'
  const selectors='#kinojoCodeRequestLookupBtn,#numbers:checked,.orbShortcut,.orbActive,#kjLogin,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome:not([data-flow]),#dvHero:not([data-flow]),#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry:not([data-flow]),.kjFlow>i,.kj-refresh-hero,.kj-refresh-track span,.kj-refresh-line>i,.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
  const shadowSelectors='#actions .primary,#mobileNav button[aria-pressed=true],.meter>*,.compare.diff>.tag,.types button[aria-pressed=true]'
  const paintCSS=`background-color:#074cb3!important;background-image:${layers.join(',')},radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:${'640px 700px,'.repeat(5)}var(--ow,100vw) var(--oh,100vh),var(--ow,100vw) var(--oh,100vh)!important;background-position:${speeds.map((k,i)=>'calc(var(--ox,0px) + var(--x'+i+',0px) + var(--kj-star-x,0px) * '+(k/36)+') calc(var(--oy,0px) + var(--y'+i+',0px) + var(--kj-star-y,0px) * '+(k/36)+')').join(',')},var(--ox,0px) var(--oy,0px),var(--ox,0px) var(--oy,0px)!important;color:white!important;text-shadow:0 1px 3px #052b7566`
+ if(d.body?.hasAttribute('data-board-web')){
+  style(d.head,`@layer kj-orbit {
+   html body .dv :is(#workspace,#viewer) .board .viewport #grid#grid{
+    width:100%!important;height:100%!important;aspect-ratio:auto!important;
+    max-width:none!important;max-height:none!important;overflow:hidden!important
+   }
+   html body .dv :is(#workspace,#viewer) .board #tabs#tabs#tabs>button{
+    border-radius:10px!important;min-width:0!important
+   }
+   html body .dv :is(#workspace,#viewer) .board #tabs#tabs#tabs>button[aria-pressed=false]:hover{background:#edf4ff!important}
+   html body .dv :is(#workspace,#viewer) .board #tabs#tabs#tabs>button[aria-pressed=true]{text-decoration:none!important}
+   html body .dv :is(#workspace,#viewer) #tabs#tabs>button:is(${selectedBoard}){
+    ${paintCSS};box-shadow:none!important
+   }
+   @media(min-width:960px) and (max-width:1150px){
+    html body .dv #workspace.orbWeb .board #tabs#tabs>button{gap:0!important}
+    html body .dv #workspace.orbWeb .board #tabs#tabs>button .orbGem{width:18px!important;height:18px!important}
+   }
+   :is(${selectedBoard}) .orbGem:after{background:conic-gradient(#fff var(--progress,0deg),#ffffff47 0)!important}
+   @media(min-width:960px){
+    html body .dv #workspace.orbWeb .board #tabs#tabs{padding-inline:10px 247px!important;gap:4px!important;align-items:center!important}
+    html body .dv #workspace.orbWeb .board #tabs#tabs>button{height:44px!important;white-space:nowrap;flex-wrap:nowrap!important;padding:0 2px!important;font-weight:700!important}
+   }
+  }`)
+ }
  const rule=sel=>'@layer kj-orbit { :is(#orbA#orbB#orbC,'+sel+'){'+paintCSS+'}}'
  style(d.head,rule(selectors.replace(',#app .toggle.on',''))+`
  @layer kj-orbit{
@@ -136,7 +162,7 @@ function installOrbit(w){
    #workspace .compare .option span{min-width:0;overflow:hidden;text-overflow:ellipsis}
    `)
   }
-  targets=[...d.querySelectorAll(selectors),...sr?.querySelectorAll(shadowSelectors)||[]]
+  targets=[...d.querySelectorAll(selectors),...d.querySelectorAll(selectedBoard),...sr?.querySelectorAll(shadowSelectors)||[]]
   for(const e of targets)if(e.style.backgroundImage.startsWith('linear-gradient(108deg'))e.style.removeProperty('background')
   dirty=false;position=true
  }
