@@ -15,13 +15,13 @@ const names=['폭주','폭렬권','연환권','승천타','회전각'];
 const active=skill=>({skill,base:14,learned:10,board:4,goal:20});
 const samePool={...empty,targets:names.map(active)};
 const plan=p.recommend(samePool);
-assert.equal(plan.meta.ok,false);
-assert.deepEqual(plan.meta.replacement,[]);
-assert.ok(plan.routes.some(r=>r.meta.ok && r.meta.replacement.length));
-const keep=plan.routes.find(r=>!r.meta.replacement.length);
+assert.ok(plan.routes.every(r=>r.meta.ok && r.meta.replacement.length));
+a.kinoCaps={ring1:0,ring2:0};
+const keep=p.recommend(samePool);
+delete a.kinoCaps;
 assert.deepEqual(keep.meta.rows.map(r=>r.finalLevel),[20,20,20,20,17]);
 assert.equal(keep.meta.rows[4].shortage,3);
-assert.match(keep.meta.rows[4].tip,/승천타 20 → 16/);
+assert.ok(!keep.meta.rows.some(r=>r.tip?.includes('20 → 16')));
 assert.match(keep.meta.rows[4].reason,/양피지/);
 assert.equal(keep.meta.ok,false);
 assert.ok(!keep.meta.advice.some(x=>x.includes('모두 유지해도 목표를 달성')));
@@ -33,26 +33,21 @@ assert.deepEqual(p.recommend({...empty,gear,targets:passives}).meta.rows.map(r=>
 const seven=a.skillSelector.ranked(s.activeSkills).slice(0,7).map(x=>active(x.skill));
 const mixed=p.recommend({...empty,gear,targets:[...seven,...passives],manual:true});
 assert.equal(mixed.meta.ok,false);
-assert.deepEqual(mixed.meta.rows.slice(0,2).map(r=>r.finalLevel),[36,32]);
-assert.ok(mixed.meta.rows.slice(2).every(r=>r.finalLevel>=16));
-// A single four-slot card cannot serve five skills.
-// The selected 16 must remain first even if the higher-ranked 20 was requested first.
+for(const route of mixed.routes)assert.ok(route.meta.rows.slice(0,7).every(r=>r.finalLevel===20));
+assert.deepEqual(mixed.meta.rows.slice(7).map(r=>r.finalLevel),[32,28]);
+// Even for an impossible set, 20 precedes 16 and passive targets.
 const constrained={...empty,gear,pools:{...empty.pools,성배:[],천칭:[],양피지:['A','B','C','D','E']},
   targets:[...['A','B','C','D'].map(active),{...active('E'),goal:16},...passives]};
 const fixed16=p.recommend(constrained);
-assert.deepEqual(fixed16.meta.rows.map(r=>r.skill),['위세','폭주 증폭','E','A','B','C','D']);
-assert.deepEqual(fixed16.meta.rows.slice(2).map(r=>r.finalLevel),[16,16,16,16,14]);
-assert.match(fixed16.meta.rows.at(-1).reason,/16레벨까지 2 부족/);
+assert.deepEqual(fixed16.meta.rows.map(r=>r.skill),['A','B','C','D','E','위세','폭주 증폭']);
+assert.deepEqual(fixed16.meta.rows.slice(0,5).map(r=>r.finalLevel),[20,19,17,17,16]);
 const balanced=p.recommend({...empty,gear,targets:[...names.slice(0,3).map(active),{...active(names[3]),goal:16},...passives]});
-assert.deepEqual(balanced.meta.rows.slice(2).map(r=>r.finalLevel),[16,20,16,16]);
-assert.equal(balanced.meta.rows.at(-1).targetLevel,20);
 for(const route of balanced.routes){
-  assert.equal(route.meta.rows[2].finalLevel,16);
-  assert.ok(route.meta.rows.slice(3).every(r=>r.finalLevel>=16));
+  assert.deepEqual(route.meta.rows.slice(0,4).map(r=>r.finalLevel),[20,20,20,16]);
   assert.ok(!route.meta.rows.some(r=>r.tip?.includes('목표 해제')));
 }
 const under=p.recommend({...empty,targets:[{...active('폭주'),base:3,learned:3,board:0}]});
-assert.equal(under.meta.rows[0].finalLevel,15);
+assert.equal(under.meta.rows[0].finalLevel,17);
 assert.match(under.meta.rows[0].tip,/기본 투자/);
 assert.match(under.meta.rows[0].tip,/데바니온/);
 for(const result of [plan,mixed,under])for(const route of result.routes){
@@ -208,7 +203,7 @@ console.log('Locked options and one/two ring upgrades passed');
 
 // Same goal and edit count: replace an optional skill first, then lower stats.
 {
-  const item=options=>({options,capacity:options.length,expanded:true,statCount:options.length-1});
+  const item=options=>({options,capacity:options.length,expanded:false,statCount:options.length-1});
   const stats=['공격력 20','치명타 22','명중 19','지식 22'];
   const ring=item(['기존 +1',...stats]);
   for(let count=1;count<=5;count++){
@@ -315,3 +310,78 @@ assert.equal(a.cardEditor.recommendedItem('양피지',ref).status('유지'),'유
 assert.equal(a.cardEditor.recommendedItem('성배',null).name,'활력의 성배');
 assert.equal(a.cardEditor.rankedSet('unknown'),null);
 console.log('Nine class set recommendations and equipped item fallback passed');
+
+// Skill changes should survive inheritance whenever a normal slot can be used.
+{
+  const skills=['A','B','C','D','E','F','G'];
+  const fixture=(expanded,last='치명타 22')=>{
+    const known=skills.slice(0,5).map(skill=>({skill,level:1}));
+    const options=[...known.map(x=>x.skill+' +1'),'공격력 16',...(expanded?[last]:[])];
+    const item={name:'기룡왕의 반지',grade:'Epic',capacity:options.length,expanded,options,statCount:options.length-5};
+    if(expanded)item.extraIndex=6;
+    a.kinoCaps={ring1:item.capacity,ring2:0};
+    return {...empty,pools:{},rings:{ring1:known,ring2:[]},ringItems:{ring1:item},
+      targets:skills.slice(0,6).map(skill=>({...active(skill),base:19}))};
+  };
+  for(const expanded of [false,true]){
+    const data=fixture(expanded);
+    const m=p.recommend(data).meta;
+    assert.deepEqual(m.edits,[
+      {part:'반지 1',from:'6번 · 공격력 16',to:'F +1'},
+      {part:'반지 1',from:expanded?'7번 · 치명타 22':'7번 · 확장 슬롯',to:'공격력 16'}
+    ]);
+    assert.equal(m.changes.total,2);
+    assert.ok(!m.slotWarning && m.rows.every(x=>x.finalLevel===20));
+  }
+  const full=fixture(true);
+  full.targets.push({...active('G'),base:19});
+  const m=p.recommend(full).meta;
+  assert.match(m.slotWarning,/계승.*반지 1/);
+  assert.ok(m.rows.every(x=>x.finalLevel===20));
+  delete a.kinoCaps;
+}
+{
+ const stats={Earring1:[{name:'완벽',value:10},{name:'공격력',value:16},{name:'치명타',value:22,added:true}],slotLayout:{Earring1:{slots:3}}};
+ const input={...empty,stats,pools:{},gear:{Earring1:[]},targets:[{skill:'위세',base:14,goal:15,passive:true}]};
+ const m=p.recommend(input).meta;
+ assert.deepEqual(m.edits,[
+   {part:'귀걸이 1',from:'공격력 16',to:'위세 +1'},
+   {part:'귀걸이 1',from:'치명타 22 (추가 슬롯)',to:'공격력 16'}
+ ]);
+ assert.equal(m.rows[0].finalLevel,15);
+}
+
+// The displayed maximum must have a witness with all six active goals intact.
+{
+  a.kinoCaps={ring1:7,ring2:7};
+  for(const key of Object.keys(a.classSelector.cardGroups)){
+    s.currentClassKey=key;a.classSelector.applyClassSkillData(key)
+    const types=s.arcanaTypes,pools=s.skillsByArcana
+    const active=Array.from({length:6},(_,i)=>({skill:pools[i%2?'양피지':'나침반'][i>>1],base:14,goal:20}))
+    const gear=Object.fromEntries(Object.keys(p.gearNames).map(k=>[k,[]]))
+    for(const second of [pools.종[1],pools.거울[0]]){
+      const targets=[{skill:pools.종[0],goal:36,base:14,passive:true},{skill:second,goal:34,base:14,passive:true},...active]
+      const input={types,pools,gear,targets,cards:{},rings:{ring1:[],ring2:[]}}
+      const rec=p.recommend(input)
+      const level=rec.meta.rows.find(t=>t.skill===second).finalLevel
+      const check=n=>a.jointFit({...input,targets:targets.map(t=>t.skill===second?{...t,goal:n}:t)},[7,7])
+      assert.ok(check(level));assert.equal(check(level+1),null)
+      assert.equal(rec.meta.rows.find(x=>x.skill===pools.종[0]).finalLevel,36)
+      for(const r of rec.routes){
+        for(const x of active)assert.equal(r.meta.rows.find(y=>y.skill===x.skill).finalLevel,20)
+      }
+    }
+  }
+  s.currentClassKey='elementalist';
+  a.classSelector.applyClassSkillData('elementalist');
+  const gear=Object.fromEntries(Object.keys(p.gearNames).map((key,i)=>[key,
+    [i<8?'정령 타격':'침식','정령 강림'].map(skill=>({skill,level:1}))]));
+  for(const erosion of [false,true]){
+    const targets=['정령 타격','정령 강림','침식'].slice(0,erosion?3:2)
+      .map((skill,i)=>({skill,goal:[36,27,16][i],passive:true,base:14}));
+    const m=p.recommend({...empty,gear,stats:{},pools:s.skillsByArcana,targets,cards:{거울:[{skill:'침식',level:2}]}}).meta;
+    assert.deepEqual(m.rows.map(x=>x.finalLevel),targets.map(x=>x.goal));
+  }
+  delete a.kinoCaps;
+}
+console.log('Expansion placement, nine-class active reservations and erosion regression passed');
