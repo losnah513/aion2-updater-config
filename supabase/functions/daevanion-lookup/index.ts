@@ -70,7 +70,13 @@ async function lookup(name:string,server:string,extra:string){
     if(cells.length!==Number(b.openNodeCount))throw Error("incomplete");
     active.push(cells);
   }
-  return {ok:true,...summary,points,active};
+  // Reuse the profile response. Additional boards never change the shared point budget.
+  const openCounts:Record<string,number>={};
+  for(const b of list){
+    const name=b.name||b.boardName;
+    if(["아리엘","아스펠","마르쿠탄","유스티엘"].includes(name)&&Number(b.totalNodeCount)===152&&Number.isInteger(b.openNodeCount)&&b.openNodeCount>=0&&b.openNodeCount<=152)openCounts[name]=b.openNodeCount;
+  }
+  return {ok:true,...summary,points,active,openCounts};
 }
 async function validKey(key:string){
   if(!key.startsWith("sb_publishable_")||key.length>160)return false;

@@ -258,6 +258,7 @@
     const active = selected.map(arr=>new Set(arr));
     const skills = {}, stats = {}, other = {};
     let total = 0;
+    $('tabs').dataset.openCounts=JSON.stringify(profile?.openCounts||{});
     $('tabs').replaceChildren();
     boards.forEach((b,i)=>{
       let cost = 0;
@@ -275,6 +276,7 @@
       total+=cost;
       const btn=button($('tabs'),b.name,()=>{tab=i;render()},tab===i);
       const value=document.createElement('small');
+      btn.dataset.openNodes=String(active[i].size);
       value.textContent=cost+'P';btn.append(value);
     });
     $('summary').textContent=(current?'현재 ':'추천 ')+total+'P / '+(current?profile.points:budget)+'P';

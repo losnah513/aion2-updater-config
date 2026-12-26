@@ -2,7 +2,48 @@
 function installOrbit(w){
  const d=w.document, $=sel=>d.querySelector(sel)
  if(w.kjOrbit)return
- w.kjOrbit=true
+ w.kjOrbit=true; if(!w.kjMounted)(function loginPreview(w){
+ const d=w.document,css=d.createElement('style')
+ css.textContent=`@layer kj-orbit {
+ #kinojoLoginModal .kinojo-login-card #kinojoLoginCodeInput{
+   text-align:center!important;text-indent:0!important;padding-inline:10px!important;
+   box-sizing:border-box!important;direction:ltr!important
+ }
+ #kinojoLoginModal .kinojo-login-card #kinojoLoginOtp .kinojo-code-otp-cell{
+   text-align:center!important;text-indent:0!important;letter-spacing:normal!important;
+   display:grid!important;place-items:center!important;line-height:1!important
+ }
+ #kinojoLoginModal .kinojo-login-card #kinojoLoginOtp .kinojo-code-otp-cell.filled{
+   background:#dbeaff!important;color:#154da9!important;border-color:#548bfa!important
+ }
+ }`
+ d.head.append(css)
+ // Only paint the preview. Changing value or selection here would break the IME.
+ function paint(input){
+   if(!input.isConnected)return
+   const otp=d.getElementById('kinojoLoginOtp')
+   if(!otp)return
+   const cells=otp.querySelectorAll('.kinojo-code-otp-cell')
+   const chars=Array.from(input.value.normalize('NFC').replace(/\s+/g,'').replace(/[a-z]/g,c=>c.toUpperCase()))
+   cells.forEach((cell,i)=>{
+     const ch=chars[i]||''
+     if(cell.textContent!==ch)cell.textContent=ch
+     cell.classList.toggle('filled',!!ch)
+   })
+   otp.classList.toggle('is-filled',chars.length>=cells.length)
+ }
+ function update(e){
+   const input=e.target
+   if(input.id!=='kinojoLoginCodeInput')return
+   if(e.type!=='compositionupdate')paint(input)
+   // Some Android keyboards update the DOM after compositionupdate.
+   if(e.type.startsWith('composition'))w.requestAnimationFrame(()=>paint(input))
+ }
+ for(const type of ['input','compositionupdate','compositionend','change','focusin'])d.addEventListener(type,update)
+})(w);
+ const priority=d.createElement('style')
+ priority.textContent='@layer kj-orbit;'
+ d.head.prepend(priority)
  const make=(tag,cls,text)=>{const x=d.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x}
  const button=(label,fn)=>{const x=make('button','',label);x.type='button';x.onclick=fn;return x}
  const style=(root,css)=>{let s=make('style');s.textContent=css;root.append(s)}
@@ -23,16 +64,33 @@ function installOrbit(w){
   }
   return 'url('+c.toDataURL()+')'
  })
- const selectors='#kjLogin,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome,#dvHero,#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry,.kjFlow>i,.kj-refresh-hero,.kj-refresh-track span,.kj-refresh-line>i,#compare button[aria-pressed=true],.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
+ const selectors='#kinojoCodeRequestLookupBtn,#numbers:checked,.orbShortcut,.orbActive,#kjLogin,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome,#dvHero,#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry,.kjFlow>i,.kj-refresh-hero,.kj-refresh-track span,.kj-refresh-line>i,#compare button[aria-pressed=true],.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
  const shadowSelectors='#actions .primary,#mobileNav button[aria-pressed=true],.meter>*,.compare.diff>.tag,.types button[aria-pressed=true]'
  const paintCSS=`background-color:#074cb3!important;background-image:${layers.join(',')},radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:${'640px 700px,'.repeat(5)}var(--ow,100vw) var(--oh,100vh),var(--ow,100vw) var(--oh,100vh)!important;background-position:${speeds.map((k,i)=>'calc(var(--ox,0px) + var(--x'+i+',0px)) calc(var(--oy,0px) + var(--y'+i+',0px))').join(',')},var(--ox,0px) var(--oy,0px),var(--ox,0px) var(--oy,0px)!important;color:white!important;text-shadow:0 1px 3px #052b7566`
- const rule=sel=>'@layer phone { :is(#orbA#orbB#orbC,'+sel+'){'+paintCSS+'}}'
+ const rule=sel=>'@layer kj-orbit { :is(#orbA#orbB#orbC,'+sel+'){'+paintCSS+'}}'
  style(d.head,rule(selectors.replace(',#app .toggle.on',''))+`
- @layer phone{
+ @layer kj-orbit{
  html body #app#app button.toggle.on:before{${paintCSS}}
  html body .kinojo-common-toast{position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;width:max-content!important;max-width:88vw!important;height:fit-content!important;margin:0!important;padding:13px 18px!important;text-align:center!important;border-radius:15px!important;pointer-events:none!important;z-index:2147483646!important}
  html body .kjFlow>i:before,html body #dvHero:before,html body #dvHero:after,html body #kjLogin:after,html body #app .hero .tag:before{background-image:none!important}
  }`)
+ style(d.head,`@layer kj-orbit {
+ #kinojoLoginModal .kinojo-login-card{width:min(405px,93vw)!important;padding:22px!important;border-radius:24px!important;border:0!important;background:white!important;color:#152c4c!important;max-height:92dvh!important;overflow-y:auto}
+ #kinojoLoginModal .kinojo-login-kicker{display:none!important}
+ #kinojoLoginModal #kinojoLoginTitle{display:flex;align-items:center;gap:11px;font-size:21px!important;font-weight:800!important;margin:0 0 16px!important}
+ #kinojoLoginModal #kinojoLoginTitle:before{content:"";background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23195fd1' stroke-width='2'%3E%3Cpath d='M10 14a6 6 0 1 0-1-4l-7 7v5h4v-3h3z'/%3E%3Ccircle cx='16' cy='7' r='1'/%3E%3C/svg%3E");background-size:23px;background-position:center;background-repeat:no-repeat;display:grid;place-items:center;color:#125dc1;width:38px;height:38px;background-color:#edf4ff;border-radius:12px;font-size:26px}
+ #kinojoLoginModal #kinojoLoginCloseBtn{position:absolute!important;top:19px!important;right:18px!important;background:#eef4fc!important;color:#425a77!important;width:36px!important;height:36px!important;border-radius:50%!important;border:0!important}
+ #kinojoLoginModal #kinojoLoginCodeInput{height:50px!important;text-align:center!important;border-radius:14px!important;border:1px solid #abc7ea!important;box-shadow:none!important;font-size:20px!important}
+ #kinojoLoginModal #kinojoLoginCodeInput:focus{border:2px solid #2669e7!important}
+ #kinojoLoginModal #kinojoLoginOtp{gap:6px!important;margin:10px 0!important}
+ #kinojoLoginModal #kinojoLoginOtp span{border-radius:10px!important;display:grid!important;place-items:center;font-size:19px!important;height:44px!important;box-shadow:none!important;background:#f2f6fc!important;border:1px solid #dae4f3!important}
+ #kinojoLoginModal #kinojoLoginOtp span.filled{background:#e0eeff!important;border-color:#75a1ec!important;color:#154793!important}
+ #kinojoLoginModal button.kinojo-login-submit,#kinojoCodeRequestPanel .kinojo-code-request-row,#kinojoCodeRequestPanel input,#kinojoCodeRequestLookupBtn,#kjChoice,#kjChoice .kjFields>button,#kjChoice form{border-radius:13px!important}
+ #kinojoLoginModal #kinojoLoginStatus:empty{min-height:0!important;margin:0!important}
+ #kinojoLoginModal #kinojoCodeRequestPanel{margin-top:14px!important;padding-top:12px!important}
+ #kjChoice{border-radius:22px!important}
+ }`)
+ const decorateLogin=()=>{const heading=$('#kinojoLoginTitle');if(heading?.textContent==='PASS KEY')heading.textContent='패스키 로그인'}
  let sr,targets=[],dirty=true,position=true,base=null,x=0,y=0,dx=0,dy=0,last=0
  const root=d.documentElement,reduce=w.matchMedia('(prefers-reduced-motion:reduce)')
  function sensor(e){
@@ -52,6 +110,7 @@ function installOrbit(w){
  function observe(r){observer.observe(r,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','open','aria-pressed','data-flow','data-sync','data-result']})}
  observe(d.body)
  function refresh(){
+  decorateLogin()
   const shadow=$('#kjLoadout')?.shadowRoot
   if(shadow&&shadow!==sr){
    sr=shadow;observe(sr)
@@ -102,7 +161,141 @@ function installOrbit(w){
    root.style.setProperty('--y'+i,((time*(1+i*.3))%700+dy*k).toFixed(2)+'px')
   })
  }
- if($('#grid')&&$('#dvHero'))boardUI()
+ if($('#grid'))style(d.head,`@layer kj-orbit{
+html body .dv #workspace.orbWeb{display:block!important;max-height:none!important;overflow:visible!important}
+html body .dv #workspace.orbWeb .orbSettings[open]{display:block!important;position:fixed!important;inset:0!important;margin:auto!important;width:min(410px,94vw)!important;padding:14px!important;border:0!important;max-height:88dvh!important;overflow:auto!important;border-radius:22px!important;background:#fff!important}
+.orbSettings::backdrop{background:#142b4770;backdrop-filter:blur(7px)}
+html body .dv #workspace.orbWeb .orbSettings .settings{display:block!important;position:static!important;max-height:none!important;overflow:visible!important}
+.orbSettings .orbClose{display:block;margin-left:auto;margin-bottom:10px;border-radius:10px!important;background:#edf4ff!important;color:#1455b3!important;padding:8px 15px;border:0}
+html body .dv #workspace .orbShortcut{display:block!important;font-size:13px!important;border-radius:10px!important;padding:6px 14px!important}
+html body .dv #workspace .board{background:transparent!important;border:0!important;box-shadow:none!important}
+html body .dv #workspace .board>.line{justify-content:flex-end!important}
+html body .dv #workspace #tabs{background:white!important;border-radius:16px!important;border:1px solid #dae5f5!important;gap:5px!important;padding:5px!important}
+html body .dv #workspace #tabs#tabs button{border:0!important;border-radius:11px!important;display:flex!important;align-items:center!important;background:white!important;color:#294562!important}
+html body .dv #workspace .board:not(.orbExtra) #tabs#tabs button[aria-pressed=true],html body .dv #workspace .orbExtra #tabs#tabs .orbSpecial[aria-pressed=true]{background:#e6f1ff!important;color:#005cc6!important}
+html body .dv #workspace .orbGem{border-radius:50%!important;outline:2px solid #83c2fc!important;outline-offset:2px}
+html body .dv #workspace .stage,html body .dv #workspace .orbPort{border-radius:18px!important}
+html body .dv #dvHero #compare,html body .dv #workspace .orbSwitch,.orbDialog .orbSwitch{border-radius:13px!important;padding:3px!important}
+html body .dv #dvHero #compare button,html body .dv .orbSwitch button,.orbDialog button,.orbBar button{border-radius:10px!important}
+html body .dv #workspace .stage>.line{font-size:12px!important;gap:8px;color:white!important;display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap}
+.orbCaption{font-size:13px;font-weight:750;color:#d1f6ff}
+html body .dv #workspace .stage #numbers{appearance:none!important;display:inline-block!important;background-color:#586c83;border:0!important;width:42px!important;height:24px!important;vertical-align:middle;border-radius:14px!important;position:relative!important;cursor:pointer}
+#workspace .stage #numbers:after{content:'';position:absolute;left:3px;top:3px;background:white;height:18px;width:18px;border-radius:50%;transition:transform .16s}
+#workspace .stage #numbers:checked:after{transform:translateX(18px)}
+.orbPeek{width:100%;display:flex;align-items:center;gap:4px;overflow:hidden;font-size:12px;color:#152e50}
+.orbPeek b{white-space:nowrap}
+.orbPeek b:nth-of-type(2){margin-left:auto}
+html body .dv .orbPeek button{min-height:26px!important;padding:0!important;background:transparent!important}
+.orbPeek img{width:25px;height:25px;display:block;border-radius:7px!important}
+.orbPeek span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#workspace .orbBar{border:1px solid #dae5f5!important;border-radius:15px!important;padding:8px 12px!important}
+@media(min-width:960px){
+html body .dv #workspace.orbWeb>.board:has(#tabs){display:grid!important;grid-template-columns:clamp(308px,28%,372px) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto!important;gap:10px!important;height:var(--orb-height,calc(100dvh - 266px))!important}
+html.kinojo-content-only body .dv #workspace.orbWeb>.board:has(#tabs){height:max(480px,calc(100dvh - 150px))!important}
+html body .dv #workspace.orbWeb #tabs{grid-area:1/1/2/-1!important;padding-right:205px!important;min-height:62px!important;box-sizing:border-box!important}
+html body .dv #workspace.orbWeb #tabs#tabs>button{flex-direction:row!important;justify-content:center!important;gap:5px!important;font-size:13px!important;flex-wrap:wrap}
+html body .dv #workspace.orbWeb #tabs#tabs small{display:none}
+html body .dv #workspace.orbWeb .board>.line{grid-area:1/1/2/-1!important;justify-self:end;align-self:center;z-index:4;margin-right:10px!important;background:none!important}
+html body .dv #workspace.orbWeb .board .stage,html body .dv #workspace.orbWeb .orbPort{grid-area:2/2!important}
+html body .dv #workspace.orbWeb .board:not(:has(.orbSide:not([hidden]))) .stage,html body .dv #workspace.orbWeb .board:not(:has(.orbSide:not([hidden]))) .orbPort{grid-column:1/-1!important}
+html body .dv #workspace.orbWeb .orbSide:not([hidden]){grid-area:2/1!important;display:flex!important;flex-direction:column!important;gap:10px!important;padding:15px!important;min-height:0!important;overflow:hidden!important;border-radius:18px!important;border:1px solid #dbe5f2!important;background:#fff!important}
+html body .dv #workspace.orbWeb .orbSide>strong{font-size:17px!important;margin:0!important;color:#102947!important}
+html body .dv #workspace.orbWeb .orbSide .orbEffects{max-height:none!important;min-height:0!important;flex:1!important;overflow-y:auto!important;padding:0!important;border:0!important}
+html body .dv #workspace.orbWeb .orbSide .orbSwitch{display:flex!important;position:sticky;top:0;background:#eaf0fa!important}
+html body .dv #workspace.orbWeb .orbSide button{border-radius:10px!important;min-height:36px!important;border:0!important}
+html body .dv #workspace.orbWeb .orbSide .orbCards{display:grid!important;grid-template-columns:1fr!important;gap:5px!important}
+html body .dv #workspace.orbWeb .orbSide .orbCards:has(img){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body .dv .orbSide .orbCards button{display:flex!important;align-items:center!important;background:#f2f6fc!important;padding:8px!important;gap:5px!important;font-size:13px!important;color:#1b3658!important}
+html body .dv .orbSide .orbCards button:focus-visible,html body .dv .orbSide .orbCards button:hover{background:#e1efff!important}
+html body .dv .orbSide .orbCards img{border-radius:6px!important;width:23px!important;height:23px!important}
+html body .dv #workspace.orbWeb .orbBar{grid-area:3/1/4/-1!important}
+html body .dv #workspace.orbWeb .orbBar:has(.orbSwitch){display:none!important}
+}
+@media(max-width:1150px) and (min-width:960px){html body .dv #workspace.orbWeb #tabs#tabs>button{flex-direction:column!important;font-size:12px!important}}
+@media(max-width:619px){.orbPeek button:nth-of-type(n+4){display:none!important}.orbCaption{display:none}.orbPeek{font-size:11px}}
+}
+@media(min-width:960px){
+html body .dv #workspace.orbWeb .board>.line{z-index:5!important;width:max-content!important;max-width:208px!important}
+html body .dv #workspace.orbWeb .boardTools{width:auto!important;flex:none!important;white-space:nowrap!important}
+html body .dv #workspace.orbWeb .boardTools #expand{width:42px!important;height:36px!important;border-radius:10px!important}
+html body .dv #workspace.orbWeb .boardTools #expand:after{display:none!important}
+html body .dv #workspace.orbWeb .board #tabs#tabs>button small{display:none!important}
+html body .dv #workspace.orbWeb #tabs{padding-right:187px!important}
+}
+#workspace .orbSettings .panels{display:flex!important;gap:9px!important}
+#workspace .orbSettings .panels section{border-radius:14px!important;background:#f5f8ff!important;padding:6px!important}
+#workspace .orbSettings .panels .panelToggle{border-radius:10px!important}
+#workspace .orbSettings .panels :is(input,select,button){border-radius:9px!important}
+#workspace .orbSettings .panelBody{max-height:54dvh!important;overflow:auto!important}
+#workspace .orbSettings .lookup:empty{display:none!important}
+`)
+ if($('#grid')&&$('#dvHero')){style(d.head,`@layer kj-orbit{
+html body .dv #workspace.orbWorkspace #tabs#tabs .orbGem,.dv #viewer #tabs .orbGem{position:relative;outline:none!important;margin:5px!important}
+.orbGem:after{content:'';position:absolute;inset:-4px;pointer-events:none;border-radius:50%;background:conic-gradient(#1372ea var(--progress,0deg),#d8e5f3 0);mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),black calc(100% - 2px))}
+.orbGem.unknown:after{background:none;border:1px dashed #9bb2c9}
+html body .dv #workspace #tabs#tabs button{min-width:0!important}
+html body .dv #workspace #tabs#tabs small{display:none!important}
+html body .dv #workspace.orbWorkspace .orbPeek{flex-basis:100%}
+html body .dv #workspace .orbBar>.orbSwitch{min-width:0}
+html body .dv #workspace .orbBar>.orbSwitch button{white-space:nowrap}
+html body .dv #workspace .orbSide .orbSwitch{z-index:3}
+@media(min-width:620px) and (max-width:959px) and (min-height:470px){
+html body .dv #workspace.orbWorkspace #tabs#tabs button{min-height:40px!important;padding:1px!important;flex-wrap:nowrap!important;font-size:11px!important}
+html body .dv #workspace.orbWorkspace #tabs#tabs .orbGem{width:19px;height:19px}
+}
+@media(min-width:550px) and (max-height:465px){
+html body .dv #workspace.orbWorkspace:not(.empty)>.board:has(#tabs){display:grid!important;grid-template-columns:clamp(180px,28%,236px) minmax(0,1fr) clamp(145px,23%,220px)!important;grid-template-rows:auto minmax(0,1fr)!important;min-height:146px!important;height:100%!important;gap:4px!important;overflow:hidden!important}
+html body .dv #workspace.orbWeb.orbWorkspace:not(.empty)>.board:has(#tabs){height:var(--compact-height,200px)!important}
+html body .dv #workspace.orbWorkspace .board #tabs#tabs{grid-area:1/1/3/2!important;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr))!important;gap:2px!important;padding:3px!important;min-height:0!important}
+html body .dv #workspace.orbWorkspace .board #tabs#tabs>button{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;justify-content:center!important;gap:1px!important;padding:0!important;font-size:10px!important;min-height:0!important;height:auto!important}
+html body .dv #workspace.orbWorkspace #tabs#tabs .orbGem{width:17px!important;height:17px!important}
+html body .dv #workspace.orbWorkspace .board>.line{grid-area:1/3!important;justify-content:center!important;margin:0!important;justify-self:stretch!important;flex-wrap:nowrap!important}
+html body .dv #workspace.orbWorkspace .board .boardTools{width:100%!important;justify-content:center!important;gap:3px!important}
+html body .dv #workspace.orbWorkspace .board .boardTools button{padding:3px 6px!important;min-height:31px!important;font-size:11px!important;height:32px!important}
+html body .dv #workspace.orbWorkspace .board .stage,html body .dv #workspace.orbWorkspace .board .orbPort{grid-area:1/2/3/3!important;margin:0!important;min-height:0!important}
+html body .dv #workspace.orbWorkspace .board .stage .line{padding:0 2px!important;font-size:10px!important;gap:1px!important;min-height:22px!important}
+html body .dv #workspace .orbCaption{font-size:10px}
+html body .dv #workspace.orbWorkspace .board .stage #summary{display:none!important}
+html body .dv #workspace.orbWorkspace .board .orbBar{grid-area:2/3!important;display:flex!important;flex-flow:column nowrap!important;justify-content:center!important;align-items:stretch!important;gap:4px!important;min-height:0!important;padding:4px!important;overflow:auto}
+html body .dv #workspace.orbWorkspace .orbBar button{font-size:11px!important;padding:3px!important;min-height:32px!important}
+html body .dv #workspace.orbWorkspace .orbBar>.orbSwitch{display:flex!important;gap:1px!important}
+html body .dv #workspace.orbWorkspace .orbBar .orbPeek{flex:0 0 auto!important;justify-content:space-around}
+html body .dv #workspace.orbWorkspace .orbBar .orbPeek :is(button,span){display:none!important}
+html body .dv #workspace.orbWorkspace .orbSide{display:none!important}
+html body .dv #workspace.orbWorkspace .orbPort>div:first-child{font-size:10px}
+}
+}
+@layer kj-orbit{
+@media(min-width:550px) and (max-height:465px){
+html body .dv #kjTop #dvHero #compare{width:106px!important;min-width:0!important;flex:0 0 106px!important;position:static!important;inset:auto!important;transform:none!important;display:flex!important;margin-left:auto!important}
+html body .dv #kjTop #dvHero #compare[hidden]{display:none!important}
+html body .dv #kjTop #dvHero #compare button{font-size:11px!important;height:28px!important;min-width:0!important;padding:2px 4px!important;flex:1!important}
+html body .dv #workspace.orbWorkspace .board .boardTools #expand{width:36px!important;min-width:32px!important;flex:0 0 36px!important}
+html body .dv #workspace.orbWorkspace .board .boardTools button:first-child{white-space:nowrap!important;flex:1!important;min-width:0!important}
+html body .dv #workspace.orbWorkspace #tabs#tabs button{line-height:1.15!important}
+}
+@media(max-width:619px) and (orientation:portrait){
+html body .dv #workspace.orbWorkspace .stage .orbCaption{display:block!important;font-size:10px}
+html body .dv #workspace.orbWorkspace .stage .line{gap:2px!important;font-size:10px!important;flex-wrap:wrap}
+}
+html body .dv #workspace .orbSwitch button,body .orbDialog .orbSwitch button{transition:none!important;animation:none!important}
+}
+@layer kj-orbit{
+html body .dv #workspace.orbWorkspace #tabs#tabs i.orbGem{border-radius:50%!important;overflow:visible!important}
+@media(max-width:959px) and (min-height:466px), (max-width:549px){
+html body .dv #workspace.orbWeb.orbWorkspace:not(.empty)>.board:has(#tabs){height:max(416px,var(--orb-height,calc(100dvh - 265px)))!important}
+}
+@media(min-width:550px) and (max-height:465px){
+html body .dv #workspace.orbWeb.orbWorkspace:not(.empty)>.board:has(#tabs){min-height:128px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .orbBar{padding:2px!important;gap:1px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .orbBar>.orbSwitch{padding:1px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .orbBar .orbPeek{font-size:10px!important;line-height:13px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .orbBar button{min-height:30px!important;height:30px!important}
+html body .dv #workspace.orbWeb.orbWorkspace #tabs#tabs button .orbGem{width:15px!important;height:15px!important}
+html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!important;min-height:0!important}
+}
+}
+`);boardUI()}
  w.requestAnimationFrame(step)
  function boardUI(){
   const shelf=$('#tabs'),grid=$('#grid'),stage=grid.closest('.stage'),panel=stage.closest('.board'),ws=$('#workspace'),hero=$('#dvHero')
@@ -115,8 +308,52 @@ function installOrbit(w){
   const port=make('div','orbPort')
   let inactive=false,rows=[],extra='',seq=0,identity='',memo=new Map(),boardName=''
   const isApp=!!w.KinojoBoardData
+  // This frame uses a frozen shared client. Observe only its board responses.
+  const snapshots=new Map(),client=w.KinojoSupabaseClientCore
+  if(isApp&&client?.invokeEdgeFunction){
+   w.KinojoSupabaseClientCore=Object.freeze({...client,async invokeEdgeFunction(name,args,...options){
+    const result=await client.invokeEdgeFunction(name,args,...options)
+    if(name==='daevanion-lookup'&&result?.ok&&result.active?.length===5&&!args.extraBoard){
+     const key=result.name+'['+result.server+']'
+     snapshots.set(key,{counts:result.active.map(a=>a.length),more:result.openCounts,job:result.className})
+     if(snapshots.size>12)snapshots.delete(snapshots.keys().next().value)
+    }
+    return result
+   }})
+  }
+  let packedPlan,packedJob
+  function ring(b,n){
+   const gem=b?.querySelector('.orbGem')
+   if(!gem)return
+   const known=Number.isInteger(n)&&n>=0&&n<=152
+   gem.style.setProperty('--progress',known?(n/152*360)+'deg':'0deg')
+   gem.classList.toggle('unknown',!known)
+   const name=b.childNodes[1]?.textContent||''
+   b.title=name+(known?' · '+n+' / 152 ('+Math.round(n/152*100)+'%)':' · 개방 정보 없음')
+   b.setAttribute('aria-label',b.title+(b.querySelector('small')?' · '+b.querySelector('small').textContent:''))
+  }
+  function rings(){
+   const snap=snapshots.get(identity)
+   let counts=snap?.counts
+   if(isApp&&$('#recommend')?.getAttribute('aria-pressed')==='true'){
+    let job=w.ArcanaApp?.classService?.list.find(t=>t.name===$('#classLabel').textContent)?.key
+    if(job==='brawler')job='fighter'
+    if(job&&w.KinojoBoardData[job]){
+     if(packedJob!==job){packedPlan=JSON.parse(w.KinojoBoardData[job]);packedJob=job}
+     const m=packedPlan.modes[+$('#mode').value]
+     counts=m.picks[+$('#slider').value].map((j,i)=>w.atob(m.paths[i][j]).length)
+    }
+   }
+   const more=snap?.more||JSON.parse(shelf.dataset.openCounts||'{}')
+   ;[...shelf.children].forEach((b,i)=>{
+    const cached=memo.get(titles[i-5])
+    const n=i<5?(counts?.[i]??(b.dataset.openNodes!=null?+b.dataset.openNodes:undefined)):
+     cached?cached.cells.filter(c=>c.on).length:more[titles[i-5]]
+    ring(b,n)
+   })
+  }
   ws.classList.add('orbWorkspace',isApp?'orbApp':'orbWeb')
-  const origButton=button('포인트 설정',()=>point?.click())
+  const origButton=button('포인트 설정 ⚙',()=>point?.click())
   if(!isApp){
    origButton.className='orbShortcut'
    origButton.onclick=()=>{if(point?.getAttribute('aria-expanded')==='false')point.click();point?.scrollIntoView({block:'center'})}
@@ -124,10 +361,26 @@ function installOrbit(w){
   tools.prepend(origButton)
   hero.append(mode)
   panel.append(dock)
-  const side=make('div','orbSide'),title=make('strong'),pc=w.matchMedia('(min-width:960px)')
+  const side=make('div','orbSide'),title=make('strong'),pc=w.matchMedia('(min-width:960px) and (min-height:466px)')
   side.hidden=true
   if(!isApp){
-   $('.settings .panels')?.firstElementChild?.after(side)
+   panel.append(side)
+   const fit=()=>{
+    if(!panel.isConnected||$('#viewer').open)return
+    const bg=$('[data-home-bgm]'),edge=bg&&w.getComputedStyle(bg).position==='fixed'?Math.max(0,w.innerHeight-bg.getBoundingClientRect().top):0
+    panel.style.setProperty('--compact-height',Math.max(128,w.innerHeight-panel.getBoundingClientRect().top-w.scrollY-edge-4)+'px')
+    panel.style.setProperty('--orb-height',Math.max(385,w.innerHeight-panel.getBoundingClientRect().top-w.scrollY-edge-8)+'px')
+   }
+   const ro=new w.ResizeObserver(fit);ro.observe(hero);ro.observe(d.body)
+   w.addEventListener('resize',fit);w.requestAnimationFrame(fit)
+   const settings=$('.dv #workspace>.settings'),sheet=make('dialog','orbSettings')
+   const close=button('닫기',()=>sheet.close())
+   sheet.setAttribute('aria-label','포인트 설정')
+   close.className='orbClose'
+   sheet.append(close);ws.append(sheet);sheet.append(settings)
+   origButton.onclick=()=>{if(!ws.classList.contains('empty'))sheet.showModal()}
+   sheet.onclick=e=>{if(e.target===sheet)sheet.close()}
+   $('#search').addEventListener('submit',()=>sheet.close())
    pc.addEventListener('change',placeEffects)
    new w.MutationObserver(placeEffects).observe($('#viewer'),{attributes:true,attributeFilter:['open']})
   }
@@ -141,7 +394,16 @@ function installOrbit(w){
     if(body.parentNode!==side)side.append(title,body)
    }else if(body.parentNode!==dialog)dialog.append(body)
   }
-  function switcher(){
+  const switches=new Map()
+  function switcher(key){
+   if(switches.has(key)){
+    const existing=switches.get(key)
+    ;[...existing.children].forEach((b,i)=>{
+     b.setAttribute('aria-pressed',String(!!i===inactive))
+     b.classList.toggle('orbActive',!!i===inactive)
+    })
+    return existing
+   }
    const row=make('div','orbSwitch')
    for(const [i,t] of ['활성 효과','비활성 효과'].entries()){
     const b=button(t,()=>{
@@ -151,7 +413,7 @@ function installOrbit(w){
      if(restore)container.querySelector('.orbActive')?.focus({preventScroll:true})
     })
     b.setAttribute('aria-pressed',String(!!i===inactive));b.classList.toggle('orbActive',!!i===inactive);row.append(b)
-   }return row
+   }switches.set(key,row);return row
   }
   function effects(){
    const entries=new Map()
@@ -173,9 +435,22 @@ function installOrbit(w){
     dock.replaceChildren(make('b','',e.name),make('span','','활성 '+value(e,e.v[0])+' · 비활성 '+value(e,e.v[1])+' · 합계 '+value(e,e.v[0]+e.v[1])),button('닫기',()=>{e.nodes.forEach(n=>n.classList.remove('orbLit'));effects()}))
    }
    const full=button('전체 보기 ⌃',()=>{if(!dialog.open)dialog.showModal()})
-   dock.replaceChildren(switcher(),make('b','','스킬 '+skills.length+' · 능력치 '+stats.length),full)
+   const filter=switcher('dock')
+   if(dock.firstChild!==filter)dock.replaceChildren(filter)
+   while(filter.nextSibling)filter.nextSibling.remove()
+   dock.append(full)
+   const peek=make('div','orbPeek')
+   peek.append(make('b','','스킬 '+skills.length))
+   for(const item of skills.slice(0,5)){
+    const target=button('',()=>activate(item)),img=make('img');img.src=item.icon;img.alt=item.name;target.append(img);peek.append(target)
+   }
+   peek.append(make('b','','능력치 '+stats.length))
+   if(stats.length)peek.append(make('span','',stats[0].name+' '+value(stats[0],stats[0].v[+inactive])))
+   dock.append(peek)
    heading.textContent=(extra||boardName)+' · '+(extra||$('#current').getAttribute('aria-pressed')==='true'?'현재':'추천')+' 효과'
-   placeEffects();body.scrollTop=0;body.replaceChildren(switcher())
+   placeEffects();body.scrollTop=0;const toggle=switcher('list')
+   if(body.firstChild!==toggle)body.replaceChildren(toggle)
+   while(toggle.nextSibling)toggle.nextSibling.remove()
    for(const [label,items] of [['스킬',skills],['능력치',stats]]){
     if(!items.length)continue
     const group=make('div','orbCards')
@@ -202,6 +477,7 @@ function installOrbit(w){
     matrix.append(b);return {...c,node:b}
    })
    const open=rows.filter(r=>r.on).length
+   rings()
    const start=make('strong','','✦');start.style.gridArea='8/8';matrix.append(start)
    port.replaceChildren(make('div','',extra+' · 현재 개방 '+open+' / 152　공용 추천 제외'),matrix)
    effects()
@@ -230,6 +506,7 @@ function installOrbit(w){
    if(identity!==who||ws.classList.contains('empty'))memo.clear()
    identity=who
    const common=[...shelf.children].filter(x=>!x.classList.contains('orbSpecial'))
+   origButton.disabled=ws.classList.contains('empty')
    if(!common.length||!common[0].matches("button"))return
    if(!shelf.querySelector('.orbSpecial'))for(const title of titles){
     const b=button(title,()=>special(title,b));b.className='orbSpecial';b.setAttribute('aria-pressed','false');shelf.append(b)
@@ -242,12 +519,18 @@ function installOrbit(w){
     if(i===7)icon.style.filter='hue-rotate(56deg)'
     b.prepend(icon)
    })
+   rings()
    const chosen=common.find(b=>b.getAttribute('aria-pressed')==='true')
    boardName=chosen?.childNodes[1]?.textContent||''
    rows=[...grid.querySelectorAll('g[data-cell]')].filter(n=>n.dataset.cell!=='113').map(node=>{
     const text=node.getAttribute('aria-label').split(/ · \d+행/)[0]
     return {node,on:node.classList.contains('active'),effects:text.split(' · '),icon:node.querySelector('image[data-skill]')?.getAttribute('href')}
    })
+   const count=rows.filter(r=>r.on).length
+   const pct=Math.round(100*count/152)
+   let caption=stage.querySelector('.orbCaption')
+   if(!caption){caption=make('span','orbCaption');stage.querySelector('.line').prepend(caption)}
+   caption.textContent=rows.length?boardName+'  '+count+' / 152   ·   '+pct+'%':''
    if(rows.length)effects();else dock.replaceChildren()
   }
   new w.MutationObserver(sync).observe(grid,{childList:true})
