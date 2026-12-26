@@ -10,6 +10,13 @@ const job = {profile,character_id:'test',completed_at:new Date().toISOString(),
   items:[...lib.SKILL_SLOTS].map(slot=>({slotPosName:slot,skillData:{slot_pos_name:slot,category:slot.startsWith('Arcana')?'arcana':'armor',
     options:slot==='Arcana1'?[{name:'불꽃 화살',level:2}]:[],stats:[]}})),
   boards:[...lib.SKILL_BOARDS].map(name=>({name,effects:[{desc:'불꽃 화살 +1'}]}))};
+test('equipped jewelry uses the matching slot icon, including separate earrings',async()=>{
+  const slots=['Earring1','Earring2','Necklace','Helmet'];
+  const equipment_targets=slots.map(slotPosName=>({slotPosName,icon:'https://assets.playnccdn.com/'+slotPosName+'.png',
+    skillData:{slot_pos_name:slotPosName,options:[],stats:[]}}));
+  const data=await lib.arcanaSkillSources({status:'completed',arcana_only:true,equipment_targets,base_info_payload:{skillBoards:job.boards}});
+  assert.deepEqual(data.parts.map(p=>p.icon),[...equipment_targets.slice(0,3).map(t=>t.icon),undefined]);
+});
 test('same-job projection preserves sources, strips identifiers and ignores older scans',async()=>{
   const data=await lib.projectedSnapshot(master,{job,levels:[],at:'2020-01-01'});
   const ref=await lib.arcanaSkillSources({status:'completed',arcana_only:true,equipment_targets:job.items,base_info_payload:{skillBoards:job.boards}});

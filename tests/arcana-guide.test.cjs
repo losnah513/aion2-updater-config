@@ -32,6 +32,8 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     });
     await page.route('**/*',async route=>{
       const u=new URL(route.request().url());
+      if(u.hostname==='assets.playnccdn.com'&&u.pathname.includes('Icon_ACC_'))
+        return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"/>'});
       if(u.pathname.endsWith('/rpc/kj_arcana_share'))return route.fulfill({json:await share(route.request().postDataJSON().p_payload)});
       if(u.pathname.endsWith('/rpc/kj_arcana_guide'))return route.fulfill({json:await read(route.request().postDataJSON().p_id)});
       if(u.hostname!=='localhost')return route.fulfill({json:[]});
@@ -44,6 +46,9 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
   }
   const first=await open('http://localhost/arcana/');
   await first.waitForFunction(()=>window.ArcanaApp?.characterImport?.summary);
+  await first.locator('#kjLoadout[data-empty] .accessoryTabs button.on').waitFor();
+  assert.equal(await first.locator('#kjLoadout .accessoryTabs button.on').innerText(),'반지');
+  assert.equal(await first.locator('#kjLoadout #card .starRail .type.on .plate').count(),1);
   await first.evaluate(()=>{
     const a=ArcanaApp;
     a.characterImport.apply({characterId:'private-id'},{
@@ -80,6 +85,8 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
     const alternate=structuredClone(result.routes[0]);
     alternate.meta.summary='추천 2 테스트';
     const eq=a.state.importedCharacter.equipped;
+    Object.assign(eq.gearMeta,{Earring1:{name:'기룡왕의 귀걸이'},Earring2:{name:'빛나는 기룡왕의 귀걸이'},
+      Necklace:{name:'멸룡왕의 목걸이',icon:'https://assets.playnccdn.com/static-aion2-gamedata/resources/Icon_ACC_NL_Test.png'}});
     Object.assign(eq.gear,{Earring1:[],Earring2:[{skill:'살기 파열',level:1}],Necklace:[{skill:'각오',level:1,added:true}]});
     Object.assign(eq.stats,{Earring1:[{name:'치명타',value:18}],Earring2:[{name:'공격력',value:24}],Necklace:[{name:'명중',value:15}]});
     alternate.meta.edits.push({part:'귀걸이 2',from:'살기 파열 +1',to:'노련한 반격 +1'},
@@ -93,7 +100,10 @@ require('node:test').test('anonymous Arcana guide round trip, fork, comparison a
   assert.equal(await gear(first).locator('.plate h3').innerText(),'귀걸이 2');
   assert.match(await gear(first).locator('.diff').textContent(),/살기 파열.*변경.*노련한 반격/);
   assert.match(await gear(first).innerText(),/공격력 24/);
+  assert.deepEqual(await gear(first).locator('.equip img').evaluateAll(xs=>xs.map(x=>x.src.split('/').pop())),
+    ['Icon_ACC_ER_0025.png','Icon_ACC_ER_0025.png']);
   await tabs(first).nth(1).click();
+  assert.match(await gear(first).locator('.equip img').getAttribute('src'),/Icon_ACC_NL_Test\.png$/);
   assert.equal(await gear(first).locator('.equip').count(),1);
   assert.match(await gear(first).locator('.diff').textContent(),/각오.*변경.*노련한 반격/);
   await first.locator('#kjLoadout button.gearRow').filter({hasText:'귀걸이 2'}).click();

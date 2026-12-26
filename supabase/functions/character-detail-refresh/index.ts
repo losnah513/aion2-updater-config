@@ -909,16 +909,18 @@ async function arcanaSkillSources(job:Record<string,any>){
      items.some((i:any)=>i.options!=null&&!Array.isArray(i.options)))return null;
   return {
     boardCount:boards.length,
-    parts:items.map((i:any)=>({slot:i.slot_pos_name,name:i.item_name,
-      ...(/^Ring[12]$/.test(i.slot_pos_name) ? (() => {
-        const t=job.equipment_targets.find((x:any)=>x.slotPosName===i.slot_pos_name);
-        const ringStats=(Array.isArray(i.stats)?i.stats:[]).filter((v:any)=>v?.name)
-          .map((v:any)=>({name:v.name,value:v.value,added:v.added===true}));
-        return {itemId:t?.id||i.item_id,grade:t?.grade||i.grade,icon:t?.icon||i.icon,ringStats};
-      })() : {}),
-      stats:(Array.isArray(i.stats)?i.stats:[]).filter((s:any)=>s?.name&&!s.added)
-        .map((s:any)=>({name:s.name,value:s.value})),
-      skills:(i.options||[]).map((s:any)=>({name:s.name,level:s.level}))})),
+    parts:items.map((i:any)=>{
+      const t=job.equipment_targets.find((x:any)=>x.slotPosName===i.slot_pos_name);
+      const attrs=(Array.isArray(i.stats)?i.stats:[]).filter((v:any)=>v?.name);
+      const added=(v:any)=>typeof v.added==="boolean"?{added:v.added}:{};
+      const full=attrs.map((v:any)=>({name:v.name,value:v.value,...added(v)}));
+      return {slot:i.slot_pos_name,name:i.item_name,grade:t?.grade||i.grade,
+        ...(/^(Necklace|Earring[12])$/.test(i.slot_pos_name)?{icon:t?.icon||i.icon}:{}),
+        ...(/^Ring[12]$/.test(i.slot_pos_name)?{itemId:t?.id||i.item_id,icon:t?.icon||i.icon,ringStats:full}:
+          /^(Helmet|Shoulder|Torso|Pants|Gloves|Boots|Cape|Necklace|Earring[12])$/.test(i.slot_pos_name)?{engravingStats:full}:{}),
+        stats:attrs.filter((v:any)=>!v.added).map((v:any)=>({name:v.name,value:v.value})),
+        skills:(i.options||[]).map((v:any)=>({name:v.name,level:v.level,...added(v)}))};
+    }),
     effects:boards.flatMap((b:any)=>b.effects.map((e:any)=>e.desc)),
     options:items.flatMap((i:any)=>(i.options||[]).map((s:any)=>({
       name:s.name,level:s.level,arcana:i.category==="arcana"

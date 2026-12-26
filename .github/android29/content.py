@@ -308,6 +308,14 @@ def prepare(apk):
                 item = baseline["files"][name]
                 app = (ROOT / "objects" / item["sha256"]).read_bytes()
                 check(info(app) == item, name)
+            if path == 'arcana/js/skillSelector.js':
+                # alert-preview.cjs replaces this entire block after the merge.
+                # Exclude the obsolete APK placeholders from three-way matching.
+                start, end = b' function placeEmpty(empty){', b' wideScreen.addEventListener'
+                def preview(src):
+                    left = src.index(start)
+                    return src[left:src.index(end, left)]
+                app = app.replace(preview(app), preview(base), 1)
             data = merge(path, app, base, web)
             if path == 'arcana/js/skillSelector.js':
                 data = subprocess.check_output(['node', 'scripts/alert-preview.cjs'], input=data)
