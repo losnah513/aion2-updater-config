@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<link rel="stylesheet" href="board-web.css?v=2026122701">
 <link rel="stylesheet" href="/ui/kinojo-unified.css?v=26122623">
 <script defer src="/ui/kinojo-unified.js?v=26122623"></script>
 <style>
@@ -95,6 +96,7 @@ html:not(.kjReady) :is(main.dv,#kjTop,.kjTopLayout,#arcanaMainLayout,#kjLoadout,
     <section class="board">
       <div class="line"><h2>데바니온 보드</h2><div class="boardTools"><div id="compare" hidden><button id="recommend" aria-pressed="true">추천</button><button id="current" aria-pressed="false">현재</button></div>
         <button id="zoom" hidden aria-pressed="false">2배</button>
+        <button id="resetPlaceholder" type="button" disabled>원위치</button>
         <button id="expand" hidden aria-label="보드 크게 보기" title="보드 크게 보기" aria-haspopup="dialog" aria-controls="viewer"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button>
         <button id="collapse" aria-label="큰 화면 닫기" title="닫기">×</button>
       </div></div>
@@ -145,6 +147,6 @@ html:not(.kjReady) :is(main.dv,#kjTop,.kjTopLayout,#arcanaMainLayout,#kjLoadout,
 <script defer src="../ui/kinojo-bgm-navigation.js?cache=2026111603&amp;frame=2026122305&amp;menu=2026122308"></script>
 <script src="../arcana/js/classService.js?v=2026121505"></script>
 <link rel="stylesheet" href="../arcana/css/characterCarousel.css?v=2026122103"><script src="../arcana/js/characterCarousel.js?v=2026122604&amp;ui=26122623"></script><script src="app.js?v=2026122616"></script>
-<script defer src="../ui/kinojo-orbit.js?v=2026122617&amp;ui=26122623"></script>
+<script defer src="../ui/kinojo-orbit.js?v=2026122701&amp;ui=26122623"></script>
 </body>
 </html>
