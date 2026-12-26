@@ -39,7 +39,7 @@
       const bannerRevision=(['admin-banner-tabs.js','admin-banner-library.js'].includes(name)?'&context=2026090901':'')+(name==='admin-banner-event-workflow.js'?'&delivery=2026090902':'');
       const permissionRevision=name==='admin-members.js'?'&permissions=2026090901':'';
 
-      const bgmRevision=name==='admin-bgm.js'?'&lyricsStyle=2026120603&library=2026122601':'';
+      const bgmRevision=name==='admin-bgm.js'?'&lyricsStyle=2026120603':'';
       script.src=new URL(name+'?cache='+encodeURIComponent(CACHE)+'&retirement=2026100701&routines=2026100801&timetable=2026100801&reliability=2026103101&storageBudget=2026110601&homeBgm=2026112301&tracking=2026121601'+characterRevision+bannerRevision+permissionRevision+bgmRevision,base).href;
       script.async=false;
       script.onload=()=>{
