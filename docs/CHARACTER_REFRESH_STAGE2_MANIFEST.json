@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "b00669e6824b0adff1dd9ce220f0d27f2039026bd5f3efaec6d306fc0815aced"
+      "sha256": "e30821abd43275deaf7f1daf8c2a89edc51c657d86c925ebbe4c0dc5f2937580"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "775989e6a4d62e97cd9a2629fbfcf2aa5d132ffe8cf88a048d0a8d528be35c31"
+      "sha256": "3779ea825e69c38841ec811ef3e8dde9f7a683a68b0a5f033c162a04f8f7b7fb"
     },
     {
       "path": "supabase/config.toml",
@@ -334,7 +334,7 @@
       "scope": "Shared web controls and navigation stylesheet cache key",
       "path": "admin/index.html",
       "previousSha256": "bdfb6037e041f7ba2211dc42ab2846b384cc124191a50cf6a5e4fe3cb17e2384",
-      "sha256": "b00669e6824b0adff1dd9ce220f0d27f2039026bd5f3efaec6d306fc0815aced",
+      "sha256": "e30821abd43275deaf7f1daf8c2a89edc51c657d86c925ebbe4c0dc5f2937580",
       "validation": "Verified parent SHA-256 and identical non-stylesheet markup. Character refresh scripts, migrations and deployment authorization unchanged."
     },
     {
@@ -342,7 +342,7 @@
       "scope": "Shared web controls and navigation stylesheet cache key",
       "path": "m/admin/index.html",
       "previousSha256": "2a611823ff96108009d2590eabaa23ab2fe5ff8466a3200c17e7cf8e699ca0e3",
-      "sha256": "775989e6a4d62e97cd9a2629fbfcf2aa5d132ffe8cf88a048d0a8d528be35c31",
+      "sha256": "3779ea825e69c38841ec811ef3e8dde9f7a683a68b0a5f033c162a04f8f7b7fb",
       "validation": "Verified parent SHA-256 and identical non-stylesheet markup. Character refresh scripts, migrations and deployment authorization unchanged."
     }
   ]
