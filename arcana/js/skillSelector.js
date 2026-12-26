@@ -1306,6 +1306,8 @@ function installLookup(container,controls,mine,form,board=false){
    for(const b of parent.children)if(!b.firstElementChild)b.replaceChildren(node('span','',b.textContent))
  }
  function skillView(){
+   // Analysis can switch tabs without rebuilding the source rows first.
+   if(list.hidden!==pass)T.render()
    const active=S.targetSkillLevels||{},ps=selected(),count=x=>Object.keys(x).length
    const {total,used,shared}=budget(active,ps,false),m=result()
    const info=box('meterline',btn('목표 스킬 '+(count(active)+count(ps))+'개',()=>detail('기본 투자 스킬',id('SkillBasis').querySelector('.arcana-skill-basis-panel').cloneNode(true)),'basis'),node('span','subtle',m?'분석 결과':'목표 설정'))

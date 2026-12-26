@@ -1,3 +1,8 @@
+## Arcana result rows · 2026-12-26
+
+- Web 2026122614 rebuilds skill rows when analysis switches tabs. tests/arcana-guide.test.cjs checks the first desktop analysis and a mobile shared guide edit starting on Passive.
+- No schema or solver changes. Revert the web release to roll back.
+
 ## Arcana empty view and jewelry · 2026-12-26
 
 - Web 2026122613 uses ringView and cardView before lookup too. Keep the empty state inert. Cached jewelry uses exact item names from the equipment catalog when no CDN icon is present.
