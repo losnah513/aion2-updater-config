@@ -140,7 +140,7 @@
     },
     {
       "path": "admin/js/admin.js",
-      "sha256": "d2c0543f7c68145ca28f60f1dded5e20537ad1eaf55a19231e35aed877379240"
+      "sha256": "debb230207e1f50afc5aada29dc42d86a67a462186c42c8552deeed5f0f9bcd0"
     },
     {
       "path": "admin/js/admin-bootstrap.js",
@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "85d14a1a230d2b8bdf61e324c6c43de00b2d0783ff126ceda49a2fee3428c552"
+      "sha256": "cace3fe704c839366fd0a81e7e3bc0628680450178fad66602d6878ece2c74a5"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "be5bbba69ec8a9f4d49fc4226d66d232a554db263e1e1b599cb07db5fb34cced"
+      "sha256": "24daa57a34f46735c0e9a33a7e80c768f721e7b77cba4f9fd49cefb0a2306ed8"
     },
     {
       "path": "supabase/config.toml",
@@ -376,6 +376,30 @@
       "previousSha256": "3779ea825e69c38841ec811ef3e8dde9f7a683a68b0a5f033c162a04f8f7b7fb",
       "sha256": "be5bbba69ec8a9f4d49fc4226d66d232a554db263e1e1b599cb07db5fb34cced",
       "validation": "Verified the previous hash and identical markup outside the BGM adapter and cache revisions. Character refresh and deployment authorization unchanged."
+    },
+    {
+      "date": "2026-12-26",
+      "scope": "Admin sanctuary tab lazy loading and cache refresh",
+      "path": "admin/js/admin.js",
+      "previousSha256": "d2c0543f7c68145ca28f60f1dded5e20537ad1eaf55a19231e35aed877379240",
+      "sha256": "debb230207e1f50afc5aada29dc42d86a67a462186c42c8552deeed5f0f9bcd0",
+      "validation": "admin-sanctuary-loader.test.cjs, admin-dashboard-lazy-loader-contract.test.js"
+    },
+    {
+      "date": "2026-12-26",
+      "scope": "Admin sanctuary tab lazy loading and cache refresh",
+      "path": "admin/index.html",
+      "previousSha256": "85d14a1a230d2b8bdf61e324c6c43de00b2d0783ff126ceda49a2fee3428c552",
+      "sha256": "cace3fe704c839366fd0a81e7e3bc0628680450178fad66602d6878ece2c74a5",
+      "validation": "admin-sanctuary-loader.test.cjs, admin-dashboard-lazy-loader-contract.test.js"
+    },
+    {
+      "date": "2026-12-26",
+      "scope": "Admin sanctuary tab lazy loading and cache refresh",
+      "path": "m/admin/index.html",
+      "previousSha256": "be5bbba69ec8a9f4d49fc4226d66d232a554db263e1e1b599cb07db5fb34cced",
+      "sha256": "24daa57a34f46735c0e9a33a7e80c768f721e7b77cba4f9fd49cefb0a2306ed8",
+      "validation": "admin-sanctuary-loader.test.cjs, admin-dashboard-lazy-loader-contract.test.js"
     }
   ]
 }
