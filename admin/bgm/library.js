@@ -14,11 +14,27 @@ const icon = (n, size = 17) =>
     : "";
 const btn = (a, n, t = "", k = "", label = "") =>
   `<button type="button" data-a="${esc(a)}" class="${k} ${t ? "" : "icon"}" ${label ? 'title="' + esc(label) + '" aria-label="' + esc(label) + '"' : ""}>${icon(n)}${t}</button>`;
-const field = (l, html) => `<label class="field">${l}${html}</label>`;
+const field = (l, html) =>
+  html.startsWith('<div class="choiceSet"')
+    ? `<div class="formlabel">${l}${html}</div>`
+    : `<label class="field">${l}${html}</label>`;
 const input = (id, v = "", props = "") =>
   `<input id="${id}" value="${esc(v)}" ${props}>`;
-const select = (id, opts, val, lab = "") =>
-  `<select id="${id}" aria-label="${esc(lab || id)}">${opts.map(([v, k]) => `<option value="${esc(v)}" ${String(v) === String(val) ? "selected" : ""}>${esc(k)}</option>`).join("")}</select>`;
+const select = (id, opts, val, lab = "") => {
+  if (opts.length > 12)
+    return `<select id="${id}" aria-label="${esc(lab || id)}">${opts.map(([v, k]) => `<option value="${esc(v)}" ${String(v) === String(val) ? "selected" : ""}>${esc(k)}</option>`).join("")}</select>`;
+  const selected = opts.some(([v]) => v === val) ? val : (opts[0]?.[0] ?? "");
+  return `<div class="choiceSet" role="group" aria-label="${esc(lab || id)}">${input(id, selected, 'type="hidden"')}${opts.map(([v, k]) => `<button type="button" data-choice="${id}" value="${esc(v)}" aria-pressed="${v === selected}">${esc(k)}</button>`).join("")}</div>`;
+};
+function choose(id, value) {
+  const el = get(id);
+  el.value = value;
+  if (el.type === "hidden") {
+    for (const b of el.parentElement.querySelectorAll("[data-choice]"))
+      b.setAttribute("aria-pressed", String(b.value === value));
+  }
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
 const sw = (a, value, yes = "공개", no = "비공개", lab = "공개") =>
   a.startsWith("pub:")
     ? `<button type="button" class="publish" aria-pressed="${value}" aria-label="${esc(lab)}" title="${value ? "비공개로 변경" : "공개로 변경"}" data-a="${a}">${value ? yes : no}</button>`
@@ -385,13 +401,13 @@ function library() {
  <div class="tools"><div class="chips">${btn("cat:", "", `전체 <span>${total}</span>`, !category ? "primary" : "")}${db.cats.map((c) => btn("cat:" + c.id, "", (c.id === db.settings.main ? '<b class="s">' + icon("Star", 14) + "</b>" : "") + esc(c.name) + " <span>" + inside(c.id).length + "</span>", category === c.id ? "primary" : "")).join("")}</div>
  <div class="search searchbox right">${icon("Search", 18)}${input("q", search, 'type="search" placeholder="곡 제목, 태그, 클래스 검색" aria-label="곡 제목, 태그 검색"')}</div>
  ${btn("filters", "ListFilter", '<span class="pc">태그 필터</span>' + (filter.length || classFilter.length || status ? " " + (filter.length + classFilter.length + Number(!!status)) : ""), "tagBtn " + (filter.length || classFilter.length || status ? "on" : ""), "태그 및 상태 필터")}
- ${select(
+ </div><div class="sortBar">${select(
    "sort",
    [
-     ["order", "목록 순서"],
-     ["recent", "최근 등록순"],
+     ["order", "목록순"],
+     ["recent", "최신순"],
      ["name", "가나다순"],
-     ["plays", "재생 많은 순"],
+     ["plays", "재생순"],
      ["likes", "좋아요순"],
    ],
    sort,
@@ -525,7 +541,7 @@ function settings() {
    ),
  )}</div>
  <div id="policies">${policies()}</div><div class="spacer"></div>
- <div class="soft">현재 설정은 관리자 미리보기로만 확인할 수 있습니다. 방문자 플레이어는 바뀌지 않습니다.</div>
+ <div class="soft">변경한 설정은 저장 후 적용됩니다.</div>
  <div class="spacer"></div><div class="row">${btn("undoSettings", "RotateCcw", "변경 취소", "ghost") + btn("saveSettings", "Save", "설정 저장", "primary")}</div></section>
  <section class="card pad" id="queue">${preview()}</section></div>`;
 }
@@ -791,15 +807,15 @@ function edit(i, focus = "") {
   sheet(
     t ? "곡 정보 수정" : "음원 등록",
     `<div class="upload"><div id="coverBox">${showCover(draft)}</div><div class="grow stack">${field("곡 제목", input("name", draft.title, 'maxlength="100" required placeholder="곡 제목을 입력하세요"'))}<div class="flex">${btn("pickCover", "Image", t ? "커버 변경" : "커버 추가", "subtle") + btn("removeCover", "X", "선택 취소", "ghost")}<input type="file" id="picture" hidden accept="image/jpeg,image/png,image/webp"></div></div></div>
- <div class="two">${field("카테고리", select("category", categories(), draft.cat, "카테고리")) + field("목록 순서", input("order", draft.order, 'type="number" min="0" max="9999" required'))}</div>
+ <div class="two stackphone filePair">${(t ? ["inst"] : ["audio", "inst"]).map((k, j) => field((k === "inst" ? "반주 파일 (선택)" : "원곡 파일") + `<small class="clip" id="${k}label">${esc(draft[k] || "미등록")}</small>`, `<input type="file" id="${k}file" accept=".mp3,.ogg,.m4a" ${!j && !t ? "required" : ""}>`)).join("")}</div>
+ <p class="small">MP3 · M4A · OGG · 파일당 최대 10 MiB</p>
+ <div class="two songCategory">${field("카테고리", select("category", categories(), draft.cat, "카테고리")) + field("목록 순서", input("order", draft.order, 'type="number" min="0" max="9999" required'))}</div>
  <div id="jobBox" class="jobBox">${jobBox()}</div>
  ${tagEditor()}
  <div class="row wrapline"><label class="flex"><input type="checkbox" id="public" ${draft.public ? "checked" : ""}>곡 공개</label><label class="flex"><input type="checkbox" id="skip" ${draft.skip ? "checked" : ""}>기본 재생에서 제외</label></div>
  <div class="hint" id="visibility"></div>
  <div class="stack divider" style="padding-top:16px">${field("YouTube 주소 (선택)", input("video", draft.video, 'type="url" placeholder="https://youtu.be/…"'))}
- <div class="two stackphone">${(t ? ["inst"] : ["audio", "inst"]).map((k, j) => field((k === "inst" ? "반주 파일 (선택)" : "원곡 파일") + `<small class="clip" id="${k}label">${esc(draft[k] || "미등록")}</small>`, `<input type="file" id="${k}file" accept=".mp3,.ogg,.m4a" ${!j && !t ? "required" : ""}>`)).join("")}</div>
- <p class="small">MP3 · M4A · OGG, 파일당 10 MiB 이하. 저장 시 선택한 파일이 업로드됩니다. 가사 색상과 파트는 곡 메뉴의 가사 편집에서 설정하세요.</p>
- <label class="field">가사 · 싱크 편집<textarea class="lyr" id="lyrics" placeholder="[00:12.00] 첫 번째 가사">${esc(draft.lyrics)}</textarea></label></div>`,
+ <label class="field">가사 · 싱크 편집<small>색상과 파트는 곡 메뉴의 가사 편집에서 설정하세요.</small><textarea class="lyr" id="lyrics" placeholder="[00:12.00] 첫 번째 가사">${esc(draft.lyrics)}</textarea></label></div>`,
     t ? "변경 저장" : "음원 등록",
     async () => {
       if (!addTag(get("tagInput").value)) return get("tagInput").focus();
@@ -1091,6 +1107,8 @@ function bulk(k) {
   );
 }
 document.addEventListener("click", (e) => {
+  const choice = e.target.closest("[data-choice]");
+  if (choice && !locked) return choose(choice.dataset.choice, choice.value);
   const el = e.target.closest("[data-a]");
   if (!el) return;
   if (locked) return;
@@ -1262,7 +1280,7 @@ document.addEventListener("click", (e) => {
     case "clearFilters":
       pendingClasses = [];
       filterDraft = [];
-      get("state").value = "";
+      choose("state", "");
       drawFilters();
       break;
     case "stateoff":

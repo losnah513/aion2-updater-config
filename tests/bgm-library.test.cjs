@@ -74,6 +74,54 @@ test("library: fixed header, persistent publication toggle, class and music tags
       const button = page.locator(".publish").first();
       const click = async (el) => (width < 800 ? el.tap() : el.click());
       const action = (a) => click(page.locator('[data-a="' + a + '"]').first());
+      const pick = (key, value) =>
+        click(
+          page.locator('[data-choice="' + key + '"][value="' + value + '"]'),
+        );
+      await pick("sort", "plays");
+      assert.match(await page.locator(".song").first().innerText(), /노래 12/);
+      await pick("sort", "order");
+      await action("new");
+      assert.equal(await page.locator("dialog select").count(), 0);
+      assert.ok(
+        await page.evaluate(
+          () =>
+            document.getElementById("audiofile").getBoundingClientRect().top <
+            document
+              .querySelector("[data-choice=category]")
+              .getBoundingClientRect().top,
+        ),
+      );
+      await page
+        .locator("#audiofile")
+        .setInputFiles({
+          name: "demo.mp3",
+          mimeType: "audio/mpeg",
+          buffer: Buffer.alloc(20),
+        });
+      if (process.env.BGM_SHOTS)
+        await page.screenshot({
+          path: path.join(process.env.BGM_SHOTS, "add" + width + ".png"),
+          animations: "disabled",
+        });
+      await pick("category", "g");
+      assert.equal(await page.locator("#category").inputValue(), "g");
+      assert.equal(await page.locator("#name").inputValue(), "demo");
+      assert.equal(
+        await page.locator("#audiofile").evaluate((e) => e.files.length),
+        1,
+      );
+      assert.ok(
+        await page
+          .locator(".sheetbody")
+          .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+      );
+      await action("close");
+      await action("filters");
+      await pick("state", "hidden");
+      await action("clearFilters");
+      assert.equal(await page.locator("#state").inputValue(), "");
+      await action("close");
       await click(button);
       assert.equal(await button.getAttribute("aria-pressed"), "false");
       await action("reload");
