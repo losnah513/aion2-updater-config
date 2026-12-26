@@ -327,7 +327,10 @@ window.KJLookup=(()=>{
  @media(max-height:550px) and (max-width:1049px){
    .kjTopLayout .arcana-character-entry>.kj-analysis-brief{max-height:0;overflow:hidden;visibility:hidden}
  }
- @keyframes kjStarlight{to{background-position:188px 0,254px -58px,158px 0,158px 0}}
+ @keyframes kjStarlight{
+  from{background-position:calc(0px + var(--kj-star-x,0px) * 0.4) calc(0px + var(--kj-star-y,0px) * 0.4),calc(0px + var(--kj-star-x,0px) * 0.7) calc(0px + var(--kj-star-y,0px) * 0.7),calc(0px + var(--kj-star-x,0px) * 1) calc(0px + var(--kj-star-y,0px) * 1),calc(0px + var(--kj-star-x,0px) * 1) calc(0px + var(--kj-star-y,0px) * 1)}
+  to{background-position:calc(188px + var(--kj-star-x,0px) * 0.4) calc(0px + var(--kj-star-y,0px) * 0.4),calc(254px + var(--kj-star-x,0px) * 0.7) calc(-58px + var(--kj-star-y,0px) * 0.7),calc(158px + var(--kj-star-x,0px) * 1) calc(0px + var(--kj-star-y,0px) * 1),calc(158px + var(--kj-star-x,0px) * 1) calc(0px + var(--kj-star-y,0px) * 1)}
+ }
  :is(.arcana-character-entry,.kj-welcome,#dvHero){position:relative;isolation:isolate}
  :is(.arcana-character-entry,.kj-welcome,#dvHero):not([data-flow])::after{
    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit!important;

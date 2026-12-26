@@ -8,7 +8,7 @@
 .bgm-sky {background:var(--kj-sky,linear-gradient(110deg,#162e56,#235cb7));color:white;
   border-radius:inherit;overflow:hidden;clip-path:inset(0 calc(100% - var(--progress,0%)) 0 0)}
 .bgm-sky span {text-shadow:0 1px 2px #002957}
-.bgm-sky i {position:absolute;left:-4px;width:2px;height:2px;border-radius:50%;background:white;
+.bgm-sky i {translate:calc(var(--kj-star-x,0px) * .35) calc(var(--kj-star-y,0px) * .2);position:absolute;left:-4px;width:2px;height:2px;border-radius:50%;background:white;
   box-shadow:0 0 4px 1px #96ddff;animation:bgm-drift linear infinite,bgm-twinkle ease-in-out infinite;
   animation-play-state:paused}
 .bgm-sky i:nth-child(3n) {width:1px;height:1px}
