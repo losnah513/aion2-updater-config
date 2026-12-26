@@ -620,13 +620,18 @@ SOFTWARE.
   async function loadCovers() {
     if (!config || !allSongs.length) return;
     try {
-      const response = await fetch(config.url + '/functions/v1/kinojo-home-bgm?action=covers', {
-        headers: client.headers(config),
-        signal: AbortSignal.timeout(8000),
-        cache: 'no-store',
-      });
-      const result = await response.json();
-      if (!response.ok || result.ok !== true || !result.covers) return;
+      let result;
+      if (allSongs.every((t) => t.coverVersion !== undefined)) {
+        result = { covers: Object.fromEntries(allSongs.map((t) => [t.id, t.coverVersion])) };
+      } else {
+        const response = await fetch(config.url + '/functions/v1/kinojo-home-bgm?action=covers', {
+          headers: client.headers(config),
+          signal: AbortSignal.timeout(8000),
+          cache: 'no-store',
+        });
+        result = await response.json();
+        if (!response.ok || result.ok !== true || !result.covers) return;
+      }
       covers = Object.fromEntries(
         allSongs.flatMap((track) => {
           const version = result.covers[track.id];
@@ -1058,17 +1063,26 @@ SOFTWARE.
     names = new Map();
   const esc = (v) =>
     String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  function configureLibrary(result) {
+  let policyKey;
+  function readPolicy(result) {
+    policyKey = JSON.stringify([result.categories, result.settings]);
     const prefs = result.settings || {};
     primary = prefs.main || 'default';
     names = new Map((result.categories || [{ id: primary, name: '기본' }]).map((c) => [c.id, c.name]));
     options = new Map([...names].filter(([id]) => id === primary || prefs.choose));
     if (prefs.all) options.set(ALL, '전체');
-    if (!userShuffle) shuffleOn = prefs.shuffle !== false;
     remember = !!prefs.remember;
+    if (!remember) {
+      try {
+        localStorage.removeItem(scopeKey);
+      } catch {}
+    }
+  }
+  function configureLibrary(result) {
+    readPolicy(result);
+    if (!userShuffle) shuffleOn = result.settings?.shuffle !== false;
     active = { ...fresh(primary), defaultOnly: true };
     try {
-      if (!remember) localStorage.removeItem(scopeKey);
       const saved = remember && JSON.parse(localStorage.getItem(scopeKey));
       if (options.has(saved?.cat) && Array.isArray(saved.tags) && Array.isArray(saved.jobs)) {
         const choice = { ...fresh(saved.cat), tags: saved.tags, jobs: saved.jobs };
@@ -1212,6 +1226,7 @@ SOFTWARE.
       void load();
       return;
     }
+    void refreshLibrary();
     draft = structuredClone(active);
     delete draft.defaultOnly;
     search.value = draft.q;
@@ -1224,12 +1239,170 @@ SOFTWARE.
     void loadCovers();
   }
 
-  async function playlist(client, config) {
-    const key = 'kj:playlist:2:' + config.url;
+  function readSongs(result) {
+    return (result.library || result.tracks)
+      .filter(
+        (t) =>
+          /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t.id) &&
+          ['mp3', 'm4a', 'ogg'].includes(t.extension) &&
+          typeof t.title === 'string',
+      )
+      .map((t) => ({
+        id: t.id,
+        lyricsVersion: t.lyricsVersion,
+        coverVersion: t.coverVersion,
+        cat: t.cat || 'default',
+        jobs: t.classes || [],
+        tags: t.tags || [],
+        skip: !!t.skip,
+        title: t.title,
+        hasLyrics: t.hasLyrics === true,
+        playCount: t.playCount,
+        youtubeId: typeof t.youtubeId === 'string' && /^[A-Za-z0-9_-]{11}$/.test(t.youtubeId) ? t.youtubeId : null,
+        url: config.url + '/storage/v1/object/public/kinojo-home-bgm/' + t.id + '.' + t.extension,
+        instUrl:
+          (t.instSlot === 1 || t.instSlot === 2) && typeof t.instVersion === 'string'
+            ? config.url +
+              '/storage/v1/object/public/kinojo-home-bgm/' +
+              t.id +
+              '.inst-' +
+              t.instSlot +
+              '?v=' +
+              encodeURIComponent(t.instVersion)
+            : null,
+      }));
+  }
+  // Reuse objects referenced by the audio element, history and pending play/like requests.
+  function reconcile(result) {
+    const incoming = readSongs(result);
+    const before = current();
+    const previous = new Map(allSongs.map((t) => [t.id, t]));
+    const same =
+      incoming.length === allSongs.length &&
+      incoming.every((t, i) => {
+        const old = allSongs[i];
+        return Object.keys(t).every(
+          (k) =>
+            k === 'playCount' ||
+            (Array.isArray(t[k]) ? JSON.stringify(t[k]) === JSON.stringify(old[k]) : t[k] === old[k]),
+        );
+      });
+    const oldLyrics = before?.lyricsVersion,
+      hadLyrics = before?.hasLyrics;
+    const oldPolicy = policyKey;
+    readPolicy(result);
+    allSongs = incoming.map((t) => {
+      const old = previous.get(t.id);
+      if (!old) return t;
+      t.playCount = Math.max(old.playCount || 0, t.playCount || 0);
+      return Object.assign(old, t);
+    });
+    renderPlayCount();
+    if (same && policyKey === oldPolicy) {
+      if (lyricsState === 'error' && (lyricsDialog.open || !audio.paused)) void loadLyrics(before);
+      return;
+    }
+    if (active.defaultOnly || !options.has(active.cat)) active = { ...fresh(primary), defaultOnly: true };
+    if (dialog.open && !options.has(draft.cat)) {
+      draft = fresh(primary);
+      search.value = panel = '';
+    }
+    catalog = allSongs.filter((t) => match(t, active));
+    tracks = vocalsOn ? catalog : catalog.filter((t) => t.instUrl);
+    vocalsButton.disabled = vocalsOn && !catalog.length;
+    const keep = (t) => tracks.includes(t);
+    for (const history of [backTracks, forwardTracks]) {
+      const retained = history.filter(keep);
+      history.splice(0, history.length, ...retained);
+    }
+    const wasPlaying = !audio.paused && !audio.ended;
+    if (shuffleOn) {
+      const retained = queue.filter(keep);
+      const added = shuffle().filter((t) => !retained.includes(t));
+      queue = retained.concat(added);
+    } else queue = tracks;
+    if (before && keep(before)) {
+      index = queue.indexOf(before);
+      title.textContent = before.title;
+      lyricsTitle.textContent = before.title;
+      videoButton.disabled = !before.youtubeId;
+      videoButton.title = videoButton.disabled ? '등록된 영상이 없습니다' : 'YouTube 영상 재생';
+      updateNow();
+      renderModes();
+      if (oldLyrics !== before.lyricsVersion || hadLyrics !== before.hasLyrics) {
+        resetLyrics();
+        renderLyricsDialog();
+        if (lyricsDialog.open || audio.getAttribute('src')) void loadLyrics(before);
+      }
+    } else {
+      select(0);
+      if (current() && (wasPlaying || autoPending)) void start(!wasPlaying);
+    }
+    if (dialog.open) {
+      const y = list.scrollTop,
+        chips = $('.cats').scrollLeft,
+        picks = $('.pick')?.scrollTop;
+      draw(false);
+      list.scrollTop = y;
+      $('.cats').scrollLeft = chips;
+      if ($('.pick')) $('.pick').scrollTop = picks || 0;
+      updatePage();
+    }
+    void loadCovers();
+  }
+
+  let checking = false,
+    pendingRefresh = false,
+    lastCheck = 0;
+  async function refreshLibrary(force = false) {
+    if (!config || loading || checking) {
+      if (force) pendingRefresh = true;
+      return;
+    }
+    if (!force && Date.now() - lastCheck < 5000) return;
+    if (navigator.onLine === false) return;
+    if (failed) return void load();
+    checking = true;
+    lastCheck = Date.now();
+    try {
+      const result = await playlist(client, config, true);
+      reconcile(result);
+    } catch {
+      // Keep the last successful queue on timeouts, offline transitions or denial.
+    } finally {
+      checking = false;
+      flushRefresh();
+    }
+  }
+  function flushRefresh() {
+    if (!pendingRefresh) return;
+    pendingRefresh = false;
+    void refreshLibrary(true);
+  }
+  let saveTimer;
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'kinojo-bgm-changed') return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => void refreshLibrary(true), 200);
+  });
+  window.addEventListener('online', () => void refreshLibrary(true));
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) void refreshLibrary(true);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void refreshLibrary();
+  });
+  setInterval(() => {
+    if (!document.hidden || !audio.paused) void refreshLibrary();
+  }, 60000);
+
+  async function playlist(client, config, freshRead = false) {
+    const key = 'kj:playlist:3:' + config.url;
     try {
       const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
       const age = Date.now() - cached?.time;
       if (
+        !freshRead &&
         age >= 0 &&
         age < 30000 &&
         performance.getEntriesByType('navigation')[0]?.type !== 'reload' &&
@@ -1269,36 +1442,8 @@ SOFTWARE.
       client = window.KinojoSupabaseClientCore;
       config = await client.ensureConfig();
       const result = await playlist(client, config);
-      allSongs = (result.library || result.tracks)
-        .filter(
-          (t) =>
-            /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t.id) &&
-            ['mp3', 'm4a', 'ogg'].includes(t.extension) &&
-            typeof t.title === 'string',
-        )
-        .map((t) => ({
-          id: t.id,
-          cat: t.cat || 'default',
-          jobs: t.classes || [],
-          tags: t.tags || [],
-          skip: !!t.skip,
-          title: t.title,
-          hasLyrics: t.hasLyrics === true,
-          playCount: t.playCount,
-          youtubeId:
-            typeof t.youtubeId === 'string' && /^[A-Za-z0-9_-]{11}$/.test(t.youtubeId) ? t.youtubeId : null,
-          url: config.url + '/storage/v1/object/public/kinojo-home-bgm/' + t.id + '.' + t.extension,
-          instUrl:
-            (t.instSlot === 1 || t.instSlot === 2) && typeof t.instVersion === 'string'
-              ? config.url +
-                '/storage/v1/object/public/kinojo-home-bgm/' +
-                t.id +
-                '.inst-' +
-                t.instSlot +
-                '?v=' +
-                encodeURIComponent(t.instVersion)
-              : null,
-        }));
+      allSongs = readSongs(result);
+      lastCheck = Date.now();
       configureLibrary(result);
       tracks = vocalsOn ? catalog : catalog.filter((t) => t.instUrl);
       failed = false;
@@ -1316,6 +1461,7 @@ SOFTWARE.
     } finally {
       loading = false;
       renderList();
+      flushRefresh();
     }
   }
   like.addEventListener('click', voteLike);

@@ -5,6 +5,7 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
     id = '00000000-0000-4000-8000-000000000001';
   await db.exec(`create schema private; create role anon;create role authenticated;create role service_role;
  create table private.kinojo_home_bgm(id uuid primary key,title text,extension text,state text,created_at timestamptz,sort_order int,lyrics_lrc text,play_count bigint,inst_slot int,inst_version uuid,youtube_id text);
+ create table private.kinojo_home_bgm_covers(track_id uuid primary key,version uuid);
  insert into private.kinojo_home_bgm(id,state) values('${id}','READY');
  create function public.kinojo_web_admin_actor_v323(text) returns jsonb language sql as $$ select jsonb_build_object('level',case when $1='local' then 3 else 0 end) $$;`);
   await db.exec(
@@ -18,6 +19,14 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
       ),
     );
   await scopes('migrations');
+  const metadata = (folder) =>
+    db.exec(
+      require('fs').readFileSync(
+        __dirname + '/../supabase/' + folder + '/20261226060000_bgm_live_metadata.sql',
+        'utf8',
+      ),
+    );
+  await metadata('migrations');
   const get = async (q, args = []) => (await db.query('select public.' + q + ' result', args)).rows[0].result;
   const playlist = async () => (await get("kinojo_home_bgm_v1('playlist')")).tracks.length;
   const read = async () => get("kinojo_bgm_library_v1('local')");
@@ -39,6 +48,14 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
   await save(2, d);
   assert.equal(await playlist(), 1);
   const current = async () => get("kinojo_home_bgm_v1('playlist')");
+  assert.equal((await current()).library[0].lyricsVersion, null);
+  await db.exec(`insert into private.kinojo_home_bgm_covers values('${id}','${id}');
+    update private.kinojo_home_bgm set lyrics_lrc='test lyric A'`);
+  const first = (await current()).library[0];
+  assert.equal(first.coverVersion, id);
+  assert.ok(first.lyricsVersion && !JSON.stringify(first).includes('test lyric'));
+  await db.exec("update private.kinojo_home_bgm set lyrics_lrc='test lyric B'");
+  assert.notEqual((await current()).library[0].lyricsVersion, first.lyricsVersion);
   assert.deepEqual((await current()).library[0].classes, d.tracks[id].classes);
   assert.deepEqual((await current()).library[0].tags, d.tracks[id].tags);
   d.tracks[id].cat = 'g';
@@ -58,6 +75,8 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
   await save(6, d);
   assert.equal(await playlist(), 0);
   assert.equal((await current()).library.length, 1);
+  await metadata('rollbacks');
+  assert.equal((await current()).library[0].lyricsVersion, undefined);
   await scopes('rollbacks');
   assert.equal(await playlist(), 1);
   await db.exec(
