@@ -2,15 +2,43 @@
 const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)],body=document.body;
 const lock=document.createElement('aside');lock.id='kj-rotate';lock.innerHTML='<span aria-hidden="true"><i></i></span><strong>스마트폰을 세로로 돌려 주세요</strong><p>보던 화면에서 바로 이어갈 수 있어요.</p>';body.append(lock);
 const mg=matchMedia('(pointer:coarse)');
+let guideVisible=false,guideFrame=0,guideTimer=0;
+const blocked=new Set();
+function blockChild(el){
+ if(el.nodeType!==1||el===lock||el.inert||el.matches('style,script,link'))return;
+ blocked.add(el);el.inert=true;
+}
 function orientation(){
  const phone=mg.matches&&Math.min(screen.width,screen.height)<600;
  const show=phone&&innerWidth>innerHeight&&screen.width>=screen.height;
+ if(show===guideVisible)return;
+ guideVisible=show;
  document.documentElement.classList.toggle('kj-portrait',show);
- for(const e of body.children)if(e!==lock&&!e.matches('style,script,link')){
-  if(show&&!e.inert){e.dataset.kjInert='';e.inert=true}else if(!show&&'kjInert'in e.dataset){e.inert=false;delete e.dataset.kjInert}
+ if(show)for(const el of body.children)blockChild(el);
+ else {
+  for(const el of blocked)el.inert=false;
+  blocked.clear();
  }
 }
-orientation();addEventListener('resize',orientation);
+// Window, visual viewport and physical screen can settle in separate events.
+// Batch bursts into one frame and recheck once after the final event.
+function scheduleGuide(){
+ if(document.hidden)return;
+ if(!guideFrame)guideFrame=requestAnimationFrame(()=>{guideFrame=0;orientation()});
+ clearTimeout(guideTimer);
+ guideTimer=setTimeout(orientation,250);
+}
+function suspendGuide(){
+ cancelAnimationFrame(guideFrame);guideFrame=0;
+ clearTimeout(guideTimer);
+}
+orientation();
+for(const event of ['resize','orientationchange','pageshow'])addEventListener(event,scheduleGuide);
+screen.orientation?.addEventListener?.('change',scheduleGuide);
+window.visualViewport?.addEventListener('resize',scheduleGuide);
+mg.addEventListener?.('change',scheduleGuide);
+document.addEventListener('visibilitychange',()=>document.hidden?suspendGuide():scheduleGuide());
+addEventListener('pagehide',suspendGuide);
 const btns='#drawerToggleBtn,#tabs>button[data-lit],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome,.arcana-character-entry,#dvHero:not([data-flow]),#dvHero .kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
 let dirty=true,fields=[],last=0;
 const mark=()=>dirty=true;
@@ -19,6 +47,10 @@ const mark=()=>dirty=true;
 let geometry=true,surfaces=[];
 const reposition=()=>geometry=true;
 const ob=new MutationObserver(records=>{
+ if(guideVisible)for(const record of records)if(record.target===body){
+  for(const el of record.removedNodes)if(blocked.delete(el))el.inert=false;
+  for(const el of record.addedNodes)if(el.parentNode===body)blockChild(el);
+ }
  if(!dirty && records.some(r=>!r.target.closest?.('#grid, .bgm-meter, .kinojo-bgm-lyrics')))mark();
 }),watched=new WeakSet;
 function watch(root){if(!watched.has(root)){watched.add(root);ob.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['data-lit','hidden','aria-pressed','class','open','data-flow','aria-expanded','data-mode']})}}
