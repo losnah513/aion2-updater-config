@@ -90,3 +90,9 @@ for entry, root in (("arcana/index.html", b"../"), ("m/sanctuary/index.html", b"
         assert "Android patch conflict" in str(error)
     else:
         raise AssertionError("Conflicting wrapper edit accepted")
+
+for entry in ("arcana/index.html", "m/sanctuary/index.html", "arcana/js/characterImport.js"):
+    before = git("show", f"{WEB_RENDER}^:{entry}")
+    after = git("show", f"{WEB_RENDER}:{entry}")
+    assert without_web_render(entry, after) == before
+    assert without_web_render(entry, b"future\n" + after) == b"future\n" + before
