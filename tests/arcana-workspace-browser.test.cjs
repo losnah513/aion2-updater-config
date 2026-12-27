@@ -629,6 +629,8 @@ async function checkLevelButtons(page,mobile){
     }
   };
   await checkRows(entries,12,[16,20]);
+  // Choosing a class creates rows before the icon map request completes.
+  await entries.locator('img').nth(11).waitFor({state:'attached',timeout:8500});
   assert.equal(await entries.locator('img').count(),12);
   const first=entries.first();
   for(const goal of [16,20,20]){
