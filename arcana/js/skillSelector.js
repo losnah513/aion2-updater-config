@@ -2545,9 +2545,9 @@ function installLookup(container,controls,mine,form,board=false){
    }
    for(const [i,k] of keys.entries()){
      const item=blank?null:equipped().ringItems?.[k],b=btn('',()=>{if(ri!==i){ri=i;ringView()}},'equip',ri===i),n=blank?0:changes(rowsFor(true,i))
-     art(b,item);const desc=box('',node('b','','반지 '+(i+1)))
+     art(b,item);const desc=box('accessoryName',node('b','','반지 '+(i+1)))
      if(n)desc.append(node('span','flag',n+'곳 변경'))
-     desc.append(node('small','',blank?'':item?.name||'장비 정보 없음'));b.append(desc);pair.append(b)
+     desc.append(node('small','',blank?'':item?.name||'장비 정보 없음'));b.title=desc.lastChild.textContent;b.append(desc);pair.append(b)
    }
    layoutRings(title,pair,i=>blank?blankOptions(true,i):comparisons(true,i),m)
  }
@@ -2612,6 +2612,28 @@ function installLookup(container,controls,mine,form,board=false){
  #card .starRail>.content{grid-area:2/2/7/3;padding-block:6px;min-height:0;border-radius:14px}
  @media(max-width:1049px){#card .starRail .type.on .plate{padding-right:6px;gap:3px}#card .starRail .type.on .cardIdentity{gap:1px}}
  @media(min-width:720px) and (max-width:1049px){#card .starRail .type.on{grid-template-columns:19% minmax(0,1fr)}}
+ #ring .pair .equip.on small{color:white;font-weight:650}
+ @media(min-width:1050px){
+   /* Share the first of six card rows, accounting for five 5px gaps. */
+   #workspace{container-type:size;--picker-head:67px;--rail-size:clamp(253px,calc(66.667cqh - 100px),408px);--picker-row:clamp(48px,calc((var(--rail-size) - 25px)/6),64px)}
+   #card .rail.starRail{flex-basis:var(--rail-size);grid-template-rows:var(--picker-row) repeat(5,minmax(0,1fr))}
+   #workspace :is(#ring,#card)>.heading{height:var(--picker-head);min-height:0}
+   #skills .meterline{height:calc(var(--picker-head) - 12px);padding-block:2px}
+   #skills .seg,#ring .pair{height:var(--picker-row);gap:6px;margin-bottom:5px}
+   #skills .seg button{height:100%;border:0;border-radius:12px}
+   #ring .pair{grid-auto-rows:100%}
+   #ring .pair .equip{min-height:0;min-width:0;gap:5px;padding:2px 7px;margin:0;border-radius:14px;line-height:1.25}
+   #ring .pair .equip.on::after{display:none}
+   #ring .pair .equip :is(img,.accessoryIcon){width:32px;height:36px;flex:none;object-fit:contain}
+   #ring .pair .equip small{margin-top:2px;font-size:13px;letter-spacing:-.035em}
+   #ring .pair .equip:not(.on) small{color:#455974}
+   #ring .pair .equip .flag{margin-left:3px;padding:1px 4px}
+ }
+ @media(min-width:1050px) and (max-width:1199px){
+   #ring .pair .equip{padding-inline:4px;gap:3px;font-size:13px}
+   #ring .pair .equip :is(img,.accessoryIcon){width:25px}
+   #ring .pair .equip small{font-size:12px}
+ }
  `
  function cardView(blank=false){
    if(blank)ci=0
