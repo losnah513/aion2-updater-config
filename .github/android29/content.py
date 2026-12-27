@@ -275,8 +275,27 @@ def without_web_layout(path, current):
     return merge("web-layout/" + path, before, after, current)
 
 
+# Build 29 uses its own player, tabs and lookup shell. Peel off #774
+# before #769 so the new web cache keys do not collide with removed tags.
+WEB_RENDER = "4d75b493a594ecf64ac19b5a92aa4e8bd326c771"
+
+
+@lru_cache(maxsize=1)
+def web_render_paths():
+    return set(git("diff", "--diff-filter=M", "--name-only", WEB_RENDER + "^", WEB_RENDER).decode().splitlines())
+
+
+def without_web_render(path, current):
+    if path not in web_render_paths():
+        return current
+    before = git("show", f"{WEB_RENDER}^:{path}")
+    after = git("show", f"{WEB_RENDER}:{path}")
+    return merge("web-render/" + path, before, after, current)
+
+
 def legacy_source(path):
-    current = without_web_layout(path, Path(path).read_bytes())
+    current = without_web_render(path, Path(path).read_bytes())
+    current = without_web_layout(path, current)
     current = without_web_guides(path, current)
     if path not in WEB_SHELL_FILES:
         return current
