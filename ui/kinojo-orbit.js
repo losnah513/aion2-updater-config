@@ -130,7 +130,9 @@ function installOrbit(w){
  }
  w.addEventListener('resize',()=>{position=true;base=null;x=y=0})
  w.addEventListener('scroll',()=>position=true,true)
- const observer=new w.MutationObserver(()=>dirty=true)
+ const observer=new w.MutationObserver(records=>{
+  if(!dirty&&records.some(r=>!r.target.closest?.('#grid, .bgm-meter, .kinojo-bgm-lyrics')))dirty=true
+ })
  function observe(r){observer.observe(r,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','open','aria-pressed','data-flow','data-sync','data-result']})}
  observe(d.body)
  function refresh(){
@@ -182,6 +184,7 @@ function installOrbit(w){
   if(d.hidden)return
   if(dirty)refresh()
   moveBoardTab?.(t,position)
+  if(!legacySurface){position=false;return}
   if(!position&&(t-last<40||reduce.matches))return
   last=t
   let offsetX=0,offsetY=0,W=w.innerWidth,H=w.innerHeight
@@ -375,9 +378,13 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
  html body #kjTop #dvHero #compare[hidden],html body #kjTop #dvHero #dvSync[hidden]{display:none!important}
  html body #kjTop #dvHero[data-flow] #dvSync{border:none!important;background:none!important;box-shadow:none!important;color:#174987!important;opacity:1!important;text-shadow:0 0 5px white,0 0 3px white!important}
  html body #kjTop #dvHero[data-flow]:has(.kjFlow[style*="100%"]) #dvSync{color:white!important;text-shadow:0 1px 3px #12396f!important}
- html body :is(#dvHero,.arcana-character-entry,.kj-welcome)[data-flow]{background:transparent!important;box-shadow:none!important}
+ html body #dvHero[data-flow]{background:transparent!important;box-shadow:none!important}
  html body [data-flow] .kjFlow{background:transparent!important}
  html body [data-flow] .kjFlow>i{mask-image:linear-gradient(to right,black max(0px,100% - clamp(36px,7vw,96px)),transparent)}
+ html body .kjTopLayout :is(.arcana-character-entry,.kj-welcome)[data-flow] .kjFlow>i{background:linear-gradient(110deg,#117ad969,#22c8ff70)!important}
+ html body .kjTopLayout .arcana-character-entry[data-flow] #arcanaRefresh{display:none!important}
+ html body .kjTopLayout .arcana-character-entry[data-flow] .kjFlow>b{right:8px!important}
+ html body .kjTopLayout .arcana-character-entry[data-flow] #arcanaCharacterSummary[data-sync]{background:transparent!important}
  html body [data-flow] .kjFlow>i:after{content:none!important}
  html body [data-flow] :is(#dvIdentity,#arcanaCharacterSummary,.kjWho,.kjFlow>b){text-shadow:0 1px 3px #12396f,0 0 4px #12396f!important}
  }`)
@@ -401,6 +408,25 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
    shelf.addEventListener('keydown',restore)
    shelf.addEventListener('click',()=>{restore();press=w.performance.now()},{capture:true})
    new w.ResizeObserver(()=>measure=true).observe(shelf)
+   // Keep the spring on the pseudo-element. Inherited variables on the
+   // shelf can otherwise invalidate the board on every animation frame.
+   let slider, direct=!legacySurface && w.KeyframeEffect && 'pseudoElement' in w.KeyframeEffect.prototype
+   function slide(transform){
+    if(direct){
+     try {
+      const frames=[{transform},{transform}]
+      if(!slider||slider.playState==='idle'){
+       slider=shelf.animate(frames,{pseudoElement:'::before',duration:1,fill:'both'})
+       slider.pause()
+      }else slider.effect.setKeyframes(frames)
+      return
+     }catch{
+      slider?.cancel()
+      direct=false
+     }
+    }
+    shelf.style.setProperty('--tab-motion',transform)
+   }
    moveBoardTab=(t,layout)=>{
     if(measure||layout){
      measure=false
@@ -437,10 +463,11 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
     if(settled)Object.assign(box,goal,{vx:0,vy:0})
     const pulse=!reduce.matches&&press&&t>=press&&t-press<220?Math.sin(Math.PI*(t-press)/220):0
     const stretch=Math.min(.12,Math.hypot(box.vx,box.vy)/24000)
-    const style=shelf.style
-    style.setProperty('--tab-motion',`translate3d(${box.x}px,${box.y}px,0) scale(${1+stretch-pulse*.045},${1-stretch*.45-pulse*.07})`)
-    style.setProperty('--ox',-(left+box.x)+'px')
-    style.setProperty('--oy',-(top+box.y)+'px')
+    slide(`translate3d(${box.x}px,${box.y}px,0) scale(${1+stretch-pulse*.045},${1-stretch*.45-pulse*.07})`)
+    if(legacySurface){
+     shelf.style.setProperty('--ox',-(left+box.x)+'px')
+     shelf.style.setProperty('--oy',-(top+box.y)+'px')
+    }
     const next=cells.find(c=>Math.abs(c.x-box.x)<box.w/2 && Math.abs(c.y-box.y)<box.h/2)?.el
     if(next!==lit){lit?.removeAttribute('data-lit');next?.setAttribute('data-lit','');lit=next}
     frame=settled&&!pulse&&(!press||t-press>=220||reduce.matches)?0:t

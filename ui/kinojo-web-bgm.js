@@ -500,14 +500,16 @@ SOFTWARE.
   }
   function progress() {
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-    seek.disabled = duration <= 0;
-    seek.max = duration || 1;
+    if (seek.disabled !== (duration <= 0)) seek.disabled = duration <= 0;
+    if (seek.max !== String(duration || 1)) seek.max = duration || 1;
     seek.value = Math.min(duration, audio.currentTime);
-    time.textContent = clock(audio.currentTime) + ' / ' + clock(duration);
-    elapsed.textContent = clock(audio.currentTime);
-    totalTime.textContent = clock(duration);
+    const played = clock(audio.currentTime), total = clock(duration), label = played + ' / ' + total;
+    if (time.textContent !== label) time.textContent = label;
+    if (elapsed.textContent !== played) elapsed.textContent = played;
+    if (totalTime.textContent !== total) totalTime.textContent = total;
     root.style.setProperty('--progress', (100 * seek.valueAsNumber) / Number(seek.max) + '%');
-    seek.setAttribute('aria-valuetext', time.textContent);
+    if (seek.getAttribute('aria-valuetext') !== label) seek.setAttribute('aria-valuetext', label);
+    seek.dispatchEvent(new Event('kj-meter-progress'));
   }
   function button() {
     const playing = !audio.paused && !audio.ended;
@@ -808,6 +810,8 @@ SOFTWARE.
       behavior: reducedMotion.matches || audio.paused || audio.seeking ? 'auto' : 'smooth',
     });
   }
+  // Rebuild on seeks, a new line, or when the modal opens mid-line.
+  let lastLine, lastModal, lastTime = -1, lastEnd, firstUnfilled = 0;
   function paintLyrics() {
     const now = audio.currentTime;
     let lo = 0,
@@ -842,13 +846,22 @@ SOFTWARE.
     if (!cue || cue.instrumental) return;
     const modalSpans = lyricsDialog.open ? modalRows[position]?.spans : null;
     const end = cues[position + 1]?.start ?? (Number.isFinite(audio.duration) ? audio.duration : cue.start + 4);
-    cue.segments.forEach((segment, i) => {
+    const reset = lastLine !== lyricSpans || lastModal !== modalSpans || now < lastTime || end !== lastEnd;
+    lastLine = lyricSpans;
+    lastModal = modalSpans;
+    lastTime = now;
+    lastEnd = end;
+    if (reset) firstUnfilled = 0;
+    for (let i = firstUnfilled; i < cue.segments.length; i++) {
+      const segment = cue.segments[i];
+      if (!reset && !cue.reveal && segment.start > now) continue;
       const until = cue.segments[i + 1]?.start ?? end;
       const fraction = Math.min(1, Math.max(0, (now - segment.start) / Math.max(0.05, until - segment.start)));
       const fill = cue.reveal ? '100%' : (fraction * 100).toFixed(1) + '%';
-      lyricSpans[i].style.setProperty('--bgm-fill', fill);
-      modalSpans?.[i]?.style.setProperty('--bgm-fill', fill);
-    });
+      if (lyricSpans[i].style.getPropertyValue('--bgm-fill') !== fill) lyricSpans[i].style.setProperty('--bgm-fill', fill);
+      if (modalSpans?.[i] && modalSpans[i].style.getPropertyValue('--bgm-fill') !== fill) modalSpans[i].style.setProperty('--bgm-fill', fill);
+      if (i === firstUnfilled && (fraction === 1 || cue.reveal)) firstUnfilled++;
+    }
   }
   function lyricTick() {
     lyricFrame = 0;
@@ -860,6 +873,7 @@ SOFTWARE.
     lyricTick();
   }
   function resetLyrics() {
+    lastLine = lastModal = null;
     lyricRequest?.abort();
     lyricRequest = null;
     lyricsState = 'idle';

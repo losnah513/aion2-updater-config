@@ -158,6 +158,7 @@
     $('sequence').hidden = true;
     $('recommend').setAttribute('aria-pressed','false');
     $('current').setAttribute('aria-pressed','false');
+    boardViews.clear();
     for (const id of ['tabs','grid','stepList','skillCount','uniqueCount','info','summary','modeHint']) $(id).replaceChildren();
     for (const [id,count] of [['skills',7],['unique',14],['common',6]]) {
       $(id).innerHTML = '<div aria-hidden="true">'+
@@ -250,7 +251,11 @@
   function progress(name,k,n) {
     return '<div class="line"><span>'+name+'</span><b>'+Array.from({length:n},(_,i)=>'<i class="'+(k>i?'lit':'')+'"></i>').join('')+' '+k+'/'+n+'</b></div>';
   }
+  // Only valid for a single character, budget, mode and numbering state.
+  // Switching tabs leaves those inputs and all aggregate stats unchanged.
+  const boardViews = new Map();
   function render() {
+    boardViews.clear();
     if (!data) return;
     const budget = +$('slider').value, expanded = $('mode').value === '1';
     const mode = data.modes[Number(expanded)];
@@ -275,7 +280,12 @@
         if (q.grade==='Common') other[q.label]=(other[q.label]||0)+on;
       }
       total+=cost;
-      const btn=button($('tabs'),b.name,()=>{tab=i;render()},tab===i);
+      const btn=button($('tabs'),b.name,()=>{
+        if (tab===i && btn.getAttribute('aria-pressed')==='true') return;
+        tab=i;
+        for (const item of $('tabs').children) item.setAttribute('aria-pressed',String(item===btn));
+        draw(boards[i],selected[i],suggested[i]);
+      },tab===i);
       const value=document.createElement('small');
       btn.dataset.openNodes=String(active[i].size);
       value.textContent=cost+'P';btn.append(value);
@@ -312,6 +322,13 @@
   }
   function draw(board, list, suggested) {
     hideTip();
+    const previous = boardViews.get(tab);
+    if (previous) {
+      $('grid').replaceChildren(...previous.nodes);
+      $('info').textContent=previous.caption;
+      $('stepList').replaceChildren(...previous.steps);
+      return;
+    }
     const seq = new Map(list.map((p,i)=>[p,i+1])), open=p=>p===113||seq.has(p);
     const xy=p=>[((p-1)%15)*34+17,Math.floor((p-1)/15)*34+17];
     const info={};
@@ -345,6 +362,7 @@
     const drop=profile?.active[tab].filter(p=>!suggested.includes(p)).length;
     $('info').textContent=board.name+' · '+list.length+'칸'+(profile?' · 초록 표시 추가 '+add+'칸 / 빨강 표시 해제 '+drop+'칸':'')+' · 노드에 마우스를 올리거나 터치해 보세요.';
     $('stepList').innerHTML=current?'':list.map(p=>'<li>'+info[p]+'</li>').join('');
+    boardViews.set(tab,{nodes:Array.from($('grid').children),caption:$('info').textContent,steps:Array.from($('stepList').children)});
   }
   const viewer=$('viewer'), boardPanel=document.querySelector('.dv .board');
   // Keep the reference while the panel is detached from the document.

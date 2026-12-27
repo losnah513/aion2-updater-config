@@ -224,6 +224,18 @@ async function checkCharacterImport(page, root, mobile){
   await dialog.waitFor({state:'hidden'});
   await vacant.waitFor({state:'hidden'});
   await page.waitForTimeout(180);
+  const loading=await page.evaluate(()=>{
+    const importer=ArcanaApp.characterImport,old=importer.request;
+    try {
+      const req=importer.request={};
+      importer.gauge(req,null,'장비·아르카나 확인 중 16/20');
+      const entry=document.querySelector('.arcana-character-entry');
+      const flow=entry.querySelector('.kjFlow'),status=flow.querySelector('b');
+      return [flow.style.getPropertyValue('--done'),status.scrollWidth<=status.clientWidth+1,
+        status.getBoundingClientRect().bottom<=entry.getBoundingClientRect().bottom+1];
+    } finally { importer.stopFlow(); importer.request=old; }
+  });
+  assert.deepEqual(loading,['80%',true,true]);
   if(!mobile){
     const original=page.viewportSize();
     for(const [width,height] of [[1050,720],[1308,1268],[1440,900],[1920,1080]]){

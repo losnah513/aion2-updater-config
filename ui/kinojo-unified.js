@@ -11,12 +11,18 @@ function orientation(){
  }
 }
 orientation();addEventListener('resize',orientation);
-const btns='#drawerToggleBtn,#tabs>button[data-lit],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome:not([data-flow]),.arcana-character-entry:not([data-flow]),#dvHero:not([data-flow]),.kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,#arcanaCharacterSummary[data-sync],.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
+const btns='#drawerToggleBtn,#tabs>button[data-lit],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome,.arcana-character-entry,#dvHero:not([data-flow]),#dvHero .kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
 let dirty=true,fields=[],last=0;
 const mark=()=>dirty=true;
-const ob=new MutationObserver(mark),watched=new WeakSet;
+// Scroll changes geometry only. Changes inside the board SVG and lyric text
+// cannot add or remove a star surface.
+let geometry=true,surfaces=[];
+const reposition=()=>geometry=true;
+const ob=new MutationObserver(records=>{
+ if(!dirty && records.some(r=>!r.target.closest?.('#grid, .bgm-meter, .kinojo-bgm-lyrics')))mark();
+}),watched=new WeakSet;
 function watch(root){if(!watched.has(root)){watched.add(root);ob.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['data-lit','hidden','aria-pressed','class','open','data-flow','aria-expanded','data-mode']})}}
-watch(body);addEventListener('resize',mark);addEventListener('scroll',mark,true);addEventListener('transitionend',mark,true);
+watch(body);addEventListener('resize',mark);addEventListener('scroll',reposition,true);addEventListener('transitionend',mark,true);
 function title(){
  const brand=q('.kinojo-site-name');if(!brand)return;
  const frame=q('iframe[data-kinojo-content]'),embedded=frame?.contentDocument;
@@ -63,7 +69,7 @@ if(hostFrame?.matches('iframe.kinojo-bgm-page') && picker){
 }
 const seen=new WeakSet;
 function refresh(){
- title();fields=[];
+ title();surfaces=[];
  const panel=q('.kinojo-home-bgm .kj-more');
  if(panel && !seen.has(panel)){
   seen.add(panel);
@@ -79,22 +85,47 @@ function refresh(){
  if(shadow&&!seen.has(r)){seen.add(r);watch(r);const style=document.createElement('style');style.textContent='*{text-shadow:none!important;box-shadow:none!important}.kj-live{isolation:isolate;color:white!important;background:linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important}.kj-static{position:relative!important}.kj-field{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:-1!important;pointer-events:none;border-radius:inherit}';r.append(style)}
  for(const e of qa('.kj-live',r))if(!e.matches(sel)){e.classList.remove('kj-live','kj-static');q(':scope>canvas.kj-field',e)?.remove()}
  for(const e of qa(sel,r)){
- if(!e.offsetWidth||!e.offsetHeight||e.matches('input,img,svg,select'))continue;
- if(getComputedStyle(e).position==='static')e.classList.add('kj-static');
+ if(!e.matches('input,img,svg,select'))surfaces.push(e);
+ }
+ }
+ const visible=surfaces.filter(e=>e.offsetWidth&&e.offsetHeight);
+ const statics=visible.filter(e=>getComputedStyle(e).position==='static');
+ for(const e of statics)e.classList.add('kj-static');
+ for(const e of visible){
+
  if(!e.classList.contains('kj-live'))e.classList.add('kj-live');
  let c=q(':scope>canvas.kj-field',e);if(!c){c=document.createElement('canvas');c.className='kj-field';c.setAttribute('aria-hidden','true');e.append(c)}
- const rect=e.getBoundingClientRect(),w=e.clientWidth,h=e.clientHeight;
- if(!w||!h||rect.bottom<0||rect.top>innerHeight)continue;
+ }
+ ob.takeRecords();dirty=false;geometry=true;
+}
+function positionFields(){
+ fields=[];
+ const boxes=surfaces.map(e=>({e,rect:e.getBoundingClientRect(),w:e.clientWidth,h:e.clientHeight}));
+ for(const {e,rect,w,h} of boxes){
+ const c=q(':scope>canvas.kj-field',e);
+ if(!c)continue;
+ if(!w||!h||rect.bottom<0||rect.top>innerHeight||rect.right<0||rect.left>innerWidth)continue;
  if(c.width!==w*2)c.width=w*2;if(c.height!==h*2)c.height=h*2;
  e.style.setProperty('--cx',-rect.left+'px');e.style.setProperty('--cy',-rect.top+'px');
  fields.push({g:c.getContext('2d'),w,h,left:rect.left,top:rect.top});
  }
- }
- ob.takeRecords();dirty=false;
+ geometry=false;
 }
 let seed=83;
 const rand=()=>((seed=seed*16807%2147483647)/2147483647);
 const planes=[36,26,18,10,4].map((k,i)=>({k,i,points:Array.from({length:[790,520,390,190,94][i]},()=>[rand()*640,rand()*700,(.95+i*.39)/2,.35+.5*rand()])}));
+// Cache wrapped 50px bands of the 700px tile. Filtering preserves the
+// original drawing order and includes the four-pixel star tips on both edges.
+const bands=new WeakMap();
+function candidates(points,sy,height){
+ const start=((-sy-4)%700+700)%700,first=Math.floor(start/50);
+ const count=1+Math.floor((start+height+8)/50)-first;
+ if(count>=14)return points;
+ if(!bands.has(points))bands.set(points,new Map());
+ const cache=bands.get(points),key=first*14+count;
+ if(!cache.has(key))cache.set(key,points.filter(p=>(Math.floor(p[1]/50)-first+14)%14<count));
+ return cache.get(key);
+}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let dx=0,dy=0,x=0,y=0,base=null;
 const invalidate=mark;
@@ -106,8 +137,9 @@ addEventListener('deviceorientation',e=>{
 reduce.addEventListener('change',invalidate);
 function paint(t){
  requestAnimationFrame(paint);
- if(document.hidden||(!dirty&&(reduce.matches||t-last<40)))return;
+ if(document.hidden||(!dirty&&!geometry&&(reduce.matches||t-last<40)))return;
  if(dirty)refresh();
+ if(geometry)positionFields();
  last=t;
  dx+=.18*(x-dx);dy+=.18*(y-dy);
  const time=reduce.matches?0:(performance.timeOrigin+t)/1000;
@@ -116,7 +148,7 @@ function paint(t){
   g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);g.fillStyle='#dcfaff';
   for(const {k,i,points} of planes){
    const sx=(time*(3+k*.45))%640+px*k-left,sy=(time*(1+i*.3))%700+py*k-top;
-   for(const [a,b,r,alpha] of points){
+   for(const [a,b,r,alpha] of candidates(points,sy,h)){
     const xx=((a+sx+4)%640+640)%640-4,yy=((b+sy+4)%700+700)%700-4;
     if(xx>w+4||yy>h+4)continue;
     for(let X=xx;X<w+4;X+=640)for(let Y=yy;Y<h+4;Y+=700){

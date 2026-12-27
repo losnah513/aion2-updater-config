@@ -115,7 +115,10 @@ ArcanaApp.characterImport = {
     if(empty) empty.querySelector('.kjWho').textContent=request.name;
     b.disabled=true;b.textContent='확인 중';
     const p=progress?.overall||request.overall;
-    const pct=p?.total?Math.round(100*p.done/p.total):request.preview?35:15;
+    // Guest progress can arrive as a stage label without an overall counter.
+    const stage=/^장비·아르카나 확인 중\s+(\d+)\/(\d+)$/.exec(label||'');
+    const pct=p?.total?Math.round(100*p.done/p.total):
+      stage&&Number(stage[2])>0?Math.round(100*Number(stage[1])/Number(stage[2])):request.preview?35:15;
     const part=Object.entries({weapon:'무기',armor:'방어구',accessory:'장신구',arcana:'아르카나',daevanion:'데바니온'}).find(([k])=>progress?.[k]?.done<progress?.[k]?.total);
     const text=part?part[1]+' 확인 중 · '+progress[part[0]].done+'/'+progress[part[0]].total:
       label?String(label).slice(0,30):request.preview?'장비와 스킬 확인 중':'캐릭터 정보 확인 중';
