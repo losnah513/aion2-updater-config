@@ -1,6 +1,12 @@
 (()=>{
 const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)],body=document.body;
 const lock=document.createElement('aside');lock.id='kj-rotate';lock.innerHTML='<span aria-hidden="true"><i></i></span><strong>스마트폰을 세로로 돌려 주세요</strong><p>보던 화면에서 바로 이어갈 수 있어요.</p>';body.append(lock);
+// A fixed element alone cannot cover a native modal. Keep the original
+// dialog (and its input state) open underneath a manual top-layer guide.
+if(lock.showPopover){
+ lock.popover='manual';
+ Object.assign(lock.style,{margin:'0',padding:'0',border:'0',width:'auto',height:'auto'});
+}
 const mg=matchMedia('(pointer:coarse)');
 let guideVisible=false,guideFrame=0,guideTimer=0;
 const blocked=new Set();
@@ -14,8 +20,11 @@ function orientation(){
  if(show===guideVisible)return;
  guideVisible=show;
  document.documentElement.classList.toggle('kj-portrait',show);
- if(show)for(const el of body.children)blockChild(el);
- else {
+ if(show){
+  for(const el of body.children)blockChild(el);
+  if(lock.isConnected)lock.showPopover?.();
+ }else {
+  lock.hidePopover?.();
   for(const el of blocked)el.inert=false;
   blocked.clear();
  }
@@ -47,6 +56,12 @@ const mark=()=>dirty=true;
 let geometry=true,surfaces=[];
 const reposition=()=>geometry=true;
 const ob=new MutationObserver(records=>{
+ if(guideVisible&&lock.isConnected&&lock.showPopover&&records.some(r=>
+  r.attributeName==='open'&&r.target.matches('dialog[open]'))){
+  // A pending lookup can also open a modal after the phone has rotated.
+  lock.hidePopover();
+  lock.showPopover();
+ }
  if(guideVisible)for(const record of records)if(record.target===body){
   for(const el of record.removedNodes)if(blocked.delete(el))el.inert=false;
   for(const el of record.addedNodes)if(el.parentNode===body)blockChild(el);

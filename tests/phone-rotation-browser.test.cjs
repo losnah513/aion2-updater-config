@@ -45,10 +45,23 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic');
       await page.waitForTimeout(350);
       await check(false);
     }
+    await page.evaluate(()=>{
+      const dialog=document.createElement('dialog');
+      dialog.innerHTML='<input value="lookup">';
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+    await set(844,390,true);
+    await check(true);
+    assert.ok(await guide.evaluate(el=>el.matches(':popover-open')));
+    await set(390,844,false);
+    await check(false);
+    assert.equal(await page.locator('dialog[open] input').inputValue(),'lookup');
+    await page.evaluate(()=>document.querySelector('dialog').close());
     await set(810,696,true);
     await page.waitForTimeout(350);
     await check(false);
-    assert.equal(await page.locator('input').inputValue(),'keep');
+    assert.equal(await page.locator('main input').inputValue(),'keep');
     console.log('Delayed orientation, keyboard, unfolded screen and inert restoration passed');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
