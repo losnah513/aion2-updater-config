@@ -408,6 +408,25 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
    shelf.addEventListener('keydown',restore)
    shelf.addEventListener('click',()=>{restore();press=w.performance.now()},{capture:true})
    new w.ResizeObserver(()=>measure=true).observe(shelf)
+   // Keep the spring on the pseudo-element. Inherited variables on the
+   // shelf can otherwise invalidate the board on every animation frame.
+   let slider, direct=!legacySurface && w.KeyframeEffect && 'pseudoElement' in w.KeyframeEffect.prototype
+   function slide(transform){
+    if(direct){
+     try {
+      const frames=[{transform},{transform}]
+      if(!slider||slider.playState==='idle'){
+       slider=shelf.animate(frames,{pseudoElement:'::before',duration:1,fill:'both'})
+       slider.pause()
+      }else slider.effect.setKeyframes(frames)
+      return
+     }catch{
+      slider?.cancel()
+      direct=false
+     }
+    }
+    shelf.style.setProperty('--tab-motion',transform)
+   }
    moveBoardTab=(t,layout)=>{
     if(measure||layout){
      measure=false
@@ -444,10 +463,11 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
     if(settled)Object.assign(box,goal,{vx:0,vy:0})
     const pulse=!reduce.matches&&press&&t>=press&&t-press<220?Math.sin(Math.PI*(t-press)/220):0
     const stretch=Math.min(.12,Math.hypot(box.vx,box.vy)/24000)
-    const style=shelf.style
-    style.setProperty('--tab-motion',`translate3d(${box.x}px,${box.y}px,0) scale(${1+stretch-pulse*.045},${1-stretch*.45-pulse*.07})`)
-    style.setProperty('--ox',-(left+box.x)+'px')
-    style.setProperty('--oy',-(top+box.y)+'px')
+    slide(`translate3d(${box.x}px,${box.y}px,0) scale(${1+stretch-pulse*.045},${1-stretch*.45-pulse*.07})`)
+    if(legacySurface){
+     shelf.style.setProperty('--ox',-(left+box.x)+'px')
+     shelf.style.setProperty('--oy',-(top+box.y)+'px')
+    }
     const next=cells.find(c=>Math.abs(c.x-box.x)<box.w/2 && Math.abs(c.y-box.y)<box.h/2)?.el
     if(next!==lit){lit?.removeAttribute('data-lit');next?.setAttribute('data-lit','');lit=next}
     frame=settled&&!pulse&&(!press||t-press>=220||reduce.matches)?0:t
