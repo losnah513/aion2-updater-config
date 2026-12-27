@@ -1,4 +1,4 @@
-import './kinojo-web-bgm.js?v=2026122608';
+import './kinojo-web-bgm.js?v=2026122703';
 import './kinojo-bgm-cover.js?v=2026122501';
 import './kinojo-bgm-dismiss.js?v=2026122501';
 // Web-only transport. The drawer's seek control owns playback and play accounting.
@@ -29,14 +29,15 @@ if (root?.querySelector('.bgm-rail') && root.querySelector('[data-bgm-time]')) {
   rail.remove();
   root.classList.add('bgm-meter-ready');
   function sync() {
-    slider.disabled = seek.disabled;
-    slider.max = seek.max;
+    if (slider.disabled !== seek.disabled) slider.disabled = seek.disabled;
+    if (slider.max !== seek.max) slider.max = seek.max;
     slider.value = seek.value;
+    if (label.textContent === time.textContent) return;
     label.textContent = time.textContent;
     slider.setAttribute('aria-valuetext', time.textContent);
   }
   sync();
-  new MutationObserver(sync).observe(time, { childList:true });
+  seek.addEventListener('kj-meter-progress', sync);
   slider.addEventListener('input', () => {
     seek.value = slider.value;
     seek.dispatchEvent(new Event('input', { bubbles:true }));

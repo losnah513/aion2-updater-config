@@ -130,7 +130,9 @@ function installOrbit(w){
  }
  w.addEventListener('resize',()=>{position=true;base=null;x=y=0})
  w.addEventListener('scroll',()=>position=true,true)
- const observer=new w.MutationObserver(()=>dirty=true)
+ const observer=new w.MutationObserver(records=>{
+  if(!dirty&&records.some(r=>!r.target.closest?.('#grid, .bgm-meter, .kinojo-bgm-lyrics')))dirty=true
+ })
  function observe(r){observer.observe(r,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','open','aria-pressed','data-flow','data-sync','data-result']})}
  observe(d.body)
  function refresh(){
@@ -182,6 +184,7 @@ function installOrbit(w){
   if(d.hidden)return
   if(dirty)refresh()
   moveBoardTab?.(t,position)
+  if(!legacySurface){position=false;return}
   if(!position&&(t-last<40||reduce.matches))return
   last=t
   let offsetX=0,offsetY=0,W=w.innerWidth,H=w.innerHeight
@@ -375,9 +378,13 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
  html body #kjTop #dvHero #compare[hidden],html body #kjTop #dvHero #dvSync[hidden]{display:none!important}
  html body #kjTop #dvHero[data-flow] #dvSync{border:none!important;background:none!important;box-shadow:none!important;color:#174987!important;opacity:1!important;text-shadow:0 0 5px white,0 0 3px white!important}
  html body #kjTop #dvHero[data-flow]:has(.kjFlow[style*="100%"]) #dvSync{color:white!important;text-shadow:0 1px 3px #12396f!important}
- html body :is(#dvHero,.arcana-character-entry,.kj-welcome)[data-flow]{background:transparent!important;box-shadow:none!important}
+ html body #dvHero[data-flow]{background:transparent!important;box-shadow:none!important}
  html body [data-flow] .kjFlow{background:transparent!important}
  html body [data-flow] .kjFlow>i{mask-image:linear-gradient(to right,black max(0px,100% - clamp(36px,7vw,96px)),transparent)}
+ html body .kjTopLayout :is(.arcana-character-entry,.kj-welcome)[data-flow] .kjFlow>i{background:linear-gradient(110deg,#117ad969,#22c8ff70)!important}
+ html body .kjTopLayout .arcana-character-entry[data-flow] #arcanaRefresh{display:none!important}
+ html body .kjTopLayout .arcana-character-entry[data-flow] .kjFlow>b{right:8px!important}
+ html body .kjTopLayout .arcana-character-entry[data-flow] #arcanaCharacterSummary[data-sync]{background:transparent!important}
  html body [data-flow] .kjFlow>i:after{content:none!important}
  html body [data-flow] :is(#dvIdentity,#arcanaCharacterSummary,.kjWho,.kjFlow>b){text-shadow:0 1px 3px #12396f,0 0 4px #12396f!important}
  }`)

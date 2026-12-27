@@ -132,11 +132,13 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await tab(0).getAttribute('aria-pressed'),'true');
   await page.mouse.move(1,1);
   await aligned(0);
+  const initialNode=await page.locator('#grid g.active').first().elementHandle();
   await tab(1).click();
   await aligned(1);
   assert.equal(await tab(1).getAttribute('aria-pressed'),'true');
   await tab(0).click();
   await aligned(0);
+  assert.ok(await initialNode.evaluate(node=>node.isConnected));
   const effects=page.locator('.orbSide .orbEffects');
   await effects.locator('.orbSwitch button').nth(1).click();
   await page.waitForFunction(()=>document.querySelector('.orbSide .orbEffects')?.hasAttribute('data-more-below'));

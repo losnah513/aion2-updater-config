@@ -18,6 +18,11 @@ const root=path.resolve(__dirname,'..');
  for(const [width,height] of [[1920,900],[701,800],[700,800],[390,844],[320,740],[900,740]]){
   console.log("Checking",width); const page=await browser.newPage({viewport:{width,height},hasTouch:width<=700});await isolatePlaywrightPage(page);const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  if(!process.env.ROSTER_LIVE_DATA)await page.route('**/rest/v1/rpc/kinojo_web_legion_tree_server_reference_v372',route=>route.fulfill({json:{
+    ok:true,contract:'web-legion-tree-server-reference-v1',servers:[
+      {serverId:2002,serverName:'지켈',raceId:2},{serverId:1001,serverName:'시엘',raceId:1}
+    ]
+  }}));
   let rpcCalls=0;
   const fixture=Array.from({length:55},(_,i)=>({characterId:String(i+1),name:'명단 카드 '+String(i+1).padStart(2,'0'),serverId:2002,serverName:'지켈',className:'궁성',legion:'깡',isMain:i===0,hasLibraryImage:i<2}));
   fixture[54].className='권성';
