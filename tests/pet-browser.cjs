@@ -28,6 +28,9 @@ server.listen(0,'127.0.0.1',async()=>{
  await isolatePlaywrightPage(page)
  await page.route('**/*',async r=>{
    if(r.request().url().startsWith(base+'/'))return r.fallback()
+   if(r.request().url().endsWith('/functions/v1/kinojo-member-profile')){
+    return r.fulfill({json:{ok:true,characters:[{characterName:'테스트',serverName:'지켈',className:'살성'}]}})
+   }
    if(r.request().url().endsWith('/functions/v1/character-detail-refresh')){
     const body=r.request().postDataJSON()
     assert.equal(body.action,'arcanaPreview')
@@ -48,6 +51,14 @@ server.listen(0,'127.0.0.1',async()=>{
  console.log(platform,errors,await page.evaluate(()=>[...document.querySelectorAll('.kj-page-label,#kinojoTopNav a,#petView')].map(e=>[e.textContent.trim(),e.offsetWidth,e.offsetHeight])))
  assert(f)
  if(platform!=='app')assert.equal(await page.locator('#kinojoTopNav a[href*=pet],#kinojoTopNav a.active').last().textContent(),'이해도')
+ if(platform==='web'){
+  await page.evaluate(()=>KinojoAuth.getToken=()=>'fixture-session')
+  await f.locator('#kjSwitch').click()
+  await f.locator('#dvMine').click()
+  await page.locator('#arcanaImportDialog .picker-select').click()
+  assert.match(await f.locator('#identity').textContent(),/테스트.*살성/)
+  assert.deepEqual(await f.locator('.fields input').evaluateAll(a=>a.map(i=>i.value)),['','','',''])
+ }
  await f.locator('#kjSwitch').click()
  await f.locator('#lookup input').fill('청소기[지켈]')
  await f.locator('#lookup button').click()

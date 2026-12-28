@@ -109,6 +109,15 @@ server.listen(0,'127.0.0.1',async()=>{
   assert(await page.locator('#lookupNotice').isHidden());
   assert(await page.locator('#compare').isVisible(),await page.locator('#status').textContent());
   assert.equal(await page.getAttribute('#current','aria-pressed'),'true');
+  for (const mode of ['recommend','current']) {
+    await page.click('#'+mode);
+    await page.waitForFunction(id=>{
+      const active=document.querySelector('#compare [aria-pressed=true]');
+      const idle=document.querySelector('#compare [aria-pressed=false]');
+      return active?.id===id && idle && getComputedStyle(active).backgroundColor!==getComputedStyle(idle).backgroundColor &&
+        getComputedStyle(active).color!==getComputedStyle(idle).color && !active.querySelector('canvas');
+    },mode,{timeout:3000});
+  }
   assert.equal(await page.locator('.panelToggle[aria-expanded=true]').getAttribute('aria-controls'),'settingsBody');
   if(!process.env.DV_LIVE) {
     assert.equal(await page.textContent('#classLabel'),'권성');

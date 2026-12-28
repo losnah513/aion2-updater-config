@@ -29,6 +29,14 @@ async function test(browser,width){
     if(!await p.evaluate(()=>document.documentElement.classList.contains('kj-portrait')||!!document.querySelector('#kj-rotate:popover-open')))issues.push([w,name,'guide']);
     continue;
    }
+   if(w>=900){
+    const nav=await p.locator('#kinojoTopNav').evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      const toggles=Array.from(el.querySelectorAll('button[aria-expanded]'));
+      return [box.width,box.left+box.width/2-innerWidth/2,toggles.map(b=>[b.textContent.trim(),!!b.querySelector('svg'),b.offsetHeight])];
+    });
+    if(nav[0]&&(Math.abs(nav[1])>1||nav[2].length!==2||nav[2][0][0]!=='레기온'||nav[2].some(t=>!t[1]||t[2]<44)))issues.push([w,'nav',nav]);
+   }
    const key=w+'x'+h;
    let geom=[];
    for(const locator of [p.locator('.kinojo-topbar'),p.locator('[data-home-bgm]').first(),f.locator('[data-tool-header] > :is(.kj-welcome,#dvHero,.arcana-character-entry):visible').first(),f.locator('#kjSwitch')]){

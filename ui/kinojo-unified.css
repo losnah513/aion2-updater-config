@@ -226,3 +226,33 @@ body.kinojo-content-host.kj-tool-host>[data-persistent-bar]{visibility:hidden!im
 body.kinojo-content-host.kj-tool-host>.kinojo-bgm-page{--frame-start:var(--kinojo-shell-top)!important}
 body.kinojo-content-host #petView{visibility:hidden!important}
 }
+@layer kinojo-unified{
+@media(min-width:900px){
+ .kinojo-topbar-shell:has(#kinojoTopNav){grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr)!important;grid-template-areas:"left nav auth"!important}
+ .kinojo-topbar-shell #kinojoUserStatus{justify-self:end!important;margin-right:var(--kj-visit,0px)!important}
+ .kinojo-topbar-shell #kinojoTopVisitorRow{grid-area:auth!important;justify-self:end!important}
+ #kinojoTopNav{padding:0!important;gap:0!important}
+ #kinojoTopNav .kinojo-top-nav-link{height:44px!important;min-width:44px!important;box-sizing:border-box!important;padding-inline:clamp(5px,calc(1.5vw - 9px),12px)!important;gap:3px!important}
+ #kinojoTopNav .kinojo-top-sanctuary-wrap{height:44px!important}
+}
+#kinojoTopNav button[aria-expanded]{border:0!important;background:transparent!important;appearance:none!important}
+#kinojoTopNav button[aria-expanded] svg{transform:rotate(180deg);transition:transform 320ms ease;width:15px;height:15px;flex:none}
+#kinojoTopNav button[aria-expanded=true] svg{transform:rotate(0deg)}
+#kinojoTopNav button:is([aria-expanded=true],.active){background:#edf5ff!important;color:#1058ac!important}
+@media(hover:hover){#kinojoTopNav button[aria-expanded]:hover{background:#e2f3ff!important}}
+@media(prefers-reduced-motion:no-preference){#kinojoTopNav button[aria-expanded]:active{scale:.96!important}}
+@media(prefers-reduced-motion:reduce){#kinojoTopNav button[aria-expanded] svg{transition:none!important}}
+#dvHero #compare button[aria-pressed=true]{background:white!important;color:#105fc3!important}
+#dvHero #compare button[aria-pressed=false]{background:transparent!important;color:white!important}
+#dvHero[data-flow].kj-live{color:white!important;background-color:#074cb3!important}
+[data-tool-header] #dvHero[data-flow] #dvSync{display:none!important}
+[data-tool-header] [data-flow] .kjFlow>i{background:linear-gradient(90deg,#23bcff33,#71eaff66)!important;mask-image:none!important}
+[data-tool-header] [data-flow] .kjFlow>i::after{content:''!important}
+}
+@layer kinojo-unified{
+#arcanaImportDialog #arcanaImportClose:not([hidden]){width:44px!important;height:44px!important;padding:0!important;border:none!important;border-radius:50%!important;color:#162e50!important;background:transparent!important;transition:background-color .15s,color .15s,scale .12s}
+#arcanaImportClose svg{display:block;margin:auto;pointer-events:none}
+@media(hover:hover){#arcanaImportDialog #arcanaImportClose:not([hidden]):hover{background:#e4efff!important;color:#145bd6!important}}
+@media(prefers-reduced-motion:no-preference){#arcanaImportClose:active{scale:.9}}
+@media(prefers-reduced-motion:reduce){#arcanaImportDialog #arcanaImportClose{transition:none!important}}
+}

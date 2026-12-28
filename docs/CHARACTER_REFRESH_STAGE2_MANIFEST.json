@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "8efdf0e27ade6a52d708e08fd99b6512c9fc3319e49e6a8011cf5384e7d407ea"
+      "sha256": "ca457db77f7d13ec2d61b6725ca6bdd5e79ba9234fe9ceff16d946f8fac9f5f0"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "3d2c0dc052662cbbee2f79316e93c539b6bdade7a05462bb64a3c05410d0dca4"
+      "sha256": "ab5b9c23a5aea7dff7557d9a59271f1197e1a05dee0ae08804c61f04b96e8d92"
     },
     {
       "path": "supabase/config.toml",
@@ -487,6 +487,22 @@
       "path": "m/admin/index.html",
       "previousSha256": "9f42558f53ded30feec81b337419a3f7f1a37391959849dd266d620502e9fa42",
       "sha256": "3d2c0dc052662cbbee2f79316e93c539b6bdade7a05462bb64a3c05410d0dca4",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, tool-header.cjs"
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Web tool state cache keys 26122814",
+      "path": "admin/index.html",
+      "previousSha256": "8efdf0e27ade6a52d708e08fd99b6512c9fc3319e49e6a8011cf5384e7d407ea",
+      "sha256": "ca457db77f7d13ec2d61b6725ca6bdd5e79ba9234fe9ceff16d946f8fac9f5f0",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, tool-header.cjs"
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Web tool state cache keys 26122814",
+      "path": "m/admin/index.html",
+      "previousSha256": "3d2c0dc052662cbbee2f79316e93c539b6bdade7a05462bb64a3c05410d0dca4",
+      "sha256": "ab5b9c23a5aea7dff7557d9a59271f1197e1a05dee0ae08804c61f04b96e8d92",
       "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, tool-header.cjs"
     }
   ]
