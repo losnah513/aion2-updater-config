@@ -1,7 +1,7 @@
 ## Hall content frame · 2026-12-28
 
-- https://github.com/losnah513/aion2-updater-config · main base cabf755 · codex/hof-frame-261228 · web CSS 26122811. Only the two Hall entrypoints request this cache key. No API, app or data changes.
-- Inside the persistent player frame the Hall heading is fixed and the parent reserves both bars. Keep one content track there. Ranking keeps its own in-flow toolbar. Verify visible body height after navigation, rotation and return, including touch widths ≥1024px. Run CHROME_PATH=/path/to/chromium node tests/persistent-shell.test.cjs and node tests/hof-layout-contract.test.js. Revert the Hall change and its two cache keys together if needed.
+- https://github.com/losnah513/aion2-updater-config · main base cabf755 · codex/hof-frame-261228 · web CSS 26122811. Only the two Hall entrypoints request this CSS key. The two admin entrypoints request JS 26122811 so the guest screen keeps the rotation guide. Verify with node tests/phone-rotation-browser.test.cjs. No API, app or data changes.
+- Inside the persistent player frame the Hall heading is fixed and the parent reserves both bars. Keep one content track there. Ranking keeps its own in-flow toolbar. Verify visible body height after navigation, rotation and return, including touch widths ≥1024px. Run CHROME_PATH=/path/to/chromium node tests/persistent-shell.test.cjs and node tests/hof-layout-contract.test.js. Revert the PR with its cache keys and manifest if needed.
 - [Project status and remaining verification](https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view)
 
 ## Web sky windows · 2026-12-28

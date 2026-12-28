@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "f703205075b4aafd3ae69a6298a721489ecd24c5819b2141f5ec8f2b8b02fa5a"
+      "sha256": "a5b5f2c981b9b948843c72b431115359d9fe2c6947f90ffcc4053f76f0237cd9"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "c401dbc8cd668e5fed21ed2f1fa07aa49da46e7e3cee82d4452207e48fe8afb1"
+      "sha256": "39934a0a50b6cd19cc32e550ec035176bb73d10b080d73ed776898f524d3c5d6"
     },
     {
       "path": "supabase/config.toml",
@@ -440,6 +440,22 @@
       "previousSha256": "cbf036af7e69bf592c8c2562f61aa6d95ed7f0a3e98d111c9935adad81eefe91",
       "sha256": "c401dbc8cd668e5fed21ed2f1fa07aa49da46e7e3cee82d4452207e48fe8afb1",
       "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, sky-windows.cjs"
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Restore web orientation guide after guest access screen replacement",
+      "path": "admin/index.html",
+      "previousSha256": "f703205075b4aafd3ae69a6298a721489ecd24c5819b2141f5ec8f2b8b02fa5a",
+      "sha256": "a5b5f2c981b9b948843c72b431115359d9fe2c6947f90ffcc4053f76f0237cd9",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, phone-rotation-browser.test.cjs"
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Restore web orientation guide after guest access screen replacement",
+      "path": "m/admin/index.html",
+      "previousSha256": "c401dbc8cd668e5fed21ed2f1fa07aa49da46e7e3cee82d4452207e48fe8afb1",
+      "sha256": "39934a0a50b6cd19cc32e550ec035176bb73d10b080d73ed776898f524d3c5d6",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, phone-rotation-browser.test.cjs"
     }
   ]
 }
