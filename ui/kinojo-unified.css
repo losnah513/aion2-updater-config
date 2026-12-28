@@ -244,10 +244,10 @@ body.kinojo-content-host #petView{visibility:hidden!important}
 @media(prefers-reduced-motion:reduce){#kinojoTopNav button[aria-expanded] svg{transition:none!important}}
 #dvHero #compare button[aria-pressed=true]{background:white!important;color:#105fc3!important}
 #dvHero #compare button[aria-pressed=false]{background:transparent!important;color:white!important}
-#dvHero[data-flow].kj-live{color:white!important;background-color:#074cb3!important}
+[data-tool-header] :is(#dvHero,.arcana-character-entry,.kj-welcome)[data-flow]{background:transparent!important;box-shadow:none!important}
 [data-tool-header] [data-flow] #arcanaRefresh,[data-tool-header] #dvHero[data-flow] #dvSync{display:none!important}
-[data-tool-header] [data-flow] .kjFlow>i{background:linear-gradient(90deg,#23bcff33,#71eaff66)!important;mask-image:none!important}
-[data-tool-header] [data-flow] .kjFlow>i::after{content:''!important}
+[data-tool-header] [data-flow] .kjFlow>i::before{display:none!important}
+[data-tool-header] [data-flow] .kjFlow>i::after{display:none!important}
 }
 @layer kinojo-unified{
 #arcanaImportDialog #arcanaImportClose:not([hidden]){width:44px!important;height:44px!important;padding:0!important;border:none!important;border-radius:50%!important;color:#162e50!important;background:transparent!important;transition:background-color .15s,color .15s,scale .12s}
@@ -255,4 +255,64 @@ body.kinojo-content-host #petView{visibility:hidden!important}
 @media(hover:hover){#arcanaImportDialog #arcanaImportClose:not([hidden]):hover{background:#e4efff!important;color:#145bd6!important}}
 @media(prefers-reduced-motion:no-preference){#arcanaImportClose:active{scale:.9}}
 @media(prefers-reduced-motion:reduce){#arcanaImportDialog #arcanaImportClose{transition:none!important}}
+}
+
+/* Unfolded touch displays. The shell reserves the player once.
+   Keep the footer in normal flow, outside the first screen. */
+@layer kinojo-unified {
+@media (min-width:600px) and (max-width:1023px) and (pointer:coarse){
+ body:is([data-kinojo-layout=hall],[data-kinojo-layout=ranking]){--kj-room:calc(100dvh - var(--kinojo-shell-top,56px) - var(--kinojo-bgm-bar-height,0px) - 10px)!important}
+ html.kinojo-content-only body:is([data-kinojo-layout=hall],[data-kinojo-layout=ranking]){--kj-room:calc(100dvh - 10px)!important}
+ [data-kinojo-layout=hall] #app{container-type:size!important;overflow:auto!important;height:calc(var(--kj-room) - 48px)!important;min-height:0!important}
+ html.kinojo-content-only [data-kinojo-layout=hall] #app{height:var(--kj-room)!important}
+ .hof-layout{--space:clamp(3px,1cqh,9px)!important;--row:clamp(26px,calc((100cqh - 219px - 4 * var(--space))/7),85px)!important;padding:var(--space) 0 0!important;gap:var(--space)!important;grid-template-columns:minmax(0,1fr)!important}
+ .hof-table-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .hof-layout .hof-ranking-section{position:relative!important}
+ .hof-layout :is(.hof-panel-head,.hof-v2-my-head,#hof-title-weekly){display:flex!important;align-items:center!important;height:29px!important;margin:0!important;padding:0!important}
+ .hof-layout h2{font-size:14px!important;margin:0!important;padding:0!important}
+ .hof-layout .hof-table-actions{position:absolute!important;right:0!important;top:0!important;padding:0!important}
+ .hof-layout .hof-table-actions button{min-height:26px!important;padding:2px 6px!important;font-size:12px!important}
+ .hof-layout .hof-ranking-table :is(th,td){padding:0 3px!important;box-sizing:border-box!important;font-size:12px!important}
+ .hof-layout .hof-ranking-table thead th{height:22px!important;font-size:11px!important}
+ .hof-layout .hof-ranking-table tbody .v3-row>:is(th,td){height:var(--row)!important}
+ .hof-layout .hof-rank{width:33px!important}
+ .hof-layout .hof-score{width:66px!important}
+ .hof-layout .hof-photo{width:34px!important}
+ .hof-layout .hof-arrow{width:15px!important}
+ .hof-layout .hof-avatar{width:clamp(22px,calc(var(--row) - 5px),32px)!important;height:clamp(22px,calc(var(--row) - 5px),32px)!important}
+ .hof-layout .hof-identity{display:flex!important;gap:3px!important}
+ .hof-layout .hof-character small{font-size:10px!important}
+ .hof-layout .hof-weekly-table{display:block!important;border:0!important}
+ .hof-layout .hof-weekly-table tbody{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:10px!important}
+ .hof-layout .hof-weekly-table tr{display:table!important;table-layout:fixed!important;width:100%!important}
+ .hof-layout .hof-weekly-table tr:not(.v3-detail-row){grid-row:1!important;border:1px solid var(--hof-line)!important;background:white!important;white-space:nowrap!important}
+ .hof-layout .hof-weekly-table .v3-detail-row{grid-column:1/-1!important}
+ .hof-layout .hof-weekly-table .hof-rank{width:63px!important}
+ .hof-layout .hof-scroll{max-height:none!important}
+ .hof-layout .hof-v2-my-rank{padding:0!important}
+ .hof-layout .hof-v2-my-stats{margin:1px 0!important}
+ .hof-layout .hof-v2-my-rank:has(.hof-v2-my-profile){display:grid!important;grid-template-columns:auto 1fr!important;column-gap:10px}
+ .hof-layout .hof-v2-my-list{grid-area:1/2/3/3}
+ .hof-layout:has(.hof-v2-my-list){--row:clamp(26px,calc((100cqh - 297px - 4 * var(--space))/7),85px)!important}
+ @media(min-width:750px){
+ .hof-layout:has(.hof-v2-my-list){grid-template-columns:minmax(0,1fr) 190px!important;--row:clamp(27px,calc((100cqh - 154px - 3 * var(--space))/7),85px)!important}
+ .hof-layout:has(.hof-v2-my-list)>:is(.hof-table-grid,#hallSlotEnhance){grid-column:1}
+ #hallSlotMyRank:has(.hof-v2-my-list){grid-area:1/2/4/3;min-width:0}
+ .hof-layout #hallSlotMyRank .hof-v2-my-rank{display:block!important}
+ .hof-layout #hallSlotMyRank .hof-v2-my-list{grid-template-columns:1fr!important;gap:6px!important}
+ }
+ .hof-layout .hof-v2-login-guide{padding:3px 6px!important;margin:0!important;font-size:12px!important}
+ .hof-layout .hof-v2-my-list{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px 12px!important}
+ .hof-layout .hof-v2-my-list>*{padding-block:2px!important;font-size:12px!important}
+ .hof-layout .hof-v2-my-profile{padding:0!important;margin:0!important}
+ .hof-layout .hof-v2-my-profile .hof-v2-portrait{width:30px!important;height:30px!important}
+ .ranking-workspace{height:calc(var(--kj-room) - 42px)!important;min-height:0!important}
+
+ .ranking-scroll{container-type:size!important;min-height:0!important}
+ .ranking-table .ranking-row>:is(td,th){box-sizing:border-box!important;padding-block:0!important;height:calc((100cqh - 44px)/10)!important}
+ .ranking-scroll-box.v3-fades::after,.ranking-scroll-box.v3-fades::before{height:4px!important}
+ body:is(.san-v3,[data-kinojo-layout=ranking],[data-kinojo-layout=hall]) .v3-document-fades::after{height:5px!important}
+ html.kinojo-content-only .san-v3{--kj-team-chrome:calc(var(--kinojo-shell-top,56px) + 48px + var(--kinojo-bgm-bar-height,71px))}
+ .san-v3 #sanctuaryManagementContent:has([data-fixed-roster]){mask-image:none!important}
+}
 }
