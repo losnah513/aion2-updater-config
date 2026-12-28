@@ -1,3 +1,9 @@
+## Understanding simulator · 2026-12-28
+
+- Web /pet/ and app panel 4 use pet/view.html. Tab 이해도, tools and fixed title 이해도 시뮬레이터. Preserve account panel 3. Android 1.5.7 (49) pins the installed 1.5.6 APK and the existing certificate. PWA 1.0.59. No new database schema or function.
+- Character class comes from character-detail-refresh. Stored coreStats may contain only individual contributions. Never treat those as the four town totals or block counts. Rates and multipliers follow the simulator's assumptions. Run node tests/pet-calculation.cjs and node tests/pet-browser.cjs, with PET_LIVE=1 for the scoped public read.
+- Base b857381d, branch codex/pet-understanding-1228. Restore web by reverting this change, and release a higher mobile build for installed devices if needed. Project log https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view
+
 ## Web BGM drawer · 2026-12-27
 
 - Web 26122704 keeps the slide gutters transparent and interactive for the page. Both layouts use the same double chevron. Only web meter tags changed in HTML. Android and legacy sync are unchanged.

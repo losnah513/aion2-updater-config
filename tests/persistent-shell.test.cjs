@@ -36,7 +36,7 @@ async function test(browser,width){
     await check();
     assert.equal(await p.locator('[data-bgm-play]').evaluate(el=>getComputedStyle(el).borderRadius),'11px');
     const more=p.locator('[data-bgm-more]');
-    if(mobile)await menu('ARCANA');
+    if(mobile)await menu('아르카나');
     else await p.locator('#kinojoTopNav a').filter({hasText:'아르카나'}).click();
 
     const lookup=child.getByRole('button',{name:'캐릭터 조회',exact:true});
@@ -94,6 +94,7 @@ async function test(browser,width){
       await links.first().tap();
       assert.equal(await group.evaluate(el=>el.open),false);
       assert.equal(await p.locator('#sideDrawer a[href$="/daevanion/"]').textContent(),'데바니온 보드');
+      assert.equal(await p.locator('#sideDrawer a[href$="/pet/"]').textContent(),'이해도 시뮬레이터');
     }
     else {
       const toggle=p.locator('#kinojoTopLegionToggle');
@@ -120,7 +121,7 @@ async function test(browser,width){
           await links.first().waitFor({state:'hidden'});
         }
         if(i===2){
-          await p.locator('#kinojoTopNav').getByText('데바니온 보드').click();
+          await p.locator('#kinojoTopNav').getByText('데바니온',{exact:true}).click();
           await p.waitForURL('**/daevanion/');
           await p.locator('#kinojoTopNav a.active[href$="/daevanion/"]').waitFor();
         }
