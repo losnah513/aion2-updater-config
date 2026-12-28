@@ -320,10 +320,11 @@ function toolHeader(doc){
  [data-tool-header] [data-flow] .kjFlow>i::after{display:none!important}
  [data-tool-header] [data-flow] .kjFlow>b{position:absolute;inset:auto 8px 4px var(--kj-inset)!important;color:white!important;font:600 12px/15px system-ui;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  [data-tool-header] [data-flow] .kjFlow>b{z-index:1}
+ [data-tool-header] [data-flow] :is(#identity,#dvIdentity,#arcanaCharacterSummary,.kjWho,.kjFlow>b){paint-order:stroke fill;-webkit-text-stroke:2px #103f75}
  [data-tool-header] [data-flow] .kjFlow>i{mask-image:linear-gradient(to right,#000 calc(100% - min(42px,18%)),transparent)}
  [data-tool-header] [data-flow] .kjFlow[style*="100%"]>i{mask-image:none}
  [data-tool-header] [data-flow] :is(#identity,#dvIdentity,#arcanaCharacterSummary,.kjWho){transform:translateY(-8px)!important}
- [data-tool-header] [data-flow] :is(#dvSync,#arcanaRefresh,#bannerText){display:none!important}
+ [data-tool-header] [data-flow] :is(#dvSync,#arcanaRefresh,#bannerText,.kjRetry:disabled){display:none!important}
  @media(max-width:1100px){[data-tool-header] [data-flow] .kjFlow>b{bottom:3px!important;font:600 11px/13px system-ui}}
  @media(prefers-reduced-motion:reduce){[data-tool-header] .kjFlow>i{transition:none!important}}
  [data-tool-header] #bannerText{font-size:12px;white-space:nowrap}
