@@ -207,6 +207,16 @@ main{min-height:0;min-width:0;flex:1 1 0;scroll-padding-top:54px}
 #app nav .tabIcon3:before{content:'';background:currentColor!important;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='6' cy='13' rx='3' ry='4'/%3E%3Cellipse cx='12' cy='7' rx='3' ry='4'/%3E%3Cellipse cx='20' cy='7' rx='3' ry='4'/%3E%3Cellipse cx='26' cy='13' rx='3' ry='4'/%3E%3Cpath d='M16 13C11 13 3 24 7 27C10 30 14 27 16 27S22 30 25 27C29 24 21 13 16 13Z'/%3E%3C/svg%3E") center/contain no-repeat}
 #app nav .on .tabIcon3:before{filter:brightness(0) invert(1);line-height:29px}
 @container device (width < 380px){#app nav{gap:2px}#app nav .tabIcon{width:50px}#kjTools{font-size:11px;letter-spacing:-.07em}}
+#app>header.toolMode .right{flex:1;min-width:0;justify-content:space-between;gap:5px}
+#app>header.toolMode #kjTools{margin-left:6px;padding-left:10px;border-left:1px solid #cbd6e1;color:#125aab;font-size:15px;font-weight:800;letter-spacing:-.04em}
+@container device (width < 520px){
+ #app>header.toolMode{position:relative;align-items:flex-start;padding-top:4px}
+ #app>header.toolMode .right{justify-content:flex-end;align-self:center;margin-top:-4px}
+ #app>header.toolMode #kjTools{position:absolute;left:clamp(6px,3vw,20px);bottom:3px;border:0;padding:0;margin:0;font-size:12px}
+ #app>header.toolMode .logo{font-size:16px}
+ #app>header.toolMode .logo img{width:23px;height:23px}
+ #app>header.toolMode .badge{height:21px;font-size:11px;padding-block:0}
+}
 </style><body><div id="stage"><div id="app"><header></header><main></main><div id="dock" hidden></div><nav></nav><div id="shade" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div><div id="toast" role="status"></div></div></div>
 <script>
 const $=q=>document.querySelector(q),app=$('#app'),main=$('main'),shade=$('#shade'),sheet=$('#sheet');
@@ -231,7 +241,7 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const B=(s,a,c='',extra='')=>`<button class="${c}" data-a="${a}" ${extra}>${s}</button>`,icon=(n,a,l)=>B(I(n),a,'ico','aria-label="'+l+'"'),sw=(a,on,l)=>B('',a,'toggle '+(on?'on':''),'role="switch" aria-checked="'+on+'" aria-label="'+l+'"');
 const bar=(h,a='')=>`<div class="bar"><h2>${h}</h2>${a}</div>`,pill=t=>'<span class="pill">'+t+'</span>',txt=(h,b='')=>`<span class="grow"><strong>${h}</strong>${b?'<small>'+b+'</small>':''}</span>`;
 const initial={"groups": [["네자칸", "카이시넬", "유스티엘", "루미엘", "프레기온", "파프니르", "나니아", "하달", "페르노스", "무닌", "바카르마", "이스할겐", "티아마트", "마르쿠탄"], ["트리니엘", "에레슈키갈", "아리엘", "지켈", "메스람타에다", "브리트라", "루드라", "오다르", "다미누", "콰이링", "챈가룽", "크로메데", "인드나흐", "울고른"], ["시엘", "이스라펠", "바이젤", "네몬", "아스펠", "젠카카", "히타니에", "루터스", "타하바타", "포에타", "카사카", "바바룽", "코치룽", "이슈타르"]], "rows": [{"days": [3, 6], "times": [-1], "desc": "수·토", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 점령전에 참여할 준비를 해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 0, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [30, 90, 150, 210, 270, 330, 390, 450, 510, 570, 630, 690, 750, 810, 870, 930, 990, 1050, 1110, 1170, 1230, 1290, 1350, 1410], "desc": "매시 30분", "lines": [["기본", "{이벤트} 발생 가능 시각 {남은시간}입니다."], ["짧게", "{이벤트} 발생 가능 시각, {남은시간}."], ["맞춤 안내", "{이벤트} 발생 가능 시각 {남은시간}입니다. 침공 여부를 확인해 주세요."], ["다정하게", "데바님, {이벤트} 발생 가능 시각 {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} 발생 가능 시각 {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} 발생 가능 시각 {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} 발생 가능 시각 {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} 발생 가능 시각 {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} 발생 가능 시각 {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} 발생 가능 시각 {남은시간}이야. 같이 갈까?"]], "id": 1, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [670, 700, 730, 760, 790, 820, 1210, 1240, 1270, 1300, 1330, 1360, 1390, 1420], "desc": "매일 11:10~13:40 · 20:10~23:40", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 아웃랜드로 이동할 준비를 해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 2, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380], "desc": "매시 정각", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "슈고 페스타 {남은시간}이에요. 데바님, 슈고랑 놀 준비 됐냥?"], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 3, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [120, 300, 480, 660, 840, 1020, 1200, 1380], "desc": "매일 02시부터 3시간마다", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 균열 입구를 확인해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 4, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 5], "times": [-1], "desc": "금·일", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 포스원들과 집결해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 5, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [540, 1260], "desc": "매일 09:00 · 21:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 아그로 공략을 준비해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 6, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [0, 1, 2, 3, 4, 5, 6], "times": [60, 540, 780, 1260], "desc": "매일 01:00 · 09:00 · 13:00 · 21:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 카이라 공략을 준비해 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 7, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}, {"days": [2, 4], "times": [1320], "desc": "화·목 22:00", "lines": [["기본", "{서버} 서버, {이벤트} {남은시간}입니다."], ["짧게", "{이벤트}, {남은시간}."], ["맞춤 안내", "{이벤트} {남은시간}입니다. 파티원들을 모아 주세요."], ["다정하게", "데바님, {이벤트} {남은시간}이에요. 잊지 마세요!"], ["슈고 말투", "냥냥! {이벤트} {남은시간}이다냥. 서두르라냥!"], ["작전 지시", "전 대원 주목! {이벤트} {남은시간}. 집결 바란다."], ["긴급 호출", "긴급 호출! {이벤트} {남은시간}. 지금 확인하세요!"], ["레기온", "레기온 여러분, {이벤트} {남은시간}입니다. 함께 가실 분은 모여 주세요."], ["방송 안내", "안내 말씀드립니다. {서버} 서버, {이벤트} {남은시간}입니다."], ["친구처럼", "잠깐! {이벤트} {남은시간}이야. 같이 갈까?"]], "id": 8, "more": [["시간 먼저", "{남은시간}입니다. {서버} 서버, {이벤트} 준비해 주세요."], ["한마디", "{이벤트}, {남은시간}이에요!"]]}], "match": [1320, 1350, 1380], "label": "26.12.16 일정 · 26.12.12 매칭표", "ui": {"schema": 1, "accent": "#245ee7", "radius": 20, "gap": 6, "icon": 40, "motion": 230, "next": "다음 이벤트"}, "rev": 9},pushKey="BD1j_42rS6l7JRAUAc-KcDNxMcwS9GRLhj3HPIbM_sO1fmkhvEmP8_tQJPGRjezyLKPzni7t6H9rIuEv2hCRAds";
-const PWA_VERSION='1.0.60',API='https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-push-subscription';
+const PWA_VERSION='1.0.61',API='https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-push-subscription';
 const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const supports=()=>standalone()&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const getSaved=(k,d)=>{try{return JSON.parse(localStorage.getItem('kj:'+k))??d}catch{return d}};
@@ -280,10 +290,11 @@ const Kino={
    f.addEventListener('load',()=>{
     f.edited=false;
     const d=f.contentDocument;if(!d)return;
-    if(n===4)return;
+    if(n===4){mountTool(d);return;}
     mountFeature(f.contentWindow,n===3,v=>window.kjStatus(v));
     installStarMotion(f.contentWindow);
     installOrbit(f.contentWindow);
+    if(n!==3)mountTool(d);
     d.addEventListener('focusin',e=>{
      if(f.hidden)return;
      if(e.target.matches('textarea,input:not([type]),input:is([type=text],[type=password],[type=search],[type=number],[type=tel],[type=email],[type=url])')||e.target.isContentEditable)holdLayout();
@@ -553,7 +564,7 @@ theme();
 
 function openNotes(auto=false){
  if(document.querySelector('#patch'))return;
- const version=Kino.platform==='ios'?'1.0.60':'1.1.2',ios=Kino.platform==='ios';
+ const version=Kino.platform==='ios'?'1.0.61':'1.1.2',ios=Kino.platform==='ios';
  const changes=ios?[
  ['보드와 효과 보기','주신마다 개방률을 원으로 표시해요. 가로 화면에서도 효과를 바로 전환하고, 전체 보기에서 스킬과 능력치를 확인할 수 있어요.'],
  ['별빛과 데바니온','버튼과 스위치에 별빛을 더했어요. 보드에서 활성·비활성 효과를 확인하고, 아르카나의 현재와 추천 옵션을 나란히 보세요.'],
@@ -593,6 +604,136 @@ function openNotes(auto=false){
 
 
 // shell
+/* app tool layout */const toolRows=new WeakSet();
+function toolHeader(doc){
+ const row=doc.querySelector('.kjTopLayout'),button=row?.querySelector('#kjSwitch');
+ if(!button||toolRows.has(row))return;
+ const hero=row.querySelector('.kj-welcome,#dvHero,.arcana-character-entry');
+ if(!hero)return;
+ toolRows.add(row);
+ const win=doc.defaultView,petPage=!!doc.querySelector('main.kjSimulation>.layout');
+ const set=(el,styles)=>{for(const [key,value] of Object.entries(styles))el.style.setProperty(key,value,'important')};
+ row.dataset.toolHeader='';
+ const sheet=doc.createElement('style');
+ sheet.textContent=`
+ [data-tool-header] {--kj-bar:66px!important;--kj-name:22px!important;--kj-inset:16px!important;--kj-refresh:38px!important;--tool-pad:13px;--tool-bottom:10px;--tool-gap:10px;--tool-button:112px}
+ @media(max-width:1100px){
+ [data-tool-header]{--kj-bar:44px!important;--kj-name:16px!important;--kj-inset:10px!important;--kj-refresh:32px!important;--tool-pad:9px;--tool-bottom:8px;--tool-gap:8px;--tool-button:96px;--kj-min-button:0px!important;--kj-icon:25px!important}
+ }
+ @media(max-width:560px){[data-tool-header]{--tool-button:80px;--tool-gap:6px;--kj-name:14px!important;--kj-inset:7px!important}}
+ body #distribution.line button{line-height:1!important;display:grid;place-items:center;padding:0}
+ [data-tool-header] #kjSwitch svg{width:16px!important;height:16px!important;display:block!important}
+ @media(max-width:560px){[data-tool-header] #kjSwitch svg{display:none!important}}
+ [data-tool-header] [data-flow]{background:transparent!important;isolation:isolate;position:relative}
+ [data-tool-header] [data-flow] .kjFlow{z-index:-1;position:absolute!important;inset:0!important;overflow:hidden!important;pointer-events:none;background:transparent!important}
+ [data-tool-header] [data-flow] .kjFlow>i{position:absolute;inset:0 auto 0 0;width:var(--done);overflow:hidden;transition:width .42s}
+ [data-tool-header] [data-flow] .kjFlow>i::after{display:none!important}
+ [data-tool-header] [data-flow] .kjFlow>b{position:absolute;inset:auto 8px 4px var(--kj-inset)!important;color:white!important;font:600 12px/15px system-ui;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ [data-tool-header] [data-flow] .kjFlow>b{z-index:1}
+ [data-tool-header] [data-flow] :is(#identity,#dvIdentity,#arcanaCharacterSummary,.kjWho,.kjFlow>b){paint-order:stroke fill;-webkit-text-stroke:2px #103f75}
+ [data-tool-header] [data-flow] .kjFlow>i{mask-image:linear-gradient(to right,#000 calc(100% - min(42px,18%)),transparent)}
+ [data-tool-header] [data-flow] .kjFlow[style*="100%"]>i{mask-image:none}
+ [data-tool-header] [data-flow] :is(#identity,#dvIdentity,#arcanaCharacterSummary,.kjWho){transform:translateY(-8px)!important}
+ [data-tool-header] [data-flow] :is(#dvSync,#arcanaRefresh,#bannerText,.kjRetry:disabled){display:none!important}
+ @media(max-width:1100px){[data-tool-header] [data-flow] .kjFlow>b{bottom:3px!important;font:600 11px/13px system-ui}}
+ @media(prefers-reduced-motion:reduce){[data-tool-header] .kjFlow>i{transition:none!important}}
+ [data-tool-header] #bannerText{font-size:12px;white-space:nowrap}
+ @media(max-width:620px){[data-tool-header] #bannerText{display:none!important}}
+ `;
+ doc.head.append(sheet);
+ const width='min(1280px, 100vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right),clamp(10px,calc(6vw - 26px),32px)))';
+ const page=petPage?row.parentElement:row.closest('.arcana-page,.kinojo-page-grid');
+ if(page)set(page,{'--kj-page-width':width,width,'max-width':'none','margin-inline':'auto','padding-inline':'0','box-sizing':'border-box'});
+ const dv=row.closest('.dv-heading');
+ if(dv){
+  set(doc.body,{'margin':'0'});
+  set(dv,{'margin':'0','padding':'0','width':'100%','max-width':'none'});
+ }
+ set(row,{display:'grid','grid-template-columns':'minmax(0,1fr) var(--tool-button)','grid-template-rows':'var(--kj-bar)','column-gap':'var(--tool-gap)',padding:'var(--tool-pad) 0 var(--tool-bottom)',margin:'0',width:'100%','box-sizing':'border-box'});
+ for(const bar of row.querySelectorAll('.kj-welcome,#dvHero,.arcana-character-entry')){
+  set(bar,{'grid-area':'1/1','height':'var(--kj-bar)','min-height':'var(--kj-bar)','max-height':'var(--kj-bar)','padding':'0 var(--kj-inset)','border-radius':'16px',margin:'0','box-sizing':'border-box'});
+  for(const name of bar.querySelectorAll('#identity,.kjWho,#dvIdentity,#arcanaCharacterName'))set(name,{'font-size':'var(--kj-name)','line-height':'1.3','font-weight':'800','letter-spacing':'-.05em'});
+ }
+ const slot=button.parentElement===row?button:button.parentElement;
+ set(slot,{'grid-area':'1/2',width:'100%','min-width':'0','max-width':'none'});
+ set(button,{color:'#1856ad',border:'1px solid #cedcf1','letter-spacing':'-.045em','height':'var(--kj-bar)','min-height':'var(--kj-bar)','width':'100%','min-width':'0','max-width':'none',margin:'0',padding:'0','box-sizing':'border-box','border-radius':'11px','font-size':'clamp(11px,1.3vw,13px)','font-weight':'700',gap:'4px','justify-content':'center'});
+ const label=button.querySelector('span');
+ if(label){
+  const sync=()=>{if(label.textContent!=='캐릭터 조회')label.textContent='캐릭터 조회'};
+  sync();
+  new MutationObserver(sync).observe(label,{childList:true,characterData:true,subtree:true});
+ }
+ if(petPage){
+  // Reserve the banner before fitting the calculator, never zoom its parent.
+  sheet.textContent+=`main.kjSimulation{zoom:1!important}
+   @media(min-width:1101px) and (max-height:559px){
+    main .layout{grid-template-columns:38% minmax(0,1fr);gap:10px}
+    main aside,main .report{padding:5px 10px}
+    main .fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    main .fields input{padding-inline:4px 15px;font-size:15px}
+    main .classes button{height:29px}
+    main aside hr{margin-block:3px}
+    main td,main th{padding-block:0}
+   }`;
+  const board=page.querySelector('.layout');
+  function fitBoard(){
+   board.style.removeProperty('zoom');
+   board.style.removeProperty('--available');
+   if(win.innerWidth<600||win.innerHeight<350)return;
+   const base=parseFloat(win.getComputedStyle(board).zoom)||1;
+   const box=board.getBoundingClientRect();
+   const room=win.innerHeight-box.top-win.scrollY-parseFloat(win.getComputedStyle(page).paddingBottom)-2;
+   if(room<=0||!box.height)return;
+   if(room<box.height)set(board,{zoom:String(Math.max(.65,base*(room-2)/box.height))});
+   const height=board.getBoundingClientRect().height;
+   if(height<room)board.style.setProperty('--available',Math.floor(board.offsetHeight*room/height)+'px');
+  }
+  // The embedded calculator also runs its native fit on input and resize.
+  // Reconcile after it without changing any installed app resources.
+  let pending=false;
+  function schedule(){
+   if(!pending){pending=true;win.requestAnimationFrame(()=>{pending=false;fitBoard()})}
+  }
+  new win.MutationObserver(schedule).observe(board,{childList:true,subtree:true});
+  win.addEventListener('resize',schedule);
+  doc.fonts.ready.then(schedule);
+  schedule();
+  win.dispatchEvent(new win.Event('resize'));
+ }
+}
+
+function mountTool(doc){
+ if(!doc||doc.defaultView.location.search.includes('account'))return;
+ const mount=()=>{
+  const row=doc.querySelector('.kjTopLayout');
+  if(!row?.querySelector('#kjSwitch')||!row.querySelector('.kj-welcome,#dvHero,.arcana-character-entry'))return false;
+  for(const title of row.querySelectorAll(':scope>h1,.kjHeading strong'))title.style.setProperty('display','none','important');
+  toolHeader(doc);
+  const css=doc.createElement('style');
+  css.textContent=`
+    [data-tool-header]{row-gap:0!important}
+    html body .arcana-page:has([data-tool-header]){padding:0!important;margin-block:0!important;min-height:0!important;height:100dvh!important}
+    html body:has(.arcana-page [data-tool-header]){padding:0!important;margin:0!important;min-height:0!important}
+    html body .kjSimulation:has(>.layout){padding-top:0!important;margin-block:0!important}
+    html body .dv #workspace.orbApp:has([data-tool-header]){padding:0 0 5px!important;width:min(1280px,100vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right),clamp(10px,calc(6vw - 26px),32px)))!important;margin-inline:auto!important;box-sizing:border-box!important;row-gap:0!important}
+    #workspace.orbApp #kjTop .kjHeading{justify-content:end}
+  `;
+  doc.head.append(css);
+  row.style.setProperty('row-gap','0','important');
+  const identity=doc.querySelector('#identity');
+  if(identity){
+   const refresh=()=>{if(identity.textContent==='이해도 시뮬레이터')identity.textContent='캐릭터 미선택'};
+   refresh();new MutationObserver(refresh).observe(identity,{childList:true});
+  }
+  doc.defaultView.dispatchEvent(new doc.defaultView.Event('resize'));
+  return true;
+ };
+ if(!mount()){
+  const ready=new MutationObserver(()=>{if(mount())ready.disconnect()});
+  ready.observe(doc.body,{childList:true,subtree:true});
+ }
+}
+/* app tool layout */
 function mountFeature(w,account,notify){
   const d=w.document,auth=w.KinojoAuth;
   if(!auth||w.kjMounted)return;
@@ -855,7 +996,8 @@ function renderHeader(brand,tools){
  const badge=head.querySelector('.badge');
  if(badge&&Kino.ready())badge.textContent='업데이트';
  const info=$('#kjTools');
- if(page)info.textContent=page===3?'이해도 시뮬레이터':navs[page];
+ head.classList.toggle('toolMode',!!page);
+ if(page)info.textContent=['','아르카나 스킬 시뮬레이터','데바니온','이해도 시뮬레이터'][page];
  else info.innerHTML=tools;
  $('#kjLogin').onclick=()=>{
    accountOpen=!accountOpen;
@@ -889,7 +1031,7 @@ window.addEventListener('resize',panelLayout);
 new MutationObserver(panelLayout).observe(shade,{attributes:true,attributeFilter:['hidden']});
 function show(reset=false){
  let sc=[main.scrollTop,...[...main.children].map(o=>o.scrollTop)];
- renderHeader('<div class="row">'+B('<svg viewBox="0 0 28 28"><path fill="none" stroke="#225fec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M6 6V22M21 6L12 14L21 22"/></svg>KINOJO','device','logo row')+B(Kino.ready()?'업데이트':'1.0.60','update','badge')+'</div>',B(state.server+I('down'),'server','row server')+icon('settings','prefs','전체 설정'));
+ renderHeader('<div class="row">'+B('<svg viewBox="0 0 28 28"><path fill="none" stroke="#225fec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M6 6V22M21 6L12 14L21 22"/></svg>KINOJO','device','logo row')+B(Kino.ready()?'업데이트':'1.0.61','update','badge')+'</div>',B(state.server+I('down'),'server','row server')+icon('settings','prefs','전체 설정'));
  $('nav').innerHTML=navs.map((s,i)=>B('<span class="tabIcon tabIcon'+i+'" aria-hidden="true"></span>'+s,'page:'+i,i===page?'on':'','aria-pressed="'+(i===page)+'"')).join('');
  main.innerHTML=(page?[]:alarms()).map((s,j)=>'<section class="pane '+(reset&&j?'enter':'')+'">'+s+'</section>').join('');
  const dock=$('#dock'),actions=main.querySelector('.actions.stick');

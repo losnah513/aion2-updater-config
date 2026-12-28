@@ -1492,3 +1492,5 @@ Implementation, deployment order, compatibility and non-destructive feature roll
 - 기준 #786. 세 도구의 조회창을 통합하고 선택 잔류, 폴드 장신구 행, 성역 헤더, 페이지 여백과 곡 목록의 스크롤 영역을 조정했다. 계산·로그인·권한·조회 API는 그대로 유지한다.
 - 브라우저 확대 이벤트 제어 및 viewport 설정, 홈 화면 앱 캐시 갱신, Android 1.5.8 빌드 후보를 구분한다. Android 서명과 스토리지 배포는 별도다.
 - tests/tool-header.cjs에 직접 접속·메뉴 이동 시 조회 버튼, 확대 및 일반 휠 회귀 검사를 추가했다. 운영 검증과 실기기 확인은 별도로 기록한다.
+
+2026-12-28 · Android 1.5.9 (51), PWA 1.0.61 후보. 앱 도구 제목과 배너, 본문 경계 통합. 웹 변경 시 python3 -B .github/android51/pwa.py 로 공유 부분 재생성 후 해시 검증. APK는 1.5.8 기준 고정 빌드. 실기기 검증 별도.
