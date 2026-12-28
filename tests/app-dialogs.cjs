@@ -30,10 +30,20 @@ server.listen(0,'127.0.0.1',async()=>{
  console.log(await page.locator('nav').innerText())
  await page.waitForFunction(()=>navigator.serviceWorker?.controller,null,{timeout:45000})
 
+ // A 44px box alone cannot catch the legacy text X behind the vector.
+ await page.locator('#kjLogin').tap()
+ const login=page.frameLocator('iframe[title="계정"]').locator('#kinojoLoginCloseBtn')
+ await login.waitFor({state:'visible',timeout:8000})
+ assert.deepEqual(await login.evaluate(e=>[
+   e.offsetWidth,e.offsetHeight,getComputedStyle(e).fontSize,
+   getComputedStyle(e,'::before').width,getComputedStyle(e).backgroundColor
+ ]),[44,44,'0px','22px','rgba(0, 0, 0, 0)'])
+ await login.tap()
+ await login.waitFor({state:'hidden',timeout:5000})
  for(const i of [1,2,3,1,3,2]){
  await page.locator('nav button').nth(i).tap()
  await page.waitForFunction(route=>[...document.querySelectorAll("iframe")].some(f=>!f.hidden && f.src.includes(route) && f.contentDocument?.querySelector("#kjSwitch")),["","arcana/","board/","pet/"][i])
- let f=page.frames().find(f=>f.url().includes(['','arcana/','board/','pet/'][i]))
+ let f=page.frames().find(f=>!f.url().includes('account=1')&&f.url().includes(['','arcana/','board/','pet/'][i]))
  console.log(i,page.frames().map(t=>t.url().split('/').slice(3).join('/')),await page.locator('#kjTools').innerText())
  await f.locator('#kjSwitch').click({timeout:4000})
  const dialog=f.locator('#kjChoice[open]')

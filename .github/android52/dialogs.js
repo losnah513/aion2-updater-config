@@ -46,7 +46,7 @@ function installAppDialogs(doc){
   html:not([data-touch]) ${close}:focus-visible, html:not([data-touch]) #kjChoice form button:focus-visible {outline:2px solid #145bd6!important;outline-offset:-3px}
  }
  `;
- doc.head.append(style);
+ doc.head.prepend(style);
  function sync(){
   const x=doc.querySelector('#kjChoice .kjX');
   if(x)x.setAttribute('aria-label','캐릭터 조회 닫기');
