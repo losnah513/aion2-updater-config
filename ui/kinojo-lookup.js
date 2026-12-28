@@ -1,7 +1,9 @@
 // Shared web search. Keep page-owned forms and their data handlers intact.
 (()=>{
 function styleLookup(document){
+ if(document.querySelector('style[data-kj-lookup]'))return
  const style=document.createElement('style')
+ style.dataset.kjLookup=''
  style.textContent=`
  html body #kjChoice, html body #dvPicker, html body #lookupNotice, html body #arcanaImportDialog:not(.is-carousel){
   box-sizing:border-box!important;width:min(340px,calc(100vw - 20px))!important;max-width:340px!important;min-width:0!important;
@@ -68,6 +70,7 @@ function styleLookup(document){
 function bind(dialog,switcher){
  const doc=dialog.ownerDocument,win=doc.defaultView
  styleLookup(doc)
+ if(doc!==document)styleLookup(document)
  doc.getElementById('kjChoiceTitle').textContent='캐릭터 조회'
  const close=dialog.querySelector('.kjX')
  close.setAttribute('aria-label','캐릭터 조회 닫기')
