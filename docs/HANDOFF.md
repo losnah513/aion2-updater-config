@@ -1,3 +1,10 @@
+## Web sky windows · 2026-12-28
+
+- https://github.com/losnah513/aion2-updater-config · main base f33949c2459a5143012ca614965829b286218621 · codex/web-shared-sky-261228 · PR #780 · web 26122810. UI code only. No APK, PWA, database or calculation release. The Android 29 packager normalizes the web-only query parameters before its existing merge.
+- ui/kinojo-unified.js owns the shared viewport, clock and camera. Filled blue controls use the common field. Use data-kj-sky="on" for new custom surfaces and data-kj-sky="off" for semantic colors. The meter has no private stars. Preserve layer seed 83 and the five speeds.
+- Run node tests/sky-windows.cjs, node tests/star-motion.cjs, node tests/phone-rotation-browser.test.cjs and node --test tests/home-bgm-ui.test.cjs with CHROME_PATH set. Next manual checks are physical Fold sensor motion and gated management states with an authorized test session. Revert #780 together with its cache and packaging changes if needed.
+- [Project log](https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view) · [UI rules](https://drive.google.com/file/d/1tEvyfvmyepyS-44sWVWGHmN1-aRcmDwv/view)
+
 ## Understanding simulator · 2026-12-28
 
 - Web /pet/ and app panel 4 use pet/view.html. Tab 이해도, tools and fixed title 이해도 시뮬레이터. Preserve account panel 3. Android 1.5.7 (49) pins the installed 1.5.6 APK and the existing certificate. PWA 1.0.59. No new database schema or function.
