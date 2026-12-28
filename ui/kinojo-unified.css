@@ -205,7 +205,7 @@ html.kinojo-device-desktop .kinojo-home-bgm button[data-bgm-more]{width:90px!imp
  #kinojoTopNav{gap:1px!important;padding:0!important}
  #kinojoTopNav .kinojo-top-nav-link{padding-inline:5px!important;font-size:12px!important}
 }
-@media(width < 620px),(900px <= width < 1080px){
+@media(width < 620px),(900px <= width < 1260px){
  .kinojo-top-left:has(.kj-page-label:not([hidden])){display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:1px 6px!important}
  .kinojo-top-left .kinojo-menu-toggle{grid-row:1/-1}
  .kinojo-top-left .kj-page-label:before{content:none}
@@ -245,7 +245,7 @@ body.kinojo-content-host #petView{visibility:hidden!important}
 #dvHero #compare button[aria-pressed=true]{background:white!important;color:#105fc3!important}
 #dvHero #compare button[aria-pressed=false]{background:transparent!important;color:white!important}
 #dvHero[data-flow].kj-live{color:white!important;background-color:#074cb3!important}
-[data-tool-header] #dvHero[data-flow] #dvSync{display:none!important}
+[data-tool-header] [data-flow] #arcanaRefresh,[data-tool-header] #dvHero[data-flow] #dvSync{display:none!important}
 [data-tool-header] [data-flow] .kjFlow>i{background:linear-gradient(90deg,#23bcff33,#71eaff66)!important;mask-image:none!important}
 [data-tool-header] [data-flow] .kjFlow>i::after{content:''!important}
 }
