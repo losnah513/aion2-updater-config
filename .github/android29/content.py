@@ -298,8 +298,18 @@ def without_web_render(path, current):
 WEB_PET = "074a0f2d96d9b02f860ac6ff3f61a6852c96dbbc"
 
 
+# The legacy APK has neither the web lookup bundle nor the document zoom script.
+# Undo only #787 before replaying later shared edits onto that native shell.
+WEB_LOOKUP = "c63b9c294cc92318f3e1c6aca29d47057820040a"
+
+
 def legacy_source(path):
     current = Path(path).read_bytes()
+    if path in ("arcana/index.html", "arcana/js/skillSelector.js", "m/sanctuary/index.html",
+                "sanctuary/index.html", "sanctuary/temporary/editor.html", "ui/kinojo-bgm-meter.css",
+                "ui/kinojo-unified.css", "ui/kinojo-unified.js"):
+        current = merge("web-lookup/" + path, git("show", f"{WEB_LOOKUP}^:{path}"),
+                        git("show", f"{WEB_LOOKUP}:{path}"), current)
     if path in ("arcana/index.html", "m/sanctuary/index.html", "sanctuary/index.html",
                 "ui/kinojo-common-ui.js", "ui/kinojo-bgm-navigation.js"):
         # Cache keys belong to web-only tags removed in the older shell.
