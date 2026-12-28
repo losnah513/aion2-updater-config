@@ -93,7 +93,7 @@ SOFTWARE.
         <button type="button" data-bgm-mute aria-label="음소거" aria-pressed="false" title="음소거"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="bgm-volume-waves" d="M15 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="bgm-volume-cross" d="m15 9 6 6m0-6-6 6"/></svg></button>
         <input type="range" data-bgm-volume min="0" max="100" step="1" value="100" aria-label="볼륨">
       </div>
-      <button type="button" data-bgm-more aria-controls="bgm-options" aria-expanded="false" aria-label="더보기"><span>더보기</span><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button type="button" data-bgm-more aria-controls="bgm-options" aria-expanded="false" aria-label="더보기"><span>더보기</span><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg></button>
     </div>
   </div>
   <small class="kinojo-bgm-status" data-bgm-status role="status"></small>
@@ -122,9 +122,6 @@ SOFTWARE.
 </section>`;
   const root = template.content.firstElementChild;
   const more = root.querySelector('[data-bgm-more]');
-  if (document.documentElement.classList.contains('kinojo-device-mobile')) {
-    more.querySelector('svg path').setAttribute('d','M6 11l6-6 6 6M6 19l6-6 6 6');
-  }
   const slide = root.querySelector('.kinojo-bgm-slide');
   const thumbnail = root.querySelector('.bgm-summary .kinojo-bgm-cover-art');
   const elapsed = root.querySelector('[data-elapsed]');

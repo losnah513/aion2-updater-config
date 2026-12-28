@@ -1,3 +1,8 @@
+## Web BGM drawer · 2026-12-27
+
+- Web 26122704 keeps the slide gutters transparent and interactive for the page. Both layouts use the same double chevron. Only web meter tags changed in HTML. Android and legacy sync are unchanged.
+- Base 1e86be27, branch codex/bgm-drawer-chevron. Verify with node --test tests/home-bgm-ui.test.cjs and test outside clicks and taps at 1920, 728, 390 and 320 px. Revert this web commit to roll back. [Project log](https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view)
+
 ## Arcana added slots · 2026-12-26
 
 - Web 2026122616 keeps equipped expansion skills with an inheritance notice. Prefer normal slots only for new skills. Normalize added options last, including Unique 4+1 and seven-slot rings. The purple outline and the icon of the binding material (item 536900001) identify the last slot.
