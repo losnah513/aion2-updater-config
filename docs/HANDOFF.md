@@ -1494,3 +1494,5 @@ Implementation, deployment order, compatibility and non-destructive feature roll
 - tests/tool-header.cjs에 직접 접속·메뉴 이동 시 조회 버튼, 확대 및 일반 휠 회귀 검사를 추가했다. 운영 검증과 실기기 확인은 별도로 기록한다.
 
 2026-12-28 · Android 1.5.9 (51), PWA 1.0.61 후보. 앱 도구 제목과 배너, 본문 경계 통합. 웹 변경 시 python3 -B .github/android51/pwa.py 로 공유 부분 재생성 후 해시 검증. APK는 1.5.8 기준 고정 빌드. 실기기 검증 별도.
+
+2026-12-28 · Android 1.6.0 (52), PWA 1.0.62. 조회창·닫기·시간표 공통 규격 통합. 앱 데이터·인증·계산 및 별빛 엔진 유지. .github/android52/pwa.py로 앱 공통 코드를 재생성하고 Android는 서명된 1.5.9를 기준으로 빌드한다.
