@@ -1,3 +1,8 @@
+## Shared character tool header · 2026-12-28
+
+- Web 26122813 on df239cb. Arcana, Daevanion and Pet share toolHeader in ui/kinojo-unified.js. Keep the original lookup action in a single visible row and scale only calculator content. Drawer stars follow the active link.
+- Run tests/tool-header.cjs for direct entry, continuous navigation, rotation and geometry. Check [shared UI rules](https://drive.google.com/file/d/1tEvyfvmyepyS-44sWVWGHmN1-aRcmDwv/view). No app payload change.
+
 ## Hall content frame · 2026-12-28
 
 - https://github.com/losnah513/aion2-updater-config · main base c1e6e13 · codex/hof-frame-261228 · web CSS and JS 26122812 for the Hall and admin entrypoints only. Verify with node tests/phone-rotation-browser.test.cjs. No API, app or data changes.

@@ -82,7 +82,7 @@ const extra=`
 const actions='button,[role=button],a[href],summary,header,.bar,.bgm-band,[data-kj-sky]';
 const automatic=new Set(),recheck=new Set(),plain=new WeakMap();
 function blue(e){
- if(e.closest('[data-kj-sky="off"],#grid,.arcana-class-card,.picker-cell,.sanctuary-management-draft-slot')||!e.offsetWidth||!e.offsetHeight)return false;
+ if(e.closest('.kinojo-drawer-nav a,[data-kj-sky="off"],#grid,.arcana-class-card,.picker-cell,.sanctuary-management-draft-slot')||!e.offsetWidth||!e.offsetHeight)return false;
  const css=getComputedStyle(e);
  const color=css.backgroundImage==='none'?css.backgroundColor:css.backgroundImage;
  if(css.backgroundSize.startsWith('198px 62px'))return true;
@@ -243,6 +243,94 @@ if(hostFrame?.matches('iframe.kinojo-bgm-page') && picker){
  addEventListener('pageshow',syncPicker);
  syncPicker();
 }
+// One web component for the three character tools. The host owns chrome and
+// viewport metrics. Slot contents and the existing lookup handlers stay local.
+const toolRows=new WeakSet();
+function toolHeader(doc){
+ const row=doc.querySelector('.kjTopLayout'),button=row?.querySelector('#kjSwitch');
+ if(!button||toolRows.has(row))return;
+ const hero=row.querySelector('.kj-welcome,#dvHero,.arcana-character-entry');
+ if(!hero)return;
+ toolRows.add(row);
+ const win=doc.defaultView,petPage=!!doc.querySelector('main.kjSimulation>.layout')&&doc!==document;
+ const set=(el,styles)=>{for(const [key,value] of Object.entries(styles))el.style.setProperty(key,value,'important')};
+ row.dataset.toolHeader='';
+ const sheet=doc.createElement('style');
+ sheet.textContent=`
+ [data-tool-header] {--kj-bar:66px!important;--kj-name:22px!important;--kj-inset:16px!important;--kj-refresh:38px!important;--tool-pad:13px;--tool-bottom:10px;--tool-gap:10px;--tool-button:112px}
+ @media(max-width:1100px){
+ [data-tool-header]{--kj-bar:44px!important;--kj-name:16px!important;--kj-inset:10px!important;--kj-refresh:32px!important;--tool-pad:9px;--tool-bottom:8px;--tool-gap:8px;--tool-button:96px;--kj-min-button:0px!important;--kj-icon:25px!important}
+ }
+ @media(max-width:560px){[data-tool-header]{--tool-button:80px;--tool-gap:6px;--kj-name:14px!important;--kj-inset:7px!important}}
+ [data-tool-header] #kjSwitch svg{width:16px!important;height:16px!important;display:block!important}
+ @media(max-width:560px){[data-tool-header] #kjSwitch svg{display:none!important}}
+ [data-tool-header] #bannerText{font-size:12px;white-space:nowrap}
+ @media(max-width:620px){[data-tool-header] #bannerText{display:none!important}}
+ `;
+ doc.head.append(sheet);
+ const width='min(1280px, 100vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right),clamp(10px,calc(6vw - 26px),32px)))';
+ const page=petPage?row.parentElement:row.closest('.arcana-page,.kinojo-page-grid');
+ if(page)set(page,{'--kj-page-width':width,width,'max-width':'none','margin-inline':'auto','padding-inline':'0','box-sizing':'border-box'});
+ const dv=row.closest('.dv-heading');
+ if(dv){
+  set(doc.body,{'margin':'0'});
+  set(dv,{'margin':'0','padding':'0','width':'100%','max-width':'none'});
+ }
+ set(row,{display:'grid','grid-template-columns':'minmax(0,1fr) var(--tool-button)','grid-template-rows':'var(--kj-bar)','column-gap':'var(--tool-gap)',padding:'var(--tool-pad) 0 var(--tool-bottom)',margin:'0',width:'100%','box-sizing':'border-box'});
+ for(const bar of row.querySelectorAll('.kj-welcome,#dvHero,.arcana-character-entry')){
+  set(bar,{'grid-area':'1/1','height':'var(--kj-bar)','min-height':'var(--kj-bar)','max-height':'var(--kj-bar)','padding':'0 var(--kj-inset)','border-radius':'16px',margin:'0','box-sizing':'border-box'});
+  for(const name of bar.querySelectorAll('#identity,.kjWho,#dvIdentity,#arcanaCharacterName'))set(name,{'font-size':'var(--kj-name)','line-height':'1.3','font-weight':'800','letter-spacing':'-.05em'});
+ }
+ const slot=button.parentElement===row?button:button.parentElement;
+ set(slot,{'grid-area':'1/2',width:'100%','min-width':'0','max-width':'none'});
+ set(button,{'height':'var(--kj-bar)','min-height':'var(--kj-bar)','width':'100%','min-width':'0','max-width':'none',margin:'0',padding:'0','box-sizing':'border-box','border-radius':'11px','font-size':'clamp(11px,1.3vw,13px)','font-weight':'700',gap:'4px','justify-content':'center'});
+ const label=button.querySelector('span');
+ if(label)label.textContent='캐릭터 조회';
+ if(petPage){
+  // Reserve the banner before fitting the calculator, never zoom its parent.
+  sheet.textContent+=`main.kjSimulation{zoom:1!important}
+   @media(min-width:1101px) and (max-height:559px){
+    main .layout{grid-template-columns:38% minmax(0,1fr);gap:10px}
+    main aside,main .report{padding:5px 10px}
+    main .fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    main .fields input{padding-inline:4px 15px;font-size:15px}
+    main .classes button{height:29px}
+    main aside hr{margin-block:3px}
+    main td,main th{padding-block:0}
+   }`;
+  const board=page.querySelector('.layout');
+  function fitBoard(){
+   board.style.removeProperty('zoom');
+   board.style.removeProperty('--available');
+   if(win.innerWidth<600||win.innerHeight<350)return;
+   const base=parseFloat(win.getComputedStyle(board).zoom)||1;
+   const box=board.getBoundingClientRect();
+   const room=win.innerHeight-box.top-win.scrollY-parseFloat(win.getComputedStyle(page).paddingBottom)-2;
+   if(room<=0||!box.height)return;
+   if(room<box.height)set(board,{zoom:String(Math.max(.65,base*(room-2)/box.height))});
+   const height=board.getBoundingClientRect().height;
+   if(height<room)board.style.setProperty('--available',Math.floor(board.offsetHeight*room/height)+'px');
+  }
+  // The embedded calculator also runs its native fit on input and resize.
+  // Reconcile after it without changing any installed app resources.
+  let pending=false;
+  function schedule(){
+   if(!pending){pending=true;win.requestAnimationFrame(()=>{pending=false;fitBoard()})}
+  }
+  new win.MutationObserver(schedule).observe(board,{childList:true,subtree:true});
+  win.addEventListener('resize',schedule);
+  doc.fonts.ready.then(schedule);
+  schedule();
+  win.dispatchEvent(new Event('resize'));
+ }
+}
+const toolFrame=window.frameElement;
+if(toolFrame?.hasAttribute('data-kinojo-content')&&/^\/(arcana|daevanion|pet)\//.test(location.pathname)){
+ const root=toolFrame.ownerDocument.body;
+ root.classList.add('kj-tool-host');
+ addEventListener('pagehide',()=>root.classList.remove('kj-tool-host'),{once:true});
+}
+
 const seen=new WeakSet;
 function refresh(){
  installAccountMenu();title();surfaces=[];
@@ -260,7 +348,8 @@ function refresh(){
   .map(e=>e.shadowRoot).filter(r=>r&&(r.host.matches(hosts)||r.querySelector('link[href*="sanctuary/temporary/weekly.css"]')))];
  const child=pet?.contentDocument;
  if(child?.body&&!seen.has(child)){seen.add(child);watch(child.body);child.addEventListener('scroll',reposition,true);forward(child)}
- if(child?.body)roots.push(child);
+ toolHeader(document);
+ if(child?.body){toolHeader(child);roots.push(child)}
  if(pet&&!seen.has(pet)){seen.add(pet);resize.observe(pet)}
  for(const e of recheck)if(automatic.delete(e)){
   e.classList.remove('kj-live','kj-static');

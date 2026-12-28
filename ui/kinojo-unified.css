@@ -219,3 +219,10 @@ html.kinojo-device-desktop .kinojo-home-bgm button[data-bgm-more]{width:90px!imp
  .kinojo-top-left .kj-page-label{font-size:11px}
 }
 }
+/* Live tool controls belong to the visible child. No mirrored header slot. */
+@layer kinojo-unified{
+body.kinojo-page-daevanion{margin:0!important}
+body.kinojo-content-host.kj-tool-host>[data-persistent-bar]{visibility:hidden!important;pointer-events:none!important}
+body.kinojo-content-host.kj-tool-host>.kinojo-bgm-page{--frame-start:var(--kinojo-shell-top)!important}
+body.kinojo-content-host #petView{visibility:hidden!important}
+}
