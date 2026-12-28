@@ -331,6 +331,32 @@ body.kinojo-content-host #petView{visibility:hidden!important}
   .arcana-character-entry .kjFlow>.kj-queue-hint{left:54%!important;font-size:0!important}
   .arcana-character-entry .kjFlow>.kj-queue-hint::after{content:attr(data-short);font:600 11px/1.3 system-ui}
  }
+ @media(max-width:365px){
+  .arcana-character-entry .kjFlow:has(.kj-queue-hint)>b{right:3px!important}
+  .arcana-character-entry .kjFlow>.kj-queue-hint{bottom:16px!important}
+ }
+ .san-v3 [data-persistent-bar] #sanctuaryManagementAddTeam:disabled{background:#fff!important;color:#164b91!important;opacity:.55!important;border:1px solid #dce3ed!important}
+ /* Match the order and sizing of the persistent navigation mirror. */
+ body.san-v3:not(.kinojo-content-host) [data-persistent-bar]:has(#sanScope){
+  flex-wrap:nowrap!important;gap:5px!important;align-items:center!important;padding:4px 10px!important;
+  justify-content:flex-end!important;overflow-x:auto;scrollbar-width:none;
+ }
+ body.san-v3 [data-persistent-bar]:has(#sanScope) :is(.sanctuary-management-section-head,.sanctuary-management-section-info){display:contents!important}
+ body.san-v3 [data-persistent-bar] #sanScope{margin-inline-start:auto!important;flex:none!important;gap:5px!important;order:0!important}
+ body.san-v3 [data-persistent-bar]:has(#sanScope) :is(#sanEntry,#sanctuaryManagementAddTeam){order:0!important}
+ body.san-v3 [data-persistent-bar]:has(#sanScope) :is(#sanScope button,#sanEntry,#sanWeekToggle,#sanctuaryManagementMonthlySchedule,#sanctuaryManagementAddTeam,.kinojo-page-filter>summary){
+  flex:none!important;white-space:nowrap;min-height:36px!important;padding:4px 10px!important;font:600 13px/1.3 system-ui!important
+ }
+ @media(max-width:720px){
+  body.san-v3:not(.kinojo-content-host) [data-persistent-bar]:has(#sanScope){justify-content:flex-start!important}
+ }
+ @media(max-width:520px){
+  body.san-v3:not(.kinojo-content-host) [data-persistent-bar]:has(#sanScope){padding-inline:4px!important;gap:3px!important}
+  body.san-v3 [data-persistent-bar] #sanScope{gap:3px!important}
+  body.san-v3 [data-persistent-bar]:has(#sanScope) :is(#sanScope button,#sanEntry,#sanWeekToggle,#sanctuaryManagementMonthlySchedule,#sanctuaryManagementAddTeam,.kinojo-page-filter>summary){font-size:12px!important;padding-inline:6px!important}
+ }
+ .legion-bar #rosterClasses{scroll-snap-type:x proximity;scroll-padding-inline:4px;scrollbar-width:thin;scrollbar-color:#95bce8 transparent}
+ .legion-bar #rosterClasses button{scroll-snap-align:start}
  /* Keep all tree actions in one row on the unfolded display. */
  @media(min-width:600px){
   .kinojo-page-legion-tree .kinojo-page-content>.legion-bar{flex-wrap:nowrap!important;gap:5px!important;align-items:center!important}
@@ -358,4 +384,26 @@ body.kinojo-content-host #petView{visibility:hidden!important}
   .legion-bar .tree-zoom #treeReset{width:45px!important}
   .legion-bar :is(#treeMine,#legionTreeEditBtn){padding-inline:6px!important;font-size:11px!important}
  }
+}
+
+@layer kinojo-unified {
+ /* The fixed shell already reserves both bars in the body padding. */
+ body.arcana-kinojo-synced:not(.kinojo-content-host) .arcana-page:has(#kjLoadout){
+  min-height:0!important;height:auto!important;margin-bottom:0!important
+ }
+ body:has([data-bgm-dialog][open]),html:has([data-bgm-dialog][open]){overflow:hidden!important}
+}
+@layer kinojo-unified {
+ /* The same four information links are in the drawer on fixed mobile views. */
+ @media(pointer:coarse) and (max-width:1023px){
+  body:is(.kinojo-page-legion-tree,[data-kinojo-layout=ranking]) main>.common-footer{display:none!important}
+  @media(min-width:600px){
+   body[data-kinojo-layout=hall] main>.common-footer{display:none!important}
+   body[data-kinojo-layout=hall] main.wrap{padding-bottom:0!important}
+  }
+  body:is([data-kinojo-layout=ranking],[data-kinojo-layout=hall],.kinojo-page-legion-tree):not(.kinojo-content-host){padding-bottom:var(--kinojo-bgm-bar-height,0px)!important}
+ }
+ body.arcana-kinojo-synced:not(.kinojo-content-host) .arcana-page:has(#kjLoadout){padding-bottom:0!important}
+ body.arcana-kinojo-synced:has(#kjLoadout):not(.kinojo-content-host),
+ body:has(#alertStory):not(.kinojo-content-host){padding-bottom:var(--kinojo-bgm-bar-height,0px)!important}
 }

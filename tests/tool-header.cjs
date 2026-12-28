@@ -60,6 +60,23 @@ async function test(browser,width){
     if(delta>0)issues.push([name,w,'scroll',delta]);
    }
   }
+  const gestures=await p.evaluate(()=>{
+   const allowed=e=>window.dispatchEvent(e);
+   const options={cancelable:true,bubbles:true};
+   return [allowed(new KeyboardEvent('keydown',{...options,ctrlKey:true,key:'+'})),
+    allowed(new KeyboardEvent('keydown',{...options,metaKey:true,key:'-'})),
+    allowed(new WheelEvent('wheel',{...options,ctrlKey:true})),
+    allowed(new Event('gesturestart',options)),allowed(new WheelEvent('wheel',options))];
+  });
+  assert.deepEqual(gestures,[false,false,false,false,true]);
+  await f.locator('#kjSwitch').click();
+  await f.locator('#kjChoice').waitFor({state:'visible'});
+  const field=await f.locator('#kjChoice form button').evaluate(e=>[
+   e.closest('dialog').offsetWidth,e.offsetWidth,e.offsetHeight,getComputedStyle(e).backgroundColor,!!e.querySelector('canvas')
+  ]);
+  assert.deepEqual(field,[340,62,24,'rgba(0, 0, 0, 0)',false]);
+  await f.locator('#kjChoice .kjX').click();
+  await f.locator('#kjChoice').waitFor({state:'hidden'});
  }
  for(const name of ['pet','daevanion','arcana']){
   await p.goto('https://kinojo.info/'+name+'/');await p.waitForTimeout(600);

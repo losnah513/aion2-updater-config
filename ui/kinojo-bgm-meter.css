@@ -134,7 +134,7 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
 }
 
 :where([data-home-bgm]) {
-  .kinojo-home-bgm dialog[data-bgm-dialog][open] {
+  &.kinojo-home-bgm dialog[data-bgm-dialog][open] {
     width: min(546px, 100% - 24px);
     height: min(704px, 100dvh - 32px);
     display: flex;
@@ -312,8 +312,10 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
     background: #e6f7f8;
   }
   .kinojo-bgm-tracks {
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
     max-height: none;
     padding: 5px 10px;
     scroll-padding: 5px;
@@ -422,7 +424,7 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
     border-radius: 9px;
   }
   @media (max-width: 530px) {
-    .kinojo-home-bgm dialog[data-bgm-dialog][open] {
+    &.kinojo-home-bgm dialog[data-bgm-dialog][open] {
       width: calc(100% - 16px);
       height: min(745px, 100dvh - 18px);
     }
@@ -503,7 +505,7 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
     }
   }
   @media (max-height: 575px) {
-    .kinojo-home-bgm dialog[data-bgm-dialog][open] {
+    &.kinojo-home-bgm dialog[data-bgm-dialog][open] {
       height: calc(100dvh - 10px);
       overflow: auto;
       display: block;
@@ -529,7 +531,7 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
   }
 
   @media (max-height: 665px) and (min-height: 576px) {
-    .kinojo-home-bgm dialog[data-bgm-dialog][open] {
+    &.kinojo-home-bgm dialog[data-bgm-dialog][open] {
       height: calc(100dvh - 12px);
     }
     .filters {

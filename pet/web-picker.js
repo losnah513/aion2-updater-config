@@ -33,7 +33,7 @@
   picker.close()
   const choice=doc.getElementById('kjChoice'),form=doc.getElementById('lookup')
   const banner=doc.querySelector('.kj-welcome')
-  doc.getElementById('kjChoiceTitle').textContent='캐릭터 조회'
+  KinojoLookup.bind(choice,doc.getElementById('kjSwitch'))
   const submit=form.onsubmit
   let pending
   choice.addEventListener('close',()=>{pending=null;KJLookup.flow(banner,'')})
@@ -55,7 +55,7 @@
      if(!adapter.isCurrent(request))return
      if(rows.length)return carousel.show(adapter,request,rows)
      carousel.endList(adapter,request)
-     adapter.status.textContent='연결된 캐릭터가 없어요.'
+     adapter.status.textContent='계정에 연결된 캐릭터가 없어요. 내 정보에서 캐릭터 연결을 확인해 주세요.'
     }catch{
      if(!adapter.isCurrent(request))return
      carousel.endList(adapter,request)
