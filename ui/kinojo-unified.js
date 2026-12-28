@@ -126,6 +126,7 @@ const ob=new MutationObserver(records=>{
  for(const r of records){
   if(r.target.closest?.('#grid,.kinojo-bgm-lyrics'))continue;
   if(r.type==='childList'&&![...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1)){
+   if(r.target.id==='arcanaAnalysisStatus')mark();
    if(!r.target.closest?.('.bgm-meter'))reposition();
    continue;
   }
@@ -271,6 +272,8 @@ if(hostFrame?.matches('iframe.kinojo-bgm-page') && picker){
 // viewport metrics. Slot contents and the existing lookup handlers stay local.
 // Keep overrides in the owning shadow roots. No changes to the native views.
 const foldPanels=`
+:host(#kjLoadout[data-kj-progress]) #summary:has(.mobileStatus){display:none!important}
+
 @media(min-width:720px) and (max-width:1049px) and (max-height:716px){
  :host(#kjLoadout) #ring .ringSide .slots{grid-template-rows:repeat(8,minmax(20px,1fr));gap:1px}
  :host(#kjLoadout) #ring .ringSide .slots .compare{margin:0;padding-block:0;min-height:0}
@@ -391,6 +394,36 @@ function toolHeader(doc){
   win.dispatchEvent(new Event('resize'));
  }
 }
+// Fit complete rows at the default scale. Keep user zoom, expanded details
+// and the scroll position under the tree viewer's control.
+const tree=q('#legionTreeRoot');
+if(tree&&document.body.matches('.kinojo-page-legion-tree:not(.legion-desktop)')){
+ let scheduled=0;
+ const fit=()=>{
+  scheduled=0;
+  if(innerWidth<600||tree.clientHeight<240||Number(tree.style.getPropertyValue('--tree-zoom')||1)!==1)return;
+  if(q('.tree-detail',tree))return;
+  const members=qa('.legion-tree-character:not([hidden])',tree);
+  const origin=tree.getBoundingClientRect().top-tree.scrollTop;
+  let rows=0,last=-1,overhead=0;
+  for(const el of members){
+   const rect=el.getBoundingClientRect();
+   const top=rect.top-origin;
+   if(!rect.height||Math.abs(top-last)<1)continue;
+   if(top>tree.clientHeight)break;
+   overhead=top-rows*rect.height;
+   rows++;last=top;
+  }
+  const space=tree.clientHeight-overhead-7;
+  if(rows<3||space<160)return;
+  const size=Math.min(44,Math.max(36,space/Math.round(space/40)));
+  tree.style.setProperty('--kj-member-height',size.toFixed(2)+'px');
+ };
+ const requestFit=()=>{if(!scheduled)scheduled=requestAnimationFrame(fit)};
+ new ResizeObserver(requestFit).observe(tree);
+ new MutationObserver(requestFit).observe(tree,{childList:true});
+ q('#treeReset')?.addEventListener('click',requestFit);
+}
 const toolFrame=window.frameElement;
 if(toolFrame?.hasAttribute('data-kinojo-content')&&/^\/(arcana|daevanion|pet)\//.test(location.pathname)){
  const root=toolFrame.ownerDocument.body;
@@ -416,6 +449,28 @@ function refresh(){
  const child=pet?.contentDocument;
  if(child?.body&&!seen.has(child)){seen.add(child);watch(child.body);child.addEventListener('scroll',reposition,true);forward(child)}
  toolHeader(document);
+ const loadout=q('#kjLoadout');
+ if(loadout){
+  // Only fold the analysis hint into the gauge while verification is active.
+  const bar=q('.arcana-character-entry[data-flow] .kjFlow');
+  const run=q('#arcanaRunSimulation');
+  const message=q('#arcanaAnalysisStatus')?.textContent.trim();
+  const active=!!(bar&&run?.dataset.sync==='checking'&&message);
+  loadout.toggleAttribute('data-kj-progress',active);
+  let hint=bar?.querySelector('.kj-queue-hint');
+  if(active){
+   if(!hint){
+    hint=document.createElement('span');
+    hint.className='kj-queue-hint';
+    hint.setAttribute('aria-hidden','true');
+    bar.insertBefore(hint,bar.lastElementChild);
+   }
+   const compact=run.textContent==='대기 취소'?'확인 후 자동 분석':
+     run.getAttribute('aria-disabled')==='true'?'장비 확인 중':'분석 예약 가능';
+   if(hint.dataset.short!==compact)hint.dataset.short=compact;
+   if(hint.textContent!==message)hint.textContent=message;
+  }else hint?.remove();
+ }
  if(child?.body){toolHeader(child);roots.push(child)}
  if(pet&&!seen.has(pet)){seen.add(pet);resize.observe(pet)}
  for(const e of recheck)if(automatic.delete(e)){
@@ -435,7 +490,7 @@ function refresh(){
   e.classList.remove('kj-live','kj-static');q(':scope>canvas.kj-field',e)?.remove()
  }
  if(r!==child)for(const e of qa(actions,r)){
-  if(selected.has(e)||e.closest('#tabs')||e.matches('#sanWeekToggle,#sanScope button,#sanTeamSwitch button,.san-forces button,.v3-chip,.v3-seg button,.pick button,.cats button,.admin-subnav button,.admin-nav button,.legion-tree-editor-legions button,[data-bgm-more],[data-bgm-repeat],[data-bgm-shuffle],[data-bgm-like],[data-bgm-vocals]')||e.matches('[data-kj-sky="off"]'))continue;
+  if(selected.has(e)||e.closest('#tabs,#mobileNav')||e.matches('#sanWeekToggle,#sanScope button,#sanTeamSwitch button,.san-forces button,.v3-chip,.v3-seg button,.pick button,.cats button,.admin-subnav button,.admin-nav button,.legion-tree-editor-legions button,[data-bgm-more],[data-bgm-repeat],[data-bgm-shuffle],[data-bgm-like],[data-bgm-vocals]')||e.matches('[data-kj-sky="off"]'))continue;
   if(automatic.has(e)){selected.add(e);continue}
   const stateKey=[e.className,e.ariaPressed,e.ariaExpanded,e.ariaSelected,e.disabled,e.dataset.kjSky,e.style.background].join('|');
   if(plain.get(e)===stateKey||!e.offsetWidth||!e.offsetHeight)continue;

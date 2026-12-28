@@ -307,7 +307,7 @@ def legacy_source(path):
             for asset, version in ((b"unified.css", b"26122623"), (b"unified.js", b"26122703"),
                                    (b"bgm-meter.css", b"26122704"), (b"bgm-meter.js", b"26122704")):
                 key = b"kinojo-" + asset + b"?v="
-                for web_version in (b"26122810", b"26122811", b"26122813", b"26122814", b"26122815"):
+                for web_version in (b"26122810", b"26122811", b"26122813", b"26122814", b"26122815", b"26122816"):
                     current = current.replace(key + web_version, key + version)
         before = git("show", f"{WEB_PET}~2:{path}")
         after = git("show", f"{WEB_PET}:{path}")
