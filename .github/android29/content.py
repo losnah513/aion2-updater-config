@@ -293,8 +293,19 @@ def without_web_render(path, current):
     return merge("web-render/" + path, before, after, current)
 
 
+# The simulator requires Portal panel 4 in build 49. Preserve the old
+# native navigation. Strip #777 web BGM tags and #778 menu edits before #774.
+WEB_PET = "074a0f2d96d9b02f860ac6ff3f61a6852c96dbbc"
+
+
 def legacy_source(path):
-    current = without_web_render(path, Path(path).read_bytes())
+    current = Path(path).read_bytes()
+    if path in ("arcana/index.html", "m/sanctuary/index.html", "sanctuary/index.html",
+                "ui/kinojo-common-ui.js", "ui/kinojo-bgm-navigation.js"):
+        before = git("show", f"{WEB_PET}~2:{path}")
+        after = git("show", f"{WEB_PET}:{path}")
+        current = merge("web-pet/" + path, before, after, current)
+    current = without_web_render(path, current)
     current = without_web_layout(path, current)
     current = without_web_guides(path, current)
     if path not in WEB_SHELL_FILES:
