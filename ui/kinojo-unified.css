@@ -68,7 +68,7 @@ body.san-v3 .common-footer{display:none!important}
 .kj-more .bgm-progress{width:100%}
 }
 .kinojo-home-bgm:not(.bgm-expanded) .kj-more{visibility:hidden!important}
-.kj-live{isolation:isolate;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;color:white!important}
+.kj-live{isolation:isolate;background-repeat:no-repeat!important;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;color:white!important}
 .kj-static{position:relative!important}
 .kj-live>canvas.kj-field{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;pointer-events:none!important;z-index:-1!important;border-radius:inherit!important;display:block!important}
 #kj-rotate{display:none}
@@ -88,8 +88,13 @@ html.kj-portrait #kj-rotate{display:grid!important;position:fixed;inset:0;z-inde
 @media(max-width:380px){.kj-more button{min-width:0!important;width:35px!important;height:35px!important}}
 }
 @layer kinojo-unified{
-#tabs>button[data-lit]>.kj-field,.orbShortcut>.kj-field{background:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important}
-#tabs[data-slider]::before{background:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important}
+#tabs[data-slider].kj-live,#tabs[data-slider]::before{background:transparent!important}
+#tabs[data-slider].kj-live>canvas.kj-field{width:var(--tab-w)!important;height:var(--tab-h)!important;transform:var(--kj-slide)!important;border-radius:10px!important}
+.kj-meter.kj-live{background:linear-gradient(to right,#9671de var(--p),#e6edf7 var(--p))!important;overflow:hidden}
+.kj-meter.kj-live>canvas.kj-field{width:var(--a,0%)!important;border-radius:0!important}
+#tabs[data-slider].kj-live>canvas.kj-field,.orbShortcut.kj-live>canvas.kj-field,.kj-meter.kj-live>canvas.kj-field{background-repeat:no-repeat!important;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;}
+
+
 }
 @layer kinojo-unified{
 #drawerToggleBtn{border-color:transparent!important;overflow:hidden;border-radius:11px!important;color:white!important}

@@ -302,6 +302,12 @@ def legacy_source(path):
     current = Path(path).read_bytes()
     if path in ("arcana/index.html", "m/sanctuary/index.html", "sanctuary/index.html",
                 "ui/kinojo-common-ui.js", "ui/kinojo-bgm-navigation.js"):
+        # Cache keys belong to web-only tags removed in the older shell.
+        if path.endswith(".html"):
+            for asset, version in ((b"unified.css", b"26122623"), (b"unified.js", b"26122703"),
+                                   (b"bgm-meter.css", b"26122704"), (b"bgm-meter.js", b"26122704")):
+                key = b"kinojo-" + asset + b"?v="
+                current = current.replace(key + b"26122810", key + version)
         before = git("show", f"{WEB_PET}~2:{path}")
         after = git("show", f"{WEB_PET}:{path}")
         current = merge("web-pet/" + path, before, after, current)

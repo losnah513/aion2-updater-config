@@ -45,50 +45,6 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
   overflow: hidden;
   clip-path: inset(0 calc(100% - var(--progress, 0%)) 0 0);
 }
-.bgm-sky span {
-  text-shadow: 0 1px 2px #002957;
-}
-.bgm-sky i {
-  translate: calc(var(--kj-star-x, 0px) * 0.35) calc(var(--kj-star-y, 0px) * 0.2);
-  position: absolute;
-  left: -4px;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 0 4px 1px #96ddff;
-  animation:
-    bgm-drift linear infinite,
-    bgm-twinkle ease-in-out infinite;
-  animation-play-state: paused;
-}
-.bgm-sky i:nth-child(3n) {
-  width: 1px;
-  height: 1px;
-}
-.bgm-meter-ready:has([data-bgm-play][data-playing='true']) .bgm-sky i {
-  animation-play-state: running;
-}
-@keyframes bgm-drift {
-  to {
-    transform: translateX(calc(100cqw + 8px));
-  }
-}
-@keyframes bgm-twinkle {
-  0%,
-  100% {
-    opacity: 0.12;
-  }
-  36% {
-    opacity: 1;
-  }
-  75% {
-    opacity: 0.36;
-  }
-  81% {
-    opacity: 0.7;
-  }
-}
 .bgm-meter-ready .bgm-meter input[type='range'] {
   position: absolute;
   inset: -3px 0;
@@ -164,7 +120,6 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bgm-sky i,
   .bgm-level {
     animation: none;
   }

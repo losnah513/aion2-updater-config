@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "99ca2dbe66eeb90ba44cda3eb653d6cf7052f941fcdb1b6b8a82ba14768e394b"
+      "sha256": "f703205075b4aafd3ae69a6298a721489ecd24c5819b2141f5ec8f2b8b02fa5a"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "cbf036af7e69bf592c8c2562f61aa6d95ed7f0a3e98d111c9935adad81eefe91"
+      "sha256": "c401dbc8cd668e5fed21ed2f1fa07aa49da46e7e3cee82d4452207e48fe8afb1"
     },
     {
       "path": "supabase/config.toml",
@@ -424,6 +424,22 @@
       "previousSha256": "af46672fb9a57da4cc8c4a46ff92c83d3361a683f20e64e7194c82da2b8ab769",
       "sha256": "cbf036af7e69bf592c8c2562f61aa6d95ed7f0a3e98d111c9935adad81eefe91",
       "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js"
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Web sky window cache keys 26122810",
+      "path": "admin/index.html",
+      "previousSha256": "99ca2dbe66eeb90ba44cda3eb653d6cf7052f941fcdb1b6b8a82ba14768e394b",
+      "sha256": "f703205075b4aafd3ae69a6298a721489ecd24c5819b2141f5ec8f2b8b02fa5a",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, sky-windows.cjs"
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Web sky window cache keys 26122810",
+      "path": "m/admin/index.html",
+      "previousSha256": "cbf036af7e69bf592c8c2562f61aa6d95ed7f0a3e98d111c9935adad81eefe91",
+      "sha256": "c401dbc8cd668e5fed21ed2f1fa07aa49da46e7e3cee82d4452207e48fe8afb1",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, sky-windows.cjs"
     }
   ]
 }

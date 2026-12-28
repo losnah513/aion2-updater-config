@@ -37,14 +37,14 @@ async function verify(browser) {
     await wait(600)
     assert(await p.evaluate(()=>window.kjStarMotion))
     if (page === 'home.html') {
-      const star = p.locator('.bgm-sky i').first()
-      const translation = () => star.evaluate(el=>getComputedStyle(el).translate)
+      const star = p.locator('.bgm-sky canvas.kj-field').first()
+      const translation = () => star.evaluate(el=>el.toDataURL().slice(-256))
       const initial = await translation()
       await p.mouse.move(1335,710)
       await wait(450)
       assert(await offset() > 24)
       assert.notEqual(initial,await translation())
-      console.log('home meter',await translation())
+      assert.equal(await p.locator('.bgm-sky i').count(),0)
       continue
     }
     if (page === 'sanctuary/') {
@@ -58,7 +58,7 @@ async function verify(browser) {
     console.log(page,selector)
     const target = p.locator(selector).first()
     await target.waitFor()
-    const position = () => target.evaluate(el=>getComputedStyle(el).backgroundPosition.split(',')[0])
+    const position = () => target.evaluate(el=>el.querySelector('canvas.kj-field')?.toDataURL()||getComputedStyle(el).backgroundPosition.split(',')[0])
     const bounds = await target.boundingBox()
     const snap = async name => {
       if (dir) await p.screenshot({path:path.join(dir,page.split('/')[0]+'-'+name+'.png'),clip:bounds})
@@ -74,7 +74,7 @@ async function verify(browser) {
     assert(mid > -29 && mid < 28)
     await wait(700)
     const right = await position()
-    console.log({left,mid,right})
+    console.log({mid,changed:left!==right})
     assert(await offset() > 26)
     assert.notEqual(left.split(' ').at(-1), right.split(' ').at(-1))
     await snap('right')
@@ -90,7 +90,7 @@ async function verify(browser) {
       const login = p.locator('.kinojo-login-submit').first()
       await login.waitFor()
       await wait(400)
-      const y = () => login.evaluate(el=>getComputedStyle(el).backgroundPositionY.split(',')[0])
+      const y = () => login.evaluate(el=>el.querySelector('canvas.kj-field').toDataURL())
       const before = await y()
       await p.mouse.move(25,40)
       await wait(550)
@@ -107,6 +107,6 @@ async function verify(browser) {
   if (dir) console.log(await p.video().path())
 }
 ;(async()=>{
-  const browser=await chromium.launch({channel:'chrome'})
+  const browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'})})
   try {await verify(browser)} finally {await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})
