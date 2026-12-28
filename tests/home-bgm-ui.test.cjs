@@ -319,7 +319,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       await page.getByRole('button',{name:'일시정지'}).click();
       const meter=page.locator('.bgm-meter');
       assert.ok(await meter.evaluate(el=>el.scrollWidth<=el.clientWidth && el.clientHeight>=20));
-      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.bgm-sky i')).animationPlayState==='paused');
+      await page.waitForFunction(()=>document.querySelector('audio').paused);
+      assert.equal(await page.locator('.bgm-sky i').count(),0);
       const bounds=await meter.boundingBox();
       const point={position:{x:bounds.width/2,y:10}};
       if(width<1000)await meter.tap(point);else await meter.click(point);

@@ -1,5 +1,7 @@
 // KINOJO unified star renderer, scoped to the standalone simulator.
 (()=>{
+// The web shell owns this same-origin frame. Offline app views keep their own renderer.
+if(window.frameElement?.id==='petView'&&parent.document.body?.dataset.kinojoLayout==='pet')return;
 const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)],body=document.body;
 const btns='#kj-rotate i,.sky,.menu,.kj-welcome,.switch button[aria-pressed=true],.classes button[aria-pressed=true],.axes button[aria-pressed=true],.controls i:nth-child(3)';
 let dirty=true,fields=[],last=0;

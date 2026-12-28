@@ -48,8 +48,59 @@ window.visualViewport?.addEventListener('resize',scheduleGuide);
 mg.addEventListener?.('change',scheduleGuide);
 document.addEventListener('visibilitychange',()=>document.hidden?suspendGuide():scheduleGuide());
 addEventListener('pagehide',suspendGuide);
-const btns='#drawerToggleBtn,#tabs>button[data-lit],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome,.arcana-character-entry,#dvHero:not([data-flow]),#dvHero .kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
-let dirty=true,fields=[],last=0;
+const btns='#drawerToggleBtn,#tabs[data-slider],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome,.arcana-character-entry,#dvHero:not([data-flow]),#dvHero .kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
+// Filled actions opt in automatically. Explicit hooks cover panels and fills,
+// including states where the source background is a repeated texture.
+const extra=`
+ [data-kj-sky="on"],body[data-kinojo-layout=document] .top,.kinojo-bgm-dialog header,
+ .kj-meter,.v3-detail-inner .v3-btn:enabled,.sg-tabs button.on,.admin-access-block button,
+ #kinojoFrameRow button[aria-pressed=true],.kinojo-page-heading button[aria-pressed=true],
+ .kv3 :is(.legion-bar,.legion-desktop .kinojo-page-heading,.legion-desktop .ranking-controls,
+ .legion-desktop .ranking-panel-title,.legion-desktop .tree-tools,.legion-desktop .roster-tools)
+ :is(.v3-btn:enabled,[data-kinojo-heading-action]:enabled),.scopefoot button.playResults:enabled,.cats button[aria-pressed=true],.pick button[aria-pressed=true],
+ .install,.install button,dialog[aria-label="설치 방법"] button,.kinojo-idle-actions button:first-child,
+ .kinojo-admin-notification-head,.kinojo-my-info-action-btn.is-primary,.kinojo-image-editor__button--primary,
+ .kinojo-character-equipment-subtabs button.active,.kinojo-character-overview-subtabs button.active,
+ .kinojo-character-reaction-type.active,.kinojo-character-reaction-submit,.kinojo-detail-refresh-head button,
+ .kinojo-detail-refresh-progress i b,.kinojo-filter-switch input:checked+.kinojo-filter-switch-track,
+ #rosterFamilyEdit,.legion-tree-editor-legions button[aria-pressed=true],.legion-tree-editor-foot button.is-primary,
+ #sanWeekToggle[aria-expanded=true],.sanctuary-management-force-overview-button,
+ .san-v3 .san-draft-options button[aria-pressed=true],.san-v3 .san-event[aria-pressed=true],
+ .san-v3 .sg-roles button[aria-pressed=true],.san-v3 .sg-panel :is([type=submit],[data-apply]),
+ .sanctuary-management-support-dialog [data-support-submit]:enabled,
+ .sanctuary-management-scope button[aria-pressed=true],.sanctuary-inline-relation button.is-selected,
+ .sanctuary-management-addition-controls button[aria-pressed=true],.sanctuary-management-transition-confirm-list input:checked+span,
+ .admin-shellbar-main,.admin-subnav button.active,.admin-btn.active,.admin-account-save:enabled,
+ .admin-permission-toggle.on,.admin-lookup-exit-safety.complete i,.admin-lookup-progress i,
+ .admin-lookup-phase.active .admin-lookup-phase-progress i,.bew-page-badge.is-selected,
+ #workspace :is(#zoom,#resetPlaceholder):enabled,#lookupNotice #status,
+ #arcanaImportDialog:not(.is-carousel) #arcanaImportStatus:not(:empty):not(:has(.kj-refresh-card)),
+ #kjExit button:last-child,.arcana-routes [aria-pressed=true] b,.plans .on i,
+ .kinojo-event-notice-actions button:hover,.kinojo-event-preview-wrap footer button:hover,
+ .san-v3 :is(.san-tools,.sanctuary-management-section-info) button:enabled:hover
+`;
+const actions='button,[role=button],a[href],summary,header,.bar,.bgm-band,[data-kj-sky]';
+const automatic=new Set(),recheck=new Set(),plain=new WeakMap();
+function blue(e){
+ if(e.closest('[data-kj-sky="off"],#grid,.arcana-class-card,.picker-cell,.sanctuary-management-draft-slot')||!e.offsetWidth||!e.offsetHeight)return false;
+ const css=getComputedStyle(e);
+ const color=css.backgroundImage==='none'?css.backgroundColor:css.backgroundImage;
+ if(css.backgroundSize.startsWith('198px 62px'))return true;
+ if(color.includes('url(')||color.includes('conic-gradient('))return false;
+ return [...color.matchAll(/rgba?\((\d+), (\d+), (\d+)(?:, ([.\d]+))?\)/g)].some(([,r,g,b,a])=>
+  (a??1)>=.85 && b>=135 && b-r>=85 && b-g>=40 && g-r>=12 && g<172);
+}
+function state(e){
+ if(!e?.matches?.(actions))return;
+ if(e.matches(btns)||e.closest('#tabs'))return;
+ plain.delete(e);
+ recheck.add(e);mark();
+}
+for(const event of ['pointerover','pointerout','pointerdown','pointerup','pointercancel','focusin','focusout'])
+ document.addEventListener(event,ev=>state(ev.composedPath().find(el=>el.matches?.(actions))),true);
+document.addEventListener('change',()=>mark(),true);
+
+let dirty=true,fields=[];
 const mark=()=>dirty=true;
 // Scroll changes geometry only. Changes inside the board SVG and lyric text
 // cannot add or remove a star surface.
@@ -66,10 +117,37 @@ const ob=new MutationObserver(records=>{
   for(const el of record.removedNodes)if(blocked.delete(el))el.inert=false;
   for(const el of record.addedNodes)if(el.parentNode===body)blockChild(el);
  }
- if(!dirty && records.some(r=>!r.target.closest?.('#grid, .bgm-meter, .kinojo-bgm-lyrics')))mark();
+ for(const r of records){
+  if(r.target.closest?.('#grid,.kinojo-bgm-lyrics'))continue;
+  if(r.type==='childList'&&![...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1)){
+   if(!r.target.closest?.('.bgm-meter'))reposition();
+   continue;
+  }
+  if(r.type==='attributes'){
+   plain.delete(r.target);
+   if(automatic.has(r.target))recheck.add(r.target);
+   if(r.attributeName==='data-lit'){reposition();continue}
+  }
+  mark();
+ }
 }),watched=new WeakSet;
-function watch(root){if(!watched.has(root)){watched.add(root);ob.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['data-lit','hidden','aria-pressed','class','open','data-flow','aria-expanded','data-mode']})}}
-watch(body);addEventListener('resize',mark);addEventListener('scroll',reposition,true);addEventListener('transitionend',mark,true);
+function watch(root){if(!watched.has(root)){watched.add(root);ob.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['data-lit','hidden','aria-pressed','class','open','data-flow','aria-expanded','data-mode','disabled','aria-selected','data-kj-sky','data-slider']})}}
+watch(body);addEventListener('resize',mark);addEventListener('scroll',reposition,true);addEventListener('transitionend',ev=>{
+ if(ev.propertyName==='background-color'&&!automatic.has(ev.target))state(ev.target);
+ reposition();
+},true);
+addEventListener('animationend',reposition,true);
+document.fonts.ready.then(mark);
+const fillSize=new ResizeObserver(reposition);
+const resize=new ResizeObserver(entries=>{
+ if(entries.some(({target:e,contentRect:r})=>r.width&&r.height&&!e.classList.contains('kj-live')))mark();
+ else reposition();
+});
+const tracked=new Set();
+const pet=q('#petView');
+pet?.addEventListener('load',mark);
+const petSelector='#kj-rotate i,.sky,.menu,.kj-welcome,.switch button[aria-pressed=true],.classes button[aria-pressed=true],.axes button[aria-pressed=true],.controls i:nth-child(3)';
+
 function title(){
  const brand=q('.kinojo-site-name');if(!brand)return;
  const frame=q('iframe[data-kinojo-content]'),embedded=frame?.contentDocument;
@@ -126,38 +204,97 @@ function refresh(){
   }).observe(panel);
  }
  for(const e of qa('[style*="drop-shadow"]'))if(e.style.filter.includes("drop-shadow("))e.style.setProperty("filter","none","important");
- const roots=[document,...qa('#kjLoadout,[data-fixed-roster],[data-sanctuary-team] *').map(e=>e.shadowRoot).filter(Boolean)];
- for(const r of roots){
- const shadow=r!==document,sel=shadow?'button.primary,.actions .primary,button[aria-pressed=true],button[data-action=applyRoles],#actions .primary,#mobileNav button[aria-pressed=true],.meter>*,.rail button.on,.types button[aria-pressed=true],.compare.diff>.tag':btns;
- if(shadow&&!seen.has(r)){seen.add(r);watch(r);const style=document.createElement('style');style.textContent='*{text-shadow:none!important;box-shadow:none!important}.kj-live{isolation:isolate;color:white!important;background:linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important}.kj-static{position:relative!important}.kj-field{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:-1!important;pointer-events:none;border-radius:inherit}';r.append(style)}
- for(const e of qa('.kj-live',r))if(!e.matches(sel)){e.classList.remove('kj-live','kj-static');q(':scope>canvas.kj-field',e)?.remove()}
- for(const e of qa(sel,r)){
- if(!e.matches('input,img,svg,select'))surfaces.push(e);
+ const hosts='#alertStory,.kj-inline-plans,#kjLoadout,[data-fixed-roster],[data-sanctuary-team] *';
+ const roots=[document,...qa('body>div,#sanWeeklyRoster>div,'+hosts)
+  .map(e=>e.shadowRoot).filter(r=>r&&(r.host.matches(hosts)||r.querySelector('link[href*="sanctuary/temporary/weekly.css"]')))];
+ const child=pet?.contentDocument;
+ if(child?.body&&!seen.has(child)){seen.add(child);watch(child.body);child.addEventListener('scroll',reposition,true);forward(child)}
+ if(child?.body)roots.push(child);
+ if(pet&&!seen.has(pet)){seen.add(pet);resize.observe(pet)}
+ for(const e of recheck)if(automatic.delete(e)){
+  e.classList.remove('kj-live','kj-static');
+  q(':scope>canvas.kj-field',e)?.remove();
  }
+ recheck.clear();
+ for(const e of automatic)if(!e.isConnected||!roots.includes(e.getRootNode()))automatic.delete(e);
+ for(const r of roots){
+ const shadow=r.nodeType===11,sel=r===child?petSelector:shadow?'.actions .team-detail:enabled,.install,.install button,dialog[aria-label="설치 방법"] button,.openPlan,.plans .on i,button.primary,.actions .primary,button[aria-pressed=true],button[data-action=applyRoles],#actions .primary,#mobileNav button[aria-pressed=true],.meter>*,.rail button.on,.types button[aria-pressed=true],.compare.diff>.tag,[data-kj-sky="on"]':btns+','+extra;
+ if(shadow&&!seen.has(r)){seen.add(r);watch(r);const style=document.createElement('style');style.textContent='*{text-shadow:none!important;box-shadow:none!important}.kj-live{isolation:isolate;background-repeat:no-repeat!important;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;color:white!important}.kj-static{position:relative!important}.kj-live>canvas.kj-field{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;pointer-events:none!important;z-index:-1!important;border-radius:inherit!important;display:block!important}';r.append(style)}
+ const selected=new Set(qa(sel,r).filter(e=>!e.matches('input,img,svg,select,[data-kj-sky="off"]')));
+ for(const e of qa('.kj-live',r))if(!selected.has(e)&&!automatic.has(e)){
+  e.classList.remove('kj-live','kj-static');q(':scope>canvas.kj-field',e)?.remove()
+ }
+ if(r!==child)for(const e of qa(actions,r)){
+  if(selected.has(e)||e.closest('#tabs')||e.matches('#sanWeekToggle,#sanScope button,#sanTeamSwitch button,.san-forces button,.v3-chip,.v3-seg button,.pick button,.cats button,.admin-subnav button,.admin-nav button,.legion-tree-editor-legions button,[data-bgm-more],[data-bgm-repeat],[data-bgm-shuffle],[data-bgm-like],[data-bgm-vocals]')||e.matches('[data-kj-sky="off"]'))continue;
+  if(automatic.has(e)){selected.add(e);continue}
+  const stateKey=[e.className,e.ariaPressed,e.ariaExpanded,e.ariaSelected,e.disabled,e.dataset.kjSky,e.style.background].join('|');
+  if(plain.get(e)===stateKey||!e.offsetWidth||!e.offsetHeight)continue;
+  if(blue(e)){automatic.add(e);selected.add(e);plain.delete(e)}
+  else plain.set(e,stateKey);
+ }
+ surfaces.push(...selected);
  }
  const visible=surfaces.filter(e=>e.offsetWidth&&e.offsetHeight);
+ const next=new Set(surfaces);
+ for(const e of tracked)if(!next.has(e)){resize.unobserve(e);tracked.delete(e)}
+ for(const e of next)if(!tracked.has(e)){resize.observe(e);tracked.add(e)}
  const statics=visible.filter(e=>getComputedStyle(e).position==='static');
- for(const e of statics)e.classList.add('kj-static');
+ for(const e of statics)if(!e.classList.contains('kj-static'))e.classList.add('kj-static');
  for(const e of visible){
-
  if(!e.classList.contains('kj-live'))e.classList.add('kj-live');
- let c=q(':scope>canvas.kj-field',e);if(!c){c=document.createElement('canvas');c.className='kj-field';c.setAttribute('aria-hidden','true');e.append(c)}
+ let c=q(':scope>canvas.kj-field',e);if(!c){c=document.createElement('canvas');c.width=c.height=1;c.className='kj-field';c.setAttribute('aria-hidden','true');e.append(c);if(e.matches('.kj-meter'))fillSize.observe(c)}
  }
  ob.takeRecords();dirty=false;geometry=true;
 }
+// Use the padding edge for the canvas and the border edge for the CSS sky.
+function origin(view){
+ let left=0,top=0;
+ while(view!==host&&view.frameElement){
+  const frame=view.frameElement,b=frame.getBoundingClientRect();
+  if(!b.width||!b.height||frame.checkVisibility?.({visibilityProperty:true,opacityProperty:true})===false)return null;
+  left+=b.left+frame.clientLeft;top+=b.top+frame.clientTop;view=view.parent;
+ }
+ return {left,top};
+}
 function positionFields(){
  fields=[];
- const boxes=surfaces.map(e=>({e,rect:e.getBoundingClientRect(),w:e.clientWidth,h:e.clientHeight}));
- for(const {e,rect,w,h} of boxes){
- const c=q(':scope>canvas.kj-field',e);
- if(!c)continue;
- if(!w||!h||rect.bottom<0||rect.top>innerHeight||rect.right<0||rect.left>innerWidth)continue;
- if(c.width!==w*2)c.width=w*2;if(c.height!==h*2)c.height=h*2;
- e.style.setProperty('--cx',-rect.left+'px');e.style.setProperty('--cy',-rect.top+'px');
- fields.push({g:c.getContext('2d'),w,h,left:rect.left,top:rect.top});
+ const offsets=new Map();
+ const boxes=[];
+ for(const e of surfaces){
+  const view=e.ownerDocument.defaultView;
+  if(!view||!e.isConnected)continue;
+  if(!offsets.has(view))offsets.set(view,origin(view));
+  const offset=offsets.get(view),c=q(':scope>canvas.kj-field',e);
+  if(!offset||!c||!e.clientWidth||!e.clientHeight||e.checkVisibility?.({visibilityProperty:true,opacityProperty:true})===false)continue;
+  const rect=c.getBoundingClientRect();
+  if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=view.innerHeight||rect.right<=0||rect.left>=view.innerWidth)continue;
+  const left=offset.left+rect.left,top=offset.top+rect.top;
+  if(left>=host.innerWidth||top>=host.innerHeight||left+rect.width<=0||top+rect.height<=0)continue;
+  const border=e.matches('#tabs,.orbShortcut,.kj-meter')?rect:e.getBoundingClientRect();
+  boxes.push({e,c,left,top,w:rect.width,h:rect.height,bx:offset.left+border.left,by:offset.top+border.top});
+ }
+ for(const {e,c,left,top,w,h,bx,by} of boxes){
+  const scale=Math.min(2,Math.max(1,host.devicePixelRatio),Math.sqrt(1500000/(w*h)));
+  const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+  if(c.width!==width)c.width=width;if(c.height!==height)c.height=height;
+  for(const [key,n] of [['--cx',-bx],['--cy',-by],['--cw',host.innerWidth],['--ch',host.innerHeight]]){
+   if(e.style.getPropertyValue(key)!==n+'px')e.style.setProperty(key,n+'px');
+  }
+  const g=c.getContext('2d');
+  if(g)fields.push({g,w,h,left,top,rx:width/w,ry:height/h});
  }
  geometry=false;
 }
+const host=window.frameElement&&window.parent.kjSkyClock?window.parent.kjSkyClock.host:window;
+function forward(doc){
+ doc.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse')return;
+  const o=origin(doc.defaultView);
+  if(o)host.kjSkyClock.pointer?.(event.clientX+o.left,event.clientY+o.top);
+ },{passive:true,capture:true});
+}
+if(host!==window)forward(document);
+function createClock(){
 let seed=83;
 const rand=()=>((seed=seed*16807%2147483647)/2147483647);
 const planes=[36,26,18,10,4].map((k,i)=>({k,i,points:Array.from({length:[790,520,390,190,94][i]},()=>[rand()*640,rand()*700,(.95+i*.39)/2,.35+.5*rand()])}));
@@ -175,31 +312,53 @@ function candidates(points,sy,height){
 }
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let dx=0,dy=0,x=0,y=0,base=null;
-const invalidate=mark;
+const views=new Set();
+const invalidate=()=>views.forEach(v=>v.invalidate());
 addEventListener('deviceorientation',e=>{
  if(e.gamma==null||e.beta==null||reduce.matches)return;
  base??=[e.gamma,e.beta];const a=(screen.orientation?.angle||0)*Math.PI/180,u=e.gamma-base[0],v=e.beta-base[1],clamp=z=>Math.max(-1.6,Math.min(1.6,z/10));
  x=clamp(u*Math.cos(a)+v*Math.sin(a));y=clamp(v*Math.cos(a)-u*Math.sin(a));
 });
 reduce.addEventListener('change',invalidate);
+// The meter's old opacity stops and 1.1–4.1s periods now follow the
+// shared stars, including when a star crosses a window boundary.
+function sparkle(phase){
+ const [start,end,lo,hi]=phase<.36?[0,.36,.12,1]:phase<.75?[.36,.75,1,.36]:phase<.81?[.75,.81,.36,.7]:[.81,1,.7,.12];
+ const p=(phase-start)/(end-start);
+ return lo+(hi-lo)*p*p*(3-2*p);
+}
+const light=Float32Array.from({length:256},(_,i)=>sparkle(i/256));
+let last=-100,px=0,py=0;
 function paint(t){
  requestAnimationFrame(paint);
- if(document.hidden||(!dirty&&!geometry&&(reduce.matches||t-last<40)))return;
- if(dirty)refresh();
- if(geometry)positionFields();
- last=t;
- dx+=.18*(x-dx);dy+=.18*(y-dy);
- const time=reduce.matches?0:(performance.timeOrigin+t)/1000;
- const css=getComputedStyle(document.documentElement),px=reduce.matches?0:dx+(parseFloat(css.getPropertyValue('--kj-star-x'))||0)/36,py=reduce.matches?0:dy+(parseFloat(css.getPropertyValue('--kj-star-y'))||0)/36;
- for(const {g,w,h,left,top} of fields){
-  g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);g.fillStyle='#dcfaff';
+ if(document.hidden)return;
+ const refreshAll=!reduce.matches&&t-last>=40;
+ if(!refreshAll){
+  let pending=false;
+  for(const view of views)if(view.changed()){pending=true;break}
+  if(!pending)return;
+ }
+ if(reduce.matches)px=py=0;
+ if(refreshAll){
+  last=t;dx+=.18*(x-dx);dy+=.18*(y-dy);
+  const css=document.documentElement.style;
+  px=dx+(parseFloat(css.getPropertyValue('--kj-star-x'))||0)/36;
+  py=dy+(parseFloat(css.getPropertyValue('--kj-star-y'))||0)/36;
+ }
+ const time=reduce.matches?0:(performance.timeOrigin+last)/1000;
+ for(const view of views){
+  if(!view.connected()){views.delete(view);continue}
+  if(!refreshAll&&!view.changed())continue;
+  for(const {g,w,h,left,top,rx,ry} of view.prepare()){
+  g.setTransform(rx,0,0,ry,0,0);g.clearRect(0,0,w,h);g.fillStyle='#dcfaff';
   for(const {k,i,points} of planes){
    const sx=(time*(3+k*.45))%640+px*k-left,sy=(time*(1+i*.3))%700+py*k-top;
    for(const [a,b,r,alpha] of candidates(points,sy,h)){
     const xx=((a+sx+4)%640+640)%640-4,yy=((b+sy+4)%700+700)%700-4;
     if(xx>w+4||yy>h+4)continue;
     for(let X=xx;X<w+4;X+=640)for(let Y=yy;Y<h+4;Y+=700){
-     g.globalAlpha=alpha;g.beginPath();
+     g.globalAlpha=reduce.matches||i===0?alpha:alpha*(.5+.7*light[Math.floor(256*((time/(1.1+3*a/640)+b/700)%1))]);
+     g.beginPath();
      if(i<4)g.arc(X,Y,r,0,Math.PI*2);
      else for(const [u,v] of [[-4,0],[-1,-1],[0,-4],[1,-1],[4,0],[1,1],[0,4],[-1,1]])g.lineTo(X+u,Y+v);
      g.fill()
@@ -208,7 +367,20 @@ function paint(t){
   }
  }
 }
-paint(0);
+}
+requestAnimationFrame(paint);
+addEventListener('resize',invalidate);
+document.addEventListener('visibilitychange',invalidate);
+return {host:window,views};
+}
+const clock=window.kjSkyClock=host===window?createClock():host.kjSkyClock;
+const view={changed:()=>dirty||geometry,connected:()=>host===window||!!window.frameElement?.isConnected,
+ invalidate:mark,prepare(){if(dirty)refresh();if(geometry)positionFields();return fields}};
+clock.views.add(view);
+addEventListener('pagehide',()=>clock.views.delete(view));
+addEventListener('pageshow',()=>{clock.views.add(view);mark()});
+addEventListener('kj-slide',reposition);
+
 })();
 
 // Shared by the desktop pages and the web shell's same-origin views.
@@ -216,6 +388,7 @@ function installStarMotion(w) {
   const root = w.document.documentElement
   if (w.kjStarMotion) return
   w.kjStarMotion = true
+  if(w.kjSkyClock&&w.kjSkyClock.host!==w)return
   const reduced = w.matchMedia('(prefers-reduced-motion: reduce)')
   let x = 0, y = 0, goalX = 0, goalY = 0, frame = 0, last = 0
 
@@ -251,6 +424,9 @@ function installStarMotion(w) {
     } else aim(0, 0)
   }
   const axis = (v, size) => Math.max(-1, Math.min(1, 2 * v / Math.max(1, size) - 1))
+  if(w.kjSkyClock?.host===w)w.kjSkyClock.pointer=(a,b)=>{
+    if(!reduced.matches)aim(30*axis(a,w.innerWidth),18*axis(b,w.innerHeight))
+  }
   w.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || reduced.matches) return
     aim(30 * axis(e.clientX, w.innerWidth), 18 * axis(e.clientY, w.innerHeight))

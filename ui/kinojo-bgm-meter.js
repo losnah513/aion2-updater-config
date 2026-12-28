@@ -15,13 +15,6 @@ if (root?.querySelector('.bgm-rail') && root.querySelector('[data-bgm-time]')) {
   fill.className = 'bgm-sky';
   fill.setAttribute('aria-hidden', 'true');
   const label = document.createElement('span');
-  for (let i = 0; i < 19; i++) {
-    const star = document.createElement('i');
-    star.style.top = (6 + Math.random()*82) + '%';
-    star.style.animationDuration = (8 + Math.random()*19) + 's,' + (1.1 + Math.random()*3) + 's';
-    star.style.animationDelay = (-Math.random()*26) + 's,' + (-Math.random()*4) + 's';
-    fill.append(star);
-  }
   fill.append(label);
   const slider = seek.cloneNode(false);
   slider.removeAttribute('data-bgm-seek');

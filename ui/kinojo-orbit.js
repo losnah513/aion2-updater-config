@@ -437,7 +437,7 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
      const r=b.getBoundingClientRect(),s=shelf.getBoundingClientRect()
      left=s.left+shelf.clientLeft
      top=s.top+shelf.clientTop
-     cells=[...shelf.children].map(el=>({el,x:el.offsetLeft,y:el.offsetTop}))
+     cells=[...shelf.querySelectorAll(':scope>button,:scope>span')].map(el=>({el,x:el.offsetLeft,y:el.offsetTop}))
      goal={x:r.left-left,y:r.top-top,w:r.width,h:r.height}
      if(!box||Math.abs(box.w-goal.w)>1||Math.abs(box.h-goal.h)>1||reduce.matches){
       box={...goal,vx:0,vy:0}
@@ -463,7 +463,12 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
     if(settled)Object.assign(box,goal,{vx:0,vy:0})
     const pulse=!reduce.matches&&press&&t>=press&&t-press<220?Math.sin(Math.PI*(t-press)/220):0
     const stretch=Math.min(.12,Math.hypot(box.vx,box.vy)/24000)
-    slide(`translate3d(${box.x}px,${box.y}px,0) scale(${1+stretch-pulse*.045},${1-stretch*.45-pulse*.07})`)
+    const motion=`translate3d(${box.x}px,${box.y}px,0) scale(${1+stretch-pulse*.045},${1-stretch*.45-pulse*.07})`
+    if(legacySurface)slide(motion)
+    else{
+     shelf.style.setProperty('--kj-slide',motion)
+     w.dispatchEvent(new w.Event('kj-slide'))
+    }
     if(legacySurface){
      shelf.style.setProperty('--ox',-(left+box.x)+'px')
      shelf.style.setProperty('--oy',-(top+box.y)+'px')
@@ -519,7 +524,7 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
     }
    }
    const more=snap?.more||JSON.parse(shelf.dataset.openCounts||'{}')
-   ;[...shelf.children].forEach((b,i)=>{
+   ;[...shelf.querySelectorAll(':scope>button,:scope>span')].forEach((b,i)=>{
     const cached=memo.get(titles[i-5])
     const n=i<5?(counts?.[i]??(b.dataset.openNodes!=null?+b.dataset.openNodes:undefined)):
      cached?cached.cells.filter(c=>c.on).length:more[titles[i-5]]
@@ -711,7 +716,7 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
    const who=$('#character').value.trim()
    if(identity!==who||ws.classList.contains('empty'))memo.clear()
    identity=who
-   const common=[...shelf.children].filter(x=>!x.classList.contains('orbSpecial'))
+   const common=[...shelf.querySelectorAll(':scope>button,:scope>span')].filter(x=>!x.classList.contains('orbSpecial'))
    origButton.disabled=ws.classList.contains('empty')
    if(!common.length)return
    if(!common[0].matches('button')){
@@ -721,7 +726,7 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
    if(!shelf.querySelector('.orbSpecial'))for(const title of titles){
     const b=button(title,()=>special(title,b));b.className='orbSpecial';b.setAttribute('aria-pressed','false');shelf.append(b)
    }
-   ;[...shelf.children].forEach((b,i)=>{
+   ;[...shelf.querySelectorAll(':scope>button,:scope>span')].forEach((b,i)=>{
     if(b.querySelector('i.orbGem'))return
     const icon=make('i','orbGem')
     const [url,width,height,x,y,size]=media[Math.max(0,i-4)]
@@ -755,7 +760,7 @@ html body .dv #workspace.orbWeb.orbWorkspace .board .stage>.line{padding:0!impor
   }
   new w.MutationObserver(sync).observe(grid,{childList:true})
   new w.MutationObserver(()=>{
-   if(ws.classList.contains('empty')&&shelf.children.length===5)sync()
+   if(ws.classList.contains('empty')&&shelf.querySelectorAll(':scope>button,:scope>span').length===5)sync()
   }).observe(shelf,{childList:true})
   $('#search').addEventListener('submit',()=>{memo.clear();resetExtra()},true)
   sync()
