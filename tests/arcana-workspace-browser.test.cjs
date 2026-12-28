@@ -316,6 +316,14 @@ async function checkCharacterImport(page, root, mobile){
       const previous=page.viewportSize();
       await page.setViewportSize({width:832,height:780});
       await page.locator('#kjLoadout #actions button').nth(1).click();
+      const tabs=page.locator('#kjLoadout #mobileNav button');
+      for(const index of [1,2,0]){
+        await tabs.nth(index).click();
+        await page.waitForFunction(i=>{
+          const items=[...document.querySelector('#kjLoadout').shadowRoot.querySelectorAll('#mobileNav button')];
+          return items.length===3&&items.every((el,j)=>el.classList.contains('kj-live')===(i===j)&&el.ariaPressed===String(i===j));
+        },index,{timeout:4000});
+      }
       const pick=page.locator('.kj-inline-plans button.pick.on').first();
       await pick.locator('canvas.kj-field').waitFor({timeout:6000});
       for(const size of [{width:780,height:832},{width:832,height:780},previous]){
