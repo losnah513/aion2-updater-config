@@ -122,7 +122,7 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await page.textContent('#status'),'');
   const tab=idx=>page.locator('#tabs button').nth(idx);
   const aligned=idx=>page.waitForFunction(i=>{
-    const tabs=document.querySelector('#tabs'),b=tabs.children[i],css=getComputedStyle(tabs,'::before');
+    const tabs=document.querySelector('#tabs'),b=tabs.children[i],css=getComputedStyle(tabs.querySelector('canvas.kj-field'));
     return b.hasAttribute('data-lit') && Math.abs(new DOMMatrix(css.transform).m41-b.offsetLeft)<1
       && css.backgroundImage===getComputedStyle(document.querySelector('#dvHero')).backgroundImage;
   },idx);

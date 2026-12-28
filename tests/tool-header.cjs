@@ -38,6 +38,12 @@ async function test(browser,width){
    if(!expected.has(key))expected.set(key,geom);
    if(process.env.SHOW)console.log(name,via,w,geom.join(','));
    if(geom.some((v,i)=>Math.abs(v-expected.get(key)[i])>=1))issues.push([name,via,w,geom.join(','),expected.get(key).join(',')]);
+   const style=await f.locator('#kjSwitch').evaluate(el=>{
+    const css=getComputedStyle(el);
+    return [css.color,css.border,css.fontSize,css.borderRadius,el.textContent.trim()];
+   });
+   if(!expected.has('button'+key))expected.set('button'+key,style);
+   assert.deepEqual(style,expected.get('button'+key));
    const buttons=await Promise.all(p.frames().map(frame=>frame.locator('#kjSwitch:visible').count()));
    if(buttons.reduce((a,b)=>a+b,0)!==1)issues.push([name,w,'lookup count',buttons]);
    if(await f.locator('#kjSwitch').evaluate(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1))issues.push([name,w,'lookup overflow']);

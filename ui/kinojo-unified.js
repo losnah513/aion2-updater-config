@@ -283,7 +283,7 @@ function toolHeader(doc){
  }
  const slot=button.parentElement===row?button:button.parentElement;
  set(slot,{'grid-area':'1/2',width:'100%','min-width':'0','max-width':'none'});
- set(button,{'height':'var(--kj-bar)','min-height':'var(--kj-bar)','width':'100%','min-width':'0','max-width':'none',margin:'0',padding:'0','box-sizing':'border-box','border-radius':'11px','font-size':'clamp(11px,1.3vw,13px)','font-weight':'700',gap:'4px','justify-content':'center'});
+ set(button,{color:'#1856ad',border:'1px solid #cedcf1','letter-spacing':'-.045em','height':'var(--kj-bar)','min-height':'var(--kj-bar)','width':'100%','min-width':'0','max-width':'none',margin:'0',padding:'0','box-sizing':'border-box','border-radius':'11px','font-size':'clamp(11px,1.3vw,13px)','font-weight':'700',gap:'4px','justify-content':'center'});
  const label=button.querySelector('span');
  if(label)label.textContent='캐릭터 조회';
  if(petPage){
