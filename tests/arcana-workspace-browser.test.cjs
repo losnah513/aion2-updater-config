@@ -312,6 +312,18 @@ async function checkCharacterImport(page, root, mobile){
     await page.evaluate(()=>ArcanaApp.characterImport.syncStatus('changed'));
     assert.ok(await page.locator('#arcanaRefresh').isEnabled());
     assert.deepEqual(imported,[18,'예리한 일격',3,16]);
+    if(!mobile){
+      const previous=page.viewportSize();
+      await page.setViewportSize({width:832,height:780});
+      await page.locator('#kjLoadout #actions button').nth(1).click();
+      const pick=page.locator('.kj-inline-plans button.pick.on').first();
+      await pick.locator('canvas.kj-field').waitFor({timeout:6000});
+      for(const size of [{width:780,height:832},{width:832,height:780},previous]){
+        await page.setViewportSize(size);
+        await page.waitForTimeout(400);
+        assert.ok(await pick.evaluate(el=>el.offsetHeight>0&&el.offsetHeight<=66&&getComputedStyle(el.querySelector('canvas')).position==='absolute'));
+      }
+    }
     assert.equal(await page.locator('#arcanaTargetSkillList [data-skill="예리한 일격"][data-level="16"]').getAttribute('aria-pressed'),'true');
     return;
   }
@@ -748,7 +760,7 @@ async function main(){
     await host.goBack();
     await host.locator('#kjSwitch').waitFor();
     await host.close();
-    const page=await setup(await browser.newContext({viewport:{width:1440,height:900}}));
+    const page=await setup(await browser.newContext({deviceScaleFactor:1.75,viewport:{width:1440,height:900}}));
     await page.goto(root+'/arcana/',{waitUntil:'domcontentloaded'});
     await page.locator('[data-class-key="gladiator"]').waitFor({state:"attached"});
     await page.locator('.kinojo-page-grid').waitFor({state:'attached'});

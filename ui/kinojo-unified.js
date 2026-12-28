@@ -48,13 +48,13 @@ window.visualViewport?.addEventListener('resize',scheduleGuide);
 mg.addEventListener?.('change',scheduleGuide);
 document.addEventListener('visibilitychange',()=>document.hidden?suspendGuide():scheduleGuide());
 addEventListener('pagehide',suspendGuide);
-const btns='#drawerToggleBtn,#tabs[data-slider],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome,.arcana-character-entry,#dvHero:not([data-flow]),#dvHero .kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
+const btns='#drawerToggleBtn,#tabs[data-slider],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome,.arcana-character-entry,#dvHero,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
 // Filled actions opt in automatically. Explicit hooks cover panels and fills,
 // including states where the source background is a repeated texture.
 const extra=`
  [data-kj-sky="on"],body[data-kinojo-layout=document] .top,.kinojo-bgm-dialog header,
  .kj-meter,.v3-detail-inner .v3-btn:enabled,.sg-tabs button.on,.admin-access-block button,
- #kinojoFrameRow button[aria-pressed=true],.kinojo-page-heading button[aria-pressed=true],
+ #kinojoFrameRow button[aria-pressed=true]:not(#compare button),.kinojo-page-heading button[aria-pressed=true]:not(#compare button),
  .kv3 :is(.legion-bar,.legion-desktop .kinojo-page-heading,.legion-desktop .ranking-controls,
  .legion-desktop .ranking-panel-title,.legion-desktop .tree-tools,.legion-desktop .roster-tools)
  :is(.v3-btn:enabled,[data-kinojo-heading-action]:enabled),.scopefoot button.playResults:enabled,.cats button[aria-pressed=true],.pick button[aria-pressed=true],
@@ -82,7 +82,7 @@ const extra=`
 const actions='button,[role=button],a[href],summary,header,.bar,.bgm-band,[data-kj-sky]';
 const automatic=new Set(),recheck=new Set(),plain=new WeakMap();
 function blue(e){
- if(e.closest('.kinojo-drawer-nav a,[data-kj-sky="off"],#grid,.arcana-class-card,.picker-cell,.sanctuary-management-draft-slot')||!e.offsetWidth||!e.offsetHeight)return false;
+ if(e.closest('#compare,.kjFlow,.kinojo-drawer-nav a,[data-kj-sky="off"],#grid,.arcana-class-card,.picker-cell,.sanctuary-management-draft-slot')||!e.offsetWidth||!e.offsetHeight)return false;
  const css=getComputedStyle(e);
  const color=css.backgroundImage==='none'?css.backgroundColor:css.backgroundImage;
  if(css.backgroundSize.startsWith('198px 62px'))return true;
@@ -154,6 +154,25 @@ const pet=q('#petView');
 pet?.addEventListener('load',mark);
 const petSelector='#kj-rotate i,.sky,.menu,.kj-welcome,.switch button[aria-pressed=true],.classes button[aria-pressed=true],.axes button[aria-pressed=true],.controls i:nth-child(3)';
 
+const doubleChevron='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg>';
+const navs=new WeakSet();
+function installNavigation(){
+ const nav=q('#kinojoTopNav');
+ if(!nav||navs.has(nav))return;
+ navs.add(nav);
+ const shell=nav.closest('.kinojo-topbar-shell');
+ for(const toggle of qa('button[aria-controls]',nav)){
+  const arrow=q('i',toggle);
+  if(!arrow)continue;
+  if(toggle.id==='kinojoTopLegionToggle')toggle.firstChild.textContent='레기온';
+  arrow.outerHTML=doubleChevron;
+ }
+ const visitor=q('#kinojoTopVisitorRow',shell);
+ if(visitor)new ResizeObserver(()=>{
+  const size=visitor.getBoundingClientRect().width;
+  shell.style.setProperty('--kj-visit',size?Math.ceil(size)+10+'px':'0px');
+ }).observe(visitor);
+}
 // Preserve the original controls, authorization checks and click listeners.
 function installAccountMenu(){
  const host=q('#kinojoUserStatus'),label=q('#kinojoAuthLabel',host||document);
@@ -162,7 +181,7 @@ function installAccountMenu(){
  actions.id='kjAccountActions';actions.hidden=true;
  toggle.id='kjAccountToggle';toggle.type='button';
  toggle.setAttribute('aria-controls',actions.id);
- toggle.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg>';
+ toggle.innerHTML=doubleChevron;
  label.before(toggle);
  actions.append(...qa('#kinojoMyInfoBtn,#kinojoLogoutBtn,.admin-menu-wrap',host));
  host.append(actions);
@@ -216,6 +235,11 @@ document.addEventListener('load',e=>{if(e.target?.matches?.('iframe[data-kinojo-
 // The fixed player stays in the parent document during in-site navigation.
 const hostFrame=window.frameElement;
 const picker=q('#arcanaImportDialog');
+const pickerClose=picker?.querySelector('#arcanaImportClose');
+if(pickerClose){
+ pickerClose.setAttribute('aria-label','내 캐릭터 선택 닫기');
+ pickerClose.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19"/></svg>';
+}
 if(hostFrame?.matches('iframe.kinojo-bgm-page') && picker){
  const captions=hostFrame.ownerDocument.querySelector('.kinojo-bgm-lyrics');
  const player=captions?.closest('.kinojo-home-bgm');
@@ -264,6 +288,14 @@ function toolHeader(doc){
  @media(max-width:560px){[data-tool-header]{--tool-button:80px;--tool-gap:6px;--kj-name:14px!important;--kj-inset:7px!important}}
  [data-tool-header] #kjSwitch svg{width:16px!important;height:16px!important;display:block!important}
  @media(max-width:560px){[data-tool-header] #kjSwitch svg{display:none!important}}
+ [data-tool-header] [data-flow] .kjFlow{position:absolute!important;inset:0!important;overflow:hidden!important;pointer-events:none;background:transparent!important}
+ [data-tool-header] [data-flow] .kjFlow>i{position:absolute;inset:0 auto 0 0;width:var(--done);background:linear-gradient(90deg,#23bcff33,#71eaff66)!important;mask-image:none!important;transition:width .42s}
+ [data-tool-header] [data-flow] .kjFlow>i::after{content:''!important;position:absolute;inset:auto 0 0;height:3px;background:#abf5ff}
+ [data-tool-header] [data-flow] .kjFlow>b{position:absolute;inset:auto 8px 4px var(--kj-inset)!important;color:white!important;font:600 12px/15px system-ui;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ [data-tool-header] [data-flow] :is(#identity,#dvIdentity,#arcanaCharacterSummary,.kjWho){transform:translateY(-8px)!important}
+ [data-tool-header] [data-flow] :is(#dvSync,#arcanaRefresh,#bannerText){display:none!important}
+ @media(max-width:1100px){[data-tool-header] [data-flow] .kjFlow>b{bottom:3px!important;font:600 11px/13px system-ui}}
+ @media(prefers-reduced-motion:reduce){[data-tool-header] .kjFlow>i{transition:none!important}}
  [data-tool-header] #bannerText{font-size:12px;white-space:nowrap}
  @media(max-width:620px){[data-tool-header] #bannerText{display:none!important}}
  `;
@@ -285,7 +317,11 @@ function toolHeader(doc){
  set(slot,{'grid-area':'1/2',width:'100%','min-width':'0','max-width':'none'});
  set(button,{color:'#1856ad',border:'1px solid #cedcf1','letter-spacing':'-.045em','height':'var(--kj-bar)','min-height':'var(--kj-bar)','width':'100%','min-width':'0','max-width':'none',margin:'0',padding:'0','box-sizing':'border-box','border-radius':'11px','font-size':'clamp(11px,1.3vw,13px)','font-weight':'700',gap:'4px','justify-content':'center'});
  const label=button.querySelector('span');
- if(label)label.textContent='캐릭터 조회';
+ if(label){
+  const sync=()=>{if(label.textContent!=='캐릭터 조회')label.textContent='캐릭터 조회'};
+  sync();
+  new MutationObserver(sync).observe(label,{childList:true,characterData:true,subtree:true});
+ }
  if(petPage){
   // Reserve the banner before fitting the calculator, never zoom its parent.
   sheet.textContent+=`main.kjSimulation{zoom:1!important}
@@ -333,7 +369,7 @@ if(toolFrame?.hasAttribute('data-kinojo-content')&&/^\/(arcana|daevanion|pet)\//
 
 const seen=new WeakSet;
 function refresh(){
- installAccountMenu();title();surfaces=[];
+ installNavigation();installAccountMenu();title();surfaces=[];
  const panel=q('.kinojo-home-bgm .kj-more');
  if(panel && !seen.has(panel)){
   seen.add(panel);
@@ -359,7 +395,10 @@ function refresh(){
  for(const e of automatic)if(!e.isConnected||!roots.includes(e.getRootNode()))automatic.delete(e);
  for(const r of roots){
  const shadow=r.nodeType===11,sel=r===child?petSelector:shadow?'.actions .team-detail:enabled,.install,.install button,dialog[aria-label="설치 방법"] button,.openPlan,.plans .on i,button.primary,.actions .primary,button[aria-pressed=true],button[data-action=applyRoles],#actions .primary,#mobileNav button[aria-pressed=true],.meter>*,.rail button.on,.types button[aria-pressed=true],.compare.diff>.tag,[data-kj-sky="on"]':btns+','+extra;
- if(shadow&&!seen.has(r)){seen.add(r);watch(r);const style=document.createElement('style');style.textContent='*{text-shadow:none!important;box-shadow:none!important}.kj-live{isolation:isolate;background-repeat:no-repeat!important;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;color:white!important}.kj-static{position:relative!important}.kj-live>canvas.kj-field{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;pointer-events:none!important;z-index:-1!important;border-radius:inherit!important;display:block!important}';r.append(style)}
+ if(shadow&&!seen.has(r)){seen.add(r);watch(r)}
+ // The analysis panel replaces its shadow children every time a plan changes.
+ if(shadow&&!r.querySelector('style[data-kj-sky-style]')){
+ const style=document.createElement('style');style.dataset.kjSkyStyle='';style.textContent='*{text-shadow:none!important;box-shadow:none!important}.kj-live{isolation:isolate;background-repeat:no-repeat!important;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;color:white!important}.kj-static{position:relative!important}.kj-live>canvas.kj-field{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;pointer-events:none!important;z-index:-1!important;border-radius:inherit!important;display:block!important}@media(max-width:1100px){:host(.kj-inline-plans) .plans button.pick{min-height:40px!important;max-height:44px!important;padding-block:0!important}}';r.append(style)}
  const selected=new Set(qa(sel,r).filter(e=>!e.matches('input,img,svg,select,[data-kj-sky="off"]')));
  for(const e of qa('.kj-live',r))if(!selected.has(e)&&!automatic.has(e)){
   e.classList.remove('kj-live','kj-static');q(':scope>canvas.kj-field',e)?.remove()
@@ -406,6 +445,8 @@ function positionFields(){
   if(!offsets.has(view))offsets.set(view,origin(view));
   const offset=offsets.get(view),c=q(':scope>canvas.kj-field',e);
   if(!offset||!c||!e.clientWidth||!e.clientHeight||e.checkVisibility?.({visibilityProperty:true,opacityProperty:true})===false)continue;
+  // An unstyled canvas would grow with every DPR-scaled backing store resize.
+  if(getComputedStyle(c).position!=='absolute')continue;
   const rect=c.getBoundingClientRect();
   if(!rect.width||!rect.height||rect.bottom<=0||rect.top>=view.innerHeight||rect.right<=0||rect.left>=view.innerWidth)continue;
   const left=offset.left+rect.left,top=offset.top+rect.top;
