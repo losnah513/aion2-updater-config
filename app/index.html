@@ -1957,7 +1957,7 @@ function installAppDialogs(doc){
  if(doc.querySelector('style[data-app-dialogs]'))return;
  const style=doc.createElement('style');
  style.dataset.appDialogs='';
- const close=':is(#kjChoice .kjX,#helpBox button[aria-label="닫기"],#dvClose,#noticeClose,#arcanaImportClose,#kinojoLoginCloseBtn,#sheet>.bar button[data-a="close"],.patchHead button[aria-label="닫기"])';
+ const close=':is(#kjChoice .kjX,#helpBox button[aria-label="닫기"],#dvClose,#lookupNotice:has(#status[data-busy]) #noticeClose,#arcanaImportDialog:not(.is-carousel) #arcanaImportClose,#kinojoLoginCloseBtn,#kinojoLoginCompleteCloseBtn,.orbDialog>.orbRow>button[aria-label="닫기"],.orbSettings>.orbClose,#sheet>.bar button[data-a="close"],.patchHead button[aria-label="닫기"]):not([hidden])';
  style.textContent=`
  @layer appDialogs {
   #period details>summary {min-height:44px}
@@ -2003,13 +2003,15 @@ function installAppDialogs(doc){
  function sync(){
   const x=doc.querySelector('#kjChoice .kjX');
   if(x)x.setAttribute('aria-label','캐릭터 조회 닫기');
+  const lookup=doc.getElementById('lookupNotice');
+  if(lookup?.querySelector('#status[data-busy]'))lookup.querySelector('#noticeClose')?.setAttribute('aria-label','조회 안내 닫기');
   const title=doc.querySelector('#kjChoiceTitle');
   if(title?.textContent==='다른 캐릭터 조회')title.textContent='캐릭터 조회';
   const mine=doc.querySelector('#kjChoice .kjFields>button');
   if(mine&&!mine.querySelector('svg'))mine.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2"/></svg>');
  }
  sync();
- doc.addEventListener('beforetoggle',e=>{if(e.target.id==='kjChoice'&&e.newState==='open')sync()},true);
+ doc.addEventListener('beforetoggle',e=>{if(['kjChoice','lookupNotice'].includes(e.target.id)&&e.newState==='open')sync()},true);
  doc.addEventListener('click',e=>{if(e.target.closest?.('#kjSwitch'))sync()},true);
 }
 /* shared app dialogs */
