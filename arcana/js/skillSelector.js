@@ -2377,8 +2377,9 @@ if(typeof document!=='undefined' && document.addEventListener)document.addEventL
    }
    const n=changes(rows)
    if(m&&!isRing){
-     const usage=box('cardUsage',node('span','',n+'개 변경'),crystalCost(isShining(type),price(type,n)))
-     content.querySelector('.plate small').replaceWith(usage)
+     const usage=content.querySelector('.plate small')
+     usage.className='cardUsage'
+     usage.append(node('span','',n+'개 변경'),crystalCost(isShining(type),price(type,n)))
      const totals=[0,0]
      S.arcanaTypes.forEach((part,i)=>{
        totals[Number(isShining(part))]+=price(part,changes(rowsFor(false,i)))
