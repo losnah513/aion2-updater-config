@@ -168,3 +168,50 @@ html.kinojo-device-desktop .kinojo-home-bgm button[data-bgm-more]{width:90px!imp
    }
  }
 }
+
+@layer kinojo-unified {
+#kinojoUserStatus{position:relative!important;overflow:visible!important;gap:4px!important}
+#kinojoUserStatus :is(.kinojo-auth-online,.kinojo-auth-class-icon),#kjAccountActions[hidden],#kjAccountToggle[hidden]{display:none!important}
+#kinojoAuthLabel:has(.kinojo-auth-profile){display:flex!important;align-items:center;cursor:pointer}
+#kinojoUserStatus .kinojo-auth-profile{gap:0!important}
+#kinojoUserStatus .kinojo-auth-name{font-size:13px!important;line-height:1.35!important;max-width:9em!important}
+#kinojoUserStatus .kinojo-auth-role{display:inline-flex!important;align-items:center!important;border:0!important;border-radius:0!important;background:none!important;padding:0!important;font-size:11px!important;flex:none;color:#536681!important}
+#kinojoUserStatus .kinojo-auth-role::before,#visitCard .visit-text+.visit-text::before{content:'';display:block;width:1px;height:11px;background:#bdcadb;margin-inline:7px;align-self:center}
+#kjAccountToggle{display:grid!important;place-items:center;width:44px!important;height:44px!important;color:#1655a6!important;padding:0!important;border:0!important;background:transparent!important;border-radius:10px!important;cursor:pointer}
+#kjAccountToggle svg{transform:rotate(-90deg);transition:transform 320ms ease}
+#kjAccountToggle[aria-expanded=true] svg{transform:rotate(90deg)}
+#kjAccountActions:not([hidden]){position:absolute;top:calc(100% + 4px);right:0;display:flex;align-items:center;gap:3px;z-index:60;white-space:nowrap;background:white;padding:4px;border:1px solid #cad8e8;border-radius:12px!important}
+#kjAccountActions button{background:white!important;color:#1455a0!important;border:0!important;font-weight:750!important;height:44px!important;min-width:48px!important;padding-inline:11px!important;font-size:13px!important;cursor:pointer;border-radius:9px!important}
+@media(hover:hover){#kjAccountToggle:hover,#kjAccountActions button:hover{background:#e2f3ff!important}}
+@media(prefers-reduced-motion:no-preference){
+ #kjAccountToggle:active{scale:.96!important}
+ #kjAccountActions:not([hidden]){animation:kj-account-in 220ms ease-out}
+}
+@keyframes kj-account-in{from{opacity:0;translate:12px 0}}
+@media(prefers-reduced-motion:reduce){#kjAccountToggle svg{transition:none}}
+#visitCard.kinojo-visitor-statusbar{display:grid!important;grid-template-columns:auto auto!important;gap:3px 0!important;line-height:1.35!important}
+#visitCard .visit-text+.visit-text::before{margin-right:3px}
+#visitCard .visit-light{grid-column:1/-1;display:flex!important;align-items:center;justify-content:center;gap:6px}
+#visitCard .visit-light::before{content:'';width:7px;height:7px;background:#94a3b8;border-radius:50%!important;clip-path:circle(50%)}
+#visitCard .is-ok::before{background:#18b567}
+#visitCard .is-error::before{background:#dc3545}
+#visitCard .is-delay::before{background:#ed980b}
+@media(900px <= width < 1260px){
+ .kinojo-topbar-shell{gap:5px!important;padding-inline:10px!important}
+ #kinojoTopNav{gap:1px!important;padding:0!important}
+ #kinojoTopNav .kinojo-top-nav-link{padding-inline:5px!important;font-size:12px!important}
+}
+@media(width < 620px),(900px <= width < 1080px){
+ .kinojo-top-left:has(.kj-page-label:not([hidden])){display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:1px 6px!important}
+ .kinojo-top-left .kinojo-menu-toggle{grid-row:1/-1}
+ .kinojo-top-left .kj-page-label:before{content:none}
+ .kinojo-top-left .kj-page-label{font-size:12px}
+ #kinojoUserStatus{padding-inline:0!important}
+ #kinojoUserStatus .kinojo-auth-name{max-width:clamp(48px,calc(100vw - 294px),105px)!important;font-size:12px!important}
+}
+@media(width < 360px){
+ #kinojoUserStatus .kinojo-auth-role{font-size:10px!important}
+ #kinojoUserStatus .kinojo-auth-role::before{margin-inline:4px}
+ .kinojo-top-left .kj-page-label{font-size:11px}
+}
+}

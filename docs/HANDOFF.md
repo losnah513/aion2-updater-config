@@ -1,3 +1,8 @@
+## Shared account header · 2026-12-28
+
+- Web 26122811 on cabf755. The account disclosure retains existing controls and permissions. Visitor health follows the visit response, separate from the signed-in marker. Keep the unified script and stylesheet cache keys together.
+- Run tests/account-header.cjs with CHROME_PATH and tests/web-shell-auth-contract.test.js. Layout fixture only, no production credential or role test. Legacy Android content normalizes these web-only keys. No app, game data or database changes.
+
 ## Web sky windows · 2026-12-28
 
 - https://github.com/losnah513/aion2-updater-config · main base f33949c2459a5143012ca614965829b286218621 · codex/web-shared-sky-261228 · PR #780 · web 26122810. UI code only. No APK, PWA, database or calculation release. The Android 29 packager normalizes the web-only query parameters before its existing merge.
