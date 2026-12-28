@@ -112,6 +112,10 @@ body:is([data-kinojo-layout=hall],[data-kinojo-layout=ranking]) .kinojo-page-con
 body:is([data-kinojo-layout=hall],[data-kinojo-layout=ranking]) .common-footer{
  display:flex!important;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 18px;flex:none;margin:0!important;padding:6px 0!important;min-height:32px;box-sizing:border-box}
 body:is([data-kinojo-layout=hall],[data-kinojo-layout=ranking]) .footer-powered{margin:0!important}
+/* The host already reserves the heading and player outside this frame.
+   Its fixed source heading occupies no grid track. */
+html.kinojo-content-only body[data-kinojo-layout=hall] .kinojo-page-content:has(> [data-shell-source]){
+ grid-template-rows:minmax(0,1fr);height:100dvh}
 [data-kinojo-layout=hall] main>#app{flex:1;min-height:0;overflow:auto;container-type:size}
 .hof-layout{--hof-gap:clamp(5px,2cqh,20px)!important;--hof-height:clamp(34px,calc((100cqh - 174px - 3 * var(--hof-gap))/7),100px)!important}
 .hof-layout .hof-scroll{max-height:none!important}
