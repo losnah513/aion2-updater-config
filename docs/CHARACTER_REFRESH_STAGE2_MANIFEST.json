@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "f703205075b4aafd3ae69a6298a721489ecd24c5819b2141f5ec8f2b8b02fa5a"
+      "sha256": "055e9277d23b93a433cef63240faf4c71032a00793a79bce682879f8f91d850d"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "c401dbc8cd668e5fed21ed2f1fa07aa49da46e7e3cee82d4452207e48fe8afb1"
+      "sha256": "a34ec8f79021f6d5a88954c7267a85f7c79417581ed5b2e30bfce31328f17a86"
     },
     {
       "path": "supabase/config.toml",
@@ -440,6 +440,22 @@
       "previousSha256": "cbf036af7e69bf592c8c2562f61aa6d95ed7f0a3e98d111c9935adad81eefe91",
       "sha256": "c401dbc8cd668e5fed21ed2f1fa07aa49da46e7e3cee82d4452207e48fe8afb1",
       "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, sky-windows.cjs"
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Shared web account header cache keys 26122811",
+      "path": "admin/index.html",
+      "previousSha256": "f703205075b4aafd3ae69a6298a721489ecd24c5819b2141f5ec8f2b8b02fa5a",
+      "sha256": "055e9277d23b93a433cef63240faf4c71032a00793a79bce682879f8f91d850d",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, account-header.cjs"
+    },
+    {
+      "date": "2026-12-28",
+      "scope": "Shared web account header cache keys 26122811",
+      "path": "m/admin/index.html",
+      "previousSha256": "c401dbc8cd668e5fed21ed2f1fa07aa49da46e7e3cee82d4452207e48fe8afb1",
+      "sha256": "a34ec8f79021f6d5a88954c7267a85f7c79417581ed5b2e30bfce31328f17a86",
+      "validation": "admin-cache-contract.test.js, web-shell-auth-contract.test.js, account-header.cjs"
     }
   ]
 }
