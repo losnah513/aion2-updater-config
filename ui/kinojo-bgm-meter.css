@@ -1,3 +1,15 @@
+/* Only the rounded controls should cover the page or intercept input. */
+body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+.kinojo-home-bgm .kinojo-bgm-slide .bgm-panel {
+  pointer-events: auto;
+}
+.kinojo-home-bgm button[data-bgm-more] svg.bgm-stroke-icon {
+  stroke-width: 3.6;
+}
 .bgm-meter-ready .kinojo-bgm-track {
   width: min(100%, 360px);
   flex-shrink: 1;

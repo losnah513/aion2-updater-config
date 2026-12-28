@@ -34,6 +34,14 @@ async function openOptions(page) {
   await more.click();
   await page.waitForFunction(()=>document.querySelector('.kinojo-bgm-slide').clientHeight>=document.querySelector('.bgm-panel').offsetHeight);
   assert.equal(await more.getAttribute('aria-expanded'),'true');
+  assert.equal(await more.locator('svg').evaluate(svg=>parseFloat(getComputedStyle(svg).strokeWidth)),3.6);
+  assert.equal((await more.locator('path').getAttribute('d')).match(/M/g).length,2);
+  assert.deepEqual(await page.locator('.kinojo-bgm-slide').evaluate(slide=>{
+    const panel=slide.querySelector('.bgm-panel').getBoundingClientRect();
+    const y=panel.top+panel.height/2;
+    return [getComputedStyle(slide).backgroundColor,getComputedStyle(slide).boxShadow,
+      ...[2,innerWidth/2,innerWidth-2].map(x=>slide.contains(document.elementFromPoint(x,y)))];
+  }),['rgba(0, 0, 0, 0)','none',false,true,false]);
   assert.ok(Math.abs((await more.boundingBox()).y-initial.y)<2);
   assert.deepEqual(await bar.boundingBox(),initialBar);
 }
