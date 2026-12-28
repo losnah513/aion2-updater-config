@@ -48,7 +48,7 @@ window.visualViewport?.addEventListener('resize',scheduleGuide);
 mg.addEventListener?.('change',scheduleGuide);
 document.addEventListener('visibilitychange',()=>document.hidden?suspendGuide():scheduleGuide());
 addEventListener('pagehide',suspendGuide);
-const btns='#drawerToggleBtn,#tabs[data-slider],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome,.arcana-character-entry,#dvHero,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
+const btns='#drawerToggleBtn,#tabs[data-slider],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome:not([data-flow]),.arcana-character-entry:not([data-flow]),#dvHero:not([data-flow]),[data-tool-header] .kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
 // Filled actions opt in automatically. Explicit hooks cover panels and fills,
 // including states where the source background is a repeated texture.
 const extra=`
@@ -152,7 +152,7 @@ const resize=new ResizeObserver(entries=>{
 const tracked=new Set();
 const pet=q('#petView');
 pet?.addEventListener('load',mark);
-const petSelector='#kj-rotate i,.sky,.menu,.kj-welcome,.switch button[aria-pressed=true],.classes button[aria-pressed=true],.axes button[aria-pressed=true],.controls i:nth-child(3)';
+const petSelector='#kj-rotate i,.sky,.menu,.kj-welcome:not([data-flow]),.kjFlow>i,.switch button[aria-pressed=true],.classes button[aria-pressed=true],.axes button[aria-pressed=true],.controls i:nth-child(3)';
 
 const doubleChevron='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg>';
 const navs=new WeakSet();
@@ -269,6 +269,32 @@ if(hostFrame?.matches('iframe.kinojo-bgm-page') && picker){
 }
 // One web component for the three character tools. The host owns chrome and
 // viewport metrics. Slot contents and the existing lookup handlers stay local.
+// Keep overrides in the owning shadow roots. No changes to the native views.
+const foldPanels=`
+@media(min-width:720px) and (max-width:1049px) and (max-height:716px){
+ :host(#kjLoadout) #ring .ringSide .slots{grid-template-rows:repeat(8,minmax(20px,1fr));gap:1px}
+ :host(#kjLoadout) #ring .ringSide .slots .compare{margin:0;padding-block:0;min-height:0}
+ :host(#kjLoadout) #ring .ringSide .content{padding-block:2px}
+ :host(#kjLoadout) #ring .ringSide .foot{margin-top:1px;min-height:18px;padding:1px 0}
+ :host(#kjLoadout) #ring .ringLabel{height:32px;padding-block:1px}
+ :host(#kjLoadout) #ring .ringLabel img{height:28px;width:28px}
+ :host(#kjLoadout) #ring .compare.top{min-height:18px;padding-block:0}
+ @media(max-height:625px){:host(#kjLoadout) #ring .heading.accessoryHead{height:34px;min-height:34px;padding-block:0}}
+}
+@media(min-width:600px) and (max-width:1100px){
+ :host([data-fixed-roster]) #result .partygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ :host([data-fixed-roster]) #result .partygrid>.panel{padding:4px 5px}
+ :host([data-fixed-roster]) #result .partygrid :is(.person,.open-seat,.line.label){min-height:0;height:auto;padding-block:1px}
+ :host([data-fixed-roster]) #result .partygrid .person{min-height:clamp(33px,calc(20dvh + var(--kj-team-chrome,0px) / 5 - 93px),48px)}
+ :host([data-fixed-roster]) #result .partygrid .line.label{min-height:24px}
+ :host([data-fixed-roster]) #result .partygrid .role{padding-block:1px;min-height:30px;height:clamp(30px,calc(20dvh + var(--kj-team-chrome,0px) / 5 - 93px),40px)}
+ :host([data-fixed-roster]) #result .partygrid .open-seat .vacant{height:30px}
+ :host([data-fixed-roster]) #result .partygrid .meter{margin-block:4px}
+ :host([data-fixed-roster]) #result .rolebar{padding-block:3px}
+ :host([data-fixed-roster]) #result .partygrid .name{line-height:1.15}
+ :host([data-fixed-roster]) #result .rolebar .options{margin-top:2px;height:auto}
+}
+`;
 const toolRows=new WeakSet();
 function toolHeader(doc){
  const row=doc.querySelector('.kjTopLayout'),button=row?.querySelector('#kjSwitch');
@@ -288,10 +314,14 @@ function toolHeader(doc){
  @media(max-width:560px){[data-tool-header]{--tool-button:80px;--tool-gap:6px;--kj-name:14px!important;--kj-inset:7px!important}}
  [data-tool-header] #kjSwitch svg{width:16px!important;height:16px!important;display:block!important}
  @media(max-width:560px){[data-tool-header] #kjSwitch svg{display:none!important}}
- [data-tool-header] [data-flow] .kjFlow{position:absolute!important;inset:0!important;overflow:hidden!important;pointer-events:none;background:transparent!important}
- [data-tool-header] [data-flow] .kjFlow>i{position:absolute;inset:0 auto 0 0;width:var(--done);background:linear-gradient(90deg,#23bcff33,#71eaff66)!important;mask-image:none!important;transition:width .42s}
- [data-tool-header] [data-flow] .kjFlow>i::after{content:''!important;position:absolute;inset:auto 0 0;height:3px;background:#abf5ff}
+ [data-tool-header] [data-flow]{background:transparent!important;isolation:isolate;position:relative}
+ [data-tool-header] [data-flow] .kjFlow{z-index:-1;position:absolute!important;inset:0!important;overflow:hidden!important;pointer-events:none;background:transparent!important}
+ [data-tool-header] [data-flow] .kjFlow>i{position:absolute;inset:0 auto 0 0;width:var(--done);overflow:hidden;transition:width .42s}
+ [data-tool-header] [data-flow] .kjFlow>i::after{display:none!important}
  [data-tool-header] [data-flow] .kjFlow>b{position:absolute;inset:auto 8px 4px var(--kj-inset)!important;color:white!important;font:600 12px/15px system-ui;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ [data-tool-header] [data-flow] .kjFlow>b{z-index:1}
+ [data-tool-header] [data-flow] .kjFlow>i{mask-image:linear-gradient(to right,#000 calc(100% - min(42px,18%)),transparent)}
+ [data-tool-header] [data-flow] .kjFlow[style*="100%"]>i{mask-image:none}
  [data-tool-header] [data-flow] :is(#identity,#dvIdentity,#arcanaCharacterSummary,.kjWho){transform:translateY(-8px)!important}
  [data-tool-header] [data-flow] :is(#dvSync,#arcanaRefresh,#bannerText){display:none!important}
  @media(max-width:1100px){[data-tool-header] [data-flow] .kjFlow>b{bottom:3px!important;font:600 11px/13px system-ui}}
@@ -398,7 +428,7 @@ function refresh(){
  if(shadow&&!seen.has(r)){seen.add(r);watch(r)}
  // The analysis panel replaces its shadow children every time a plan changes.
  if(shadow&&!r.querySelector('style[data-kj-sky-style]')){
- const style=document.createElement('style');style.dataset.kjSkyStyle='';style.textContent='*{text-shadow:none!important;box-shadow:none!important}.kj-live{isolation:isolate;background-repeat:no-repeat!important;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;color:white!important}.kj-static{position:relative!important}.kj-live>canvas.kj-field{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;pointer-events:none!important;z-index:-1!important;border-radius:inherit!important;display:block!important}@media(max-width:1100px){:host(.kj-inline-plans) .plans button.pick{min-height:40px!important;max-height:44px!important;padding-block:0!important}}';r.append(style)}
+ const style=document.createElement('style');style.dataset.kjSkyStyle='';style.textContent='*{text-shadow:none!important;box-shadow:none!important}.kj-live{isolation:isolate;background-repeat:no-repeat!important;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;color:white!important}.kj-static{position:relative!important}.kj-live>canvas.kj-field{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;pointer-events:none!important;z-index:-1!important;border-radius:inherit!important;display:block!important}@media(max-width:1100px){:host(.kj-inline-plans) .plans button.pick{min-height:40px!important;max-height:44px!important;padding-block:0!important}}';style.textContent+=foldPanels;r.append(style)}
  const selected=new Set(qa(sel,r).filter(e=>!e.matches('input,img,svg,select,[data-kj-sky="off"]')));
  for(const e of qa('.kj-live',r))if(!selected.has(e)&&!automatic.has(e)){
   e.classList.remove('kj-live','kj-static');q(':scope>canvas.kj-field',e)?.remove()
