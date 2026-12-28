@@ -156,6 +156,13 @@ async function test(browser,width){
     await menu('명예의 전당');
     await p.locator('#kinojoFrameRow').getByText('필터').waitFor();
     await check();
+    // A visible shell and footer can surround a collapsed Hall content area.
+    const hall=child.locator('main > #app');
+    await hall.waitFor({state:'visible'});
+    assert.ok(await hall.evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      return Math.min(box.bottom,innerHeight)-Math.max(0,box.top)>100;
+    }), 'Hall body must occupy the visible content frame');
     await child.locator(".common-footer a").first().click();
     await p.locator("#drawerPagePanel.open").waitFor();
     await p.locator("#drawerPageCloseBtn").click();

@@ -1,3 +1,9 @@
+## Hall content frame · 2026-12-28
+
+- https://github.com/losnah513/aion2-updater-config · main base c1e6e13 · codex/hof-frame-261228 · web CSS and JS 26122812 for the Hall and admin entrypoints only. Verify with node tests/phone-rotation-browser.test.cjs. No API, app or data changes.
+- Inside the persistent player frame the Hall heading is fixed and the parent reserves both bars. Keep one content track there. Ranking keeps its own in-flow toolbar. Verify visible body height after navigation, rotation and return, including touch widths ≥1024px. Run CHROME_PATH=/path/to/chromium node tests/persistent-shell.test.cjs and node tests/hof-layout-contract.test.js. Revert the PR with its cache keys and manifest if needed.
+- [Project status and remaining verification](https://drive.google.com/file/d/1-A7btVOl2hnQ1I7S9ycK3mbSDFEg5alH/view)
+
 ## Shared account header · 2026-12-28
 
 - Web 26122811 on cabf755. The account disclosure retains existing controls and permissions. Visitor health follows the visit response, separate from the signed-in marker. Keep the unified script and stylesheet cache keys together.

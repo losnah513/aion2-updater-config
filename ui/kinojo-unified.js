@@ -107,6 +107,12 @@ const mark=()=>dirty=true;
 let geometry=true,surfaces=[];
 const reposition=()=>geometry=true;
 const ob=new MutationObserver(records=>{
+ // The guest admin gate replaces the body contents during bootstrap.
+ // Restore the original guide even if that happens mid-rotation.
+ if(!lock.isConnected&&body.querySelector(':scope > .admin-access-block')){
+  body.append(lock);
+  if(guideVisible)lock.showPopover?.();
+ }
  if(guideVisible&&lock.isConnected&&lock.showPopover&&records.some(r=>
   r.attributeName==='open'&&r.target.matches('dialog[open]'))){
   // A pending lookup can also open a modal after the phone has rotated.
