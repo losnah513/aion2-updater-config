@@ -154,6 +154,51 @@ const pet=q('#petView');
 pet?.addEventListener('load',mark);
 const petSelector='#kj-rotate i,.sky,.menu,.kj-welcome,.switch button[aria-pressed=true],.classes button[aria-pressed=true],.axes button[aria-pressed=true],.controls i:nth-child(3)';
 
+// Preserve the original controls, authorization checks and click listeners.
+function installAccountMenu(){
+ const host=q('#kinojoUserStatus'),label=q('#kinojoAuthLabel',host||document);
+ if(!host||!label||q('#kjAccountToggle',host))return;
+ const actions=document.createElement('div'),toggle=document.createElement('button');
+ actions.id='kjAccountActions';actions.hidden=true;
+ toggle.id='kjAccountToggle';toggle.type='button';
+ toggle.setAttribute('aria-controls',actions.id);
+ toggle.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11l6-6 6 6M6 19l6-6 6 6"/></svg>';
+ label.before(toggle);
+ actions.append(...qa('#kinojoMyInfoBtn,#kinojoLogoutBtn,.admin-menu-wrap',host));
+ host.append(actions);
+ const set=open=>{
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'계정 메뉴 접기':'계정 메뉴 펼치기');
+  actions.hidden=!open;
+ };
+ let previous=null;
+ const sync=()=>{
+  const name=q('.kinojo-auth-name',label);
+  const identity=label.textContent;
+  toggle.hidden=!name;
+  if(name)name.title=name.textContent;
+  if(identity!==previous)set(false);
+  previous=identity;
+ };
+ sync();
+ new MutationObserver(sync).observe(label,{childList:true});
+ toggle.onclick=()=>set(actions.hidden);
+ label.addEventListener('click',()=>{if(!toggle.hidden)toggle.click()});
+ actions.addEventListener('click',e=>{
+  if(e.target.closest('button'))queueMicrotask(()=>{
+   if(actions.contains(document.activeElement))toggle.focus();
+   set(false);
+  });
+ },true);
+ const outside=e=>{if(!actions.hidden&&!host.contains(e.target))set(false)};
+ document.addEventListener('pointerdown',outside,true);
+ document.addEventListener('focusin',outside,true);
+ window.addEventListener('blur',()=>{if(!actions.hidden)set(false)});
+ host.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!actions.hidden){e.stopPropagation();set(false);toggle.focus()}
+ });
+}
+
 function title(){
  const brand=q('.kinojo-site-name');if(!brand)return;
  const frame=q('iframe[data-kinojo-content]'),embedded=frame?.contentDocument;
@@ -200,7 +245,7 @@ if(hostFrame?.matches('iframe.kinojo-bgm-page') && picker){
 }
 const seen=new WeakSet;
 function refresh(){
- title();surfaces=[];
+ installAccountMenu();title();surfaces=[];
  const panel=q('.kinojo-home-bgm .kj-more');
  if(panel && !seen.has(panel)){
   seen.add(panel);
