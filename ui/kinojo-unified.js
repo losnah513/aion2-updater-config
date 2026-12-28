@@ -48,7 +48,7 @@ window.visualViewport?.addEventListener('resize',scheduleGuide);
 mg.addEventListener?.('change',scheduleGuide);
 document.addEventListener('visibilitychange',()=>document.hidden?suspendGuide():scheduleGuide());
 addEventListener('pagehide',suspendGuide);
-const btns='#drawerToggleBtn,#tabs[data-slider],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome:not([data-flow]),.arcana-character-entry:not([data-flow]),#dvHero:not([data-flow]),[data-tool-header] .kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
+const btns='#drawerToggleBtn,#tabs[data-slider],#kinojoCodeRequestLookupBtn,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,nav button.on .tabIcon,#dvMine,#arcanaImportOpen,#app button.blue,.kj-welcome:not([data-flow]),.arcana-character-entry:not([data-flow]),#dvHero:not([data-flow]),[data-tool-header] .kjFlow>i,.kj-more,.bgm-sky,[data-bgm-play],[data-bgm-repeat]:is([data-mode=one],[data-mode=all]),[data-bgm-more][aria-expanded=true],#kj-rotate i,#kjLogin,.kinojo-login-submit,.v3-thumb,.v3-go,.v3-chip[aria-pressed=true],.v3-seg button[aria-pressed=true],.primary,button.orbActive,.orbShortcut,.orbSwitch button[aria-pressed=true],.arcana-btn-primary,.kj-refresh-hero,.kj-refresh-track span,.kinojo-page-filter[open]>summary,#sanScope button[aria-pressed=true],#sanTeamSwitch button[aria-pressed=true],.san-forces button[aria-pressed=true],#sanctuaryManagementAddTeam:enabled,#hofMyRankingLoginBtn,.hof-table-actions .v3-btn,.kinojo-drawer-nav a.active,.admin-btn.primary,.admin-nav button.active,.admin-top-subnav button.active,.arcana-choice[aria-pressed=true],.arcana-tab.is-active,.arcana-tab.active,.kj-analysis-button,.kj-welcome button.primary,#kjChoice .kjFields>button:first-child,.kj-refresh-line>i,.orbDialog button[aria-pressed=true],.mobile-bottom-nav a.is-active,button[data-bgm-shuffle][aria-pressed=true],button[data-bgm-vocals][aria-pressed=false],button[data-bgm-like][aria-pressed=true]';
 // Filled actions opt in automatically. Explicit hooks cover panels and fills,
 // including states where the source background is a repeated texture.
 const extra=`
@@ -77,7 +77,7 @@ const extra=`
  #arcanaImportDialog:not(.is-carousel) #arcanaImportStatus:not(:empty):not(:has(.kj-refresh-card)),
  #kjExit button:last-child,.arcana-routes [aria-pressed=true] b,.plans .on i,
  .kinojo-event-notice-actions button:hover,.kinojo-event-preview-wrap footer button:hover,
- .san-v3 :is(.san-tools,.sanctuary-management-section-info) button:enabled:hover
+.san-v3 :is(.san-tools,.sanctuary-management-section-info) button:enabled:hover:not([aria-pressed],[aria-expanded])
 `;
 const actions='button,[role=button],a[href],summary,header,.bar,.bgm-band,[data-kj-sky]';
 const automatic=new Set(),recheck=new Set(),plain=new WeakMap();
@@ -274,7 +274,14 @@ if(hostFrame?.matches('iframe.kinojo-bgm-page') && picker){
 const foldPanels=`
 :host(#kjLoadout[data-kj-progress]) #summary:has(.mobileStatus){display:none!important}
 
+@media(min-width:600px) and (max-width:719px) and (max-height:750px){
+ :host(#kjLoadout) #ring .slots{grid-template-rows:repeat(8,minmax(20px,1fr));gap:1px}
+ :host(#kjLoadout) #ring .slots .compare{min-height:0;margin:0;padding-block:0}
+ :host(#kjLoadout) #ring .foot{margin-block:1px;min-height:18px;padding-block:0}
+}
 @media(min-width:720px) and (max-width:1049px) and (max-height:716px){
+ :host(#kjLoadout) #ring .ringSide{min-height:0}
+ :host(#kjLoadout) #ring .ringSide .slots .compare>*, :host(#kjLoadout) #ring .ringSide .slots .option{min-height:0;margin-block:0;padding-block:0}
  :host(#kjLoadout) #ring .ringSide .slots{grid-template-rows:repeat(8,minmax(20px,1fr));gap:1px}
  :host(#kjLoadout) #ring .ringSide .slots .compare{margin:0;padding-block:0;min-height:0}
  :host(#kjLoadout) #ring .ringSide .content{padding-block:2px}
@@ -315,6 +322,7 @@ function toolHeader(doc){
  [data-tool-header]{--kj-bar:44px!important;--kj-name:16px!important;--kj-inset:10px!important;--kj-refresh:32px!important;--tool-pad:9px;--tool-bottom:8px;--tool-gap:8px;--tool-button:96px;--kj-min-button:0px!important;--kj-icon:25px!important}
  }
  @media(max-width:560px){[data-tool-header]{--tool-button:80px;--tool-gap:6px;--kj-name:14px!important;--kj-inset:7px!important}}
+ body #distribution.line button{line-height:1!important;display:grid;place-items:center;padding:0}
  [data-tool-header] #kjSwitch svg{width:16px!important;height:16px!important;display:block!important}
  @media(max-width:560px){[data-tool-header] #kjSwitch svg{display:none!important}}
  [data-tool-header] [data-flow]{background:transparent!important;isolation:isolate;position:relative}
@@ -478,19 +486,21 @@ function refresh(){
   q(':scope>canvas.kj-field',e)?.remove();
  }
  recheck.clear();
- for(const e of automatic)if(!e.isConnected||!roots.includes(e.getRootNode()))automatic.delete(e);
+ // Stateful controls must never inherit a sampled hover or transition colour.
+ const stateful='[aria-pressed],[aria-selected],[aria-expanded],[role=tab],#kjChoice form button';
+ for(const e of automatic)if(!e.isConnected||!roots.includes(e.getRootNode())||e.matches(stateful))automatic.delete(e);
  for(const r of roots){
  const shadow=r.nodeType===11,sel=r===child?petSelector:shadow?'.actions .team-detail:enabled,.install,.install button,dialog[aria-label="설치 방법"] button,.openPlan,.plans .on i,button.primary,.actions .primary,button[aria-pressed=true],button[data-action=applyRoles],#actions .primary,#mobileNav button[aria-pressed=true],.meter>*,.rail button.on,.types button[aria-pressed=true],.compare.diff>.tag,[data-kj-sky="on"]':btns+','+extra;
  if(shadow&&!seen.has(r)){seen.add(r);watch(r)}
  // The analysis panel replaces its shadow children every time a plan changes.
  if(shadow&&!r.querySelector('style[data-kj-sky-style]')){
  const style=document.createElement('style');style.dataset.kjSkyStyle='';style.textContent='*{text-shadow:none!important;box-shadow:none!important}.kj-live{isolation:isolate;background-repeat:no-repeat!important;background-origin:border-box!important;background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--cw,100vw) var(--ch,100vh)!important;background-position:var(--cx,0px) var(--cy,0px)!important;color:white!important}.kj-static{position:relative!important}.kj-live>canvas.kj-field{position:absolute!important;inset:0!important;height:100%!important;width:100%!important;pointer-events:none!important;z-index:-1!important;border-radius:inherit!important;display:block!important}@media(max-width:1100px){:host(.kj-inline-plans) .plans button.pick{min-height:40px!important;max-height:44px!important;padding-block:0!important}}';style.textContent+=foldPanels;r.append(style)}
- const selected=new Set(qa(sel,r).filter(e=>!e.matches('input,img,svg,select,[data-kj-sky="off"]')));
+ const selected=new Set(qa(sel,r).filter(e=>!e.matches('input,img,svg,select,[data-kj-sky="off"],#kjChoice form button')));
  for(const e of qa('.kj-live',r))if(!selected.has(e)&&!automatic.has(e)){
   e.classList.remove('kj-live','kj-static');q(':scope>canvas.kj-field',e)?.remove()
  }
  if(r!==child)for(const e of qa(actions,r)){
-  if(selected.has(e)||e.closest('#tabs,#mobileNav')||e.matches('#sanWeekToggle,#sanScope button,#sanTeamSwitch button,.san-forces button,.v3-chip,.v3-seg button,.pick button,.cats button,.admin-subnav button,.admin-nav button,.legion-tree-editor-legions button,[data-bgm-more],[data-bgm-repeat],[data-bgm-shuffle],[data-bgm-like],[data-bgm-vocals]')||e.matches('[data-kj-sky="off"]'))continue;
+  if(selected.has(e)||e.matches(stateful)||e.closest('#tabs,#mobileNav')||e.matches('#sanWeekToggle,#sanScope button,#sanTeamSwitch button,.san-forces button,.v3-chip,.v3-seg button,.pick button,.cats button,.admin-subnav button,.admin-nav button,.legion-tree-editor-legions button,[data-bgm-more],[data-bgm-repeat],[data-bgm-shuffle],[data-bgm-like],[data-bgm-vocals]')||e.matches('[data-kj-sky="off"]'))continue;
   if(automatic.has(e)){selected.add(e);continue}
   const stateKey=[e.className,e.ariaPressed,e.ariaExpanded,e.ariaSelected,e.disabled,e.dataset.kjSky,e.style.background].join('|');
   if(plain.get(e)===stateKey||!e.offsetWidth||!e.offsetHeight)continue;

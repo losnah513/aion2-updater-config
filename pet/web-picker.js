@@ -33,7 +33,7 @@
   picker.close()
   const choice=doc.getElementById('kjChoice'),form=doc.getElementById('lookup')
   const banner=doc.querySelector('.kj-welcome')
-  doc.getElementById('kjChoiceTitle').textContent='캐릭터 조회'
+  KinojoLookup.bind(choice,doc.getElementById('kjSwitch'))
   const submit=form.onsubmit
   let pending
   choice.addEventListener('close',()=>{pending=null;KJLookup.flow(banner,'')})

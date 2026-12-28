@@ -1487,3 +1487,8 @@ Implementation, deployment order, compatibility and non-destructive feature roll
 - SQL516은 30일 지난 종료 세션의 접수 이벤트 **17,151행**을 정리했다. 실패 시트 큐·미완료 작업을 보존하고 후보 잔여0, 접수 이벤트 31,787→14,636행. VACUUM FULL 뒤 DB **388,500,627B**로 390,000,000B 목표보다 **1,499,373B 낮다**. SQL515~516 두 단계 순회수 50,348,032B. 사용자 결정에 따라 새 백업은 만들지 않았고 삭제 원문 복원은 보장하지 않는다.
 - PR [#466](https://github.com/losnah513/aion2-updater-config/pull/466), [#467](https://github.com/losnah513/aion2-updater-config/pull/467), [#468](https://github.com/losnah513/aion2-updater-config/pull/468)의 PGlite·CI가 통과했다. SQL517은 기록된 백업 생략을 확인하고 기존 SQL512 및 SQL514/515/516의 10분 간격 분산 cron 네 개를 활성화했다. `enabled=true`, 각각 최대50행·15초·잠금대기500ms. 설치 직후 네 작업 모두 active이며 DB 크기 readback은 위 값이다. 예약 실행 결과는 후속 관측한다.
 - 전체 원본 7일 정책은 **미완료**다. 현재 참조가 걸린 7일 초과 snapshot/payload, 관리자 상세 30일, `character_history`/`growth_reviews` 30일, 순위 직전 수치를 작은 상태로 분리해야 한다. 목표 대비 물리 용량 여유가 약1.5MB이므로 정상 수집 후 재초과할 수 있다. 다음 작업은 예약 실행과 크기를 관측하고, 현재 참조와 순위 비교값을 원본에서 분리하는 것이다. 상세 감사는 `docs/DB_RETENTION_7DAY_AUDIT_20260924.md`.
+
+## 2026-12-28 · 공통 조회창과 스크롤, 확대 제한
+- 기준 #786. 세 도구의 조회창을 통합하고 선택 잔류, 폴드 장신구 행, 성역 헤더, 페이지 여백과 곡 목록의 스크롤 영역을 조정했다. 계산·로그인·권한·조회 API는 그대로 유지한다.
+- 브라우저 확대 이벤트 제어 및 viewport 설정, 홈 화면 앱 캐시 갱신, Android 1.5.8 빌드 후보를 구분한다. Android 서명과 스토리지 배포는 별도다.
+- tests/tool-header.cjs에 직접 접속·메뉴 이동 시 조회 버튼, 확대 및 일반 휠 회귀 검사를 추가했다. 운영 검증과 실기기 확인은 별도로 기록한다.
