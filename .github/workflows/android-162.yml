@@ -50,9 +50,15 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
           which sdkmanager || ls "$ANDROID_HOME/cmdline-tools"
           sdkmanager "system-images;android-34;default;x86_64" "platforms;android-34" "emulator" >/dev/null
-          echo no | avdmanager create avd -n alert -k "system-images;android-34;default;x86_64"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --device pixel_6 -n alert -k "system-images;android-34;default;x86_64"
           sudo chown "$USER" /dev/kvm
+          emulator -list-avds | grep -x alert
           emulator -avd alert -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emu.log 2>&1 &
+          pid=$!
+          sleep 3
+          kill -0 "$pid" || { tail -20 emu.log; exit 1; }
           trap 'adb emu kill || true' EXIT
           jar="$ANDROID_HOME/platforms/android-34/android.jar"
           mkdir classes dex
