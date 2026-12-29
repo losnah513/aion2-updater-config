@@ -91,7 +91,7 @@ def native(folder):
     iget-boolean v0, p0, Linfo/kinojo/alert/Ring;->alarm:Z
     if-eqz v0, :finish
     :try_start
-    const-string v1, "running120"
+    const-string v1, "missed162"
     const/4 v2, 0x0
     invoke-virtual {p0, v1, v2}, Linfo/kinojo/alert/Ring;->note(Ljava/lang/String;Z)Landroid/app/Notification$Builder;
     move-result-object v0
@@ -99,7 +99,6 @@ def native(folder):
     invoke-virtual {v0, v1}, Landroid/app/Notification$Builder;->setSubText(Ljava/lang/CharSequence;)Landroid/app/Notification$Builder;
     invoke-virtual {v0}, Landroid/app/Notification$Builder;->build()Landroid/app/Notification;
     move-result-object v0
-    iget v1, p0, Linfo/kinojo/alert/Ring;->session:I
     :try_end
     .catch Ljava/lang/Exception; {:try_start .. :try_end} :failed
     invoke-virtual {p0}, Linfo/kinojo/alert/Ring;->finishRing()V
@@ -108,6 +107,10 @@ def native(folder):
     invoke-virtual {p0, v2}, Linfo/kinojo/alert/Ring;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
     move-result-object v2
     check-cast v2, Landroid/app/NotificationManager;
+    const-string v3, "미확인 알림"
+    const/4 v4, 0x2
+    invoke-virtual {p0, v2, v1, v3, v4}, Linfo/kinojo/alert/Ring;->channel(Landroid/app/NotificationManager;Ljava/lang/String;Ljava/lang/String;I)V
+    iget v1, p0, Linfo/kinojo/alert/Ring;->session:I
     const-string v3, "missed"
     invoke-virtual {v2, v3, v1, v0}, Landroid/app/NotificationManager;->notify(Ljava/lang/String;ILandroid/app/Notification;)V
     :notify_end
