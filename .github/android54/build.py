@@ -95,8 +95,8 @@ def native(folder):
     const/4 v2, 0x0
     invoke-virtual {p0, v1, v2}, Linfo/kinojo/alert/Ring;->note(Ljava/lang/String;Z)Landroid/app/Notification$Builder;
     move-result-object v0
-    const-string v1, "미확인 알림"
-    invoke-virtual {v0, v1}, Landroid/app/Notification$Builder;->setSubText(Ljava/lang/CharSequence;)Landroid/app/Notification$Builder;
+    const-string v3, "미확인 알림"
+    invoke-virtual {v0, v3}, Landroid/app/Notification$Builder;->setSubText(Ljava/lang/CharSequence;)Landroid/app/Notification$Builder;
     invoke-virtual {v0}, Landroid/app/Notification$Builder;->build()Landroid/app/Notification;
     move-result-object v0
     :try_end
