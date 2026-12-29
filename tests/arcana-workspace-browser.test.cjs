@@ -338,7 +338,7 @@ async function checkCharacterImport(page, root, mobile){
           s.recommendationMeta.cardRows=s.arcanaTypes.flatMap((part,i)=>
             Array.from({length:4},(_,j)=>({
               part,from:'예리한 일격 +2',to:'절단의 맹타 +2',
-              status:j<[2,0,4,0,1,n][i]?'변경':'유지'
+              status:j<[3,0,4,0,1,n][i]?'변경':'유지'
             })));
         },count);
       };
@@ -356,7 +356,7 @@ async function checkCharacterImport(page, root, mobile){
         const left=await icons.evaluateAll(items=>items.map(x=>x.getBoundingClientRect().left));
         assert.equal(left.length,6);
         assert.ok(Math.max(...left)-Math.min(...left)<1,JSON.stringify(left));
-        assert.deepEqual(await rail.locator('.crystalTotal .crystalCost b').allTextContents(),['× 50','× 100']);
+        assert.deepEqual(await rail.locator('.crystalTotal .crystalCost b').allTextContents(),['× 80','× 120']);
       }
       assert.equal(await rail.locator('.cardUsage b').textContent(),'× 80');
       assert.doesNotMatch(await rail.textContent(),/성장 포인트|새로 제작/);
@@ -368,7 +368,21 @@ async function checkCharacterImport(page, root, mobile){
       }
       await example(3);
       await rail.locator('.type').filter({hasText:'나침반'}).click();
-      assert.deepEqual(await rail.locator('.crystalCost b').allTextContents(),['× 40','× 50','× 80']);
+      assert.deepEqual(await rail.locator('.crystalCost b').allTextContents(),['× 40','× 80','× 120']);
+      await rail.locator('.type').filter({hasText:'성배'}).click();
+      assert.equal(await rail.locator('.cardUsage span').textContent(),'3개 변경');
+      assert.equal(await rail.locator('.cardUsage b').textContent(),'× 40');
+      await rail.locator('.type').filter({hasText:'종'}).click();
+      assert.equal(await rail.locator('.cardUsage b').textContent(),'× 0');
+      await page.evaluate(()=>{
+        for(const part of ['성배','거울','천칭']){
+          const rows=ArcanaApp.state.recommendationMeta.cardRows.filter(row=>row.part===part);
+          Object.assign(rows[0],{status:'자유 선택',to:'—'});
+        }
+      });
+      await rail.locator('.type').filter({hasText:'천칭'}).click();
+      assert.deepEqual(await rail.locator('.crystalCost b').allTextContents(),['× 60','× 70','× 90']);
+      await rail.locator('.type').filter({hasText:'종'}).click();
       await example(0);
       await page.evaluate(()=>{
         const a=ArcanaApp, names=a.state.importedCharacter.equipped.cardNames;
@@ -378,7 +392,7 @@ async function checkCharacterImport(page, root, mobile){
       });
       await rail.locator('.type').filter({hasText:'천칭'}).click();
       assert.equal(await rail.locator('.cardUsage span').textContent(),'0개 변경');
-      assert.deepEqual(await rail.locator('.crystalCost b').allTextContents(),['× 80','× 80','× 100']);
+      assert.deepEqual(await rail.locator('.crystalCost b').allTextContents(),['× 80','× 80','× 120']);
       await rail.locator('.type').filter({hasText:'거울'}).click();
       assert.equal(await rail.locator('.cardUsage b').textContent(),'× 40');
       await page.evaluate(()=>{
