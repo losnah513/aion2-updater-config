@@ -32,10 +32,10 @@ def native(folder):
     # every second, so scheduling inside checkMode would keep extending it.
     ring = folder/'smali_classes2/info/kinojo/alert/Ring.smali'
     owner = 'Linfo/kinojo/alert/Ring'
-    finish = owner + '$ExternalSyntheticLambda3;'
+    finish = owner + '$$ExternalSyntheticLambda3;'
     handler = 'Landroid/os/Handler;'
     source = ring.read_text('utf8')
-    callback = (ring.parent/'Ring$ExternalSyntheticLambda3.smali').read_text()
+    callback = (ring.parent/'Ring$$ExternalSyntheticLambda3.smali').read_text()
     if owner + ';->finishRing()V' not in callback:
         raise ValueError('Unexpected end-of-session callback')
     for method in ('clear()V', 'acknowledge(Z)V'):
