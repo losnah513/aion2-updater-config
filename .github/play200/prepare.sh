@@ -4,7 +4,8 @@ mkdir -p "$PLAY_TOOLS"
 cd "$PLAY_TOOLS"
 release=https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release
 fetch() {
-  curl -A 'KINOJO Android Mobile release QA' -fsSL --retry 3 --max-time 180 "$2" -o "$1"
+  echo "Fetching $1"
+  curl -A 'KINOJO Android Mobile release QA' -fsSL --retry 3 --retry-all-errors --max-time 180 "$2" -o "$1"
 }
 fetch direct.apk "$release?download=android&edition=next"
 fetch 38.apk "$release?download=android&edition=next&baseline=38"
