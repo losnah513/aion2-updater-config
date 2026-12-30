@@ -371,8 +371,9 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const items=dialog.locator('[data-bgm-track]');
       assert.equal(await items.count(),tracks.length);
       const readButton=dialog.locator('[data-bgm-read]').first();
+      await dialog.evaluate(el=>Promise.allSettled(el.getAnimations().map(animation=>animation.finished)));
       const rect=await readButton.boundingBox();
-      assert.ok(rect.width>=44 && rect.height>=44 && rect.x+rect.width<=width);
+      assert.ok(rect.width>=44 && rect.height>=44 && rect.x+rect.width<=width,JSON.stringify({width,rect}));
       assert.equal(await dialog.locator('[data-bgm-read]:disabled').count(),2);
       const currentRow=dialog.locator('[data-bgm-track][aria-current]');
       assert.equal(await currentRow.getAttribute('aria-label'),await title.textContent());
