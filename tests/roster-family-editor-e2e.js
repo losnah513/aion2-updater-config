@@ -8,8 +8,12 @@ const root=path.resolve(__dirname,'..');
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{for(const width of [1440,701,600,390,320]){
   const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<=600});await isolatePlaywrightPage(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  
+  // Only the local server and the explicit roster response participate in this fixture.
+  const origin='http://127.0.0.1:'+server.address().port;
+  await page.context().route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   await page.route('**/rest/v1/rpc/kinojo_web_roster_*',r=>r.fulfill({json:{contractVersion:465,items:[],total:0,nextCursor:null,legions:['깡','낮','밤','키나노동조합']}}));
-  await page.goto('http://127.0.0.1:'+server.address().port+(width<1000?'/m':'')+'/legion-roster/',{waitUntil:'networkidle'});
+  await page.goto(origin+(width<1000?'/m':'')+'/legion-roster/',{waitUntil:'domcontentloaded'});
   assert.equal(await page.locator('#rosterFamilyEdit').isVisible(),false);
   await page.evaluate(()=>{
    window.KinojoAuth.getAccount=()=>({canManage:true});window.dispatchEvent(new Event('kinojo:auth-changed'));
