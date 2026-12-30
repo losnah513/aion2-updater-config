@@ -42,6 +42,31 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
         'utf8',
       ),
     );
+  // Exercise priority and rollback in isolation, before realtime event counts.
+  const priority = folder => db.exec(require('fs').readFileSync(
+    __dirname + '/../supabase/' + folder + '/20261230010000_bgm_priority.sql', 'utf8'));
+  const second = id.slice(0,-1)+'2', third = id.slice(0,-1)+'3';
+  await db.exec("begin; alter table private.kinojo_home_bgm add column bytes integer; " +
+    "update private.kinojo_home_bgm set sort_order=7,created_at='2026-01-01'; " +
+    "insert into private.kinojo_home_bgm(id,state,sort_order,created_at) values('" + second + "','READY',7,'2026-01-02'); " +
+    "update private.kinojo_bgm_library set data=jsonb_set(data,'{tracks,"+second+"}',data->'tracks'->'"+id+"');");
+  await priority('migrations');
+  const rpc = async (action, track={}) => (await db.query(
+    "select public.kinojo_home_bgm_v1($1,'local',$2) as result", [action,JSON.stringify(track)])).rows[0].result;
+  for (const key of ['tracks','library'])
+    assert.deepEqual((await rpc('playlist'))[key].map(t=>t.id),[second,id]);
+  assert.deepEqual((await rpc('list')).tracks.map(t=>t.sort_order),[2,1]);
+  await db.exec('savepoint before_manual');
+  assert.equal((await rpc('reserve',{id:third,title:'new',extension:'mp3',bytes:42})).track.sort_order,3);
+  await db.exec('rollback to before_manual; update private.kinojo_home_bgm set sort_order=2');
+  assert.equal((await rpc('list')).tracks[0].id,second);
+  await db.exec("update private.kinojo_home_bgm set sort_order=9999 where id='"+id+"'");
+  assert.equal((await rpc('playlist')).tracks[0].id,id);
+  assert.equal((await rpc('reserve',{id:third,title:'new',extension:'mp3',bytes:42})).track.sort_order,3);
+  await db.exec('rollback to before_manual');
+  await priority('rollbacks');
+  assert.deepEqual((await rpc('list')).tracks.map(t=>t.sort_order),[7,7]);
+  await db.exec('rollback');
   await realtime('migrations');
   const events = async () => (await db.query('select * from realtime.messages')).rows;
   await db.exec(`update private.kinojo_home_bgm set play_count=12,like_count=8;
