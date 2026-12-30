@@ -1,3 +1,14 @@
+## 공개 웹 첫 화면 · 2026-12-30
+
+- [PR #799](https://github.com/losnah513/aion2-updater-config/pull/799) · 기준 main f7887c4a · codex/first-paint-layout · 웹 자산 paint=26123001
+- 공개 HTML 17곳에서 제목·본문·필터를 최종 위치에 배치했다. 공통 스크립트는 시간, 필터 동작과 배너를 연결한다. 이전 보조 메뉴 이동과 페이지 전체 로딩 처리를 제거했다. 데이터베이스·앱 변경은 없다.
+- 로컬 Chrome에서 111개 화면의 주요 요소 위치와 크기가 일치했다. 회귀 검사는 Playwright와 Chrome을 준비하고 CHROME_PATH를 설정한 뒤 저장소 루트에서 실행한다.
+  - node tests/first-paint-browser.test.cjs
+  - node tests/persistent-shell.test.cjs
+  - node tests/legion-roster-interaction-e2e.js
+  - node tests/sanctuary-public-v3-browser.test.cjs
+- 배포 시 GitHub Pages 성공 후 전용 계정으로 직접 진입 및 메뉴 전환을 대조한다. 배포 전에도 간헐적인 데이터 요청 오류가 있어 데이터 표시를 별도로 확인한다. 새 레이아웃 회귀 시 PR 단위로 HTML·공통 자산을 함께 되돌린다. 최종 운영 결과는 [초기 로딩 프로젝트 로그](https://drive.google.com/file/d/18WissdEj0Ew_1WRA3pQle0kIFyfxTrhy/view) 참조.
+
 ## UI 변경 전후 비교 · 2026-12-28
 
 - 수정 전 운영 버전과 마지막으로 승인된 화면을 구분해 보관한다. 같은 데이터·로그인 상태·배율·브라우저 표시 영역·방향·선택 탭으로 변경 전후를 캡처한다. 기록에는 버전, 기기 또는 모의 환경, 진입 경로를 남긴다.
