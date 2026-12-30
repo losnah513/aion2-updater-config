@@ -66,6 +66,32 @@
     return body;
   }
 
+  // Server owns the allowlist and supplies all credential parameters.
+  const memberReads = new Set([
+    'kinojo_web_get_dashboard',
+    'kinojo_web_get_hof_display_v301',
+    'kinojo_web_get_hof_family_rankings_v541',
+    'kinojo_web_get_legion_ranking',
+    'kinojo_web_get_legion_tree',
+    'kinojo_web_get_my_hof_ranking_v329',
+    'kinojo_web_get_my_sanctuary_topbar',
+    'kinojo_web_get_sanctuary_master',
+    'kinojo_web_get_sanctuary_operation_overview_member_251',
+    'kinojo_web_get_sanctuary_schedule_calendar_262',
+    'kinojo_web_get_sanctuary_schedule_day_262',
+    'kinojo_web_get_sanctuary_v376',
+    'kinojo_web_get_sanctuary_waitlist_recommendations_v318',
+    'kinojo_web_get_sanctuary_waitlist_v315',
+    'kinojo_web_legion_tree_server_reference_v372',
+    'kinojo_web_roster_family_v465',
+    'kinojo_web_roster_images_v467',
+    'kinojo_web_roster_list_v465',
+    'kinojo_web_character_summary_v548',
+    'kinojo_web_character_profile_effective_v342',
+    'kinojo_character_daevanion_detail_v307',
+    'kinojo_character_skill_overview_v415',
+    'kinojo_character_equipped_titles_v466',
+  ]);
   // Only repeat known read-only projections after a failed transaction.
   const retryableReads=new Set([
     'kinojo_web_get_legion_ranking','kinojo_web_get_hof_display_v301',
@@ -94,15 +120,31 @@
 
   async function sendRpc(fn, params, options){
     const cfg = await ensureConfig();
-    const {res,text}=await fetchText(buildRpcUrl(cfg, fn), {
+    const restricted = memberReads.has(fn);
+    const sessionToken = restricted ? currentServerSessionToken() : '';
+    if (restricted && !sessionToken) throw Object.assign(new Error('로그인이 필요합니다.'),{status:401});
+    let payload = sessionScopedParams(fn, params);
+    if (restricted) {
+      delete payload.p_pass_key;
+      delete payload.p_credential;
+      payload = {operation:fn,params:payload,sessionToken};
+    }
+    const endpoint = restricted ? cfg.url+'/functions/v1/kinojo-member-read' : buildRpcUrl(cfg, fn);
+    const {res,text}=await fetchText(endpoint, {
       method:'POST',
-      headers:Object.assign(headers(cfg), { Prefer:'return=representation' }),
-      body:JSON.stringify(sessionScopedParams(fn, params)),
+      headers:restricted ? headers(cfg) : Object.assign(headers(cfg), { Prefer:'return=representation' }),
+      body:JSON.stringify(payload),
       cache:'no-store'
     },Object.assign({timeoutMs:fn==='kinojo_web_get_notices'?8000:30000},options));
     let data = null;
     if(text){
       try{ data = JSON.parse(text); }catch(_err){ data = text; }
+    }
+    if (restricted && currentServerSessionToken() !== sessionToken) {
+      throw Object.assign(new Error('로그인 상태가 변경되었습니다.'),{status:401});
+    }
+    if (restricted && res.status===401 && data?.code==='SESSION_TOKEN_INVALID') {
+      window.KinojoAuth?.clearSession('server_session_rejected');
     }
     if(!res.ok){
       const error=new Error(data && (data.message || data.details || data.hint) || ('HTTP ' + res.status));

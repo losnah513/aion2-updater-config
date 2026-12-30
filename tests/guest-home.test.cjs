@@ -15,7 +15,7 @@ async function setup(browser,type){
  p.on('pageerror',err=>errors.push(err.message));
  let identity;
  const replies=async r=>{
-  const req=r.request(),url=new URL(req.url()),k=url.pathname;
+  const req=r.request(),url=new URL(req.url());let k=url.pathname;
   const json=data=>r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}});
   if(req.method()==='OPTIONS')return r.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'}});
   if(url.origin===origin){
@@ -24,6 +24,13 @@ async function setup(browser,type){
    if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return r.fulfill({path:file});
    return r.fulfill({status:404,body:''});
   }
+  if (k.endsWith('/kinojo-member-read')) {
+   const body=req.postDataJSON();
+   assert(identity && body.sessionToken===identity);
+   assert(!('p_pass_key' in body.params || 'p_credential' in body.params));
+   k='/member/'+body.operation;
+  }
+  if(k.includes('/rest/v1/rpc/kinojo_web_get_') && /hof|legion|sanctuary/.test(k))errors.push('unexpected legacy read');
   requests.push(k);
   if(k.endsWith('/kj_aion_feed')){
    const now=new Date().toISOString();
@@ -97,8 +104,15 @@ async function run(browser,type){
   await p.click('#drawerToggleBtn');await p.waitForSelector('#sideDrawer.open');await p.keyboard.press('Escape');await pause(300);
   if(!member)assert(!requests.some(k=>/hof_display|sanctuary|legion_ranking/.test(k)),requests.join(','));
  }
+ await p.evaluate(()=>{
+   localStorage.setItem('kinojo_ranking_last_good_fixture','private');
+   sessionStorage.setItem('kinojo_cache_roster:fixture','private');
+   localStorage.setItem('kinojo_bgm_fixture','preserve');
+ });
  await p.click('#kjAccountToggle');await p.click('#kinojoLogoutBtn');
  await inspect(p,false);
+ assert.deepEqual(await p.evaluate(()=>[localStorage.getItem('kinojo_ranking_last_good_fixture'),
+   sessionStorage.getItem('kinojo_cache_roster:fixture'),localStorage.getItem('kinojo_bgm_fixture')]),[null,null,'preserve']);
  await login(p);await inspect(p,true);
  await p.reload();await p.waitForSelector('#homeRecords tr');await inspect(p,true);
  revoke();await p.goto(home+'hof/');await p.waitForURL(home);await p.waitForSelector('.guest-home');

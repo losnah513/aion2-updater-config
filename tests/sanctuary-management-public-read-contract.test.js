@@ -34,24 +34,11 @@ for(const signature of [
 assert.equal(migration.includes('kinojo_sm_actor_v412'),false,'public read must not resolve a viewer account');
 assert.doesNotMatch(migration,/kws_[A-Za-z0-9_-]{20,}/,'public read migration must never contain a session credential');
 
-for(const token of [
-  'PUBLIC_SANCTUARY_READ',
-  'if(!credential){',
-  'kinojo_sanctuary_management_public_bootstrap_v456',
-  'kinojo_sanctuary_management_public_month_v454',
-  'return failure(request,"SESSION_TOKEN_INVALID"',
-])assert.ok(edge.includes(token),`Edge public-read boundary missing ${token}`);
-assert.ok(feature.includes('sessionToken:optionalServerSessionCredential()'),'public reads must accept an empty browser credential');
-assert.ok(feature.includes('sessionToken:currentServerSessionCredential()'),'mutating methods must keep the strict browser credential gate');
-
-for(const token of [
-  'const publicRead=data.publicRead===true',
-  '성역 팀과 일정을 공개 보기로 표시합니다.',
-  '공개된 팀·포스·월간 일정을 불러옵니다.',
-  'if(!bootstrapData||backgroundCheckActive||document.hidden)return;',
-  'function handleAuthChanged()',
-])assert.ok(client.includes(token),`public Sanctuary client behavior missing ${token}`);
-assert.equal(client.includes("setAccess('denied','로그인이 필요합니다.'"),false,'guest load must not stop at the old login wall');
+assert.doesNotMatch(edge,/kinojo_sanctuary_management_public_/);
+assert.ok(edge.includes('if(!credential)return failure(request,"SESSION_TOKEN_REQUIRED"'));
+assert.ok(edge.includes('kinojo_web_session_validate_v320'));
+assert.ok(feature.includes('sessionToken:currentServerSessionCredential()'));
+assert.ok(client.includes("if(data.publicRead===true)throw"));
 assert.ok(commonUi.includes('const canOpenSanctuaryManagement=loggedIn'),'Web navigation requires a confirmed member, independently of public API projections');
 assert.ok(workflow.includes('node tests/sanctuary-management-public-read-contract.test.js'),'public read test is not wired into CI');
 
@@ -93,11 +80,6 @@ const context={
 };
 vm.runInNewContext(client,context,{filename:'sanctuary-management/js/sanctuary-management.js'});
 
-context.window.KinojoSanctuaryManagementData.bootstrap().then(data=>{
-  assert.equal(data.publicRead,true);
-  assert.equal(data.writeEnabled,false);
-  assert.equal(data.teams.length,1);
-  assert.equal(data.teams[0].forces[0].creatorMemberId,0);
-  assert.equal(data.teams[0].forces[0].canSupport,false);
-  console.log('KINOJO Sanctuary public read without login contract: PASS');
+assert.rejects(context.window.KinojoSanctuaryManagementData.bootstrap(),/로그인이 필요합니다/).then(()=>{
+  console.log('Sanctuary rejects the retired guest response');
 }).catch(error=>{console.error(error);process.exitCode=1;});

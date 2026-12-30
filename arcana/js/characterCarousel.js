@@ -1,7 +1,9 @@
 window.ArcanaApp = window.ArcanaApp || {};
 
 ArcanaApp.characterCarousel = {
-  preview: new URLSearchParams(location.search).get('picker') === 'preview',
+  // The shared app importer must always request login on the web.
+  preview: false,
+  async publicProfiles() { return []; },
 
   // Representative colors sampled from the site's colored class icons.
   colors: {
@@ -15,18 +17,6 @@ ArcanaApp.characterCarousel = {
     if (value >= 1000000) return (value / 1000000).toFixed(3) + 'M';
     // Keep values just below a million from rounding up to 1000.0K.
     return Math.min(999.9, value / 1000).toFixed(1) + 'K';
-  },
-
-  async publicProfiles() {
-    const data = await window.KinojoSupabaseRpcCore.rpc('kinojo_web_get_legion_ranking',{
-      p_page:1, p_page_size:5, p_include_subs:false, p_class_name:'전체', p_search:''
-    },{timeoutMs:8000});
-    return (data.pveItems || []).slice(0,5).map(row=>({
-      characterName:row.character_name, className:row.class_name, serverName:row.server_name,
-      displayItemLevel:row.pve_item_level, displayCombatPower:row.pve_power_total ?? row.rank_power,
-      effectiveProfileImageUrl:row.profileImageUrl || row.profile_image_url,
-      officialProfileImageUrl:row.officialProfileImageUrl
-    })).filter(row=>row.officialProfileImageUrl || row.effectiveProfileImageUrl);
   },
 
   async members(importer,token) {

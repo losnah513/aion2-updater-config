@@ -1,3 +1,4 @@
+import {memberImages} from "../_shared/member-images.ts";
 const S = "kinojo-member-profile",
   V = "2.7",
   DB = "375",
@@ -111,8 +112,8 @@ function hdr(r) {
     "x-kinojo-edited-image-pixel-contract": PIX,
   };
 }
-const out = (r, b, s = 200) =>
-  new Response(JSON.stringify(b), { status: s, headers: hdr(r) });
+const out = async (r, b, s = 200) =>
+  new Response(JSON.stringify(s===200 ? await memberImages(b,ctx) : b), { status: s, headers: hdr(r) });
 async function rpc(n, b) {
   const { url, key } = ctx(),
     res = await fetch(`${url}/rest/v1/rpc/${n}`, {

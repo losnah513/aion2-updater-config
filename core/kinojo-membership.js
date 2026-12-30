@@ -16,7 +16,30 @@
   function hide() {
     if (shield) shield.disabled = false;
   }
+  // Do not touch BGM preferences, simulator settings, or unrelated app storage.
+  const memberKeys = [
+    'kinojo_hall_summary_', 'kinojo_hall_personal_', 'kinojo_ranking_last_good_',
+    'kinojo_cache_ranking::', 'kinojo_cache_roster:', 'kinojo:legion-tree:',
+    'kinojo_sanctuary_master_', 'kinojo_cache_sanctuary:', 'kinojo_cache_hall:'
+  ];
+  function purge() {
+    for (const area of ['sessionStorage','localStorage']) {
+      try {
+        const storage = window[area];
+        for (let i = storage.length - 1; i >= 0; --i) {
+          const name = storage.key(i);
+          if (name && memberKeys.some(prefix=>name.startsWith(prefix))) storage.removeItem(name);
+        }
+      } catch { /* Storage can be disabled. */ }
+    }
+    for (const prefix of ['roster:', 'ranking::', 'sanctuary:', 'hall:']) {
+      window.KinojoCache?.clear(prefix);
+    }
+  }
+  // Discard snapshots from earlier releases before page scripts can restore them.
+  purge();
   function clear() {
+    purge();
     const changed = !!verified;
     verified = '';
     hide();
@@ -30,6 +53,7 @@
   function confirmed(session) {
     if (leaving || !session?.serverSession || !session.token || stored() !== session.token) return;
     const changed = verified !== session.token;
+    if (changed) purge();
     verified = session.token;
     if (shield && !shield.disabled) {
       shield.disabled = true;

@@ -281,7 +281,8 @@
       throw new Error('성역 관리 Server 계약 버전이 일치하지 않습니다.');
     }
     if(!Array.isArray(data.sanctuaries)||!Array.isArray(data.teams))throw new Error('성역 관리 Server 데이터 형식이 올바르지 않습니다.');
-    const publicRead=data.publicRead===true;
+    if(data.publicRead===true)throw new Error('로그인이 필요합니다.');
+    const publicRead=false;
     const sourceRollout=data.rollout&&typeof data.rollout==='object'&&!Array.isArray(data.rollout)?data.rollout:{};
     const rollout={
       mode:value(sourceRollout.mode).toUpperCase(),
@@ -1871,9 +1872,7 @@
     else if(workspace)renderWeek();
     byId('sanctuaryManagementContent').hidden=false;
     if(data.readEnabled){
-      if(data.publicRead){
-        setAccess('ready','성역 팀과 일정을 공개 보기로 표시합니다.','팀·포스·일정은 로그인 없이 볼 수 있습니다. 팀 생성·지원·편집은 로그인 후 사용할 수 있습니다.');
-      }else if(data.rollout.mode==='PILOT'&&data.writeEnabled){
+      if(data.rollout.mode==='PILOT'&&data.writeEnabled){
         setAccess('ready','성역 시험 운영이 활성화되었습니다.','승인된 시험 사용자로 팀 생성·참여·편집·해산을 검수할 수 있습니다.');
       }else if(data.rollout.mode==='PILOT'){
         setAccess('ready','성역 관리 시험 운영을 읽기 전용으로 확인할 수 있습니다.','신규 쓰기는 승인된 시험 사용자만 사용할 수 있습니다. 기존 성역·스케줄 이용에는 영향이 없습니다.');
@@ -1919,6 +1918,7 @@
     if(bootstrapData&&next===currentAuthProjection){checkForUpdates();return;}
     if(pendingBootstrap?.sequence===requestSequence && next===currentAuthProjection &&
        pendingBootstrap.token===bootstrapToken())return;
+    bootstrapCache.clear();
     currentAuthProjection=next;
     load();
   }
@@ -1950,7 +1950,8 @@
     byId('sanctuaryManagementScopeShell').hidden=true;
     byId('sanctuaryManagementStatusShell').hidden=true;
     byId('sanctuaryManagementContract').textContent='API 계약 확인 중';
-    setAccess('loading','Server 성역 데이터를 확인하고 있습니다.',auth.loggedIn?'로그인 이용자의 팀·포스·지원 데이터를 불러옵니다.':'공개된 팀·포스·월간 일정을 불러옵니다.');
+    if(!auth.loggedIn){setAccess('denied','로그인이 필요합니다.','로그인 후 다시 확인해 주세요.');return;}
+    setAccess('loading','Server 성역 데이터를 확인하고 있습니다.','로그인 이용자의 팀·포스·지원 데이터를 불러옵니다.');
     try{
       pendingBootstrap={sequence,token:bootstrapToken()};
       const data=await ServerAdapter.bootstrap(requestedSanctuary()||selectedSanctuary);

@@ -1,3 +1,4 @@
+import {memberImages} from "../_shared/member-images.ts";
 declare const Deno:{env:{get(name:string):string|undefined};serve(handler:(request:Request)=>Response|Promise<Response>):void};
 const SERVICE="sanctuary-management";
 const API_VERSION="2.6";
@@ -22,7 +23,7 @@ function originAllowed(request:Request){const origin=text(request.headers.get("o
 function headers(request:Request):HeadersInit{const origin=text(request.headers.get("origin"),300);const result:Record<string,string>={"access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"authorization, apikey, content-type, x-client-info, idempotency-key","access-control-expose-headers":"X-Kinojo-Request-Id, X-Kinojo-Sanctuary-Contract","access-control-max-age":"600","cache-control":"private, no-store","content-type":"application/json; charset=utf-8",vary:"Origin","x-content-type-options":"nosniff","x-kinojo-sanctuary-contract":DATABASE_CONTRACT,"x-kinojo-request-id":crypto.randomUUID()};if(origin&&originAllowed(request))result["access-control-allow-origin"]=origin;return result;}
 // EDGE_CONTRACT_AUTHORITY: DB RPC payloads can retain legacy apiVersion/schemaVersion values.
 // Always spread body first and write Edge-owned service/API/database/schema fields last; reversing this order caused the 2026-08-28 production contract mismatch.
-function response(request:Request,body:JsonObject,status=200){const apiVersion=teamEditorRequests.has(request)?API_VERSION:modernRequests.has(request)?"2.5":"2.4",databaseContract=teamEditorRequests.has(request)?DATABASE_CONTRACT:modernRequests.has(request)?"480":"458";return new Response(JSON.stringify({...body,service:SERVICE,apiVersion,databaseContract,schemaVersion:Number(databaseContract),availableContract:DATABASE_CONTRACT}),{status,headers:headers(request)});}
+async function response(request:Request,body:JsonObject,status=200){if(status===200)await memberImages(body,context);const apiVersion=teamEditorRequests.has(request)?API_VERSION:modernRequests.has(request)?"2.5":"2.4",databaseContract=teamEditorRequests.has(request)?DATABASE_CONTRACT:modernRequests.has(request)?"480":"458";return new Response(JSON.stringify({...body,service:SERVICE,apiVersion,databaseContract,schemaVersion:Number(databaseContract),availableContract:DATABASE_CONTRACT}),{status,headers:headers(request)});}
 function failure(request:Request,code:string,message:string,status=400,detail?:unknown){return response(request,{ok:false,code,message,...(detail===undefined?{}:{detail})},status);}
 function context(){const url=text(Deno.env.get("SUPABASE_URL"),500).replace(/\/$/,"");let key=text(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),2200);if(!key){try{key=text(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}")?.default,2200);}catch{key="";}}if(!url||!key)throw new Error("SERVER_NOT_CONFIGURED");return{url,key};}
 async function rpc(name:string,payload:JsonObject){const{url,key}=context();const result=await fetch(`${url}/rest/v1/rpc/${name}`,{method:"POST",headers:{apikey:key,authorization:`Bearer ${key}`,"content-type":"application/json","x-client-info":`${SERVICE}/${API_VERSION}`},body:JSON.stringify(payload)});const raw=await result.text();let data:unknown={};try{data=raw?JSON.parse(raw):{};}catch{data={};}if(!result.ok){const detail=object(data);const error=new Error(text(detail?.message,500)||"성역 관리 요청을 처리하지 못했습니다.");error.name=result.status===409?"CONFLICT":"RPC_FAILED";throw error;}return object(data)||{};}
@@ -59,14 +60,10 @@ async function slotCharacterSearch(request:Request,body:JsonObject,credential:st
 
 Deno.serve(async(request:Request)=>{if(!originAllowed(request))return failure(request,"ORIGIN_NOT_ALLOWED","허용되지 않은 요청 출처입니다.",403);if(request.method==="OPTIONS")return new Response(null,{status:204,headers:headers(request)});if(request.method==="GET"){try{return response(request,{...(await rpc("kinojo_sanctuary_management_rollout_state_v446",{})),status:"ready",actions:Array.from(ACTIONS)});}catch{return failure(request,"HEALTH_DEPENDENCY_FAILED","성역 관리 Server 상태를 확인하지 못했습니다.",503);}}if(request.method!=="POST")return failure(request,"METHOD_NOT_ALLOWED","허용되지 않은 요청 방식입니다.",405);if(!text(request.headers.get("content-type"),100).toLowerCase().includes("application/json"))return failure(request,"JSON_REQUIRED","JSON 요청만 허용됩니다.",415);if(Number(request.headers.get("content-length")||0)>65536)return failure(request,"REQUEST_TOO_LARGE","요청 데이터가 너무 큽니다.",413);let body:JsonObject;try{body=object(await request.json())||{};}catch{return failure(request,"JSON_INVALID","요청 내용을 확인해 주세요.");}if(Number(body.clientContract)===480)modernRequests.add(request);if(Number(body.clientContract)===554)teamEditorRequests.add(request);const action=text(body.action,40).toLowerCase();if(!ACTIONS.has(action))return failure(request,"ACTION_INVALID","지원하지 않는 성역 관리 작업입니다.");const credential=sessionFrom(request,body);
   try{
-    // PUBLIC_SANCTUARY_READ: only non-mutating read models accept a
-    // missing KINOJO session. All commands, support and management paths keep
-    // the existing authenticated authorization and per-team permission checks.
-    if(!credential){
-      if(action==="bootstrap"){const sanctuaryCode=text(body.sanctuaryCode,40);return response(request,await rpc("kinojo_sanctuary_management_public_bootstrap_v456",{p_sanctuary_code:sanctuaryCode||null}));}
-      if(action==="revision"){const sanctuaryCode=text(body.sanctuaryCode,40);return response(request,await rpc("kinojo_sanctuary_management_public_revision_v456",{p_sanctuary_code:sanctuaryCode||null}));}
-      if(action==="month"){const month=text(body.month,10);if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))return failure(request,"MONTH_INVALID","조회할 월을 YYYY-MM 형식으로 선택해 주세요.");return response(request,await rpc("kinojo_sanctuary_management_public_month_v454",{p_month:`${month}-01`}));}
-      return failure(request,"SESSION_TOKEN_INVALID","로그인 세션을 다시 확인해 주세요.",401);
+    if(!credential)return failure(request,"SESSION_TOKEN_REQUIRED","로그인이 필요합니다.",401);
+    if(["bootstrap","revision","month"].includes(action)){
+      const check=await rpc("kinojo_web_session_validate_v320",{p_session_token:credential,p_touch:false});
+      if(check.ok!==true)return failure(request,"SESSION_TOKEN_INVALID","로그인을 다시 확인해 주세요.",401);
     }
     if(WRITE_ACTIONS.has(action))await assertWrite(credential,action);
     if(action==="bootstrap"){const sanctuaryCode=text(body.sanctuaryCode,40);return response(request,await rpc("kinojo_sanctuary_management_bootstrap_v2",{p_credential:credential,p_sanctuary_code:sanctuaryCode||null}));}
