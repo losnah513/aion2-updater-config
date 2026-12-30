@@ -43,6 +43,9 @@ async function snapshot(page){
   await markPuppeteerPage(page);
     await page.setViewport({width:1440,height:1000,deviceScaleFactor:1});
     await page.setRequestInterception(true);
+    let firstMain=true;
+    const responses=[];
+    page.on('response',r=>{if(r.url().includes(EDGE_PATH))responses.push(r.status())});
     page.on('request',request=>{
     if(interceptPuppeteerVisit(request))return;
       if(FIXTURE&&request.url().includes(EDGE_PATH)&&request.method()==='OPTIONS'){
@@ -55,7 +58,9 @@ async function snapshot(page){
           setTimeout(()=>request.respond({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','cache-control':'no-store','etag':'W/"first-paint-e2e"'},body:JSON.stringify(body)}).catch(()=>{}),2500);
           return;
         }
-        setTimeout(()=>request.continue().catch(()=>{}),2500);
+        // Apply the simulated delay to the initial request only.
+        if(firstMain){firstMain=false;setTimeout(()=>request.continue().catch(()=>{}),2500)}
+        else request.continue().catch(()=>{});
         return;
       }
       request.continue().catch(()=>{});
@@ -70,7 +75,8 @@ async function snapshot(page){
     assert.equal(pending.pending,true,'pending state class');
     assert.equal(pending.ariaBusy,'true','pending accessibility state');
 
-    await page.waitForFunction(()=>window.KinojoBannerRuntime?.peekManifest?.('HOME','MAIN')!==null,{timeout:20000});
+    await page.waitForFunction(()=>!!window.KinojoBannerRuntime?.peekManifest?.('HOME','MAIN'),{timeout:20000})
+      .catch(error=>{throw new Error('HOME MAIN Manifest not ready. HTTP '+responses.join(', '),{cause:error})});
     const manifest=await page.evaluate(()=>window.KinojoBannerRuntime.peekManifest('HOME','MAIN'));
     if(manifest.active){
       await page.waitForFunction(()=>!document.querySelector('.kinojo-main-banner')?.classList.contains('is-manifest-pending'),{timeout:10000});

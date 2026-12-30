@@ -105,3 +105,9 @@ for entry in ("arcana/index.html", "m/sanctuary/index.html", "arcana/js/characte
     after = git("show", f"{WEB_RENDER}:{entry}")
     assert without_web_render(entry, after) == before
     assert without_web_render(entry, b"future\n" + after) == b"future\n" + before
+
+for entry, blob in WEB_READ_BLOBS.items():
+    baseline = git("show", f"6eedcaa1:{entry}")
+    web = git("show", blob)
+    assert without_web_reads(entry, web) == baseline
+    assert without_web_reads(entry, b"future\n" + web) == b"future\n" + baseline

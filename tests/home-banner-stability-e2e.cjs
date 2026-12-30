@@ -80,6 +80,10 @@ async function trace(page){
      await page.locator('#kinojo-main-banner-image').hover();
      await page.waitForTimeout(3800);
      await page.mouse.move(0,0);await page.waitForTimeout(300);
+    }else if(mode==='error'){
+     // A 503 keeps the reserved space until the one allowed retry settles.
+     await page.waitForFunction(()=>window.bannerTrace.some(x=>x.height>0)&&window.bannerTrace.at(-1)?.height===0,null,{timeout:5000});
+     assert.equal(manifests.filter(s=>s==='MAIN').length,2,'one initial request and one retry');
     }else await page.waitForTimeout(1700);
     const data=await page.evaluate(()=>window.bannerTrace);
     assert.ok(data.length>0);

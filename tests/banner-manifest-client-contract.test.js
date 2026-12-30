@@ -138,6 +138,8 @@ async function verifyPlaybackRuntime(){
   const cfg={url:'https://josvoltpktvwysrasffq.supabase.co',publishableKey:'sb_publishable_test'};
   const fakeFetch=async(url,options)=>{
     calls.push({url,options});
+    if(mode==='recover'){mode='fresh';return new Response('',{status:503})}
+    if(mode==='denied')return new Response('',{status:403});
     if(mode==='fresh')return new Response(JSON.stringify(manifest()),{status:200,headers:makeHeaders({etag:'W/"kbm-1.4-m1"','x-kinojo-request-id':'req-1'})});
     if(mode==='not-modified')return new Response(null,{status:304,headers:makeHeaders({etag:'W/"kbm-1.4-m1"','x-kinojo-request-id':'req-2'})});
     if(mode==='server-error')return new Response(JSON.stringify({ok:false,code:'BANNER_SERVER_ERROR',message:'fail'}),{status:500,headers:makeHeaders()});
@@ -163,8 +165,15 @@ async function verifyPlaybackRuntime(){
   assert.deepEqual(api.peekManifest('HOME','MAIN'),first,'error must not overwrite the last validated cache');
 
   api.clearCache('HOME','MAIN');mode='delayed';const a=api.fetchManifest('HOME','MAIN'),b=api.fetchManifest('HOME','MAIN');
-  assert.equal(a,b,'same target requests must share one in-flight promise');await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls.length,4);delayResolve();await a;
-  assert.equal(calls.length,4,'dedupe must avoid a second network call');
+  assert.equal(a,b,'same target requests must share one in-flight promise');await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls.length,5);delayResolve();await a;
+  assert.equal(calls.length,5,'dedupe must avoid a second network call');
+
+  mode='recover';
+  assert.equal((await api.fetchManifest('HOME','MAIN')).active,true);
+  assert.equal(calls.length,7,'recover once after 503');
+  mode='denied';
+  await assert.rejects(api.fetchManifest('HOME','MAIN'),e=>e.status===403);
+  assert.equal(calls.length,8,'never retry denied reads');
 
   assert.throws(()=>api.fetchManifest('bad page','MAIN'),e=>e.code==='BANNER_MANIFEST_TARGET_INVALID');
   assert.equal(/Math\.random|Asia\/Seoul|priority|weighted|scheduleMode/.test(source),false,'Browser runtime must not own schedule/priority/random decisions');

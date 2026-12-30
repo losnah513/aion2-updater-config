@@ -322,11 +322,33 @@ def without_web_first_paint(path, current):
         return current
     before = git("show", f"{WEB_FIRST_PAINT}^:{path}")
     after = git("show", f"{WEB_FIRST_PAINT}:{path}")
+    if path in ("arcana/index.html", "m/sanctuary/index.html"):
+        # Ignore later web-only meter version changes near the frame edit.
+        current = current.replace(b'kinojo-bgm-meter.css?v=26123021"', b'kinojo-bgm-meter.css?v=26122820"')
+        current = current.replace(b'kinojo-bgm-meter.js?v=26123021"', b'kinojo-bgm-meter.js?v=26122810"')
     return merge("web-first-paint/" + path, before, after, current)
 
 
+# Keep browser-only polling and retry changes out of the signed WebView.
+# Pin only the affected blobs so unrelated later edits still merge.
+WEB_READ_BLOBS = {
+    "core/kinojo-supabase-features.js": "f6d98de9c892da17dedcbf62c5803b08c5b2d097",
+    "core/kinojo-supabase-rpc.js": "0a6afde43494681bedbabda52449360c45329bc0",
+    "sanctuary-management/js/sanctuary-management.js": "0a254f25a6e28f211bf08373cfeb4acaad133596",
+    "ui/kinojo-banner-runtime.js": "b67d650592b0eaf3241c0b5aa588e3b63df20a7a",
+}
+
+
+def without_web_reads(path, current):
+    if path not in WEB_READ_BLOBS:
+        return current
+    return merge("web-reads/" + path, git("show", f"6eedcaa1:{path}"),
+                 git("show", WEB_READ_BLOBS[path]), current)
+
+
 def legacy_source(path):
-    current = without_web_first_paint(path, Path(path).read_bytes())
+    current = without_web_reads(path, Path(path).read_bytes())
+    current = without_web_first_paint(path, current)
     # The build 29 APK lacks the two crystal icons. Keep its pre-#791 selector
     # and cache tag together, without dropping unrelated changes to either file.
     if path in ("arcana/index.html", "arcana/js/skillSelector.js"):

@@ -928,8 +928,24 @@
     return rpc('kinojo_web_get_sanctuary_master', {});
   }
 
+  async function readSanctuary(body){
+    // The Edge adapter maps Postgres timeouts to SANCTUARY_REQUEST_FAILED
+    // (400). Never repeat validation failures, writes, or a different session.
+    const start=Date.now();
+    try{return await invokeEdgeFunction('sanctuary-management',body)}
+    catch(error){
+      if(!['bootstrap','month','notification-summary'].includes(body.action) ||
+        error.status!==400 || error.code!=='SANCTUARY_REQUEST_FAILED' ||
+        !/^canceling statement due to (statement|lock) timeout$/i.test(error.message))throw error;
+      await new Promise(resolve=>setTimeout(resolve,800+Math.floor(Math.random()*400)));
+      const timeoutMs=45000-(Date.now()-start);
+      if(timeoutMs<1000 || body.sessionToken!==optionalServerSessionCredential())throw error;
+      return invokeEdgeFunction('sanctuary-management',body,{timeoutMs});
+    }
+  }
+
   async function getSanctuaryManagementBootstrap(sanctuaryCode){
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
+    return readSanctuary({clientContract:480,
       action:'bootstrap',
       // PUBLIC_SANCTUARY_READ: an empty credential selects the server-owned
       // guest projection. Mutating Sanctuary methods still call the strict
@@ -950,7 +966,7 @@
   async function getSanctuaryManagementMonth(month){
     const normalized=String(month||'').trim();
     if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(normalized))throw new Error('조회할 월을 YYYY-MM 형식으로 선택해 주세요.');
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
+    return readSanctuary({clientContract:480,
       action:'month',
       sessionToken:optionalServerSessionCredential(),
       month:normalized
@@ -986,7 +1002,7 @@
   }
 
   async function getSanctuaryManagementNotificationSummary(){
-    return invokeEdgeFunction('sanctuary-management', {clientContract:480,
+    return readSanctuary({clientContract:480,
       action:'notification-summary',
       sessionToken:currentServerSessionCredential()
     });
@@ -1229,8 +1245,35 @@
     });
   }
 
+  // The header, admin bridge and session validation can all start the same
+  // read during boot. Share pending work and its immediate follow-up only.
+  function shareHeaderRead(){
+    let current;
+    return (token,read)=>{
+      if(current?.token===token && (current.pending || Date.now()<current.until))return current.promise;
+      const entry={token,pending:true};
+      current=entry;
+      entry.promise=read().then(result=>{
+        entry.pending=false;
+        entry.until=Date.now()+1500;
+        setTimeout(()=>{if(current===entry)current=null},1500);
+        return result;
+      }).catch(error=>{
+        if(current===entry)current=null;
+        throw error;
+      });
+      return entry.promise;
+    };
+  }
+  const sharedSummary=shareHeaderRead(),sharedTopbar=shareHeaderRead();
+
   async function getNotificationSummary(){
-    const passKey=optionalServerSessionCredential();if(!passKey)return {ok:false,totalCount:0};
+    const token=optionalServerSessionCredential();
+    if(!token)return {ok:false,totalCount:0};
+    return sharedSummary(token,()=>readNotificationSummary(token));
+  }
+
+  async function readNotificationSummary(passKey){
     // One common polling cycle owns both the legacy admin queue and the
     // Stage 5 recruitment summary. This intentionally does not add a second timer.
     const [legacy,recruitment]=await Promise.all([
@@ -1292,10 +1335,12 @@
   }
 
   async function getMySanctuaryTopbar(extra={}){
-    return rpc('kinojo_web_get_my_sanctuary_topbar', {
-      p_pass_key:currentServerSessionCredential(),
+    const token=currentServerSessionCredential();
+    const read=()=>rpc('kinojo_web_get_my_sanctuary_topbar', {
+      p_pass_key:token,
       p_now:String(extra.now || new Date().toISOString())
     });
+    return extra.now?read():sharedTopbar(token,read);
   }
 
   async function getAdminSanctuaryScheduleConsole(extra={}){

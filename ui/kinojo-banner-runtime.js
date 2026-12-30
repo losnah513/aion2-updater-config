@@ -127,10 +127,25 @@
     meta.set(t.key,{httpStatus:response.status,disposition:'fresh',etag,requestId:text(response.headers.get('x-kinojo-request-id'),120)});
     return clone(manifest);
   }
+  async function readManifest(t,options){
+    // One recovery attempt inside the same in-flight request. Respect caller
+    // cancellation and never substitute cached approval for a failed read.
+    for(let attempt=0; ;attempt++){
+      const signal=options?.signal || globalThis.AbortSignal?.timeout?.(8000);
+      try{return await request(t,{...options,signal})}
+      catch(error){
+        if(attempt || options?.signal?.aborted ||
+          !(error.code==='BANNER_MANIFEST_NETWORK_ERROR'||signal?.aborted||
+            [500,502,503,504].includes(error.status)))throw error;
+        await wait(650);
+        if(options?.signal?.aborted)throw error;
+      }
+    }
+  }
   function fetchManifest(pageCode,slotCode,options){
     const t=target(pageCode,slotCode);
     if(!options?.force&&inflight.has(t.key))return inflight.get(t.key);
-    const promise=request(t,options).finally(()=>{if(inflight.get(t.key)===promise)inflight.delete(t.key)});
+    const promise=readManifest(t,options).finally(()=>{if(inflight.get(t.key)===promise)inflight.delete(t.key)});
     inflight.set(t.key,promise);return promise;
   }
   function peekManifest(pageCode,slotCode){const t=target(pageCode,slotCode),entry=cached(t.key);return entry?.manifest?clone(entry.manifest):null}
