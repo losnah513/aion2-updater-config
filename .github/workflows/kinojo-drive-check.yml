@@ -2,6 +2,10 @@ name: KINOJO Drive connection check
 on:
   workflow_dispatch:
     inputs:
+      file_id:
+        description: "Optional ID of the disposable probe for direct lookup"
+        required: false
+        type: string
       probe:
         description: "Optional 8 hex digits in kinojo-drive-check-XXXXXXXX.txt (blank = identity only)"
         required: false
@@ -53,6 +57,7 @@ jobs:
       - name: Check only the dedicated text probe and read back the change
         if: inputs.probe != ''
         env:
+          PROBE_ID: ${{ inputs.file_id }}
           PROBE: ${{ inputs.probe }}
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
         run: |
@@ -74,14 +79,23 @@ jobs:
                   raise SystemExit(f'Drive {method} failed (HTTP {response.status})')
               return response.read(4096)
 
-          query = urllib.parse.urlencode({
-              'q': f"name = '{name}' and trashed = false and mimeType = 'text/plain'",
-              'fields': 'nextPageToken,files(id,size,capabilities(canEdit))', 'pageSize': 2})
-          result = json.loads(drive('GET', '/drive/v3/files?' + query))
-          files = result.get('files', [])
-          if len(files) != 1 or result.get('nextPageToken'):
-              raise SystemExit('Expected one visible probe')
-          file = files[0]
+          probe_id = os.environ.get('PROBE_ID')
+          if probe_id:
+              if not re.fullmatch('[A-Za-z0-9_-]{10,128}', probe_id):
+                  raise SystemExit('Invalid probe ID')
+              fields = 'id,name,size,mimeType,trashed,capabilities(canEdit)'
+              file = json.loads(drive('GET', f'/drive/v3/files/{probe_id}?fields={fields}'))
+              if file['name'] != name or file['mimeType'] != 'text/plain' or file['trashed']:
+                  raise SystemExit('Not the expected text probe')
+          else:
+              query = urllib.parse.urlencode({
+                  'q': f"name = '{name}' and trashed = false and mimeType = 'text/plain'",
+                  'fields': 'nextPageToken,files(id,size,capabilities(canEdit))', 'pageSize': 2})
+              result = json.loads(drive('GET', '/drive/v3/files?' + query))
+              files = result.get('files', [])
+              if len(files) != 1 or result.get('nextPageToken'):
+                  raise SystemExit('Expected one visible probe')
+              file = files[0]
           original = b'KINOJO Drive check v1\n'
           if not file['capabilities']['canEdit'] or int(file['size']) != len(original):
               raise SystemExit('Probe size or edit permission mismatch')
