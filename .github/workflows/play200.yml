@@ -38,6 +38,7 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
           which sdkmanager || ls "$ANDROID_HOME/cmdline-tools"
           image="system-images;android-$API;google_apis;x86_64"
+          if [[ "$API" == 37.* ]]; then image="system-images;android-$API;google_apis_ps16k;x86_64"; fi
           sdkmanager "$image" "platforms;android-34" "emulator" >/dev/null
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -46,7 +47,7 @@ jobs:
           emulator -list-avds | grep -x alert
           sed -i "/^disk.dataPartition.size/d" "$ANDROID_AVD_HOME/alert.avd/config.ini"
           echo disk.dataPartition.size=6G >> "$ANDROID_AVD_HOME/alert.avd/config.ini"
-          emulator -avd alert -partition-size 6144 -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader >emu.log 2>&1 &
+          emulator -avd alert -partition-size 6144 -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -feature -Vulkan >emu.log 2>&1 &
           pid=$!
           sleep 3
           kill -0 "$pid" || { tail -20 emu.log; exit 1; }
