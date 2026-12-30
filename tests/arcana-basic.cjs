@@ -9,7 +9,16 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic.js');
  const html=fs.readFileSync('arcana/index.html','utf8');
  await page.setContent('<!doctype html>'+html.match(/<dialog id="arcanaImportDialog"[\s\S]*?<\/dialog>/)[0]);
  for(const path of ['arcana/css/workspace.css','arcana/css/characterCarousel.css'])await page.addStyleTag({path});
+ await page.addScriptTag({path:'arcana/js/characterCarousel.js'});
  await page.addScriptTag({path:'arcana/js/characterImport.js'});
+ await page.evaluate(()=>{
+  const entry=document.createElement('section');
+  entry.className='arcana-character-entry';
+  entry.innerHTML='<button id="arcanaCharacterSummary"><span></span></button><button id="arcanaRefresh"></button>';
+  document.body.append(entry);
+  Object.assign(ArcanaApp,{classSelector:{positionEntry(){}},tabs:{media:{matches:false}}});
+  Object.assign(ArcanaApp.characterImport,{source:document.createElement('div'),summary:entry.firstChild,refresh:entry.lastChild});
+ });
  for(const width of [320,360,768]){
  await page.setViewportSize({width,height:720});
  const result=await page.evaluate(async()=>{
@@ -23,8 +32,16 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic.js');
   x.showBasic({...request},data,character);
   if(x.list.childElementCount)throw Error('stale preview');
   x.showBasic(request,data,character);x.showBasic(request,data,character);
-  const panel=x.list.querySelector('details');panel.open=true;
-  const valid=panel.innerText.includes('반지 1')&&panel.innerText.includes('불꽃 화살')&&x.list.childElementCount===1&&panel.scrollWidth<=panel.clientWidth&&panel.clientWidth>0;
+  const panel=x.list.querySelector('details');
+  x.beginGauge(request,data.name,()=>{});
+  x.gauge(request,{overall:{done:13,total:20}},'장비 확인 중');
+  const bar=document.querySelector('.arcana-character-entry .kjFlow');
+  const bounds=bar.getBoundingClientRect();
+  const valid=panel.textContent.includes('반지 1')&&panel.textContent.includes('불꽃 화살')&&x.list.childElementCount===1&&
+    !x.dialog.open && !panel.getClientRects().length && bar.querySelector('[role=status]').innerText==='장비 확인 중' &&
+    bar.style.getPropertyValue('--done')==='65%' && bounds.width>0 && bounds.height>0 && bounds.x>=0 && bounds.right<=innerWidth;
+  x.endGauge(request,false);
+  if(bar.isConnected)throw Error('progress still visible');
   x.dialog.close();return valid;
  });
  assert.equal(result,true);console.log('preview width',width,'OK');
@@ -49,10 +66,9 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic.js');
   ArcanaApp.app={updateRecommendationButtonState(){}};
   ArcanaApp.snapshotCache={write(){}};
   const state=ArcanaApp.state.importedCharacter;
-  const req=x.request={token:'',preview:{state,source:'저장본',signature:'old'}};
-  x.source=document.createElement('div');x.summary=document.createElement('div');x.summary.append(document.createElement('span'));
+  const req=x.request={token:'',preview:{state,source:'저장본',signature:'old'},partial:true};
   x.finish(req,{key:['anonymous']},{profile:{className:'마도성'},skills:[],skillSources:{parts:[],options:[],effects:[]}},false);
-  return state.custom==='유지'&&!!state.verification&&!!x.source.querySelector('button');
+  return ArcanaApp.state.importedCharacter===state && state.custom==='유지' && !!state.verification && x.summary.dataset.sync==='failed';
  });
  assert.equal(edit,true);
  assert.equal(flow,true);console.log('active -> completedJobId OK');

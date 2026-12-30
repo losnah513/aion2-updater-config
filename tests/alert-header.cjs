@@ -3,20 +3,24 @@ const {isolatePlaywrightPage}=require('./helpers/visitor-traffic');
 const pw=require('playwright');
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost').pathname;
- if(!/^\/app\/[\w./-]*$/.test(url))return res.writeHead(404).end();
+ if(!/^\/(?:app|pet)\/[\w./-]*$/.test(url))return res.writeHead(404).end();
  const file=url.slice(1)+(url.endsWith('/')?'index.html':'');
  if(!fs.existsSync(file))return res.writeHead(404).end();
  res.setHeader('Content-Type',file.endsWith('.html')?'text/html;charset=utf-8':file.endsWith('.js')?'application/javascript':'application/octet-stream');
- res.end(file.endsWith('.webmanifest')?fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n'):fs.readFileSync(file));
+ res.end(/\.(html|webmanifest|css|js|json)$/.test(file)?fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n'):fs.readFileSync(file));
 });
 async function preview(page, frame, arcana){
  const body=frame.locator(arcana?'#kjLoadout #workspace':'#workspace .board');
  const modal=frame.locator('#kjChoice[open]');
  await body.waitFor();
- assert(await body.evaluate(el=>el.inert && Number(getComputedStyle(el).opacity)<.8));
+ assert(await body.evaluate((el,arcana)=>el.inert && (arcana ? Number(getComputedStyle(el).opacity)<.8 : el.matches('.empty.orbApp .board') && getComputedStyle(el).opacity==='1' && !!el.querySelector('.prompt b')),arcana));
  const labels=await frame.locator(arcana?'#kjLoadout #card .type':'#tabs span').allTextContents();
- assert.deepEqual(labels,arcana?['성배','양피지','나침반','종','거울','천칭']:['네자칸','지켈','바이젤','트리니엘','루미엘']);
- for(const selector of arcana?['#skills','#actions button','#mobileNav button']:['#tabs span','.prompt b','#compare button','.boardDock button']){
+ assert.deepEqual(labels,arcana?['성배','양피지','나침반','종','거울','천칭']:['네자칸','지켈','바이젤','트리니엘','루미엘','아리엘','아스펠','마르쿠탄','유스티엘']);
+ if(!arcana){
+   for(const hidden of ['#compare button','.orbBar .orbSwitch button','.orbShortcut','#expand'])
+     assert.equal(await frame.locator(hidden).first().isVisible(),false,hidden);
+ }
+ for(const selector of arcana?['#skills','#actions button','#mobileNav button']:['#tabs span','#tabs span:nth-child(5)','.prompt b','#tabs span:last-child']){
   const target=frame.locator(selector).first();
   await target.scrollIntoViewIfNeeded();
   const r=await target.boundingBox();
@@ -66,7 +70,7 @@ server.listen(0,'127.0.0.1',async()=>{
  const header=p.locator('#app>header'),login=p.locator('#kjLogin');
  await login.waitFor();
  await header.evaluate(el=>window.initialHeader=el);
- assert.deepEqual(await p.locator('nav button').allTextContents(),['알림','아르카나','데바니온']);
+ assert.deepEqual(await p.locator('nav button').allTextContents(),['알림','아르카나','데바니온','이해도']);
  for(const i of [0,1,2]){
    await p.locator('nav button').nth(i).tap();
    if(i){
