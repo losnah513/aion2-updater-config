@@ -39,6 +39,8 @@ for parent in (root,root.find('application')):
     for child in list(parent):
         if child.get(key+'name') in ['android.permission.REQUEST_INSTALL_PACKAGES','info.kinojo.alert.Install']:
             parent.remove(child)
+# Portal.back() is implemented using the legacy Activity callback.
+root.find("application").set(key+"enableOnBackInvokedCallback","false")
 manifest.write(src/'AndroidManifest.xml',encoding='utf-8',xml_declaration=True)
 # Keep the original component names and preferences. The Play flavor must never
 # use the sideload installer or load a stale downloaded HTML/JS override.
@@ -83,7 +85,14 @@ p.write_text(replace(p.read_text(),'"1.6.2"','"2.0.0"'))
 p=p.parent
 for path in p.glob('Bundles*.smali'):path.unlink()
 stub='.class public final Linfo/kinojo/alert/Bundles;\n.super Ljava/lang/Object;\n'
-for sig in ['start(Landroid/webkit/WebView;)','ready(Landroid/content/Context;)','schedule(Landroid/content/Context;)','pause(Linfo/kinojo/alert/Main;)','resume(Linfo/kinojo/alert/Main;)']:
+stub+='''.method public static start(Landroid/webkit/WebView;)V
+    .locals 1
+    const-string v0, "file:///android_asset/index.html"
+    invoke-virtual {p0,v0}, Landroid/webkit/WebView;->loadUrl(Ljava/lang/String;)V
+    return-void
+.end method
+'''
+for sig in ['ready(Landroid/content/Context;)','schedule(Landroid/content/Context;)','pause(Linfo/kinojo/alert/Main;)','resume(Linfo/kinojo/alert/Main;)']:
     stub+='.method public static '+sig+'V\n    .locals 0\n    return-void\n.end method\n'
 (p/'Bundles.smali').write_text(stub+'''.method public static open(Landroid/content/res/AssetManager;Ljava/lang/String;)Ljava/io/InputStream;
     .locals 1
@@ -120,7 +129,21 @@ s=s[:s.index('let transferTimer;')]+"""function updateInfo(){
 """+s[s.index('function refreshed(change)'):]
 s=s[:s.index("if(k==='install')")]+"""if(k==='market')return Kino.install();"""+s[s.index("if(k==='update')"):]
 s=replace(s," ['캐릭터 조회창',"," ['Google Play 2.0.0','이벤트 시간표는 자동으로 갱신돼요. 앱 업데이트는 Google Play에서 확인하세요.'],\n ['캐릭터 조회창',")
-p.write_text(s)
+# Reuse the pet panel's existing phone rotation dialog in the other three
+# Android WebViews. Do not attach it to the alarm activity or to desktop.
+guide=(assets/'site/pet/rotation.js').read_text().split('// Each summary')[0]
+css=(assets/'site/pet/view.css').read_text()
+css=css[css.index('#kj-rotate{display:none'):css.index('@media(max-height:200px)')]
+assert guide.strip().endswith('})();') and 'kj-turn-phone' in css
+injection=""";if(!document.getElementById('kj-rotate') && location.pathname!='/pet/view.html'){
+ const style=document.createElement('style');
+ style.textContent="""+json.dumps(css)+""";document.head.append(style);
+"""+guide+"}\n"
+def phone(doc):
+    return replace(doc,"const selectors='#kinojoCodeRequestLookupBtn","const selectors='#kj-rotate i,#kinojoCodeRequestLookupBtn")
+p.write_text(phone(replace(s,'installOrbit(window);',injection+'installOrbit(window);')))
+p=assets/'feature.js'
+p.write_text(phone(injection+p.read_text()))
 for p in src.glob('smali*/**/*.smali'):
     assert 'Linfo/kinojo/alert/Install;' not in p.read_text(),p
 run('java','-jar',D/'apktool.jar','b',src,'--no-crunch','-o',out/'intermediate.apk')
