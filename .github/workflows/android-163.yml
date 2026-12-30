@@ -21,7 +21,13 @@ jobs:
           sha256sum base.apk
           java -jar apktool.jar d -r -o apk base.apk
           cd apk
-          grep -Eh '^\.method |Maintenance;->(gate|muted|check)|Tick;->' smali*/info/kinojo/alert/{Tick,Ring,Main}.smali || true
-          grep -vE '(^ *($|\.line)|[a-zA-Z0-9_-]{48})' smali/info/kinojo/alert/Tick.smali
-          grep -nE 'Maintenance;->|Ring;->blocked' smali*/info/kinojo/alert/*.smali | grep -v '/Maintenance'
-          grep -E '^\.field .*:Ljava/lang/String;' smali_classes4/info/kinojo/alert/Maintenance.smali | cut -d= -f1
+          ls smali*/info/kinojo/alert | grep -v '\$'
+          grep -inE 'hour|chime|clock|\\uc815\\uc2dc|\\uc2dc\\uc608|\\uc815\\uc624|->deliver\(|->schedule\(|->blocked\(' smali*/info/kinojo/alert/*.smali | cut -c1-165 | head -90
+          python3 - <<'PY'
+          import pathlib,re
+          for p in pathlib.Path('assets').glob('*'):
+              if p.suffix not in ['.js','.html','.json']: continue
+              data=p.read_text()
+              print(p.name, [m.group() for m in re.finditer('.{0,22}(?:정시|매시|시예요|시입니다|hourly|chime).{0,30}',data,re.I)][:8])
+          PY
+          sed -n '/^\.method .*skip(/,/^\.end method/p' smali_classes2/info/kinojo/alert/Ring.smali | grep -Ev '(^ *($|\.line))'
