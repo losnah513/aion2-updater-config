@@ -386,19 +386,6 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
     justify-content: space-between;
     background: #f8faff;
   }
-  .scopefoot .kinojo-bgm-cover-nav {
-    gap: 10px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #536b91;
-    border: none;
-    padding: 0;
-  }
-  .scopefoot .kinojo-bgm-cover-nav button {
-    width: 35px;
-    height: 36px;
-    font-size: 17px;
-  }
   .scopefoot button.playResults {
     height: 41px;
     margin-left: auto;
@@ -462,9 +449,6 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
       padding: 0 11px;
       font-size: 13px;
     }
-    .scopefoot .kinojo-bgm-cover-nav {
-      gap: 6px;
-    }
     .searchrow label {
       padding: 0 7px;
       gap: 4px;
@@ -498,9 +482,6 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
     .searchrow button svg,
     .kinojo-bgm-tracks button > small {
       display: none;
-    }
-    .scopefoot .kinojo-bgm-cover-nav button {
-      width: 31px;
     }
     .cats button {
       gap: 3px;
