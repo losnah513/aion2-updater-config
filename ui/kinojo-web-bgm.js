@@ -102,11 +102,6 @@ SOFTWARE.
   <dialog class="kinojo-bgm-dialog kinojo-bgm-cover-dialog" data-bgm-dialog aria-labelledby="bgm-list-heading">
     <header><h2 id="bgm-list-heading">곡 목록</h2><form method="dialog"><button type="submit" data-bgm-close aria-label="곡 목록 닫기">×</button></form></header>
     <div class="kinojo-bgm-tracks" data-bgm-tracks></div>
-    <div class="kinojo-bgm-cover-nav" data-bgm-cover-nav hidden>
-      <button type="button" data-bgm-cover-back aria-label="목록에서 이전 페이지 보기">⌃</button>
-      <span data-bgm-cover-count aria-live="polite"></span>
-      <button type="button" data-bgm-cover-forward aria-label="목록에서 다음 페이지 보기">⌄</button>
-    </div>
   </dialog>
   <dialog class="kinojo-bgm-dialog kinojo-bgm-video-dialog" data-bgm-video-dialog aria-labelledby="bgm-video-heading">
     <header><h2 id="bgm-video-heading"></h2><form method="dialog"><button type="submit" aria-label="영상 닫기" autofocus>×</button></form></header>
@@ -168,8 +163,6 @@ SOFTWARE.
   const listButton = root.querySelector('[data-bgm-list]');
   const dialog = root.querySelector('[data-bgm-dialog]');
   const list = root.querySelector('[data-bgm-tracks]');
-  const coverNav = root.querySelector('[data-bgm-cover-nav]');
-  const coverCount = coverNav.querySelector('[data-bgm-cover-count]');
   let coverOrder = [],
     covers = {};
   const lyricLine = root.querySelector('[data-bgm-lyric-line]');
@@ -672,7 +665,6 @@ SOFTWARE.
     }
     fitTags();
     if (focusCurrent) list.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
-    updatePage();
   }
   function setCoverArtwork(artwork, id) {
     const version = covers[id];
@@ -724,30 +716,6 @@ SOFTWARE.
       /* Track selection remains available. */
     }
   }
-  function pageRows() {
-    return Math.max(1, Math.floor(list.clientHeight / (list.firstElementChild?.offsetHeight || 1)));
-  }
-  function updatePage() {
-    if (!dialog.open) return;
-    coverNav.hidden = !coverOrder.length;
-    const start = Math.min(
-      Math.max(0, coverOrder.length - pageRows()),
-      Math.round(list.scrollTop / (list.firstElementChild?.offsetHeight || 1)),
-    );
-    coverCount.textContent =
-      start + 1 + '–' + Math.min(coverOrder.length, start + pageRows()) + ' / ' + coverOrder.length;
-    coverNav.firstElementChild.disabled = list.scrollTop <= 1;
-    coverNav.lastElementChild.disabled = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
-  }
-  function browseCovers(step) {
-    if (!list.firstElementChild) return;
-    list.scrollBy({
-      top: step * pageRows() * list.firstElementChild.offsetHeight,
-      behavior: reducedMotion.matches ? 'auto' : 'smooth',
-    });
-  }
-  list.addEventListener('scroll', updatePage);
-  window.addEventListener('resize', updatePage);
   const hangul = /\p{Script=Hangul}/u;
   function separateTranslation(segments) {
     const lyric = segments.map((segment) => segment.text).join('');
@@ -1220,7 +1188,6 @@ SOFTWARE.
   const foot = document.createElement('div');
   foot.className = 'scopefoot';
   dialog.append(foot);
-  foot.append(coverNav);
   foot.insertAdjacentHTML('beforeend', '<button class="playResults"></button>');
   $('#bgm-list-heading').insertAdjacentHTML('afterend', '<span id="liveScope"></span>');
   const search = $('input'),
@@ -1277,7 +1244,6 @@ SOFTWARE.
     apply.innerHTML = `<svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg> ${matches.length}곡 ${draft.cat === ALL && !draft.favorites && !draft.tags.length && !draft.jobs.length && !draft.q ? '전체 ' : ''}재생`;
     renderList();
     if (top) list.scrollTop = 0;
-    updatePage();
   }
   function clearAll() {
     draft = fresh(draft.cat);
@@ -1362,7 +1328,6 @@ SOFTWARE.
     draw();
     list.querySelector('[aria-current]')?.focus({ preventScroll: true });
     list.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
-    updatePage();
     void loadCovers();
   }
 
@@ -1480,7 +1445,6 @@ SOFTWARE.
       list.scrollTop = y;
       $('.cats').scrollLeft = chips;
       if ($('.pick')) $('.pick').scrollTop = picks || 0;
-      updatePage();
     }
     void loadCovers();
   }
@@ -1837,8 +1801,6 @@ SOFTWARE.
     event.preventDefault();
     if (!event.repeat) title.click();
   });
-  coverNav.querySelector('[data-bgm-cover-back]').addEventListener('click', () => browseCovers(-1));
-  coverNav.querySelector('[data-bgm-cover-forward]').addEventListener('click', () => browseCovers(1));
   dialog.addEventListener('keydown', (event) => {
     if (event.target === search || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();

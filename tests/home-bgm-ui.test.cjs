@@ -181,6 +181,10 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.ok(await page.locator('audio').evaluate(a=>a.paused));
       await openOptions(page);
       await press(page.locator('[data-bgm-list]'));
+      assert.equal(await page.locator('[data-bgm-cover-nav]').count(),0);
+      const footer=page.locator('.scopefoot');
+      assert.equal(await footer.locator('button').count(),1);
+      assert.ok(await footer.locator('button.playResults').isVisible());
       const fav=page.locator('[data-favorites]'),heart=page.locator('[data-heart]').nth(1);
       assert.ok(await fav.isHidden());
       await auth(true);
