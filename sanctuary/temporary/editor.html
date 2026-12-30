@@ -1,4 +1,14 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><script src="/ui/kinojo-zoom.js?v=26122820"></script>
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<style id="member-page-shield">html{display:none!important}</style>
+<script src="/core/kinojo-membership.js?v=1"></script>
+<script>
+  // This fragment requires a member page to supply the editor host.
+  if (window.frameElement && parent.KinojoMembership?.active()) {
+    window.KinojoMembership.confirmed(parent.KinojoAuth.getSession());
+  } else {
+    location.replace('/sanctuary/');
+  }
+</script><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><script src="/ui/kinojo-zoom.js?v=26122820"></script>
 <title>키노조 · 성역 임시팀 편성</title>
 <link rel="stylesheet" href="/ui/kinojo-unified.css?v=26122820">
 <script defer src="/ui/kinojo-unified.js?v=26122820"></script>

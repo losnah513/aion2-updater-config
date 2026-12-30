@@ -63,8 +63,8 @@ for(const token of [
   '@media(max-width:760px)','.sanctuary-management-force-grid',
 ])assert.ok(supportCss.includes(token),`Stage 4 layout guard missing ${token}`);
 
-assert.ok(commonUi.includes('PUBLIC_SANCTUARY_NAV'),'public Sanctuary navigation warning missing');
-assert.ok(commonUi.includes('const canOpenSanctuaryManagement=true'),'management navigation must remain visible to guests');
+assert.ok(commonUi.includes('KinojoMembership?.active()'),'check the server-confirmed web session');
+assert.ok(commonUi.includes('const canOpenSanctuaryManagement=loggedIn'),'management navigation requires login');
 
 for(const page of ['sanctuary/index.html','m/sanctuary/index.html']){
   const html=read(page);

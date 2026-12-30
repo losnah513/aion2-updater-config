@@ -73,6 +73,7 @@
     'kinojo_web_get_my_sanctuary_topbar','kinojo_web_notification_summary_v316'
   ]);
   async function rpc(fn, params, options){
+    if(window.KinojoMembership?.protectedPage) await window.KinojoMembership.requireMember();
     // Hall previews and pagination use an explicit 15s budget, shared by both attempts.
     const family=fn==='kinojo_web_get_hof_family_rankings_v541';
     const budget=options?.timeoutMs??30000;

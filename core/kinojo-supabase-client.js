@@ -251,6 +251,7 @@
   }
 
   async function invokeEdgeFunction(functionName, body, options){
+    if(functionName==='sanctuary-management' && window.KinojoMembership?.protectedPage) await window.KinojoMembership.requireMember();
     const cfg=await ensureConfig();
     const resolvedName=resolveEdgeFunctionName(functionName,body);
     const {res,text}=await fetchText(cfg.url+'/functions/v1/'+resolvedName,{

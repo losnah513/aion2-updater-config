@@ -193,6 +193,7 @@
   let commonNotificationSeq=0;
   let commonNotificationTimer=0;
   function commonSessionCredential_(){
+    if(!window.KinojoMembership?.active())return "";
     const auth=window.KinojoAuth||{};
     const session=typeof auth.getSession==='function'?auth.getSession():null;
     return String(session?.token||'').trim();
@@ -350,11 +351,8 @@
     const auth=window.KinojoAuth||{};
     const session=typeof auth.getSession==='function'?auth.getSession():null;
     const account=typeof auth.getAccount==='function'?auth.getAccount():null;
-    const loggedIn=!!session;
-    // PUBLIC_SANCTUARY_NAV: Sanctuary navigation and read pages are public.
-    // Team creation, support, editing and archive controls remain protected by
-    // the strict session gate and server-owned per-team permissions.
-    const canOpenSanctuaryManagement=true;
+    const loggedIn=!!session && !!window.KinojoMembership?.active();
+    const canOpenSanctuaryManagement=loggedIn;
     document.querySelectorAll('[data-kinojo-auth-required]').forEach(element=>{
       element.hidden=!loggedIn;
       element.setAttribute('aria-hidden',loggedIn?'false':'true');
@@ -490,6 +488,7 @@
         if(opening)setMenu(toggle,true);
       });
     });
+    window.addEventListener('kinojo:membership',closeMenu);
     document.addEventListener('click',closeMenu);
     window.addEventListener('kinojo:bgm-frame-activation',closeMenu);
     document.addEventListener('keydown',event=>{
@@ -2392,7 +2391,42 @@
   bind();
   bindCommonAdmin(info);
   bindImageGuards();
-  loadSanctuaryMasterRenderer();
+
+  // Keep original dropdown handlers and drawer order across login and logout.
+  const memberNodes = [];
+  function registerMemberNode(node){
+    if (!node) return;
+    const marker=document.createComment('member');
+    node.before(marker);
+    memberNodes.push({node,marker});
+  }
+  const topNav=q('#kinojoTopNav');
+  topNav?.querySelectorAll(':scope > .kinojo-top-sanctuary-wrap, :scope > a[href$="hof/"]').forEach(registerMemberNode);
+  const drawerNav=q('#sideDrawer .kinojo-drawer-nav');
+  drawerNav?.querySelectorAll(':scope > a[href$="hof/"], :scope > a[href$="ranking/"], :scope > #kinojoDrawerLegion').forEach(registerMemberNode);
+  const sanctuaryList=drawerNav?.querySelector('.kinojo-drawer-sanctuary-list');
+  if(sanctuaryList){
+    registerMemberNode(sanctuaryList.previousElementSibling);
+    registerMemberNode(sanctuaryList);
+    registerMemberNode(sanctuaryList.nextElementSibling);
+  }
+  function syncMemberMenu(){
+    const member=window.KinojoMembership?.active();
+    for(const {node,marker} of memberNodes){
+      if(member)marker.after(node);
+      else node.remove();
+    }
+    if(member)loadSanctuaryMasterRenderer();
+    else {
+      ++sanctuaryAlertRequestSeq;
+      ++commonNotificationSeq;
+      clearSanctuaryAlert_();
+    }
+    syncAuthRequiredUi_();
+    syncDrawerWidth_();
+  }
+  window.addEventListener('kinojo:membership',syncMemberMenu);
+  syncMemberMenu();
   window.KinojoCommonUI={toast,showSafeError,reportError:showSafeError,setPageTime,classIconFor:classIconFor_,openSideDrawer,closeSideDrawer,openDrawerPagePanel,openStandalonePagePanel,closeDrawerPagePanel,openMyInfoPanel,closeMyInfoPanel,openMyInfoModal,closeMyInfoModal,toggleAdminMenu,closeAdminMenuCommon,reloadSanctuaryAlert:()=>{const result=loadSanctuaryAlert_(info,0);setTimeout(measureSafeAreas,50);return result;},syncAuthRequiredUi:syncAuthRequiredUi_,renderVisits:renderCommonVisits,loadVisits:loadCommonVisits};
   window.KinojoSafeError={show:showSafeError,report:showSafeError};
   window.openAdminDropdown=toggleAdminMenu;

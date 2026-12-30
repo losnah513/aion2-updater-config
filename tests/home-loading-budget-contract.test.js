@@ -34,7 +34,9 @@ assert.match(common, /function openMyInfoPanel\(\)\{\s*const layer=makeMyInfoPan
 assert.match(common, /function makeMyInfoModal\(\)\{[\s\S]*loading="lazy" decoding="async"/, 'guide images must be created lazily with decode hints');
 assert.match(common, /function openMyInfoModal\(\)\{\s*const modal=makeMyInfoModal\(\);/, 'first modal open must initialize the heavy My Info UI');
 assert.match(home, /<script defer src="core\/kinojo-api\.js/, 'HOME core scripts must download without parser-blocking execution');
-assert.match(home, /document\.addEventListener\('DOMContentLoaded', mountHomeMainBanner/, 'deferred runtime must mount MAIN only after ordered dependencies execute');
+assert.ok(home.includes("window.addEventListener('kinojo:member-banner'"), 'only the member workspace mounts MAIN');
+assert.ok(home.indexOf('kinojo-banner-runtime.js') < home.indexOf('ui/info-home.js'), 'load banner runtime before the home controller');
+assert.match(read('ui/info-home.js'), /KinojoMembership\?\.active\(\)[\s\S]*?kinojo:member-banner/, 'MAIN waits for verified membership');
 assert.equal(read('index.html'), home, 'root route must not add a second document or a divergent critical path');
 
 console.log(`KINOJO HOME loading budget contract: PASS (${image.length} byte MAIN WebP)`);

@@ -103,6 +103,10 @@
   }
 
   function sync(){
+    if(!window.KinojoMembership?.active()){
+      document.querySelectorAll('#sideDrawer [data-kinojo-nav-key]').forEach(link=>link.remove());
+      return false;
+    }
     if(syncing) return false;
     syncing=true;
     try{
@@ -126,6 +130,7 @@
     },100);
   }
 
+  window.addEventListener('kinojo:membership',()=>queueMicrotask(sync));
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true});
   else start();
 })();

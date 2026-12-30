@@ -52,7 +52,7 @@ for(const token of [
   'function handleAuthChanged()',
 ])assert.ok(client.includes(token),`public Sanctuary client behavior missing ${token}`);
 assert.equal(client.includes("setAccess('denied','로그인이 필요합니다.'"),false,'guest load must not stop at the old login wall');
-assert.ok(commonUi.includes('const canOpenSanctuaryManagement=true'),'Sanctuary navigation must stay visible while logged out');
+assert.ok(commonUi.includes('const canOpenSanctuaryManagement=loggedIn'),'Web navigation requires a confirmed member, independently of public API projections');
 assert.ok(workflow.includes('node tests/sanctuary-management-public-read-contract.test.js'),'public read test is not wired into CI');
 
 for(const page of ['sanctuary/index.html','m/sanctuary/index.html']){
