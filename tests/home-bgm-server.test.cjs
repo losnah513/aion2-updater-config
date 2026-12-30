@@ -63,9 +63,9 @@ test('BGM Edge, database and storage boundary', async () => {
               [body.p_action,body.p_id,body.p_version,body.p_session_token,body.p_image]);
             return Response.json(rows[0].data);
           }
-          if(url.endsWith('/kinojo_bgm_hearts_v2')){
-            const {rows}=await db.query('select public.kinojo_bgm_hearts_v2($1,$2,$3) as data',
-              [body.p_device,body.p_session_token,body.p_vote]);
+          if(url.endsWith('/kinojo_bgm_hearts_v3')){
+            const {rows}=await db.query('select public.kinojo_bgm_hearts_v3($1,$2,$3,$4) as data',
+              [body.p_device,body.p_session_token,body.p_vote,body.p_remove]);
             return Response.json(rows[0].data);
           }
           if(url.endsWith('/kinojo_home_bgm_likes_v1')){
@@ -287,13 +287,15 @@ test('BGM Edge, database and storage boundary', async () => {
       $$;`);
     const upgrade=folder=>fs.readFileSync(path.join(__dirname,'../supabase/'+folder+'/20261230033237_bgm_device_hearts.sql'),'utf8');
     await db.exec(upgrade('migrations'));
+    const undoSql=folder=>fs.readFileSync(path.join(__dirname,'../supabase/'+folder+'/20261230041623_bgm_heart_remove.sql'),'utf8');
+    await db.exec(undoSql('migrations'));
     const heart=(device,token,id)=>request('hearts'+(id?'&id='+id:''),token,{headers:{'x-bgm-device':device}});
     const a=crypto.randomUUID(),b=crypto.randomUUID(),c=crypto.randomUUID();
     assert.equal((await heart(a,null)).data.items[0].count,3);
     assert.equal((await vote(first.id,ip)).status,400);
     assert.equal((await heart(a,null,second.id)).status,403);
     assert.equal((await heart(a,null,first.id)).data.items[0].count,4);
-    assert.deepEqual((await heart(a,member,first.id)).data.items[0],{id:first.id,count:4,liked:true,mine:false});
+    assert.deepEqual((await heart(a,member,first.id)).data.items[0],{id:first.id,count:4,liked:true,mine:false,undo:'device'});
     const votes=await Promise.all([heart(b,member,first.id),heart(b,member,first.id)]);
     assert.ok(votes.every(r=>r.data.items[0].count===5 && r.data.items[0].mine));
     assert.equal((await heart(c,member,first.id)).data.items[0].count,5);
@@ -303,6 +305,19 @@ test('BGM Edge, database and storage boundary', async () => {
     assert.equal((await heart(c,'expired',first.id)).status,401);
     assert.equal((await heart('invalid',null,first.id)).status,400);
     assert.equal((await db.query("select has_function_privilege('anon','public.kinojo_bgm_hearts_v2(uuid,text,uuid)','execute') as ok")).rows[0].ok,false);
+    const undo=(device,token,kind)=>request('unheart&id='+first.id+'&remove='+kind,token,{headers:{'x-bgm-device':device}});
+    assert.equal((await undo(b,null,'device')).data.items[0].count,5);
+    assert.equal((await undo(b,admin,'member')).data.items[0].count,5);
+    assert.equal((await undo(b,admin,'device')).data.items[0].undo,null);
+    assert.equal((await undo(c,member,'invalid')).status,400);
+    assert.equal((await undo(c,'expired','member')).status,401);
+    const removals=await Promise.all([undo(c,member,'member'),undo(b,member,'member')]);
+    assert.ok(removals.every(r=>r.data.items[0].count===4&&!r.data.items[0].mine));
+    assert.equal((await undo(a,null,'device')).data.items[0].count,3);
+    assert.equal((await undo(a,null,'device')).data.items[0].count,3);
+    assert.equal((await heart(a,null,first.id)).data.items[0].count,4);
+    assert.equal((await db.query("select has_function_privilege('anon','public.kinojo_bgm_hearts_v3(uuid,text,uuid,text)','execute') as ok")).rows[0].ok,false);
+    await db.exec(undoSql('rollbacks'));
     await db.exec(upgrade('rollbacks'));
     failPut=true;
     assert.equal((await upload('실패')).status,502);

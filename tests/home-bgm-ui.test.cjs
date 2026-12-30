@@ -84,16 +84,17 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
         res.setHeader('Content-Type','image/webp');
         return res.end(webp);
       }
-      if(action==='hearts'){
+      if(action==='hearts'||action==='unheart'){
         const id=url.searchParams.get('id');
         if(id){
           voteRequests++;
           await new Promise(resolve=>setTimeout(resolve,120));
-          likedTracks.add(id);
+          if(action==='unheart')likedTracks.delete(id);
+          else likedTracks.add(id);
         }
         const member=!!req.headers['x-kinojo-session'];
         const items=tracks.map(t=>({id:t.id,count:likedTracks.has(t.id)?8:7,
-          liked:likedTracks.has(t.id),mine:member&&likedTracks.has(t.id)}));
+          liked:likedTracks.has(t.id),mine:member&&likedTracks.has(t.id),undo:likedTracks.has(t.id)?'device':null}));
         return res.end(JSON.stringify({ok:true,items,available:true,member}));
       }
       if(action==='lyrics'){
@@ -149,13 +150,14 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       page.setDefaultTimeout(6000);
       const devices=new Set();
       let votes=0;
-      await page.route('**/kinojo-home-bgm?action=hearts*',route=>{
+      await page.route('**/kinojo-home-bgm?action={hearts,unheart}*',route=>{
         const req=route.request(), headers=req.headers(), id=new URL(req.url()).searchParams.get('id');
         devices.add(headers['x-bgm-device']);
         const member=!!headers['x-kinojo-session'];
-        if(id)votes++;
+        if(id)votes+=req.url().includes('action=unheart&remove=member')?-1:1;
         return route.fulfill({json:{ok:true,available:true,member,items:tracks.map((t,i)=>({
-          id:t.id,count:i===1?999+votes:12,liked:i===1&&!!votes,mine:member&&i===1&&!!votes
+          id:t.id,count:i===1?999+votes:12,liked:i===1&&!!votes,mine:member&&i===1&&!!votes,
+          undo:member&&i===1&&votes?'member':null
         }))}});
       });
       const auth=on=>page.evaluate(value=>{
@@ -188,12 +190,19 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const title=await page.locator('[data-bgm-title]').textContent();
       await press(heart);
       await page.waitForFunction(()=>document.querySelectorAll('[data-heart]')[1].textContent.trim()==='1k+');
-      assert.ok(await heart.isDisabled());
+      assert.ok(await heart.isEnabled());
       assert.equal(await page.locator('[data-bgm-title]').textContent(),title);
       assert.ok(await page.locator('audio').evaluate(a=>a.paused));
       await press(fav);
       assert.equal(await page.locator('[data-bgm-track]').count(),1);
       assert.equal(await page.locator('[data-bgm-track]').getAttribute('data-bgm-track'),tracks[1].id);
+      await press(page.locator('[data-heart]').first());
+      await page.locator('[data-heart]').first().waitFor({state:'detached'});
+      assert.equal(votes,0);
+      await press(fav);
+      assert.equal(await heart.innerText(),'999');
+      await press(heart);
+      await page.waitForFunction(()=>document.querySelectorAll('[data-heart]')[1]?.textContent.trim()==='1k+');
       await auth(false);
       await fav.waitFor({state:'hidden'});
       assert.equal(await page.locator('[data-bgm-track]').count(),3);
@@ -791,9 +800,12 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     const modesSeek=modePage.getByRole('slider',{name:'재생 위치'});
     await modePage.getByRole('button',{name:'좋아요, 7개'}).waitFor();
     await modeLike.evaluate(button=>{button.click();button.click();});
-    await modePage.getByRole('button',{name:'좋아요 누름, 8개'}).waitFor();
+    await modePage.getByRole('button',{name:'좋아요 취소, 8개'}).waitFor();
     assert.equal(voteRequests,1);
-    assert.equal(await modeLike.isDisabled(),true);
+    await modeLike.click();
+    await modePage.getByRole('button',{name:'좋아요, 7개'}).waitFor();
+    await modeLike.click();
+    await modePage.getByRole('button',{name:'좋아요 취소, 8개'}).waitFor();
     assert.equal(await audio.evaluate(el=>el.paused),true);
     assert.equal(await shuffleMode.getAttribute('aria-pressed'),'true');
     await shuffleMode.click();
@@ -832,7 +844,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     assert.equal(await shuffleMode.getAttribute('aria-pressed'),'false');
     assert.equal(await repeat.getAttribute('data-mode'),'all');
     await modePage.getByRole('button',{name:'다음 곡'}).click();
-    await modePage.getByRole('button',{name:'좋아요 누름, 8개'}).waitFor();
+    await modePage.getByRole('button',{name:'좋아요 취소, 8개'}).waitFor();
     await modePage.close();
     assert.equal(playRequests,0,'short plays and seeks do not count');
     const countPage=await browser.newPage({viewport:{width:320,height:650}});

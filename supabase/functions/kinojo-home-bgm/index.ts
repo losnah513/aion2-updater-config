@@ -192,17 +192,21 @@ Deno.serve(async (request: Request) => {
     };
     const params = new URL(request.url).searchParams;
     const action = params.get("action");
-    if (action === "hearts" && request.method === "POST") {
+    if ((action === "hearts" || action === "unheart") && request.method === "POST") {
       const device = request.headers.get("x-bgm-device");
       const vote = params.get("id");
+      const remove = params.get("remove");
+      if (action === "unheart" ? (!vote || (remove !== "device" && remove !== "member")) : remove !== null) {
+        throw new BgmError("INVALID_INPUT");
+      }
       if ((device !== null && !uuid.test(device)) || (vote !== null && (!uuid.test(vote) || !device))) {
         throw new BgmError("INVALID_INPUT");
       }
       if (session && !/^kws_[A-Za-z0-9_-]{40,80}$/.test(session)) throw new BgmError("SESSION_EXPIRED", 401);
-      const response = await fetch(base + "/rest/v1/rpc/kinojo_bgm_hearts_v2", {
+      const response = await fetch(base + "/rest/v1/rpc/kinojo_bgm_hearts_v3", {
         method: "POST", signal: AbortSignal.timeout(8000),
         headers: { ...service, "content-type": "application/json" },
-        body: JSON.stringify({ p_device: device, p_session_token: session || null, p_vote: vote }),
+        body: JSON.stringify({ p_device: device, p_session_token: session || null, p_vote: vote, p_remove: remove }),
       });
       if (!response.ok) throw new BgmError("SERVER_ERROR", 502);
       const result = await response.json();
