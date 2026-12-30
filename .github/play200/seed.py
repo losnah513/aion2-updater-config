@@ -1,9 +1,9 @@
 """Extend the alarm regression test in a disposable CI workspace only."""
 from pathlib import Path
-p=Path('.github/android54/Check.java')
+p=Path('.github/android55/Check.java')
 text=p.read_text().replace('super.onCreate(args);start();', r'''super.onCreate(args);
     android.content.SharedPreferences prefs=getTargetContext().getSharedPreferences("kino",0);
-    String sample="{\"server\":\"지켈\",\"night\":false,\"quiet\":true,\"vol\":62,\"ev\":{},\"priority\":[4,3,6,7,0,1,2,5,8]}";
+    String sample="{\"server\":\"지켈\",\"night\":false,\"quiet\":true,\"hourly\":true,\"vol\":62,\"ev\":{},\"priority\":[4,3,6,7,0,1,2,5,8]}";
     if ("seed".equals(args.getString("phase"))) {
         if(!prefs.edit().putString("state",sample).commit())throw new AssertionError();
         Bundle b=new Bundle();b.putString("result","PASS_SEED");finish(-1,b);return;

@@ -6,7 +6,7 @@ import org.json.JSONException;
 
 /** Device-local alert settings only. Never copy accounts, cookies or tokens. */
 public final class AlertState {
-    private static final String LIVE = "state", COPY = "alert_state_backup_55";
+    private static final String LIVE = "state", COPY = "alert_state_backup";
     private static boolean valid(String raw) {
         if (raw == null || raw.length() > 48000) return false;
         try {
@@ -15,7 +15,7 @@ public final class AlertState {
             if (o.has("server") && !(o.opt("server") instanceof String)) return false;
             if (o.has("ev") && o.optJSONObject("ev")==null) return false;
             if (o.has("priority") && o.optJSONArray("priority")==null) return false;
-            return o.has("server") || o.has("ev") || o.has("quiet") || o.has("night") || o.has("pause");
+            return o.has("server") || o.has("ev") || o.has("quiet") || o.has("night") || o.has("hourly") || o.has("pause");
         } catch (JSONException e) { return false; }
     }
     private static String string(SharedPreferences prefs,String key) {
