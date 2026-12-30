@@ -381,7 +381,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       await isolatePlaywrightPage(page);
       await page.addInitScript(()=>{Math.random=()=>0;});
       await page.goto(base+(width===1440?'/':'/m/'));
-      await page.getByText('화면을 누르면 BGM 재생을 시작합니다.').waitFor();
+      await page.locator('[data-bgm-play][aria-description]').waitFor();
+      assert.equal(await page.locator('[data-bgm-status]').textContent(),'');
       assert.equal(await page.locator('[data-bgm-title]').textContent(),'<두 번째 곡>');
       assert.equal(await page.locator('audio').evaluate(audio=>audio.paused),true);
       assert.equal(lyricsRequests,0,'lyrics are fetched only for the playing track');
@@ -391,6 +392,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const modal=page.locator('[data-bgm-lyrics-dialog]');
       const original=page.locator('[data-bgm-full-lyrics]');
       const initialHeight=(await page.locator('[data-home-bgm]').boundingBox()).height;
+      assert.equal(initialHeight,(await page.locator('.kinojo-bgm-inner').boundingBox()).height+1);
       if(width<1000)await cover.tap();else await cover.click();
       await modal.waitFor();
       assert.equal(await page.locator('[data-bgm-more]').getAttribute('aria-expanded'),'false');
@@ -405,6 +407,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       if(width<1000)await home.tap();else await home.click();
       assert.equal(await home.getAttribute('data-clicked'),'1');
       await page.getByRole('button',{name:'일시정지'}).waitFor();
+      assert.equal(await page.locator('[data-bgm-play]').getAttribute('aria-description'),null);
+      assert.equal((await page.locator('[data-home-bgm]').boundingBox()).height,initialHeight);
       await page.waitForFunction(()=>document.querySelector('audio').currentTime>0);
       await page.getByRole('button',{name:'일시정지'}).click();
       const meter=page.locator('.bgm-meter');
@@ -516,7 +520,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const rank=prefix+'ranking/?period=week#top';
       const hof=prefix+'hof/';
       await page.goto(base+prefix);
-      await page.getByText('화면을 누르면 BGM 재생을 시작합니다.').waitFor();
+      await page.locator('[data-bgm-play][aria-description]').waitFor();
       await page.getByRole('button',{name:'홈 동작'}).click();
       await page.waitForFunction(()=>document.querySelector('audio').currentTime>0);
       const elapsed=await page.locator('audio').evaluate(audio=>{
