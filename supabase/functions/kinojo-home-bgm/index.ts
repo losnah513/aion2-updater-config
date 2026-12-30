@@ -19,6 +19,8 @@ const errors: Record<string, string> = {
   INVALID_LYRICS: "24 KiB 이하의 UTF-8 일반 가사 또는 LRC를 입력해 주세요.",
   INVALID_COVER: "커버 이미지를 처리할 수 없습니다. 움직이지 않는 JPG·PNG·WebP 이미지를 다시 선택해 주세요.",
   COVER_UNAVAILABLE: "앨범 커버를 찾을 수 없습니다.",
+  R2_FAILED: "R2 저장 또는 검증에 실패했습니다. 파일을 다시 선택해 주세요.",
+  AUDIO_BUSY: "다른 변경이 먼저 진행됐습니다. 목록을 새로고침해 주세요.",
   UPLOAD_FAILED: "업로드를 완료하지 못했습니다. 목록을 확인한 뒤 다시 시도해 주세요.",
   DELETE_FAILED: "파일 삭제를 완료하지 못했습니다. 목록에서 삭제를 다시 시도해 주세요.",
   SERVER_ERROR: "BGM 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
@@ -182,66 +184,87 @@ function sharePublic<T>(key: string, read: () => Promise<T>): Promise<T> {
   return result;
 }
 
-// Only verified objects from the 2026-12-30 copy. Slots can be reused, so pin the instrumental revision.
+// The original seven instrumental copies predate revision-suffixed object keys.
 const verifiedAudio = new Map(Object.entries({
-  "9af878e9-f35d-43af-8910-428860c82fff.mp3": "",
-  "84b2d7bf-e875-4691-9ae9-871be8730fcf.mp3": "",
-  "a913aab3-1e68-41a7-9c87-fa78964b6e8f.mp3": "",
-  "084c05ac-d026-4c4a-a64d-1a5083ab6dc9.mp3": "",
-  "0b728b85-838f-4f2a-a687-6a71f55b5607.mp3": "",
-  "ec692da3-d3d4-4bf5-adc2-80befe2c4ad7.mp3": "",
-  "3471740c-2e2c-47bb-8a8b-c8fb29ae0818.mp3": "",
-  "67875b20-e05d-4ecf-b278-5ebe7b0a0e0d.mp3": "",
-  "25a564aa-39ef-4ef6-b3f9-6a8911917199.mp3": "",
-  "522953d5-2192-40bd-97c9-5c3402132b4f.mp3": "",
-  "b9ca6317-77b9-4011-b7ce-ff533fe56d76.mp3": "",
-  "49d43d10-aad4-4011-967e-32f987c5da7f.mp3": "",
-  "7497bb2a-23d0-4012-953d-029f4605fa80.mp3": "",
   "7497bb2a-23d0-4012-953d-029f4605fa80.inst-1": "e5317fdf-942c-4be7-a339-a70543ea042d",
-  "2867cc6c-9c15-419e-b18c-eb21f5655883.mp3": "",
   "2867cc6c-9c15-419e-b18c-eb21f5655883.inst-1": "1c1ff52a-064d-4556-bdc2-dd4188373456",
-  "ae9d05d3-8d68-4e13-9a82-6509e8269c82.mp3": "",
   "ae9d05d3-8d68-4e13-9a82-6509e8269c82.inst-1": "51d949ae-347f-413f-993e-b36a611197e9",
-  "63e59aad-8fd1-4353-853a-cca51bfa272f.mp3": "",
   "63e59aad-8fd1-4353-853a-cca51bfa272f.inst-1": "6a5b0a64-cd56-45e5-9e1c-c920f18b76d4",
-  "78658e57-95a2-40a7-9e6b-1e3dc5505763.mp3": "",
   "78658e57-95a2-40a7-9e6b-1e3dc5505763.inst-1": "230c7437-3945-4f9b-b41e-d27148491b93",
-  "c83f6013-dc06-4407-a952-aca870f97eb3.mp3": "",
   "c83f6013-dc06-4407-a952-aca870f97eb3.inst-1": "8ca09e3b-6e24-4e67-a32e-bb6196709120",
-  "4f87dd14-ab75-48a4-b295-96853dec1347.mp3": "",
   "4f87dd14-ab75-48a4-b295-96853dec1347.inst-1": "b5162c08-244d-40ac-8cd4-52ef3738df38"
 }));
 const signedAudio = new Map<string, { url: string; until: number }>();
-type Song = { id: string; extension: string; instSlot?: number; instVersion?: string };
-async function playbackLinks(songs: Song[]) {
-  const env = (name: string) => Deno.env.get(name)?.trim() || "";
+type Song = {
+  id: string; extension: string; instSlot?: number; instVersion?: string;
+  audioSlot?: number; audioVersion?: string;
+};
+const env = (name: string) => Deno.env.get(name)?.trim() || "";
+function r2Base() {
   const endpoint = env("R2_ENDPOINT").replace(/\/+$/, "");
-  const accessKeyId = env("R2_PLAYBACK_ACCESS_KEY_ID");
-  const secretAccessKey = env("R2_PLAYBACK_SECRET_ACCESS_KEY");
-  if (!accessKeyId || !secretAccessKey || !/^https:\/\/[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(endpoint)) return;
+  if (!/^https:\/\/[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(endpoint)) throw Error("R2 endpoint");
+  return endpoint + "/kinojo-music/";
+}
+async function r2Client(role: "UPLOAD" | "PLAYBACK") {
+  const accessKeyId = env("R2_" + role + "_ACCESS_KEY_ID");
+  const secretAccessKey = env("R2_" + role + "_SECRET_ACCESS_KEY");
+  if (!accessKeyId || !secretAccessKey) throw Error("R2 keys");
   const { AwsClient } = await import("npm:aws4fetch@1.0.20");
-  const client = new AwsClient({ accessKeyId, secretAccessKey, region: "auto", service: "s3" });
-  const keys = new Set<string>();
-  for (const song of songs) {
-    const original = song.id + "." + song.extension;
-    const inst = song.id + ".inst-" + song.instSlot;
-    if (verifiedAudio.get(original) === "") keys.add(original);
-    if (song.instVersion && verifiedAudio.get(inst) === song.instVersion) keys.add(inst);
+  return new AwsClient({ accessKeyId, secretAccessKey, region: "auto", service: "s3", retries: 0 });
+}
+async function storeAudio(name: string, data: Uint8Array<ArrayBuffer>, type: string) {
+  const url = r2Base() + name;
+  const writer = await r2Client("UPLOAD");
+  const reader = await r2Client("PLAYBACK");
+  const digest = async (input: ArrayBuffer | Uint8Array<ArrayBuffer>) =>
+    Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", input)), b => b.toString(16).padStart(2, "0")).join("");
+  const hash = await digest(data);
+  const put = await writer.fetch(url, {
+    method: "PUT", body: data, redirect: "error", signal: AbortSignal.timeout(16000),
+    headers: { "Content-Type": type, "Cache-Control": "private, max-age=3600",
+      "If-None-Match": "*", "x-amz-content-sha256": hash },
+    aws: { allHeaders: true },
+  });
+  if (!put.ok) throw Error("R2 write");
+  const read = await reader.fetch(url, { redirect: "error", signal: AbortSignal.timeout(16000) });
+  if (read.status !== 200 || read.headers.get("content-type") !== type ||
+      Number(read.headers.get("content-length")) !== data.length || await digest(await read.arrayBuffer()) !== hash) {
+    throw Error("R2 verification");
   }
+}
+async function playbackLinks(songs: Song[]) {
+  const base = r2Base();
+  const client = await r2Client("PLAYBACK");
+  // Public playlist only. The client looks up logical slot names. Sign the immutable revision.
+  const keys = new Map<string, string>();
+  for (const song of songs) {
+    if (!uuid.test(song.id) || !Object.hasOwn(mime, song.extension)) continue;
+    const original = song.id + "." + song.extension;
+    if (song.audioVersion && uuid.test(song.audioVersion) && [1,2].includes(song.audioSlot || 0)) {
+      const slot = song.id + ".audio-" + song.audioSlot;
+      keys.set(slot, slot + "." + song.audioVersion);
+      keys.set(original, slot + "." + song.audioVersion);
+    } else keys.set(original, original);
+    if (song.instVersion && uuid.test(song.instVersion) && [1,2].includes(song.instSlot || 0)) {
+      const inst = song.id + ".inst-" + song.instSlot;
+      keys.set(inst, verifiedAudio.get(inst) === song.instVersion ? inst : inst + "." + song.instVersion);
+    }
+  }
+  if (signedAudio.size > 80) signedAudio.clear();
   const now = Date.now();
   const urls: Record<string, string> = {};
   let ttl = 5400;
-  await Promise.all([...keys].map(async name => {
+  await Promise.all([...keys].map(async ([alias, name]) => {
     let link = signedAudio.get(name);
     if (!link || link.until < now + 3600000) {
-      const request = await client.sign(endpoint + "/kinojo-music/" + name + "?X-Amz-Expires=7200", {
+      const request = await client.sign(base + name + "?X-Amz-Expires=7200", {
         aws: { signQuery: true },
       });
       link = { url: request.url, until: now + 7200000 };
       signedAudio.set(name, link);
     }
     ttl = Math.min(ttl, Math.floor((link.until - now) / 1000) - 900);
-    urls[name] = link.url;
+    urls[alias] = link.url;
   }));
   return { urls, ttl };
 }
@@ -362,12 +385,12 @@ Deno.serve(async (request: Request) => {
       if (!uuid.test(id)) throw new BgmError("INVALID_INPUT");
       return reply(request, await rpc("lyrics", { id }));
     }
-    if (request.method !== "POST" || !["list", "upload", "upload-inst", "update", "update-lyrics", "delete"].includes(action || "")) {
+    if (request.method !== "POST" || !["list", "upload", "upload-inst", "replace-audio", "update", "update-lyrics", "delete"].includes(action || "")) {
       throw new BgmError("INVALID_INPUT", 405);
     }
     if (!session || !/^kws_[A-Za-z0-9_-]{40,80}$/.test(session)) throw new BgmError("ADMIN_ACCESS_REQUIRED", 401);
     if (action === "list") return reply(request, await rpc("list"));
-    if (action === "upload" || action === "upload-inst") {
+    if (action === "upload" || action === "upload-inst" || action === "replace-audio") {
       await rpc("authorize");
       const ext = request.headers.get("x-bgm-extension") as Extension;
       if (!Object.hasOwn(mime, ext) || request.headers.get("content-type") !== mime[ext]) {
@@ -375,14 +398,23 @@ Deno.serve(async (request: Request) => {
       }
       const data = await bytes(request, maxAudioBytes);
       if (!matchesAudio(data, ext)) throw new BgmError("INVALID_AUDIO");
-      if (action === "upload-inst") {
+      if (action !== "upload") {
         const id = params.get("id") || "";
-        if (!uuid.test(id)) throw new BgmError("INVALID_INPUT");
+        const original = action === "replace-audio";
+        const expected = params.get("expected");
+        if (!uuid.test(id) || (expected && !uuid.test(expected))) throw new BgmError("INVALID_INPUT");
         const version = crypto.randomUUID();
-        const { slot } = await rpc("reserve-inst", { id, version });
+        const { slot } = await rpc(original ? "reserve-audio" : "reserve-inst", { id, version, expected });
         if (slot !== 1 && slot !== 2) throw new BgmError("UPLOAD_FAILED", 502);
+        const key = id + (original ? ".audio-" : ".inst-") + slot;
         try {
-          const uploaded = await fetch(base + "/storage/v1/object/" + bucket + "/" + id + ".inst-" + slot, {
+          await storeAudio(key + "." + version, data, mime[ext]);
+        } catch {
+          await rpc("cancel-inst", { id, version });
+          throw new BgmError("R2_FAILED", 502);
+        }
+        try {
+          const uploaded = await fetch(base + "/storage/v1/object/" + bucket + "/" + key, {
             method: "POST", signal: AbortSignal.timeout(25000),
             headers: { ...service, "content-type": mime[ext], "cache-control": "max-age=0", "x-upsert": "true" },
             body: data,
@@ -391,7 +423,7 @@ Deno.serve(async (request: Request) => {
             await rpc("cancel-inst", { id, version });
             throw new BgmError("UPLOAD_FAILED", 502);
           }
-          return reply(request, await rpc("publish-inst", { id, version }));
+          return reply(request, await rpc(original ? "publish-audio" : "publish-inst", { id, version, extension: ext, bytes: data.length }));
         } catch {
           // Keep an uncertain write reserved until the upload timeout window has passed.
           throw new BgmError("UPLOAD_FAILED", 502);
@@ -402,6 +434,12 @@ Deno.serve(async (request: Request) => {
       catch { throw new BgmError("INVALID_INPUT"); }
       const id = crypto.randomUUID();
       await rpc("reserve", { id, extension: ext, title: name, bytes: data.length });
+      try {
+        await storeAudio(id + "." + ext, data, mime[ext]);
+      } catch {
+        await rpc("cancel-upload", { id });
+        throw new BgmError("R2_FAILED", 502);
+      }
       try {
         const uploaded = await fetch(base + "/storage/v1/object/" + bucket + "/" + id + "." + ext, {
           method: "POST", signal: AbortSignal.timeout(25000),
@@ -442,7 +480,7 @@ Deno.serve(async (request: Request) => {
     try {
       const removed = await fetch(base + "/storage/v1/object/" + bucket, {
         method: "DELETE", signal: AbortSignal.timeout(15000), headers: { ...service, "content-type": "application/json" },
-        body: JSON.stringify({ prefixes: [deleting.id + "." + deleting.extension, deleting.id + ".inst-1", deleting.id + ".inst-2"] }),
+        body: JSON.stringify({ prefixes: [deleting.id + "." + deleting.extension, deleting.id + ".inst-1", deleting.id + ".inst-2", deleting.id + ".audio-1", deleting.id + ".audio-2"] }),
       });
       if (!removed.ok) throw new BgmError("DELETE_FAILED", 502);
       return reply(request, await rpc("finish-delete", { id: track.id }));

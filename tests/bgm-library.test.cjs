@@ -141,6 +141,11 @@ test("library: fixed header, persistent publication toggle, class and music tags
       assert.equal(await button.textContent(), "공개");
       await page.evaluate(() => (window.rejectSave = false));
       await click(page.locator(".edit").first());
+      assert.equal(await page.locator('#audiofile').isVisible(),true);
+      assert.equal(await page.locator('#audiofile').evaluate(e=>e.required),false);
+      assert.equal(await page.locator('#instfile').isVisible(),true);
+      await page.locator('#audiofile').setInputFiles({name:'replace.ogg',mimeType:'audio/ogg',buffer:Buffer.from('fixture')});
+      assert.equal(await page.locator('#audiolabel').textContent(),'replace.ogg');
       await action("job:8");
       await action("pickType:스타일");
       await click(

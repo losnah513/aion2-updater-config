@@ -207,7 +207,10 @@ window.mountLibrary = async function (service, tracks) {
             plays: row.play_count,
             likes: row.like_count,
             inst: row.inst_version ? "등록된 반주" : "",
-            audio: id + "." + row.extension,
+            audioVersion: row.audio_version || null,
+            audio: row.audio_version
+              ? id + ".audio-" + row.audio_slot + "?v=" + encodeURIComponent(row.audio_version)
+              : id + "." + row.extension,
             lyrics: row.hasLyrics ? "등록됨" : "",
             video: row.youtube_id ? "https://youtu.be/" + row.youtube_id : "",
             image: info.covers[id]
@@ -822,7 +825,7 @@ function edit(i, focus = "") {
   sheet(
     t ? "곡 정보 수정" : "음원 등록",
     `<div class="upload"><div id="coverBox">${showCover(draft)}</div><div class="grow stack">${field("곡 제목", input("name", draft.title, 'maxlength="100" required placeholder="곡 제목을 입력하세요"'))}<div class="flex">${btn("pickCover", "Image", t ? "커버 변경" : "커버 추가", "subtle") + btn("removeCover", "X", "선택 취소", "ghost")}<input type="file" id="picture" hidden accept="image/jpeg,image/png,image/webp"></div></div></div>
- <div class="two stackphone filePair">${(t ? ["inst"] : ["audio", "inst"]).map((k, j) => field((k === "inst" ? "반주 파일 (선택)" : "원곡 파일") + `<small class="clip" id="${k}label">${esc(draft[k] || "미등록")}</small>`, `<input type="file" id="${k}file" accept=".mp3,.ogg,.m4a" ${!j && !t ? "required" : ""}>`)).join("")}</div>
+ <div class="two stackphone filePair">${["audio", "inst"].map((k, j) => field((k === "inst" ? "반주 파일 (선택)" : t ? "원곡 교체 (선택)" : "원곡 파일") + `<small class="clip" id="${k}label">${esc(t && k === "audio" ? "등록된 원곡" : draft[k] || "미등록")}</small>`, `<input type="file" id="${k}file" accept=".mp3,.ogg,.m4a" ${!j && !t ? "required" : ""}>`)).join("")}</div>
  <p class="small">MP3 · M4A · OGG · 파일당 최대 10 MiB</p>
  <div class="two songCategory">${field("카테고리", select("category", categories(), draft.cat, "카테고리")) + field("우선순위 (큰 수 먼저)", input("order", draft.order, 'type="number" min="0" max="9999" required'))}</div>
  <div id="jobBox" class="jobBox">${jobBox()}</div>

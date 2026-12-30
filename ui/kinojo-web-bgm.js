@@ -1381,7 +1381,10 @@ SOFTWARE.
         hasLyrics: t.hasLyrics === true,
         playCount: t.playCount,
         youtubeId: typeof t.youtubeId === 'string' && /^[A-Za-z0-9_-]{11}$/.test(t.youtubeId) ? t.youtubeId : null,
-        url: config.url + '/storage/v1/object/public/kinojo-home-bgm/' + t.id + '.' + t.extension,
+        url: config.url + '/storage/v1/object/public/kinojo-home-bgm/' + t.id +
+          ((t.audioSlot === 1 || t.audioSlot === 2) && t.audioVersion
+            ? '.audio-' + t.audioSlot + '?v=' + encodeURIComponent(t.audioVersion)
+            : '.' + t.extension),
         instUrl:
           (t.instSlot === 1 || t.instSlot === 2) && typeof t.instVersion === 'string'
             ? config.url +
