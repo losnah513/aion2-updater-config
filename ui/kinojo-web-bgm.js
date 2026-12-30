@@ -545,9 +545,11 @@ SOFTWARE.
       }
     }
   }
+  let preview = null;
   function renderList(focusCurrent = false) {
     if (!dialog.open) return;
     const focused = document.activeElement?.dataset.bgmTrack;
+    const reading = document.activeElement?.dataset.bgmRead;
     list.replaceChildren();
     if (!coverOrder.length) {
       list.innerHTML =
@@ -603,7 +605,21 @@ SOFTWARE.
           : '<svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>') +
         (vocalsOn ? '원곡' : '반주');
       item.append(number, artwork, label, icon);
-      list.append(item);
+      const row = document.createElement('div');
+      row.className = 'bgm-song-row';
+      const read = document.createElement('button');
+      read.type = 'button';
+      read.dataset.bgmRead = track.id;
+      read.disabled = !track.hasLyrics;
+      read.setAttribute('aria-haspopup', 'dialog');
+      read.setAttribute('aria-label', track.title + (read.disabled ? ' 가사 미등록' : ' 가사 보기'));
+      read.title = read.disabled ? '등록된 가사가 없습니다' : '가사 보기';
+      const documentIcon = lyricsButton.querySelector('svg').cloneNode(true);
+      documentIcon.classList.add('bgm-stroke-icon');
+      read.append(documentIcon, '가사');
+      row.append(item, read);
+      list.append(row);
+      if (!focusCurrent && track.id === reading) (read.disabled ? item : read).focus({ preventScroll: true });
       if (focusCurrent ? track === current() : track.id === focused) item.focus({ preventScroll: true });
     }
     if (focusCurrent) list.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
@@ -650,7 +666,7 @@ SOFTWARE.
         }),
       );
       setCoverArtwork(thumbnail, current()?.id);
-      if (lyricsDialog.open) setCoverArtwork(lyricsArtwork, current()?.id);
+      if (lyricsDialog.open) setCoverArtwork(lyricsArtwork, preview?.track.id ?? current()?.id);
       if (!dialog.open) return;
       for (const card of list.querySelectorAll('[data-bgm-track]')) {
         setCoverArtwork(card.querySelector('.kinojo-bgm-cover-art'), card.dataset.bgmTrack);
@@ -761,20 +777,20 @@ SOFTWARE.
     if (color) element.style.setProperty('--bgm-lyric-color', color);
     else element.style.removeProperty('--bgm-lyric-color');
   }
-  function lyricPart(cue) {
+  function lyricPart(cue, color = lyricsColor) {
     if (!cue?.part) return [];
     const label = document.createElement('span');
     label.className = 'kinojo-bgm-lyric-part';
     label.textContent = '[' + cue.part + '] ';
-    setLyricColor(label, cue.color || lyricsColor);
+    setLyricColor(label, cue.color || color);
     return [label];
   }
-  function lyricWords(cue) {
+  function lyricWords(cue, color = lyricsColor) {
     return (cue?.segments || []).map((segment) => {
       const span = document.createElement('span');
       span.setAttribute('data-bgm-lyric-word', '');
       span.textContent = segment.text;
-      setLyricColor(span, cue.color || lyricsColor);
+      setLyricColor(span, cue.color || color);
       return span;
     });
   }
@@ -789,7 +805,7 @@ SOFTWARE.
     );
   }
   function followModalCue(position) {
-    if (!lyricsDialog.open || position === modalCue) return;
+    if (preview || !lyricsDialog.open || position === modalCue) return;
     modalRows[modalCue]?.row.removeAttribute('aria-current');
     modalCue = position;
     modalRows.forEach(({ row, reveal }, index) => {
@@ -841,7 +857,7 @@ SOFTWARE.
     lyricLine.hidden = !cue;
     followModalCue(position);
     if (!cue || cue.instrumental) return;
-    const modalSpans = lyricsDialog.open ? modalRows[position]?.spans : null;
+    const modalSpans = lyricsDialog.open && !preview ? modalRows[position]?.spans : null;
     const end = cues[position + 1]?.start ?? (Number.isFinite(audio.duration) ? audio.duration : cue.start + 4);
     const reset = lastLine !== lyricSpans || lastModal !== modalSpans || now < lastTime || end !== lastEnd;
     lastLine = lyricSpans;
@@ -888,8 +904,11 @@ SOFTWARE.
     updateLyrics();
   }
   function renderLyricsDialog() {
-    if (!lyricsDialog.open) return;
-    const track = current();
+    if (!lyricsDialog.open || preview) return;
+    displayLyrics(current(), { cues, plainLyrics, lyricsColor, lyricsAlignment, lyricsState });
+    paintLyrics();
+  }
+  function displayLyrics(track, { cues, plainLyrics, lyricsColor, lyricsAlignment, lyricsState }) {
     lyricsTitle.textContent = track?.title || '';
     lyricsText.style.textAlign = lyricsAlignment;
     plainLyricsText.style.textAlign = lyricsAlignment;
@@ -898,12 +917,12 @@ SOFTWARE.
     modalRows = cues.map((cue) => {
       const row = document.createElement('li');
       row.setAttribute('data-bgm-lyrics-row', '');
-      const spans = lyricWords(cue);
+      const spans = lyricWords(cue, lyricsColor);
       if (cue.instrumental) {
         row.setAttribute('data-bgm-instrumental', '');
         row.textContent = cue.instrumental;
       } else {
-        row.append(...lyricPart(cue), ...spans);
+        row.append(...lyricPart(cue, lyricsColor), ...spans);
         if (cue.translation) {
           const translation = document.createElement('span');
           translation.setAttribute('data-bgm-lyric-translation', '');
@@ -912,6 +931,7 @@ SOFTWARE.
           row.append(translation);
         }
       }
+      if (preview) return { row, spans };
       row.addEventListener('click', () => {
         if (!Number.isFinite(audio.duration)) return;
         manualScrollUntil = 0;
@@ -939,7 +959,39 @@ SOFTWARE.
         : track?.hasLyrics && lyricsState !== 'ready'
           ? '가사를 불러오는 중…'
           : '등록된 가사가 없습니다.';
-    paintLyrics();
+  }
+  async function fetchLyrics(track, signal) {
+    const response = await fetch(config.url + '/functions/v1/kinojo-home-bgm?action=lyrics&id=' + track.id, {
+      headers: client.headers(config),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+      cache: 'no-store',
+    });
+    const result = await response.json();
+    if (!response.ok || result.ok !== true) throw new Error('lyrics');
+    const source = typeof result.lyrics === 'string' ? result.lyrics : '';
+    const lyricsAlignment = source.match(/^\[align:(left|center|right)\][ \t]*$/im)?.[1].toLowerCase() || '';
+    const lyricsColor = source.match(/^\[color:(#[0-9a-f]{6})\][ \t]*$/im)?.[1] || '';
+    const cues = parseLrc(source);
+    const plainLyrics = cues.length
+      ? ''
+      : source.replace(/^\[(?:align:(?:left|center|right)|color:#[0-9a-f]{6})\][ \t]*(?:\r?\n|$)/gim, '').trim();
+    return { cues, plainLyrics, lyricsColor, lyricsAlignment };
+  }
+  async function readLyrics(track) {
+    preview?.controller.abort();
+    const controller = new AbortController();
+    preview = { track, version: track.lyricsVersion, controller };
+    lyricsDialog.setAttribute('data-reading', '');
+    setCoverArtwork(lyricsArtwork, track.id);
+    if (!lyricsDialog.open) lyricsDialog.showModal();
+    lyricsBody.scrollTop = 0;
+    displayLyrics(track, { cues: [], lyricsState: 'loading', lyricsAlignment: '' });
+    try {
+      const data = await fetchLyrics(track, controller.signal);
+      if (!controller.signal.aborted && lyricsDialog.open) displayLyrics(track, { ...data, lyricsState: 'ready' });
+    } catch {
+      if (!controller.signal.aborted && lyricsDialog.open) displayLyrics(track, { cues: [], lyricsState: 'error' });
+    }
   }
   async function loadLyrics(track) {
     if (!track?.hasLyrics || lyricRequest || lyricsState === 'ready') return;
@@ -948,21 +1000,9 @@ SOFTWARE.
     lyricsState = 'loading';
     renderLyricsDialog();
     try {
-      const response = await fetch(config.url + '/functions/v1/kinojo-home-bgm?action=lyrics&id=' + track.id, {
-        headers: client.headers(config),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-        cache: 'no-store',
-      });
-      const result = await response.json();
+      const data = await fetchLyrics(track, controller.signal);
       if (lyricRequest !== controller) return;
-      if (!response.ok || result.ok !== true) throw new Error('lyrics');
-      const source = typeof result.lyrics === 'string' ? result.lyrics : '';
-      lyricsAlignment = source.match(/^\[align:(left|center|right)\][ \t]*$/im)?.[1].toLowerCase() || '';
-      lyricsColor = source.match(/^\[color:(#[0-9a-f]{6})\][ \t]*$/im)?.[1] || '';
-      cues = parseLrc(source);
-      plainLyrics = cues.length
-        ? ''
-        : source.replace(/^\[(?:align:(?:left|center|right)|color:#[0-9a-f]{6})\][ \t]*(?:\r?\n|$)/gim, '').trim();
+      ({ cues, plainLyrics, lyricsColor, lyricsAlignment } = data);
       lyricsState = 'ready';
       updateLyrics();
     } catch {
@@ -1000,7 +1040,7 @@ SOFTWARE.
     lyricsButton.disabled = !current();
     videoButton.disabled = !current()?.youtubeId;
     videoButton.title = videoButton.disabled ? '등록된 영상이 없습니다' : 'YouTube 영상 재생';
-    if (lyricsDialog.open) {
+    if (lyricsDialog.open && !preview) {
       setCoverArtwork(lyricsArtwork, current()?.id);
       lyricsBody.scrollTop = 0;
       renderLyricsDialog();
@@ -1318,6 +1358,12 @@ SOFTWARE.
       t.playCount = Math.max(old.playCount || 0, t.playCount || 0);
       return Object.assign(old, t);
     });
+    if (preview && lyricsDialog.open) {
+      const track = allSongs.find(t => t.id === preview.track.id);
+      if (!track?.hasLyrics) lyricsDialog.close();
+      else if (track.lyricsVersion !== preview.version) void readLyrics(track);
+      else lyricsTitle.textContent = track.title;
+    }
     renderPlayCount();
     if (same && policyKey === oldPolicy) {
       if (lyricsState === 'error' && (lyricsDialog.open || !audio.paused)) void loadLyrics(before);
@@ -1688,7 +1734,14 @@ SOFTWARE.
     modalCue = -1;
     modalRows = [];
     lyricsText.replaceChildren();
-    lyricsButton.focus();
+    if (preview) {
+      const id = preview.track.id;
+      preview.controller.abort();
+      preview = null;
+      lyricsDialog.removeAttribute('data-reading');
+      const button = Array.from(list.querySelectorAll('[data-bgm-read]:enabled')).find(el => el.dataset.bgmRead === id);
+      (button || search).focus({ preventScroll: true });
+    } else lyricsButton.focus();
   });
   previous.addEventListener('click', () => {
     const keepPlaying = autoPending || (!audio.paused && !audio.ended);
@@ -1710,9 +1763,11 @@ SOFTWARE.
   dialog.addEventListener('keydown', (event) => {
     if (event.target === search || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
-    const from = Array.from(list.children).indexOf(document.activeElement);
+    const selector = event.target.matches('[data-bgm-read]') ? '[data-bgm-read]:enabled' : '[data-bgm-track]';
+    const buttons = Array.from(list.querySelectorAll(selector));
+    const from = buttons.indexOf(document.activeElement);
     const target = from < 0 ? 0 : from + (event.key === 'ArrowDown' ? 1 : -1);
-    list.children[target]?.focus();
+    buttons[target]?.focus();
   });
   for (const modal of [dialog, lyricsDialog, videoDialog]) {
     modal.addEventListener('click', (event) => {
@@ -1729,6 +1784,12 @@ SOFTWARE.
   }
   dialog.addEventListener('close', () => listButton.focus());
   list.addEventListener('click', (event) => {
+    const read = event.target.closest('[data-bgm-read]');
+    if (read) {
+      const track = coverOrder.find(t => t.id === read.dataset.bgmRead);
+      if (track?.hasLyrics) void readLyrics(track);
+      return;
+    }
     const id = event.target.closest('[data-bgm-track]')?.dataset.bgmTrack;
     const track = coverOrder.find((t) => t.id === id);
     if (track) applyScope(track);
