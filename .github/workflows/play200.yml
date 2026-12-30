@@ -1,0 +1,75 @@
+name: Play 2.0.0 offline QA
+on:
+  pull_request:
+    paths: ['.github/play200/**', '.github/workflows/play200.yml']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 37]
+    env:
+      PLAY_TOOLS: ${{ github.workspace }}/tools200
+      PLAY_OUT: ${{ github.workspace }}/out200
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Assemble and validate unsigned AAB
+        run: |
+          bash .github/play200/prepare.sh
+          python3 -B .github/play200/build.py >build.log || { tail build.log; exit 1; }
+          java -jar "$PLAY_TOOLS/bundletool.jar" dump manifest --bundle="$PLAY_OUT/KINOJO-2.0.0.aab" >manifest.xml
+          grep -q 'targetSdkVersion="37"' manifest.xml
+          ! grep -q REQUEST_INSTALL_PACKAGES manifest.xml || exit 1
+          keytool -genkeypair -alias qa -keystore qa.p12 -storepass testonly -keyalg RSA -dname CN=Emulator
+          java -jar "$PLAY_TOOLS/bundletool.jar" build-apks --bundle="$PLAY_OUT/KINOJO-2.0.0.aab" --output=test.apks --mode=universal --ks=qa.p12 --ks-key-alias=qa --ks-pass=pass:testonly
+          unzip -q test.apks universal.apk
+      - name: Emulator upgrade and alert timeout
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          set -eo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          which sdkmanager || ls "$ANDROID_HOME/cmdline-tools"
+          image="system-images;android-$API;google_apis;x86_64"
+          sdkmanager "$image" "platforms;android-34" "emulator" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --device pixel_6 -n alert -k "$image"
+          sudo chown "$USER" /dev/kvm
+          emulator -list-avds | grep -x alert
+          emulator -avd alert -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emu.log 2>&1 &
+          pid=$!
+          sleep 3
+          kill -0 "$pid" || { tail -20 emu.log; exit 1; }
+          trap 'adb emu kill || true' EXIT
+          jar="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir classes dex
+          python3 .github/play200/seed.py
+          javac -source 8 -target 8 -cp "$jar" -d classes .github/android54/Check.java
+          d8 --min-api 31 --lib "$jar" --output dex classes/info/kinojo/qa/*.class
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="info.kinojo.qa"><uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34"/><application/><instrumentation android:name="info.kinojo.qa.Check" android:targetPackage="info.kinojo.alert.next"/></manifest>' > AndroidManifest.xml
+          aapt package -f -M AndroidManifest.xml -I "$jar" -F test.apk
+          zip -j test.apk dex/classes.dex
+          cp "$PLAY_TOOLS/direct.apk" aligned.apk
+          for n in aligned test; do apksigner sign --ks qa.p12 --ks-pass pass:testonly --out "$n-qa.apk" "$n.apk"; done
+          timeout 160 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
+          adb shell input keyevent 82
+          adb shell settings put system screen_off_timeout 180000
+          adb install -g aligned-qa.apk
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb install test-qa.apk
+          adb shell am instrument -w -e phase seed info.kinojo.qa/.Check | grep PASS_SEED
+          adb install -r universal.apk
+          adb shell am start -W -n info.kinojo.alert.next/info.kinojo.alert.Main
+          sleep 4
+          adb shell pidof info.kinojo.alert.next || { adb logcat -d -s AndroidRuntime:E | tail -30; exit 1; }
+          adb shell am instrument -w info.kinojo.qa/.Check | tee result
+          grep -q PASS_ALARM_54 result || { adb logcat -d -s AndroidRuntime:E Kino:E | tail -35; exit 1; }
