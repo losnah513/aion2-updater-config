@@ -371,65 +371,21 @@
   }
 
   function makePageFrame(info,timeText){
-    const main=q('main');
-    if(!main||!document.body.dataset.kinojoLayout)return false;
-    const grid=document.createElement('div');
-    grid.className='kinojo-page-grid';
-    const content=document.createElement('div');
-    content.className='kinojo-page-content';
-    grid.append(content);
-    main.before(grid);
-
-    const heading=document.createElement('header');
-    heading.className='kinojo-page-heading';
-    const previous=q('.kinojo-data-heading, .kinojo-home-intro',main);
-    const existing=previous?.querySelector('h1');
-    const title=existing||document.createElement('h1');
-    if(!existing)title.textContent=info.label;
-    heading.append(title);
-    const meta=previous?.querySelector('.home-meta');
-    if(meta)heading.append(meta);
-    if(previous&&!previous.children.length)previous.remove();
-
-    const time=document.createElement('small');
-    time.id=pageTimeId(info);
-    time.className='kinojo-page-time';
+    const grid=q('.kinojo-page-grid');
+    if(!grid)return false;
+    const heading=q('.kinojo-page-heading',grid);
+    const time=q('.kinojo-page-time',heading);
+    const mobileTime=q('.kinojo-page-mobile-time',heading);
+    const details=q('.kinojo-page-filter',heading);
     time.textContent=timeText;
-    heading.append(time);
-
-    const filter=q('.hof-filter-bar,.ranking-toolbar,.sanctuary-management-page-bar');
-    if(filter){
-      const headingActions=filter.querySelectorAll('[data-kinojo-heading-action]');
-      filter.classList.remove('kinojo-attached-subbar','kinojo-standard-subbar');
-      const details=document.createElement('details');
-      details.className='kinojo-page-filter';
-      const summary=document.createElement('summary');
-      summary.textContent='필터';
-      const panel=document.createElement('div');
-      panel.className='kinojo-page-filter-panel';
-      const mobileTime=document.createElement('small');
-      mobileTime.className='kinojo-page-mobile-time';
-      mobileTime.textContent=timeText;
-      const inner=filter.querySelector('.ranking-mobile-filter-head');
-      if(inner)inner.hidden=true;
-      panel.append(mobileTime,filter);
-      details.append(summary,panel);
-      heading.append(details);
-      heading.append(...headingActions);
-      new MutationObserver(()=>{mobileTime.textContent=time.textContent;}).observe(time,{childList:true,characterData:true,subtree:true});
-      details.addEventListener('keydown',event=>{
-        if(event.key==='Escape'&&details.open){details.open=false;summary.focus();event.stopPropagation();}
-      });
-    }else{
-      const compact=document.createElement('small');
-      compact.className='kinojo-page-mobile-time';
-      const sync=()=>{compact.textContent=time.textContent.match(/\d{2}\/\d{2}\/\d{2} \d{2}:\d{2}/)?.[0]||'';};
-      sync();
-      new MutationObserver(sync).observe(time,{childList:true,characterData:true,subtree:true});
-      heading.append(compact);
-    }
-    q('.kinojo-home-subbar')?.remove();
-    content.append(heading,main);
+    const sync=()=>{
+      mobileTime.textContent=details?time.textContent:(time.textContent.match(/\d{2}\/\d{2}\/\d{2} \d{2}:\d{2}/)?.[0]||'');
+    };
+    sync();
+    new MutationObserver(sync).observe(time,{childList:true,characterData:true,subtree:true});
+    details?.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&details.open){details.open=false;q('summary',details).focus();event.stopPropagation();}
+    });
 
     if(!info.mobile&&['home','hall','ranking','legion-roster','legion-tree','sanctuary'].includes(info.key)){
       grid.classList.add('kinojo-pc-banner-host');
@@ -441,7 +397,6 @@
         grid.append(slot);
       }
     }
-    document.body.classList.add('kinojo-shell-page');
     document.dispatchEvent(new Event('kinojo:page-frame'));
     return true;
   }

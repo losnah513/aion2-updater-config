@@ -12,8 +12,8 @@ const root=path.resolve(__dirname,'..');
   let data;try{data=fs.readFileSync(p);}catch{res.writeHead(404);res.end();return;}
   if(pathname.endsWith('/sanctuary/index.html')){
    const prefix=pathname.startsWith('/m/')?'../../':'../';
-   // The isolated fixture omits the shell script that clears the initial interaction lock.
-   data=data.toString().replace('kinojo-page-booting','').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace('</body>','<script>'+fixture+'</script><script src="'+prefix+'sanctuary-management/js/sanctuary-management.js"></script></body>');
+   // Use the shipped static page frame with the isolated schedule fixture.
+   data=data.toString().replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace('</body>','<script>'+fixture+'</script><script src="'+prefix+'sanctuary-management/js/sanctuary-management.js"></script></body>');
   }
   res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp'})[path.extname(p)]||'application/octet-stream'});res.end(data);
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));

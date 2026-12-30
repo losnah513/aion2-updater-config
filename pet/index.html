@@ -5,17 +5,25 @@
 <link rel="stylesheet" href="/ui/kinojo-unified.css?v=26122820">
 <link rel="stylesheet" href="../ui/kinojo-design.css?v=2026122504">
 <link rel="stylesheet" href="../ui/kinojo-common-ui.css?cache=2026081205&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107&amp;lookup=2026122301&amp;login=2026122603" />
-<link rel="stylesheet" href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107&amp;layout=2026121602&amp;design=2026122502" />
+<link rel="stylesheet" href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107&amp;layout=2026121602&amp;design=2026122502&amp;paint=26123001" />
 <link rel="stylesheet" href="../ui/kinojo-event-notice.css?cache=2026070521">
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026122502&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-bgm-meter.css?v=26122820">
-<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026122502&amp;shell=2026121107">
+<link rel="stylesheet" href="../ui/kinojo-data-layout.css?v=2026122502&amp;shell=2026121107&amp;paint=26123001">
 <link rel="stylesheet" href="../ui/kinojo-panel-corners.css?v=2026122502">
 <style>
 #petView{position:fixed;inset:var(--pet-top,58px) 0 var(--pet-end,70px);width:100%;height:calc(100dvh - var(--pet-top,58px) - var(--pet-end,70px));border:0;background:#f4f7fc}
 body:not(.kinojo-content-host) .kinojo-page-heading{display:none!important}
 body.kinojo-page-pet,body[data-kinojo-layout=pet]{overflow:hidden!important}
-</style></head><body data-kinojo-layout="pet"><main><iframe id="petView" title="이해도 시뮬레이터" src="view.html"></iframe></main>
+</style><link rel="preload" as="script" href="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;frame=2026122305&amp;menu=2026122801&amp;paint=26123001">
+<script>document.documentElement.classList.add("kj-preparing");document.addEventListener("DOMContentLoaded",()=>requestAnimationFrame(()=>document.documentElement.classList.remove("kj-preparing")),{once:true})</script>
+</head><body class="kinojo-shell-page" data-kinojo-layout="pet"><div class="kinojo-page-grid"><div class="kinojo-page-content">
+<header class="kinojo-page-heading"><h1>이해도 시뮬레이터</h1>
+  <small class="kinojo-page-time" id="topbarUpdateTime"></small>
+  <small class="kinojo-page-mobile-time"></small>
+</header>
+<main><iframe id="petView" title="이해도 시뮬레이터" src="view.html"></iframe></main>
+</div></div>
 <script defer src="/ui/kinojo-unified.js?v=26122820"></script>
 <script defer src="../ui/kinojo-star-motion.js?v=2026122604"></script>
 <script src="../core/kinojo-api.js?cache=2026062610&amp;reliability=2026103101"></script>
@@ -26,7 +34,7 @@ body.kinojo-page-pet,body[data-kinojo-layout=pet]{overflow:hidden!important}
 <script src="../core/kinojo-route-guard.js?cache=2026122306"></script>
 <script src="../core/kinojo-debug.js?cache=2026062610"></script>
 <script src="../core/kinojo-logger.js?cache=2026062610"></script>
-<script src="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;frame=2026122305&amp;menu=2026122801"></script>
+<script src="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;frame=2026122305&amp;menu=2026122801&amp;paint=26123001"></script>
 <script src="../ui/kinojo-admin-panel.js?cache=2026071712"></script>
 <script src="../core/kinojo-supabase-client.js?cache=2026080205&amp;reliability=2026103101"></script>
 <script src="../core/kinojo-supabase-rpc.js?cache=2026082806&amp;reliability=2026103101"></script>
