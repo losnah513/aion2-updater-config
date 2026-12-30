@@ -102,7 +102,7 @@ def merge(name, app, base, web):
             return app
     # The APK keeps its own script order and worker tags. Replay version-only
     # changes for shared scripts and stylesheets without replacing the Android HTML wrapper.
-    if name == "arcana/index.html":
+    if name in ("arcana/index.html", "web-lookup/arcana/index.html"):
         pattern = rb'((?:<script src="js/[A-Za-z0-9_-]+[.]js|<link rel="stylesheet" href="css/[A-Za-z0-9_-]+[.]css)[?]v=)([0-9]+)(">(?:</script>)?)'
         old = {m[1]: m[2] for m in re.finditer(pattern, base)}
         for m in re.finditer(pattern, web):
@@ -332,6 +332,21 @@ def legacy_source(path):
     return merge_legacy_shell(path, before, after, current)
 
 
+# Older installations only serve paths present in their bundled asset map.
+CRYSTALS = ("arcana/assets/images/noble.png", "arcana/assets/images/shining-noble.png")
+
+
+def offline_crystals(data):
+    expr = b"'/arcana/assets/images/'+(shining?'shining-noble':'noble')+'.png'"
+    check(data.count(expr) == 1, "Review crystal image references")
+    urls = []
+    for path in CRYSTALS:
+        raw = Path(path).read_bytes()
+        check(raw.startswith(bytes.fromhex("89504e470d0a1a0a")) and len(raw) < 65536, path)
+        urls.append(b"'data:image/png;base64," + base64.b64encode(raw) + b"'")
+    return data.replace(expr, b"(shining?" + urls[1] + b":" + urls[0] + b")")
+
+
 def prepare(apk):
     check(sha(apk.read_bytes()) in (APK, "c47eb806dec69cc8982496b13b0cc9108d9830b7b2221de0630f65556a013c33", "9bff893d2f214a96e920f1a97068130fb19d05d6c1fddbdc9b5513561629e82b", "1ce17d4051e5b1fb7b14d83d6f164cf73fac7eff8e6ef3d1b2f75ff238a90d07", "2a4a232c310731484270b22737b6a96b70cf6aaeeac0f17bb560cf54a4c4b211", "d3b741d8bb939be057bbb27071802822bbbb1f065fb0ce7a97564e9e7da65c2a", "df1431034a4b1a309cd9248712841ce9e32a9eb118cb220532a551199e8e366d"), "Expected a reviewed KINOJO APK (1.3.1–1.3.6 or 1.4.0). Review new APK before updating channel.")
     old = decode(MANIFEST.read_bytes())
@@ -385,12 +400,15 @@ def prepare(apk):
             data = merge(path, app, base, web)
             if path == 'arcana/js/skillSelector.js':
                 data = subprocess.check_output(['node', 'scripts/alert-preview.cjs'], input=data)
+                data = offline_crystals(data)
             if data != original:
                 result[name] = data
             if path == GEAR and data != original:
                 result["site/" + WORKER] = worker(z.read("assets/site/" + WORKER), original, data)
         for path in git("diff", "--name-only", "--diff-filter=A", BASE, "HEAD",
                         "--", "arcana", "sanctuary", "m/sanctuary", "sanctuary-management").decode().splitlines():
+            if path in CRYSTALS and "site/arcana/js/skillSelector.js" in result:
+                continue
             if path == GUIDE_MODULE and git("show", f"HEAD:{path}") == git("show", f"{GUIDE_WEB}:{path}"):
                 continue
             if path.endswith((".js", ".css", ".json", ".html", ".png", ".webp")) and path not in names:
