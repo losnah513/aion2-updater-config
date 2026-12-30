@@ -138,7 +138,19 @@ for sig in ['ready(Landroid/content/Context;)','schedule(Landroid/content/Contex
 .end method
 ''')
 assets=src/'assets'
+# The APK has its own player. Ignore cache-only URL updates for the
+# web BGM meter before applying the legacy first-paint reverse patch.
+original_paint=content.without_web_first_paint
+def play_paint(path, raw):
+    if path.endswith('.html') and path in content.web_first_paint_paths():
+        reference=content.git('show',content.WEB_FIRST_PAINT+':'+path)
+        tag=rb'kinojo-bgm-meter\.(?:css|js)\?v=\d+'
+        known={v.split(b'?')[0]:v for v in re.findall(tag,reference)}
+        raw=re.sub(tag,lambda m:known.get(m[0].split(b'?')[0],m[0]),raw)
+    return original_paint(path,raw)
+content.without_web_first_paint=play_paint
 _,files=content.prepare(D/'38.apk')
+content.without_web_first_paint=original_paint
 # Direct channel #801 omits crystal costs to support older asset maps.
 # Replay only the reviewed cost changes into this Play-specific selector.
 selector='arcana/js/skillSelector.js'
