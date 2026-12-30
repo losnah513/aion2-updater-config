@@ -333,7 +333,7 @@ def without_web_first_paint(path, current):
 # Pin only the affected blobs so unrelated later edits still merge.
 WEB_READ_BLOBS = {
     "core/kinojo-supabase-features.js": "f6d98de9c892da17dedcbf62c5803b08c5b2d097",
-    "core/kinojo-supabase-rpc.js": "0a6afde43494681bedbabda52449360c45329bc0",
+    "core/kinojo-supabase-rpc.js": "36a78a7eb3a1e419e1f0ec539bad44b641451cb9",
     "sanctuary-management/js/sanctuary-management.js": "0a254f25a6e28f211bf08373cfeb4acaad133596",
     "ui/kinojo-banner-runtime.js": "b67d650592b0eaf3241c0b5aa588e3b63df20a7a",
 }
