@@ -70,13 +70,25 @@ jobs:
           wait_for_android
           adb shell df -h /data
           trap 'adb logcat -b crash -d | grep -E "FATAL|Exception|Process:" | tail -12 || true' ERR
-          adb install --no-streaming --no-incremental -g aligned-qa.apk
+          function ready_user() {
+            timeout 140 bash -c 'until adb shell cmd user is-user-unlocked 0 2>/dev/null | grep -q true && adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'
+          }
+          ready_user
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
-          wait_for_android
+          sleep 5
+          ready_user
           adb install --no-streaming --no-incremental test-qa.apk
+          sleep 12
+          ready_user
+          adb install --no-streaming --no-incremental -g aligned-qa.apk
+          sleep 15
+          ready_user
+          adb shell pm path info.kinojo.alert.next
           adb shell am instrument -w -e phase seed info.kinojo.qa/.Check | grep PASS_SEED
           adb install --no-streaming --no-incremental -r universal.apk
+          sleep 12
+          ready_user
           adb shell am start -W -n info.kinojo.alert.next/info.kinojo.alert.Main
           sleep 7
           adb shell pidof info.kinojo.alert.next || { adb logcat -d -s AndroidRuntime:E | tail -30; exit 1; }
