@@ -24,8 +24,10 @@ jobs:
           cd assets
           python3 - <<'PY'
           import re
-          s=open('index.html').read()
-          for m in re.finditer(r'function (?:save|settings|renderSettings|drawSettings|saveState|render|toggle|setting|switchRow)\(|야간|일시정지|알림 설정|정시|알림설정',s):
-            print(s[m.start()-45:m.start()+185])
+          for file in ('index.html','feature.js'):
+            s=open(file).read()
+            for pattern in ['function prefs','function act','function sw','Kino.save','state=','function settingLink','function settingsPage','function save','nightPrefs','전체 설정']:
+              a=[s[max(0,m.start()-15):m.start()+180] for m in re.finditer(re.escape(pattern),s)]
+              print(file,pattern,len(a),a[:2])
           PY
-          grep -E 'method .* (save|state|put|read|set)' '../smali/info/kinojo/alert/Main$Bridge.smali'
+          grep -A45 'method public save' '../smali/info/kinojo/alert/Main$Bridge.smali'
