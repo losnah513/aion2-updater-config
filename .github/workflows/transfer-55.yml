@@ -1,0 +1,47 @@
+name: Verify signed Android 55 transfer
+on:
+  pull_request:
+    paths: ['.github/workflows/transfer-55.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Reconstruct pinned release
+        run: |
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
+          curl -fsSL --retry 2 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          /usr/bin/python3 .github/android55/build.py base.apk apktool.jar aligned.apk
+          sha256sum aligned.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs base.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
+          "$tools/aapt" dump badging aligned.apk | grep "^package: name='info.kinojo.alert.next' versionCode='55' versionName='1.6.3'"
+          "$tools/zipalign" -c 4 aligned.apk
+          python3 - <<'PY'
+          import struct, base64, pathlib
+          apk = pathlib.Path('aligned.apk').read_bytes()
+          old = struct.unpack_from('<I', apk, len(apk)-6)[0]
+          start = 10321920
+          block = base64.b64decode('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')
+          pathlib.Path('signed.apk').write_bytes(apk[:old]+bytes(start-old)+block+apk[old:-6]+struct.pack('<I', start+len(block))+apk[-2:])
+          PY
+          echo 'a760565bf0c0dcd9311c5f41374b34604a520accb540334f6f750b13d331bb38  signed.apk' | sha256sum -c -
+          "$tools/apksigner" verify --print-certs signed.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
+          url='https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release'
+          curl --retry 2 -A 'KINOJO Android Mobile release QA' -fsS --max-time 90 --data-binary @signed.apk -H 'Content-Type: application/vnd.android.package-archive' "$url?stage=55"
+          echo 'Storage verified'
+          for i in $(seq 1 75); do
+            if curl -fsS "$url?metadata=android" | grep -q '1.6.3'; then
+              curl -A 'KINOJO Android Mobile release QA' -fsS "$url?download=android&edition=next" -o live.apk
+              cmp signed.apk live.apk
+              echo 'Live signed bytes verified'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
