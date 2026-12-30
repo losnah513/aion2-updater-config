@@ -22,10 +22,6 @@ jobs:
           persist-credentials: false
       - name: Assemble and validate unsigned AAB
         run: |
-          if [ ! -f .github/android55/Guard.java ]; then
-            git fetch --no-tags origin 2ff26b3d7b14ae26b2089a2a8ad2d0d869df607f
-            git archive 2ff26b3d7b14ae26b2089a2a8ad2d0d869df607f .github/android55 | tar xf -
-          fi
           echo 'e748f6b9ebf93a1bded501de54d379fc54c17246fd8ad5b65d1140247f7099f2  .github/android55/Check.java' | sha256sum -c
           bash .github/play200/prepare.sh
           python3 -B .github/play200/build.py >build.log || { tail build.log; exit 1; }
@@ -70,11 +66,7 @@ jobs:
           echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="info.kinojo.qa"><uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34"/><application/><instrumentation android:name="info.kinojo.qa.Check" android:targetPackage="info.kinojo.alert.next"/></manifest>' > AndroidManifest.xml
           aapt package -f -M AndroidManifest.xml -I "$jar" -F test.apk
           zip -j test.apk dex/classes.dex
-          if [[ "$API" == 34 || "$API" == 37.2 ]]; then
-            python3 .github/android55/build.py "$PLAY_TOOLS/direct.apk" "$PLAY_TOOLS/apktool.jar" aligned.apk
-          else
-            cp "$PLAY_TOOLS/direct.apk" aligned.apk
-          fi
+          cp "$PLAY_TOOLS/direct.apk" aligned.apk
           aapt dump badging aligned.apk | grep '^package:'
           for n in aligned test; do apksigner sign --ks qa.p12 --ks-pass pass:testonly --out "$n-qa.apk" "$n.apk"; done
           timeout 285 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
@@ -128,8 +120,13 @@ jobs:
             adb shell wm dismiss-keyguard
             sleep 2
           done
-          adb root
-          adb wait-for-device
+          for attempt in {1..4}; do
+            adb root || true
+            timeout 30 adb wait-for-device || continue
+            if [[ "$(adb shell id -u | tr -d '\r')" = 0 ]]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell id -u | tr -d '\r')" = 0
           ready_user
           adb shell settings put global auto_time 0
           adb shell cmd connectivity airplane-mode enable

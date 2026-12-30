@@ -17,7 +17,7 @@ def verify(p,digest):
     if hashlib.sha256(p.read_bytes()).hexdigest()!=digest:
         raise ValueError(p.name)
 verify(D/'38.apk','df1431034a4b1a309cd9248712841ce9e32a9eb118cb220532a551199e8e366d')
-verify(source,'06d7fa3a23dd0c98629193f043fb08481b181745aaa13e116803d8e89d7c7a02')
+verify(source,'a760565bf0c0dcd9311c5f41374b34604a520accb540334f6f750b13d331bb38')
 verify(D/'apktool.jar','56d59c524fc764263ba8d345754d8daf55b1887818b15cd3b594f555d249e2db')
 verify(D/'bundletool.jar','378b5434cd1378bef6b2bc527b8c7f0ff2584b273830335bce54d6d0813c8584')
 cert=subprocess.check_output([D/'android-16/apksigner','verify','--print-certs',source],text=True)
@@ -25,13 +25,8 @@ assert 'b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac' in cer
 assert 'AndroidVersion.ApiLevel=37' in (D/'android-37.0/source.properties').read_text()
 src=out/'decoded'
 run('java','-jar',D/'apktool.jar','d','-f',source,'-o',src)
-# Apply the same game-event maintenance gate as the direct 1.6.3 release.
-import runpy
-direct=ROOT/'.github/android55'
-verify(direct/'build.py','69068b1d6ce83f877902f879ae03842c2f12a236ec2e60f4feca57145d898192')
-verify(direct/'Guard.java','ae7dd0038e66b8b036149b18ebf725a5aa0aef3fd3185c6fce7ea022fe31266f')
-shared=runpy.run_path(str(direct/'build.py'))
-shared['native'](src)
+# Preserve the signed 1.6.3 game-event gate without applying it twice.
+assert (src/'smali_classes5/info/kinojo/alert/Guard.smali').is_file()
 ns='http://schemas.android.com/apk/res/android'
 ET.register_namespace('android',ns)
 key='{'+ns+'}'
@@ -180,7 +175,7 @@ for field in ('url','sha','bytes'):feed.pop(field,None)
 feed.update(version='2.0.0',build=56)
 p.write_text(json.dumps(feed,ensure_ascii=False))
 p=assets/'index.html'
-s=shared['update']('assets/index.html',p.read_bytes()).decode().replace('1.6.3','2.0.0')
+s=p.read_text().replace('1.6.3','2.0.0')
 s=s[:s.index('let transferTimer;')]+"""function updateInfo(){
  modal('앱 업데이트','<h3>키노조 알리미 2.0.0</h3><p class="hint">앱 업데이트는 Google Play에서 확인해 주세요. 이벤트 시간표는 자동으로 갱신돼요.</p>'+B('Google Play에서 확인','market','primary wide')+B('업데이트 내역','history','btn wide')+B('알림 권한 확인','permit','link wide'))
 }
@@ -245,15 +240,8 @@ shutil.rmtree(classes,ignore_errors=True)
 classes.mkdir()
 android=D/'android-37.0/android.jar'
 compiler=['javac'] if shutil.which('javac') else ['java','-jar',D/'ecj.jar']
-stubs=classes/'Stubs.java'
-stubs.write_text("""package info.kinojo.alert;
-import android.content.*;
-class Maintenance {static String URL_BASE,PUBLIC;}
-class Tick {static String[] names; static boolean ok(Context c){return false;} static void deliver(Context c,Intent i){}}
-
-""")
-run(*compiler,'-source','8','-target','8','-g:none','-cp',android,'-d',classes,stubs,direct/'Guard.java',Path(__file__).with_name('AlertState.java'))
-run('java','-cp',D/'android-16/lib/d8.jar','com.android.tools.r8.D8','--release','--min-api','31','--lib',android,'--output',classes,classes/pkg/'AlertState.class',classes/pkg/'Guard.class')
+run(*compiler,'-source','8','-target','8','-g:none','-cp',android,'-d',classes,Path(__file__).with_name('AlertState.java'))
+run('java','-cp',D/'android-16/lib/d8.jar','com.android.tools.r8.D8','--release','--min-api','31','--lib',android,'--output',classes,classes/pkg/'AlertState.class')
 with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
     def add(name,data):
         item=zipfile.ZipInfo(name)
@@ -263,8 +251,8 @@ with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
     with zipfile.ZipFile(out/'intermediate.apk') as z:
         for n in sorted(z.namelist()):
             if n.endswith('.dex'):add('dex/'+n,z.read(n))
-    assert 'dex/classes4.dex' in base.namelist() and 'dex/classes5.dex' not in base.namelist()
-    add('dex/classes5.dex',(classes/'classes.dex').read_bytes())
+    assert 'dex/classes5.dex' in base.namelist() and 'dex/classes6.dex' not in base.namelist()
+    add('dex/classes6.dex',(classes/'classes.dex').read_bytes())
     for f in sorted(assets.rglob('*')):
         if f.is_file():add(f.relative_to(src).as_posix(),f.read_bytes())
 bundle=out/'KINOJO-2.0.0.aab'
