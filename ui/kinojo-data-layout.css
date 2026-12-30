@@ -5,7 +5,7 @@
     dialog, [role="dialog"], .card, [class$="-card"], [class*="-card "],
     [class$="-panel"], [class*="-panel "], [class$="-dialog"], [class*="-dialog "],
     .kinojo-main-banner, .mobile-og-banner, .mobile-action, .kinojo-mobile-home-wrap,
-    .mobile-bottom-nav, .kinojo-attached-subbar, .kinojo-standard-subbar,
+    .mobile-bottom-nav,
     .kinojo-card-loading, #characterPreviewTooltip, .arcana-friendly-guide, .arcana-refresh-notice,
     .sanctuary-management-access, .sanctuary-management-empty, .sanctuary-management-calendar-day,
     .sanctuary-management-settings-group, .sanctuary-management-overview article,
@@ -50,23 +50,6 @@ body[data-kinojo-layout] :is(
   min-width: 0;
   max-width: var(--data-width);
 }
-
-.kinojo-data-heading {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 23px 0 18px;
-  border-bottom: 1px solid var(--data-border);
-  color: var(--data-ink);
-}
-
-.kinojo-data-heading h1 {
-  margin: 0;
-  font-size: clamp(24px, 3vw, 36px);
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -.045em;
-}
-
 
 /* Arcana uses contiguous form sections and visible primary actions. */
 [data-kinojo-layout="arcana"] .arcana-page { margin-inline: auto; }
@@ -215,7 +198,6 @@ body[data-kinojo-layout] :is(
 
 @media (width < 900px) {
   body[data-kinojo-layout] { --data-gutter: 12px; }
-  .kinojo-data-heading { padding: 14px 0 12px; }
   [data-kinojo-layout="arcana"] .arcana-top-grid { grid-template-columns: minmax(0, 1fr) !important; }
   [data-kinojo-layout="admin"] .admin-mobile-launcher { gap: 0; }
 

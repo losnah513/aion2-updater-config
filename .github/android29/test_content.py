@@ -54,6 +54,15 @@ for asset in (b'kinojo-common-ui.css',b'sanctuary-management-draft.js',b'sanctua
     web_lookup = base_lookup.replace(b'10"',b'10&amp;lookup=2026122301"')
     assert merge('m/sanctuary/index.html', b'phone', base_lookup, web_lookup) == b'phone'
 
+# Keep the legacy frame coherent while allowing later shared changes.
+for entry in ("arcana/index.html", "m/sanctuary/index.html", "ui/kinojo-common-ui.js",
+              "ui/kinojo-staged-loading.js", "ui/kinojo-public-shell.css"):
+    before = git("show", f"{WEB_FIRST_PAINT}^:{entry}")
+    after = git("show", f"{WEB_FIRST_PAINT}:{entry}")
+    assert without_web_first_paint(entry, after) == before
+    assert without_web_first_paint(entry, b"future\n" + after) == b"future\n" + before
+    assert b"kj-preparing" not in legacy_source(entry)
+
 # The old WebView cannot load the new shared login and pointer assets.
 for entry in GUIDE_HOSTS:
     before = git("show", f"{GUIDE_WEB}^:{entry}")

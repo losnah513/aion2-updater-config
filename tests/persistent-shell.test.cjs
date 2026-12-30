@@ -48,6 +48,8 @@ async function test(browser,width){
       document.documentElement.style.getPropertyValue('--kinojo-bgm-bar-height')
     ]);
     // This fixture blocks all audio. Exercise both paused and playing CSS states.
+    // Finish the rejected playlist request first. Its error handler resets data-playing.
+    await p.waitForFunction(()=>document.querySelector('[data-bgm-play]')?.disabled===false);
     assert.equal(await p.locator('.kinojo-bgm-lyrics').evaluate(el=>getComputedStyle(el).display),'none');
     await p.locator('[data-bgm-play]').evaluate(el=>el.dataset.playing='true');
     const closed=await measure();
@@ -163,7 +165,14 @@ async function test(browser,width){
       const box=el.getBoundingClientRect();
       return Math.min(box.bottom,innerHeight)-Math.max(0,box.top)>100;
     }), 'Hall body must occupy the visible content frame');
-    await child.locator(".common-footer a").first().click();
+    if(mobile && width>=600){
+      // Foldable touch layouts expose these links in the drawer only.
+      assert.equal(await child.locator('.common-footer').isVisible(),false);
+      await p.locator('#drawerToggleBtn').click();
+      await p.locator('#sideDrawer [data-page-panel="about"]').click();
+    }else{
+      await child.locator('.common-footer a').first().click();
+    }
     await p.locator("#drawerPagePanel.open").waitFor();
     await p.locator("#drawerPageCloseBtn").click();
     assert.deepEqual(errors,[]);

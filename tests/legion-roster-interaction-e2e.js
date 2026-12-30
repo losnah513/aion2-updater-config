@@ -18,6 +18,9 @@ const root=path.resolve(__dirname,'..');
  for(const [width,height] of [[1920,900],[701,800],[700,800],[390,844],[320,740],[900,740]]){
   console.log("Checking",width); const page=await browser.newPage({viewport:{width,height},hasTouch:width<=700});await isolatePlaywrightPage(page);const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  // Page-level fixtures take priority. Unrelated live services must not delay local checks.
+  if(!process.env.ROSTER_LIVE_DATA)await page.context().route('**/*',route=>
+    new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
   if(!process.env.ROSTER_LIVE_DATA)await page.route('**/rest/v1/rpc/kinojo_web_legion_tree_server_reference_v372',route=>route.fulfill({json:{
     ok:true,contract:'web-legion-tree-server-reference-v1',servers:[
       {serverId:2002,serverName:'지켈',raceId:2},{serverId:1001,serverName:'시엘',raceId:1}
@@ -54,7 +57,7 @@ const root=path.resolve(__dirname,'..');
    Object.defineProperty(navigator,'vibrate',{value:()=>{window.feedback.vibrations++;return true}});
   });
 
-  await page.goto(base+(width<1000?'/m':'')+'/legion-roster/',{waitUntil:'networkidle'});
+  await page.goto(base+(width<1000?'/m':'')+'/legion-roster/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelectorAll('.roster-option').length>1);
   assert.equal(await page.getByText('최신 PVE',{exact:true}).count(),0);
   assert.equal(await page.locator('#rosterAdd').isVisible(),false);
