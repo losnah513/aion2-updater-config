@@ -108,11 +108,26 @@ jobs:
           adb install --no-streaming --no-incremental -r universal.apk
           sleep 12
           ready_user
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
           adb shell am start -W -n info.kinojo.alert.next/info.kinojo.alert.Main
           sleep 7
           adb shell pidof info.kinojo.alert.next
           adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionName=2.0.0'
-          adb shell dumpsys activity activities | grep -m1 'mResumedActivity.*info.kinojo.alert.next' || adb shell dumpsys window | grep 'mCurrentFocus.*info.kinojo.alert.next'
+          # Wait for the actual foreground activity. Avoid closing adb's pipe
+          # early, which can raise SIGPIPE under pipefail on large dumps.
+          for attempt in {1..12}; do
+            adb shell dumpsys activity activities > activity.txt
+            adb shell dumpsys window windows > window.txt
+            if grep -E '(ResumedActivity|Resumed:|mCurrentFocus).*info[.]kinojo[.]alert[.]next/' activity.txt window.txt; then break; fi
+            if [ "$attempt" = 12 ]; then
+              grep -E 'ResumedActivity|Resumed:|mCurrentFocus' activity.txt window.txt || true
+              exit 1
+            fi
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            sleep 2
+          done
           adb root
           adb wait-for-device
           ready_user
