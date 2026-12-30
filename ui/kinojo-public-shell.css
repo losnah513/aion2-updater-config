@@ -237,9 +237,14 @@ body:not(.kinojo-page-admin) :is(.sanctuary-management-week-panel, .sanctuary-ma
   --kinojo-attached-subbar-height: 48px;
 }
 
-body[data-kinojo-layout]:not(.kinojo-shell-page, .kinojo-page-admin) {
-  padding-top: calc(var(--kinojo-shell-top) + 48px) !important;
+/* Reserve the final layout while the navigation and shared controls initialize.
+   Keep measurements available and fail open if a deferred script stalls. */
+.kj-preparing body.kinojo-shell-page {
+  opacity: 0;
+  pointer-events: none;
+  animation: kj-reveal 0s 4s forwards;
 }
+@keyframes kj-reveal { to { opacity: 1; pointer-events: auto; } }
 
 @layer kinojo-shell-chrome {
   .kinojo-shell-page,

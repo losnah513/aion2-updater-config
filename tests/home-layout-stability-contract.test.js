@@ -19,8 +19,9 @@ assert.equal(/location\.(?:replace|assign)|target\s*=\s*mobile/.test(index), fal
 assert.doesNotMatch(home, /kinojo-home-subbar|position:fixed;top:121px/, 'HOME must not install page-local chrome or fixed rails');
 assert.match(shell, /--kinojo-shell-top:56px/, 'the shared header must reserve 56px');
 assert.match(shell, /--kinojo-attached-subbar-height: 48px/, 'the shared title row must reserve 48px');
-assert.match(common, /content\.append\(heading,main\)/, 'HOME title and content must share the common track');
-assert.match(stagedJs, /classList\.contains\('kinojo-shell-page'\)\)return true/, 'staged loading must not move the new title filters');
+assert.match(home, /class="kinojo-page-content">\s*<header class="kinojo-page-heading">[\s\S]*?<\/header>\s*<main/, 'HOME must ship the title and content in their final track');
+assert.doesNotMatch(common, /main\.before\(grid\)|content\.append\(heading,main\)/);
+assert.doesNotMatch(stagedJs, /attachPageSubbar|insertAdjacentElement/, 'staged loading must not move the title filters');
 assert.match(sideCss, /\[data-kinojo-pc-banner-state="rendered"\][\s\S]*?position: sticky/, 'only filled rails belong in the common page grid');
 
 for (const file of ['index.html', 'm/index.html']) {

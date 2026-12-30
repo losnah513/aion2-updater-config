@@ -163,7 +163,14 @@ async function test(browser,width){
       const box=el.getBoundingClientRect();
       return Math.min(box.bottom,innerHeight)-Math.max(0,box.top)>100;
     }), 'Hall body must occupy the visible content frame');
-    await child.locator(".common-footer a").first().click();
+    if(mobile && width>=600){
+      // Foldable touch layouts expose these links in the drawer only.
+      assert.equal(await child.locator('.common-footer').isVisible(),false);
+      await p.locator('#drawerToggleBtn').click();
+      await p.locator('#sideDrawer [data-page-panel="about"]').click();
+    }else{
+      await child.locator('.common-footer a').first().click();
+    }
     await p.locator("#drawerPagePanel.open").waitFor();
     await p.locator("#drawerPageCloseBtn").click();
     assert.deepEqual(errors,[]);
