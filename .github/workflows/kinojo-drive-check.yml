@@ -1,0 +1,47 @@
+name: KINOJO Drive connection check
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.repository_id == '1246332233' && github.repository_owner_id == '286864026' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    env:
+      DRIVE_ACCOUNT: id-kinojo-play-transfer@kinojo-info.iam.gserviceaccount.com
+    steps:
+      - name: Exchange GitHub OIDC for a short-lived Google token
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: kinojo-info
+          workload_identity_provider: projects/528270057469/locations/global/workloadIdentityPools/kinojo-github/providers/github-actions
+          service_account: ${{ env.DRIVE_ACCOUNT }}
+          create_credentials_file: false
+          export_environment_variables: false
+          token_format: access_token
+          access_token_lifetime: 300s
+          access_token_scopes: https://www.googleapis.com/auth/drive.file
+      - name: Verify Drive identity without listing or changing files
+        env:
+          DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: |
+          python3 - <<'PY'
+          import http.client, json, os
+          token = os.environ.get('DRIVE_TOKEN')
+          if not token:
+              raise SystemExit('Missing Google access token')
+          conn = http.client.HTTPSConnection('www.googleapis.com', timeout=20)
+          conn.request('GET', '/drive/v3/about?fields=user(emailAddress)',
+                       headers={'Authorization': 'Bearer ' + token})
+          response = conn.getresponse()
+          if response.status != 200:
+              raise SystemExit(f'Drive about.get failed (HTTP {response.status})')
+          if json.load(response).get('user', {}).get('emailAddress') != os.environ['DRIVE_ACCOUNT']:
+              raise SystemExit('Drive identity mismatch')
+          print('PASS: Drive about.get HTTP 200, service account verified')
+          PY
