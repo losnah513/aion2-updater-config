@@ -1907,12 +1907,18 @@
     catch(error){renderRefreshIndicator(Boolean(pendingBootstrapData));window.KinojoToast?.error?.(value(error?.message)||'새 내용을 불러오지 못했습니다.');}
   }
 
+  let pendingBootstrap=null;
+  function bootstrapToken(){
+    return (window.KinojoAuth?.getSession?.()||window.KinojoAuthSessionCore?.getSession?.())?.token||'';
+  }
   function handleAuthChanged(){
     // A token renewal can dispatch the same auth event repeatedly. Only an
     // actual public/member/role projection change may replace visible data;
     // same-viewer renewals stay on the manual refresh path.
     const next=authState().projection;
     if(bootstrapData&&next===currentAuthProjection){checkForUpdates();return;}
+    if(pendingBootstrap?.sequence===requestSequence && next===currentAuthProjection &&
+       pendingBootstrap.token===bootstrapToken())return;
     currentAuthProjection=next;
     load();
   }
@@ -1946,12 +1952,15 @@
     byId('sanctuaryManagementContract').textContent='API 계약 확인 중';
     setAccess('loading','Server 성역 데이터를 확인하고 있습니다.',auth.loggedIn?'로그인 이용자의 팀·포스·지원 데이터를 불러옵니다.':'공개된 팀·포스·월간 일정을 불러옵니다.');
     try{
+      pendingBootstrap={sequence,token:bootstrapToken()};
       const data=await ServerAdapter.bootstrap(requestedSanctuary()||selectedSanctuary);
       if(sequence!==requestSequence)return;
       renderBootstrap(data,value(data.selectedSanctuaryCode)||requestedSanctuary());
     }catch(error){
       if(sequence!==requestSequence)return;
       setAccess('error','Server 데이터를 불러오지 못했습니다.',value(error?.message)||'잠시 후 다시 시도해 주세요.','retry');
+    }finally{
+      if(pendingBootstrap?.sequence===sequence)pendingBootstrap=null;
     }
   }
 

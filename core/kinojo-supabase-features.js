@@ -1229,8 +1229,35 @@
     });
   }
 
+  // The header, admin bridge and session validation can all start the same
+  // read during boot. Share pending work and its immediate follow-up only.
+  function shareHeaderRead(){
+    let current;
+    return (token,read)=>{
+      if(current?.token===token && (current.pending || Date.now()<current.until))return current.promise;
+      const entry={token,pending:true};
+      current=entry;
+      entry.promise=read().then(result=>{
+        entry.pending=false;
+        entry.until=Date.now()+1500;
+        setTimeout(()=>{if(current===entry)current=null},1500);
+        return result;
+      }).catch(error=>{
+        if(current===entry)current=null;
+        throw error;
+      });
+      return entry.promise;
+    };
+  }
+  const sharedSummary=shareHeaderRead(),sharedTopbar=shareHeaderRead();
+
   async function getNotificationSummary(){
-    const passKey=optionalServerSessionCredential();if(!passKey)return {ok:false,totalCount:0};
+    const token=optionalServerSessionCredential();
+    if(!token)return {ok:false,totalCount:0};
+    return sharedSummary(token,()=>readNotificationSummary(token));
+  }
+
+  async function readNotificationSummary(passKey){
     // One common polling cycle owns both the legacy admin queue and the
     // Stage 5 recruitment summary. This intentionally does not add a second timer.
     const [legacy,recruitment]=await Promise.all([
@@ -1292,10 +1319,12 @@
   }
 
   async function getMySanctuaryTopbar(extra={}){
-    return rpc('kinojo_web_get_my_sanctuary_topbar', {
-      p_pass_key:currentServerSessionCredential(),
+    const token=currentServerSessionCredential();
+    const read=()=>rpc('kinojo_web_get_my_sanctuary_topbar', {
+      p_pass_key:token,
       p_now:String(extra.now || new Date().toISOString())
     });
+    return extra.now?read():sharedTopbar(token,read);
   }
 
   async function getAdminSanctuaryScheduleConsole(extra={}){

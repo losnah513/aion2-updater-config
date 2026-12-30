@@ -66,7 +66,27 @@
     return body;
   }
 
+  // Only repeat known read-only projections after a failed transaction.
+  const retryableReads=new Set([
+    'kinojo_web_get_legion_ranking','kinojo_web_get_hof_display_v301',
+    'kinojo_web_get_my_hof_ranking_v329','kinojo_web_get_hof_family_rankings_v541',
+    'kinojo_web_get_my_sanctuary_topbar','kinojo_web_notification_summary_v316'
+  ]);
   async function rpc(fn, params, options){
+    if(!retryableReads.has(fn)||options?.timeoutMs!=null)return sendRpc(fn,params,options);
+    const started=Date.now();
+    try{return await sendRpc(fn,params,options)}
+    catch(error){
+      if(options?.signal?.aborted || error.status<500 ||
+        !(['57014','55P03'].includes(error.code)||[502,503,504].includes(error.status)))throw error;
+      await new Promise(resolve=>setTimeout(resolve,500+Math.floor(Math.random()*500)));
+      const timeoutMs=30000-(Date.now()-started);
+      if(timeoutMs<1000||options?.signal?.aborted)throw error;
+      return sendRpc(fn,params,{...options,timeoutMs});
+    }
+  }
+
+  async function sendRpc(fn, params, options){
     const cfg = await ensureConfig();
     const {res,text}=await fetchText(buildRpcUrl(cfg, fn), {
       method:'POST',
