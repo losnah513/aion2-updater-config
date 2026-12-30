@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, '37.2']
+        api: [35, 36, '37.0', '37.2']
     env:
       PLAY_TOOLS: ${{ github.workspace }}/tools200
       PLAY_OUT: ${{ github.workspace }}/out200
@@ -38,7 +38,7 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
           which sdkmanager || ls "$ANDROID_HOME/cmdline-tools"
           image="system-images;android-$API;google_apis;x86_64"
-          if [[ "$API" == 37.* ]]; then image="system-images;android-$API;google_apis_ps16k;x86_64"; fi
+          if [[ "$API" == 37.* ]]; then image="system-images;android-$API;default;x86_64"; fi
           sdkmanager "$image" "platforms;android-34" "emulator" >/dev/null
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -63,14 +63,17 @@ jobs:
           cp "$PLAY_TOOLS/direct.apk" aligned.apk
           for n in aligned test; do apksigner sign --ks qa.p12 --ks-pass pass:testonly --out "$n-qa.apk" "$n.apk"; done
           timeout 285 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
-          adb shell input keyevent 82
+          trap 'tail -12 emu.log; adb logcat -b crash -d | grep -E "FATAL|Exception|Process:" | tail -12 || true' ERR
+          adb shell getprop ro.build.version.sdk
+          timeout 120 bash -c 'until adb shell input keyevent 82 && adb shell pm path android | grep -q "^package:"; do sleep 3; done'
+          sleep 8
           adb shell settings put system screen_off_timeout 180000
-          adb shell cmd package wait-for-handler --timeout 30000 || true
+          adb shell pm path android
           sleep 12
           function wait_for_android() { timeout 100 bash -c 'until adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'; }
           wait_for_android
           adb shell df -h /data
-          trap 'adb logcat -b crash -d | grep -E "FATAL|Exception|Process:" | tail -12 || true' ERR
+
           function ready_user() {
             timeout 140 bash -c 'until adb shell am get-started-user-state 0 2>/dev/null | grep -q RUNNING_UNLOCKED && adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'
           }
