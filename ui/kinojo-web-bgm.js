@@ -351,9 +351,10 @@ SOFTWARE.
     const count = entry?.count;
     const liked = !!entry?.liked;
     button.querySelector('small').textContent = count == null ? '—' : count >= 1000 ? '1k+' : String(count);
-    button.disabled = !entry || !available || liked || voting;
+    button.disabled = !entry || !available || (liked && !entry.undo) || voting;
     button.setAttribute('aria-pressed', String(liked));
-    button.title = (name ? name + ' · ' : '') + (liked ? '좋아요 누름' : '좋아요') +
+    const action = !liked ? '좋아요' : entry.undo ? '좋아요 취소' : '좋아요한 계정에서 취소 가능';
+    button.title = (name ? name + ' · ' : '') + action +
       (count == null ? '' : ', ' + count.toLocaleString('ko-KR') + '개');
     button.setAttribute('aria-label', button.title);
   }
@@ -388,7 +389,8 @@ SOFTWARE.
     if (!client || !config) return;
     const token = sessionToken();
     if (owner !== token) resetIdentity(token);
-    if (voting || (id && (!available || hearts.get(id)?.liked))) return;
+    const entry = hearts.get(id);
+    if (voting || (id && (!available || !entry || (entry.liked && !entry.undo)))) return;
     reading?.abort();
     const controller = new AbortController();
     reading = controller;
@@ -401,7 +403,8 @@ SOFTWARE.
       const headers = new Headers(client.headers(config));
       if (token) headers.set('x-kinojo-session', token);
       if (device) headers.set('x-bgm-device', device);
-      const url = config.url + '/functions/v1/kinojo-home-bgm?action=hearts' + (id ? '&id=' + id : '');
+      const operation = entry?.liked ? 'unheart&remove=' + encodeURIComponent(entry.undo) : 'hearts';
+      const url = config.url + '/functions/v1/kinojo-home-bgm?action=' + operation + (id ? '&id=' + id : '');
       const response = await fetch(url, {
         method: 'POST', headers, cache: 'no-store',
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
