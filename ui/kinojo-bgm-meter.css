@@ -481,6 +481,19 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
       padding: 2px 4px;
     }
   }
+  @media (max-width: 389px) {
+    .kinojo-bgm-tracks .bgm-song-row button[data-bgm-track] {
+      padding-inline: 3px;
+      gap: 5px;
+    }
+    .bgm-song-row .kinojo-bgm-cover-art {
+      width: 40px;
+      height: 40px;
+    }
+    .bgm-song-row .rowtags em {
+      padding-inline: 3px;
+    }
+  }
   @media (max-width: 365px) {
     .searchrow button svg,
     .kinojo-bgm-tracks button > small {
