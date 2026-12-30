@@ -51,3 +51,45 @@ jobs:
           grep -B 6 -A 8 'iput-wide .*deadline:J' Ring.smali
           grep -E 'class |method |expireGroup' 'Ring$Deadline.smali'
           grep -q 'expireGroup()V' 'Ring$Deadline.smali'
+      - name: Exercise merging, timeout and ACK on Android 34
+        run: |
+          set -eo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          which sdkmanager || ls "$ANDROID_HOME/cmdline-tools"
+          sdkmanager "system-images;android-34;default;x86_64" "platforms;android-34" "emulator" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --device pixel_6 -n alert -k "system-images;android-34;default;x86_64"
+          sudo chown "$USER" /dev/kvm
+          emulator -list-avds | grep -x alert
+          emulator -avd alert -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emu.log 2>&1 &
+          pid=$!
+          sleep 3
+          kill -0 "$pid" || { tail -20 emu.log; exit 1; }
+          trap 'adb emu kill || true' EXIT
+          jar="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir classes dex
+          javac -source 8 -target 8 -cp "$jar" -d classes .github/android55/Check.java
+          d8 --min-api 31 --lib "$jar" --output dex classes/info/kinojo/qa/*.class
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="info.kinojo.qa"><uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34"/><application/><instrumentation android:name="info.kinojo.qa.Check" android:targetPackage="info.kinojo.alert.next"/></manifest>' > AndroidManifest.xml
+          aapt package -f -M AndroidManifest.xml -I "$jar" -F test.apk
+          zip -j test.apk dex/classes.dex
+          keytool -genkeypair -alias qa -keystore qa.p12 -storepass testonly -keyalg RSA -dname CN=Emulator
+          for n in aligned test; do apksigner sign --ks qa.p12 --ks-pass pass:testonly --out "$n-qa.apk" "$n.apk"; done
+          timeout 160 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
+          adb shell input keyevent 82
+          adb shell settings put system screen_off_timeout 180000
+          adb root
+          adb wait-for-device
+          adb shell settings put global auto_time 0
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell date -u 123002002026.01
+          adb shell date -u
+          adb install -g aligned-qa.apk
+          adb shell appops set info.kinojo.alert.next SCHEDULE_EXACT_ALARM allow
+          adb shell pm grant info.kinojo.alert.next android.permission.POST_NOTIFICATIONS
+          adb install test-qa.apk
+          adb shell am instrument -w info.kinojo.qa/.Check | tee result
+          grep -q PASS_ALARM_55 result || { adb logcat -d -s AndroidRuntime:E Kino:E | tail -35; exit 1; }
