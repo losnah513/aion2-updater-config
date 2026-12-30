@@ -82,6 +82,38 @@ public final class Guard {
         if(!PRE.equals(i.getAction()))return false;
         run(r,c,null,0);return true;
     }
+    // Tick stores leadMinute in minutes. Adding it to the scheduled instant
+    // preserves exact boundaries even after midnight or late delivery.
+    static int filter(JSONObject plan,JSONObject f)throws Exception{
+        long at=plan.getLong("at");
+        JSONArray jobs=plan.getJSONArray("jobs"), windows=f.getJSONArray("windows");
+        for(int n=jobs.length()-1;n>=0;n--){
+            int lead=jobs.getJSONObject(n).getInt("leadMinute");
+            if(lead<0||lead>1440){jobs.remove(n);continue;}
+            long start=at+lead*60000L;
+            for(int j=0;j<windows.length();j++){
+                JSONArray w=windows.getJSONArray(j);
+                if(w.isNull(0)||w.getString(2).equals("active")||at>=w.getLong(0)
+                    ||(start>=w.getLong(0)&&(w.isNull(1)||start<w.getLong(1)))){
+                    jobs.remove(n);
+                    break;
+                }
+            }
+        }
+        return jobs.length();
+    }
+    static void deliver(Context c,Intent intent,String events){
+        try{
+            JSONObject plan=new JSONObject(intent.getStringExtra("plan"));
+            int total=plan.getJSONArray("jobs").length();
+            int left=filter(plan,latest);
+            if(left<total)log(c,"blocked-at-event"+events+" kept="+left);
+            if(left==0)return;
+            Intent clean=new Intent(intent).putExtra("plan",plan.toString());
+            log(c,"game-authorized"+ids(clean));
+            Tick.deliver(c,clean);
+        }catch(Exception invalid){log(c,"bad-event"+events);}
+    }
     static String ids(Intent i){
         if(i==null)return "";
         try{
@@ -138,7 +170,7 @@ public final class Guard {
                 main.removeCallbacks(timeout);
                 try{
                     if(i==null)log(c,"pre-"+status);
-                    else if(pass&&!muted(c)){log(c,"game-authorized"+events);Tick.deliver(c,i);}
+                    else if(pass&&!muted(c)){deliver(c,i,events);}
                     else log(c,"game-suppressed-"+status+events);
                 }finally{if(pending!=null)pending.finish();}
             });

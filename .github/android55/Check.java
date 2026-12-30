@@ -53,6 +53,7 @@ public class Check extends Instrumentation {
         JSONArray a=new JSONArray();
         if(mode.equals("planned")||mode.equals("extended"))a.put(new JSONArray().put(now-20000).put(now+120000).put(mode));
         if(mode.equals("early"))a.put(new JSONArray().put(now+300000).put(now+3600000).put("planned"));
+        if(mode.equals("edge"))a.put(new JSONArray().put(boundary).put(boundary+3600000).put("planned"));
         return f.put("windows",a).toString();
     }
     void mock(){
@@ -79,11 +80,17 @@ public class Check extends Instrumentation {
     }
     Class<?> gate;
     final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){}};
+    long boundary;
     void send()throws Exception{
         JSONObject job=new JSONObject().put("title","슈고 페스타").put("text","QA")
           .put("alarm",true).put("push",true).put("vibrate",true).put("startMinute",660).put("leadMinute",0);
         long now=System.currentTimeMillis();
         long at=now;
+        if(mode.equals("edge")){
+            at=now-now%60000;
+            boundary=at+300000;
+            job.put("leadMinute",5).put("startMinute",720);
+        }
         JSONObject p=new JSONObject().put("jobs",new JSONArray().put(job)).put("at",at);
         gate.getMethod("gate",BroadcastReceiver.class,Context.class,Intent.class)
           .invoke(null,receiver,app,new Intent().putExtra("plan",p.toString()));
@@ -107,6 +114,17 @@ public class Check extends Instrumentation {
             check(current()==null&&calls>count,s);
             if(s.equals("down")||s.equals("stale"))check(calls-count==2,"retry "+s);
         }
+        Method filter=gate.getDeclaredMethod("filter",JSONObject.class,JSONObject.class);
+        filter.setAccessible(true);
+        long noon=java.time.Instant.parse("2026-12-30T03:00:00Z").toEpochMilli();
+        JSONObject window=new JSONObject().put("windows",new JSONArray().put(
+            new JSONArray().put(noon).put(noon+3600000).put("planned")));
+        JSONObject plan=new JSONObject().put("at",noon-300000).put("jobs",new JSONArray()
+            .put(new JSONObject().put("leadMinute",5)).put(new JSONObject().put("leadMinute",4))
+            .put(new JSONObject().put("leadMinute",10)));
+        check((Integer)filter.invoke(null,plan,window)==1&&plan.getJSONArray("jobs").getJSONObject(0).getInt("leadMinute")==4,"11:55 -> 12:00 inclusive and 11:59 unaffected");
+        mode="edge";send();SystemClock.sleep(1100);
+        check(current()==null&&p.getAll().toString().contains("blocked-at-event"),"event coincides with maintenance");
         mode="early";
         gate.getMethod("pre",BroadcastReceiver.class,Context.class,Intent.class)
           .invoke(null,receiver,app,new Intent("info.kinojo.alert.CHECK_WINDOW"));
@@ -139,7 +157,7 @@ public class Check extends Instrumentation {
             app.startService(new Intent(app,ring).setAction("info.kinojo.alert.ACK").putExtra("session",id));
             SystemClock.sleep(1500);
             check(current()==null && records()==1,"ACK creates no record and preserves previous history");
-            report.putString("result","PASS_ALARM_55 offline slow11 active planned extended stale retry prefetch clear replay30 missed ack");
+            report.putString("result","PASS_ALARM_55 noon-boundary mixed offline slow11 active planned extended stale retry prefetch clear replay30 missed ack");
             finish(-1,report);
         }catch(Throwable e){
             report.putString("failure",android.util.Log.getStackTraceString(e));
