@@ -84,15 +84,17 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
         res.setHeader('Content-Type','image/webp');
         return res.end(webp);
       }
-      if(action==='likes'){
+      if(action==='hearts'){
         const id=url.searchParams.get('id');
-        if(req.method==='POST'){
+        if(id){
           voteRequests++;
           await new Promise(resolve=>setTimeout(resolve,120));
           likedTracks.add(id);
         }
-        const liked=likedTracks.has(id);
-        return res.end(JSON.stringify({ok:true,count:liked?8:7,liked,available:true,resetAfterMs:60000}));
+        const member=!!req.headers['x-kinojo-session'];
+        const items=tracks.map(t=>({id:t.id,count:likedTracks.has(t.id)?8:7,
+          liked:likedTracks.has(t.id),mine:member&&likedTracks.has(t.id)}));
+        return res.end(JSON.stringify({ok:true,items,available:true,member}));
       }
       if(action==='lyrics'){
         lyricsRequests++;
@@ -141,6 +143,57 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
   const launch=policy=>chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--autoplay-policy='+policy]});
   const browser=await launch('user-gesture-required');
   try {
+    for(const width of [1440,390,320]){
+      const page=await browser.newPage({viewport:{width,height:820},hasTouch:width<800,isMobile:width<800});
+      await isolatePlaywrightPage(page);
+      page.setDefaultTimeout(6000);
+      const devices=new Set();
+      let votes=0;
+      await page.route('**/kinojo-home-bgm?action=hearts*',route=>{
+        const req=route.request(), headers=req.headers(), id=new URL(req.url()).searchParams.get('id');
+        devices.add(headers['x-bgm-device']);
+        const member=!!headers['x-kinojo-session'];
+        if(id)votes++;
+        return route.fulfill({json:{ok:true,available:true,member,items:tracks.map((t,i)=>({
+          id:t.id,count:i===1?999+votes:12,liked:i===1&&!!votes,mine:member&&i===1&&!!votes
+        }))}});
+      });
+      const auth=on=>page.evaluate(value=>{
+        window.KinojoAuth={getToken:()=>value?'local-fixture':''};
+        window.dispatchEvent(new Event('kinojo:auth-changed'));
+      },on);
+      const press=el=>el[width<800?'tap':'click']();
+      await page.goto(base+(width===1440?'/ranking/':'/m/ranking/'));
+      await openOptions(page);
+      await press(page.locator('[data-bgm-list]'));
+      const fav=page.locator('[data-favorites]'),heart=page.locator('[data-heart]').nth(1);
+      assert.ok(await fav.isHidden());
+      await auth(true);
+      await fav.waitFor();
+      await heart.locator('small').waitFor();
+      assert.equal(await heart.innerText(),'999');
+      const title=await page.locator('[data-bgm-title]').textContent();
+      await press(heart);
+      await page.waitForFunction(()=>document.querySelectorAll('[data-heart]')[1].textContent.trim()==='1k+');
+      assert.ok(await heart.isDisabled());
+      assert.equal(await page.locator('[data-bgm-title]').textContent(),title);
+      assert.ok(await page.locator('audio').evaluate(a=>a.paused));
+      await press(fav);
+      assert.equal(await page.locator('[data-bgm-track]').count(),1);
+      assert.equal(await page.locator('[data-bgm-track]').getAttribute('data-bgm-track'),tracks[1].id);
+      await auth(false);
+      await fav.waitFor({state:'hidden'});
+      assert.equal(await page.locator('[data-bgm-track]').count(),3);
+      await page.reload();
+      await openOptions(page);
+      await press(page.locator('[data-bgm-list]'));
+      await page.waitForFunction(()=>document.querySelectorAll('[data-heart]')[1]?.textContent.trim()==='1k+');
+      assert.ok(await heart.isDisabled());
+      assert.equal(votes,1);
+      assert.equal(devices.size,1);
+      assert.ok([...devices][0]);
+      await page.close();
+    }
     for(const width of [1440,390]){
       const context=await browser.newContext({viewport:{width,height:840},hasTouch:width<800,isMobile:width<800});
       const page=await context.newPage();
@@ -725,7 +778,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     const modesSeek=modePage.getByRole('slider',{name:'재생 위치'});
     await modePage.getByRole('button',{name:'좋아요, 7개'}).waitFor();
     await modeLike.evaluate(button=>{button.click();button.click();});
-    await modePage.getByRole('button',{name:'오늘 좋아요 누름, 8개'}).waitFor();
+    await modePage.getByRole('button',{name:'좋아요 누름, 8개'}).waitFor();
     assert.equal(voteRequests,1);
     assert.equal(await modeLike.isDisabled(),true);
     assert.equal(await audio.evaluate(el=>el.paused),true);
@@ -766,7 +819,7 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     assert.equal(await shuffleMode.getAttribute('aria-pressed'),'false');
     assert.equal(await repeat.getAttribute('data-mode'),'all');
     await modePage.getByRole('button',{name:'다음 곡'}).click();
-    await modePage.getByRole('button',{name:'오늘 좋아요 누름, 8개'}).waitFor();
+    await modePage.getByRole('button',{name:'좋아요 누름, 8개'}).waitFor();
     await modePage.close();
     assert.equal(playRequests,0,'short plays and seeks do not count');
     const countPage=await browser.newPage({viewport:{width:320,height:650}});

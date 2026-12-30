@@ -63,6 +63,11 @@ test('BGM Edge, database and storage boundary', async () => {
               [body.p_action,body.p_id,body.p_version,body.p_session_token,body.p_image]);
             return Response.json(rows[0].data);
           }
+          if(url.endsWith('/kinojo_bgm_hearts_v2')){
+            const {rows}=await db.query('select public.kinojo_bgm_hearts_v2($1,$2,$3) as data',
+              [body.p_device,body.p_session_token,body.p_vote]);
+            return Response.json(rows[0].data);
+          }
           if(url.endsWith('/kinojo_home_bgm_likes_v1')){
             assert.ok(body.p_ip_key === null || /^[a-f0-9]{64}$/.test(body.p_ip_key));
             const {rows}=await db.query('select public.kinojo_home_bgm_likes_v1($1,$2,$3) as data',
@@ -273,6 +278,32 @@ test('BGM Edge, database and storage boundary', async () => {
       has_function_privilege('service_role','public.kinojo_home_bgm_likes_v1(uuid,text,boolean)','execute') as service,
       has_table_privilege('anon','private.kinojo_home_bgm_daily_like','select') as raw`)).rows[0];
     assert.deepEqual(likeGrants,{anon:false,authenticated:false,service:true,raw:false});
+    // Upgrade an existing catalogue. A new browser cannot vote twice for the same member.
+    await db.exec(`create table private.kinojo_bgm_library(singleton boolean,data jsonb);
+      insert into private.kinojo_bgm_library values(true,'{"cats":[{"id":"a","public":true}],"tracks":{"${first.id}":{"cat":"a","public":true}}}');
+      create function public.kinojo_web_session_validate_v320(text,boolean) returns jsonb language sql as $$
+        select jsonb_build_object('ok',$1 in ('${admin}','${member}'),'profile',
+          jsonb_build_object('id',case when $1='${admin}' then 101 else 102 end,'canLike',true))
+      $$;`);
+    const upgrade=folder=>fs.readFileSync(path.join(__dirname,'../supabase/'+folder+'/20261230033237_bgm_device_hearts.sql'),'utf8');
+    await db.exec(upgrade('migrations'));
+    const heart=(device,token,id)=>request('hearts'+(id?'&id='+id:''),token,{headers:{'x-bgm-device':device}});
+    const a=crypto.randomUUID(),b=crypto.randomUUID(),c=crypto.randomUUID();
+    assert.equal((await heart(a,null)).data.items[0].count,3);
+    assert.equal((await vote(first.id,ip)).status,400);
+    assert.equal((await heart(a,null,second.id)).status,403);
+    assert.equal((await heart(a,null,first.id)).data.items[0].count,4);
+    assert.deepEqual((await heart(a,member,first.id)).data.items[0],{id:first.id,count:4,liked:true,mine:false});
+    const votes=await Promise.all([heart(b,member,first.id),heart(b,member,first.id)]);
+    assert.ok(votes.every(r=>r.data.items[0].count===5 && r.data.items[0].mine));
+    assert.equal((await heart(c,member,first.id)).data.items[0].count,5);
+    assert.equal((await heart(b,null)).data.items[0].liked,true);
+    assert.equal((await heart(b,admin)).data.items[0].mine,false);
+    assert.equal((await heart(c,admin)).data.items[0].liked,false);
+    assert.equal((await heart(c,'expired',first.id)).status,401);
+    assert.equal((await heart('invalid',null,first.id)).status,400);
+    assert.equal((await db.query("select has_function_privilege('anon','public.kinojo_bgm_hearts_v2(uuid,text,uuid)','execute') as ok")).rows[0].ok,false);
+    await db.exec(upgrade('rollbacks'));
     failPut=true;
     assert.equal((await upload('실패')).status,502);
     assert.equal((await get()).length,2);

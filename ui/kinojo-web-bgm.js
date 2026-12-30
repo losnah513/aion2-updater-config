@@ -61,9 +61,6 @@ SOFTWARE.
         </div>
         <div class="kinojo-bgm-track-tools">
           <button class="kinojo-bgm-list" type="button" data-bgm-list aria-label="곡 목록" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h13v2H3zm0 5h13v2H3zm0 5h8v2H3zm15-9h3v10a3.5 3.5 0 1 1-2-3.15V8h-1z"/></svg></button>
-          <button class="kinojo-bgm-like" type="button" data-bgm-like aria-label="좋아요" aria-pressed="false" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.2-8.8 9.3-8.8 9.3S3.2 12.8 3.2 8.6a4.65 4.65 0 0 1 8.8-2.1 4.65 4.65 0 0 1 8.8 2.1Z"/></svg>
-          </button>
           <button class="kinojo-bgm-full-lyrics" type="button" data-bgm-full-lyrics aria-label="전체 가사" title="전체 가사" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h6l4 4v14H6V3h2Zm5 0v5h5M9 12h6m-6 4h6"/></svg></button>
           <button class="kinojo-bgm-vocals" type="button" data-bgm-vocals aria-label="보컬" aria-pressed="true" title="보컬 켜짐" disabled><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/><path class="bgm-mic-off" d="M3 3l18 18"/></svg></button>
           <button class="kinojo-bgm-video" type="button" data-bgm-video aria-label="YouTube 영상 재생" title="등록된 영상이 없습니다" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 8a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zm8 0v8l6-4z"/></svg></button>
@@ -77,9 +74,13 @@ SOFTWARE.
       <span class="kinojo-bgm-cover-art" aria-hidden="true">♫</span>
       <div class="kinojo-bgm-track">
         <strong data-bgm-title aria-live="polite">BGM 목록 불러오는 중…</strong><small data-bgm-time>0:00 / 0:00</small>
-        <small class="bgm-stats"><span class="kinojo-bgm-play-count" data-bgm-play-count hidden></span> ♡ <span data-bgm-like-count>—</span></small>
+        <small class="bgm-stats"><span class="kinojo-bgm-play-count" data-bgm-play-count hidden></span></small>
         <div class="bgm-rail"></div>
       </div>
+      <button class="kinojo-bgm-like" type="button" data-bgm-like aria-label="좋아요" aria-pressed="false" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.2-8.8 9.3-8.8 9.3S3.2 12.8 3.2 8.6a4.65 4.65 0 0 1 8.8-2.1 4.65 4.65 0 0 1 8.8 2.1Z"/></svg>
+        <small data-bgm-like-count>—</small>
+      </button>
     </div>
     <div class="kinojo-bgm-controls">
       <button type="button" data-bgm-shuffle aria-label="셔플" aria-pressed="false" disabled><svg class="bgm-stroke-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 8 12 12 12h3m-4-4 4 4-4 4M3 18h3c1.5 0 3-1.7 4.5-4m3-4C15 7.7 16.5 6 18 6h3m-4-4 4 4-4 4"/></svg></button>
@@ -157,7 +158,6 @@ SOFTWARE.
   const mute = root.querySelector('[data-bgm-mute]');
   const volume = root.querySelector('[data-bgm-volume]');
   const like = root.querySelector('[data-bgm-like]');
-  const likeCount = root.querySelector('[data-bgm-like-count]');
   const playCount = root.querySelector('[data-bgm-play-count]');
   const shuffleButton = root.querySelector('[data-bgm-shuffle]');
   const repeatButton = root.querySelector('[data-bgm-repeat]');
@@ -223,8 +223,7 @@ SOFTWARE.
     {
       const lyrics = tools.querySelector('[data-bgm-full-lyrics]');
       const video = tools.querySelector('[data-bgm-video]');
-      lyrics.before(mobile.matches ? vocalsButton : like);
-      video.before(mobile.matches ? like : vocalsButton);
+      (mobile.matches ? lyrics : video).before(vocalsButton);
     }
     if (mobile.matches) {
       options.before(tools);
@@ -243,8 +242,6 @@ SOFTWARE.
   const current = () => queue[index];
   const emptyMessage = () => (vocalsOn ? '등록된 곡이 없습니다' : '등록된 반주곡이 없습니다');
   const repeatLabels = { off: '반복 끄기', all: '전체 반복', one: '한 곡 반복' };
-  const likesPending = new Map();
-  let likeState, likeTimer;
   let playSeconds = 0,
     playReported = false,
     playSample;
@@ -330,106 +327,111 @@ SOFTWARE.
       tracks.length < 2 || (!forwardTracks.length && repeatMode === 'off' && index + 1 === queue.length);
     previous.disabled = !current() || (!backTracks.length && index === 0);
   }
+  const deviceKey = 'kinojo-bgm-device-v1';
+  const changeKey = 'kinojo-bgm-heart-change';
+  const sessionToken = () => window.KinojoAuth?.getSession?.()?.token || window.KinojoAuth?.getToken?.() || '';
+  let hearts = new Map(), owner = '', member = false, available = false, reading, voting = false;
+  async function deviceId() {
+    const get = () => {
+      let id = localStorage.getItem(deviceKey);
+      if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem(deviceKey, id);
+      }
+      return localStorage.getItem(deviceKey);
+    };
+    try {
+      return navigator.locks ? await navigator.locks.request(deviceKey, get) : get();
+    } catch {
+      return null;
+    }
+  }
+  function paintHeart(button, id, name = '') {
+    const entry = hearts.get(id);
+    const count = entry?.count;
+    const liked = !!entry?.liked;
+    button.querySelector('small').textContent = count == null ? '—' : count >= 1000 ? '1k+' : String(count);
+    button.disabled = !entry || !available || liked || voting;
+    button.setAttribute('aria-pressed', String(liked));
+    button.title = (name ? name + ' · ' : '') + (liked ? '좋아요 누름' : '좋아요') +
+      (count == null ? '' : ', ' + count.toLocaleString('ko-KR') + '개');
+    button.setAttribute('aria-label', button.title);
+  }
   function renderLike() {
-    const { count, liked, available, failed } = likeState || {};
-    likeCount.textContent = Number.isSafeInteger(count) ? count.toLocaleString('ko-KR') : '—';
-    like.disabled = !current() || available === false || liked === true || likesPending.has(current().id);
-    like.setAttribute('aria-pressed', String(liked === true));
-    like.title = liked
-      ? '오늘 이미 좋아요를 눌렀습니다'
-      : available === false
-        ? '접속 IP를 확인할 수 없습니다'
-        : failed
-          ? '좋아요를 불러오거나 저장하지 못했습니다. 다시 시도해 주세요.'
-          : '좋아요 · 같은 IP에서 곡마다 하루 한 번';
-    like.setAttribute(
-      'aria-label',
-      Number.isSafeInteger(count)
-        ? (liked ? '오늘 좋아요 누름, ' : '좋아요, ') + likeCount.textContent + '개'
-        : '좋아요',
-    );
-    if (failed) like.setAttribute('aria-description', like.title);
-    else like.removeAttribute('aria-description');
-  }
-  async function requestLikes(track, method, signal) {
-    const response = await fetch(
-      config.url + '/functions/v1/kinojo-home-bgm?action=likes&id=' + encodeURIComponent(track.id),
-      {
-        method,
-        headers: client.headers(config),
-        signal,
-        cache: 'no-store',
-      },
-    );
-    const result = await response.json();
-    if (!response.ok || result.ok !== true || !Number.isSafeInteger(result.count) || result.count < 0)
-      throw new Error('likes');
-    return result;
-  }
-  function applyLike(state, result) {
-    Object.assign(state, result, { failed: false });
-    clearTimeout(likeTimer);
-    if (Number.isFinite(result.resetAfterMs)) {
-      likeTimer = setTimeout(refreshLikes, Math.max(1000, result.resetAfterMs + 250));
+    paintHeart(like, current()?.id);
+    favorites.hidden = !member;
+    if (!dialog.open) return;
+    for (const button of list.querySelectorAll('[data-heart]')) {
+      paintHeart(button, button.dataset.heart, button.dataset.song);
     }
   }
-  async function refreshLikes() {
-    const track = current(),
-      state = likeState;
-    if (!track || state.reading || likesPending.has(track.id)) return;
-    state.reading = true;
-    try {
-      const result = await requestLikes(
-        track,
-        'GET',
-        AbortSignal.any([state.controller.signal, AbortSignal.timeout(10000)]),
-      );
-      if (state === likeState && !likesPending.has(track.id)) applyLike(state, result);
-    } catch {
-      if (state === likeState && !likesPending.has(track.id)) {
-        state.failed = true;
-        if (state.liked) {
-          clearTimeout(likeTimer);
-          likeTimer = setTimeout(refreshLikes, 30000);
-        }
-      }
-    } finally {
-      state.reading = false;
-      if (state === likeState) renderLike();
+  function resetIdentity(token) {
+    owner = token;
+    member = available = false;
+    hearts.clear();
+    draft.favorites = false;
+    if (active.favorites) {
+      active.favorites = false;
+      catalog = allSongs.filter(t => match(t, active));
+      tracks = vocalsOn ? catalog : catalog.filter(t => t.instUrl);
+      const now = current();
+      queue = shuffleOn ? shuffle(now) : tracks;
+      index = Math.max(0, queue.indexOf(now));
+      backTracks.length = forwardTracks.length = 0;
+      updateNow();
+      renderModes();
     }
-  }
-  async function voteLike() {
-    if (like.disabled) return;
-    const track = current(),
-      state = likeState;
-    const pending = requestLikes(track, 'POST', AbortSignal.timeout(10000));
-    likesPending.set(track.id, pending);
+    if (dialog.open) draw(false);
     renderLike();
+  }
+  async function refreshLikes(id = null) {
+    if (!client || !config) return;
+    const token = sessionToken();
+    if (owner !== token) resetIdentity(token);
+    if (voting || (id && (!available || hearts.get(id)?.liked))) return;
+    reading?.abort();
+    const controller = new AbortController();
+    reading = controller;
+    if (id) {
+      voting = true;
+      renderLike();
+    }
     try {
-      const result = await pending;
-      if (current() === track) {
-        // Ignore any initial GET that might have read the count before this vote committed.
-        likeState.controller.abort();
-        likeState = { controller: new AbortController() };
-        applyLike(likeState, result);
+      const device = await deviceId();
+      const headers = new Headers(client.headers(config));
+      if (token) headers.set('x-kinojo-session', token);
+      if (device) headers.set('x-bgm-device', device);
+      const url = config.url + '/functions/v1/kinojo-home-bgm?action=hearts' + (id ? '&id=' + id : '');
+      const response = await fetch(url, {
+        method: 'POST', headers, cache: 'no-store',
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok || !Array.isArray(result.items)) throw new Error('hearts');
+      if (controller.signal.aborted || sessionToken() !== token) return;
+      if (member && !result.member) resetIdentity(token);
+      member = !!token && result.member === true;
+      available = !!device && result.available === true;
+      hearts = new Map(result.items.map(item => [item.id, item]));
+      if (dialog.open && draft.favorites) draw(false);
+      if (id) {
+        try { localStorage.setItem(changeKey, String(Date.now())); } catch {}
       }
     } catch {
-      if (current() === track) likeState.failed = true;
+      if (!controller.signal.aborted && id) status.textContent = '좋아요를 저장하지 못했습니다. 다시 확인해 주세요.';
     } finally {
-      likesPending.delete(track.id);
-      if (current() === track) {
+      if (reading === controller) {
+        reading = null;
+        voting = false;
         renderLike();
-        if (likeState !== state && likeState.count === undefined) void refreshLikes();
+        if (token !== sessionToken()) void refreshLikes();
       }
     }
   }
-  function selectLikes() {
-    clearTimeout(likeTimer);
-    likeState?.controller.abort();
-    likeState = { controller: new AbortController() };
-    renderLike();
-    void refreshLikes();
-  }
+  window.addEventListener('kinojo:auth-changed', () => { if (owner !== sessionToken()) void refreshLikes(); });
+  window.addEventListener('storage', e => {
+    if (e.key === changeKey || e.key === deviceKey || owner !== sessionToken()) void refreshLikes();
+  });
   const clock = (value) => {
     const seconds = Math.max(0, Math.floor(value || 0));
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -545,6 +547,39 @@ SOFTWARE.
       }
     }
   }
+  function sizeTitle() {
+    const name = title.firstElementChild;
+    if (!name) return;
+    const delta = title.clientWidth - name.offsetWidth;
+    title.style.setProperty('--title-shift', Math.min(0, delta) + 'px');
+    title.classList.toggle('long', delta < 0);
+  }
+  function setTitle(value) {
+    const name = document.createElement('span');
+    name.textContent = value;
+    title.replaceChildren(name);
+    sizeTitle();
+  }
+  new ResizeObserver(sizeTitle).observe(title);
+  function fitTags() {
+    if (!dialog.open) return;
+    for (const bar of list.querySelectorAll('.rowtags')) {
+      bar.querySelector('.more')?.remove();
+      const parts = [...bar.children];
+      for (const e of parts) e.hidden = false;
+      if (bar.scrollWidth <= bar.clientWidth) continue;
+      const more = document.createElement('em');
+      more.className = 'more';
+      bar.append(more);
+      let i = parts.length;
+      while (i > 1 && bar.scrollWidth > bar.clientWidth) {
+        parts[--i].hidden = true;
+        more.textContent = '+' + (parts.length - i);
+      }
+      if (bar.scrollWidth > bar.clientWidth) more.remove();
+    }
+  }
+  new ResizeObserver(fitTags).observe(list);
   let preview = null;
   function renderList(focusCurrent = false) {
     if (!dialog.open) return;
@@ -578,7 +613,10 @@ SOFTWARE.
       artwork.append(fallback);
       setCoverArtwork(artwork, track.id);
       const label = document.createElement('span');
-      label.textContent = track.title;
+      const name = document.createElement('span');
+      name.className = 'track-name';
+      name.textContent = track.title;
+      label.append(name);
       const info = document.createElement('small');
       info.className = 'rowtags';
       const chip = (v, c = '') => {
@@ -587,7 +625,6 @@ SOFTWARE.
         e.textContent = v;
         info.append(e);
       };
-      if (track === current()) chip('현재 곡', 'here');
       if (draft.cat === ALL) chip(names.get(track.cat), 'kind');
       const used = track.jobs.filter((v) => draft.jobs.includes(v));
       const jobsHere = used.length ? used : track.jobs;
@@ -617,11 +654,20 @@ SOFTWARE.
       const documentIcon = lyricsButton.querySelector('svg').cloneNode(true);
       documentIcon.classList.add('bgm-stroke-icon');
       read.append(documentIcon, '가사');
-      row.append(item, read);
+      const heart = like.cloneNode(true);
+      heart.removeAttribute('data-bgm-like');
+      heart.querySelector('small').removeAttribute('data-bgm-like-count');
+      heart.dataset.heart = track.id;
+      heart.dataset.song = track.title;
+      heart.classList.remove('kj-live');
+      heart.querySelector('canvas')?.remove();
+      paintHeart(heart, track.id, track.title);
+      row.append(item, read, heart);
       list.append(row);
       if (!focusCurrent && track.id === reading) (read.disabled ? item : read).focus({ preventScroll: true });
       if (focusCurrent ? track === current() : track.id === focused) item.focus({ preventScroll: true });
     }
+    fitTags();
     if (focusCurrent) list.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
     updatePage();
   }
@@ -1026,8 +1072,8 @@ SOFTWARE.
     index = i;
     updateNow();
     setCoverArtwork(thumbnail, current()?.id);
-    title.textContent = current()?.title || emptyMessage();
-    selectLikes();
+    setTitle(current()?.title || emptyMessage());
+    renderLike();
     renderPlayCount();
     renderModes();
     play.disabled = tracks.length === 0;
@@ -1156,6 +1202,14 @@ SOFTWARE.
   const filters = document.createElement('div');
   filters.className = 'filters';
   filters.innerHTML = `<div class="cats"></div><div class="searchrow"><label><svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" placeholder="곡명, 태그 검색" aria-label="곡명, 태그 검색"></label><button data-panel="tags"><svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg><span>태그</span></button><button data-panel="jobs"><svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span>클래스</span></button></div><div class="choices" hidden></div><div class="applied" hidden></div>`;
+  const favorites = document.createElement('button');
+  favorites.type = 'button';
+  favorites.hidden = true;
+  favorites.dataset.favorites = '';
+  favorites.title = '좋아요한 곡만 보기';
+  favorites.setAttribute('aria-label', favorites.title);
+  favorites.append(like.querySelector('svg').cloneNode(true));
+  filters.querySelector('[data-panel="tags"]').after(favorites);
   list.before(filters);
   const foot = document.createElement('div');
   foot.className = 'scopefoot';
@@ -1167,6 +1221,7 @@ SOFTWARE.
     apply = $('.playResults');
   const norm = (x) => x.replace(/[#\s]/g, '').toLowerCase();
   const match = (t, s) =>
+    (!s.favorites || (member && hearts.get(t.id)?.mine)) &&
     (!s.defaultOnly || !t.skip) &&
     (s.cat === ALL || t.cat === s.cat) &&
     s.tags.every((v) => t.tags.includes(v)) &&
@@ -1184,6 +1239,8 @@ SOFTWARE.
   }
   function draw(top = true) {
     updateNow();
+    favorites.setAttribute('aria-pressed', String(!!draft.favorites));
+    favorites.classList.toggle('chosen', !!draft.favorites);
     const matches = getTracks(draft);
     coverOrder = matches;
     $('.cats').innerHTML = [...options]
@@ -1210,7 +1267,7 @@ SOFTWARE.
     chosen.hidden = !(draft.tags.length || draft.jobs.length || draft.q);
     chosen.innerHTML = `<div>${['tags', 'jobs'].flatMap((k) => draft[k].map((v) => `<button data-drop="${k}" data-value="${esc(v)}">${esc(v)} ×</button>`)).join('')}</div><button data-clear>초기화</button>`;
     apply.disabled = !matches.length;
-    apply.innerHTML = `<svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg> ${matches.length}곡 ${draft.cat === ALL && !draft.tags.length && !draft.jobs.length && !draft.q ? '전체 ' : ''}재생`;
+    apply.innerHTML = `<svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg> ${matches.length}곡 ${draft.cat === ALL && !draft.favorites && !draft.tags.length && !draft.jobs.length && !draft.q ? '전체 ' : ''}재생`;
     renderList();
     if (top) list.scrollTop = 0;
     updatePage();
@@ -1225,8 +1282,9 @@ SOFTWARE.
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
+    if ('favorites' in d && member) draft.favorites = !draft.favorites;
     if (d.cat) {
-      draft = fresh(d.cat);
+      draft = { ...fresh(d.cat), favorites: draft.favorites };
       panel = '';
       search.value = '';
     }
@@ -1288,6 +1346,7 @@ SOFTWARE.
       return;
     }
     if (!subscribed) invalidate();
+    if (!reading) void refreshLikes();
     draft = structuredClone(active);
     delete draft.defaultOnly;
     search.value = draft.q;
@@ -1365,6 +1424,7 @@ SOFTWARE.
       else lyricsTitle.textContent = track.title;
     }
     renderPlayCount();
+    if (!same && !reading) void refreshLikes();
     if (same && policyKey === oldPolicy) {
       if (lyricsState === 'error' && (lyricsDialog.open || !audio.paused)) void loadLyrics(before);
       return;
@@ -1390,7 +1450,7 @@ SOFTWARE.
     } else queue = tracks;
     if (before && keep(before)) {
       index = queue.indexOf(before);
-      title.textContent = before.title;
+      setTitle(before.title);
       lyricsTitle.textContent = before.title;
       videoButton.disabled = !before.youtubeId;
       videoButton.title = videoButton.disabled ? '등록된 영상이 없습니다' : 'YouTube 영상 재생';
@@ -1623,6 +1683,7 @@ SOFTWARE.
       const result = await playlist(client, config);
       allSongs = readSongs(result);
       configureLibrary(result);
+      void refreshLikes();
       tracks = vocalsOn ? catalog : catalog.filter((t) => t.instUrl);
       failed = false;
       vocalsButton.disabled = catalog.length === 0;
@@ -1642,7 +1703,7 @@ SOFTWARE.
       flushRefresh();
     }
   }
-  like.addEventListener('click', voteLike);
+  like.addEventListener('click', () => { if (current()) void refreshLikes(current().id); });
   vocalsButton.addEventListener('click', () => {
     const track = current();
     const playing = !audio.paused && !audio.ended;
@@ -1784,6 +1845,11 @@ SOFTWARE.
   }
   dialog.addEventListener('close', () => listButton.focus());
   list.addEventListener('click', (event) => {
+    const heart = event.target.closest('[data-heart]');
+    if (heart) {
+      void refreshLikes(heart.dataset.heart);
+      return;
+    }
     const read = event.target.closest('[data-bgm-read]');
     if (read) {
       const track = coverOrder.find(t => t.id === read.dataset.bgmRead);

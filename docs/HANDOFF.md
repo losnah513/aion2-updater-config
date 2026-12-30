@@ -1,3 +1,9 @@
+## 웹 BGM 좋아요 · 2026-12-30
+
+- 기준 434a10f3, codex/bgm-heart-b. 20261230033237_bgm_device_hearts.sql → kinojo-home-bgm Edge → 웹 모듈 26123034 순으로 배포한다. 원복은 역순으로 하고 카운트와 신규 기록을 유지한다.
+- 기존 합계를 유지한다. 새 기록은 곡별로 브라우저 저장소의 임의 식별값과 검증된 로그인 회원 양쪽에서 중복을 차단한다. 비회원 기록을 로그인 계정에 자동 귀속하지 않는다. 브라우저나 프로필이 다르면 물리적 기기 일치는 보장할 수 없다.
+- tests/home-bgm-server.test.cjs와 tests/home-bgm-ui.test.cjs로 검증한다. 운영에서 시험 투표하지 않는다. 목록과 하단 바의 하트, 태그, 좁은 화면의 제목 및 시간 잘림, 더보기 정렬을 확인한다. Android 설정 변경 없음.
+
 ## 운영 SQL 조회 비용 절감 · 2026-12-30
 
 - 기준 c9fb532a · codex/reduce-server-work · supabase/migrations/20261230025358_kinojo_reduce_projection_cost.sql. 웹·앱 파일과 타임아웃, 실행 권한, 데이터 저장 규칙은 유지한다.
