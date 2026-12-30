@@ -16,6 +16,7 @@ def run(*args):
 def verify(p,digest):
     if hashlib.sha256(p.read_bytes()).hexdigest()!=digest:
         raise ValueError(p.name)
+verify(D/'38.apk','df1431034a4b1a309cd9248712841ce9e32a9eb118cb220532a551199e8e366d')
 verify(source,'06d7fa3a23dd0c98629193f043fb08481b181745aaa13e116803d8e89d7c7a02')
 verify(D/'apktool.jar','56d59c524fc764263ba8d345754d8daf55b1887818b15cd3b594f555d249e2db')
 verify(D/'bundletool.jar','378b5434cd1378bef6b2bc527b8c7f0ff2584b273830335bce54d6d0813c8584')
@@ -41,6 +42,12 @@ for parent in (root,root.find('application')):
             parent.remove(child)
 # Portal.back() is implemented using the legacy Activity callback.
 root.find("application").set(key+"enableOnBackInvokedCallback","false")
+app=root.find('application')
+assert app.get(key+'allowBackup')=='false' and app.get(key+'usesCleartextTraffic')=='false'
+app.set(key+'debuggable','false')
+for child in app:
+    if child.get(key+'exported')=='true' and child.get(key+'name')!='info.kinojo.alert.Main':
+        assert child.get(key+'permission')=='android.permission.BIND_JOB_SERVICE'
 manifest.write(src/'AndroidManifest.xml',encoding='utf-8',xml_declaration=True)
 # Keep the original component names and preferences. The Play flavor must never
 # use the sideload installer or load a stale downloaded HTML/JS override.
@@ -73,7 +80,24 @@ s=replace(s,'invoke-static {v0}, Linfo/kinojo/alert/Install;->begin(Linfo/kinojo
     :no_market
     move-exception v1''')
 s=replace(s,'lambda$3$info-kinojo-alert-Main$Bridge()V\n    .locals 1','lambda$3$info-kinojo-alert-Main$Bridge()V\n    .locals 3')
+# Keep JavascriptInterface annotations and all existing callers.
+state='Linfo/kinojo/alert/AlertState;'
+read=state+'->read(Landroid/content/SharedPreferences;)Ljava/lang/String;'
+def section(source,signature,start,end,body):
+    i=source.index(start,source.index(signature))
+    j=source.index(end,i)
+    assert '.end method' not in source[i:j]
+    return source[:i]+body+source[j:]
+s=section(s,'public state()Ljava/lang/String;', '    const-string v1, "state"', '    move-result-object v0\n\n    return-object',f'    invoke-static {{v0}}, {read}\n\n')
+s=section(s,'public save(Ljava/lang/String;)V','    invoke-interface {v0}', '    iget-object p1,',f"""    invoke-static {{v0, p1}}, {state}->save(Landroid/content/SharedPreferences;Ljava/lang/String;)Z
+    move-result v0
+    if-nez v0, :reschedule
+    return-void
+    :reschedule
+""")
 p.write_text(s)
+p=native/'Tick.smali'
+p.write_text(section(p.read_text(),'static declared-synchronized schedule(', '    const-string v5, "state"', '    move-result-object v4\n\n    invoke-direct',f'    invoke-static {{v4}}, {read}\n\n'))
 p=native/'UpdateJob.smali'
 s=method(p.read_text(),'static ready(Landroid/content/Context;)Z','.locals 1\n    const/4 v0, 0x0\n    return v0')
 s=replace(s,'invoke-static/range {p0 .. p0}, Linfo/kinojo/alert/Install;->download(Landroid/content/Context;)Ljava/io/File;','nop')
@@ -140,6 +164,38 @@ injection=""";if(!document.getElementById('kj-rotate') && location.pathname!='/p
  style.textContent="""+json.dumps(css)+""";document.head.append(style);
 """+guide+"}\n"
 def phone(doc):
+    # Keep the five existing seeded layers and animation clock. Release the
+    # temporary canvas backing store as soon as each layer has been serialized.
+    doc=replace(doc,"return 'url('+c.toDataURL()+')'", """const url='url('+c.toDataURL()+')'
+  c.width=c.height=0
+  return url""")
+    doc=replace(doc,"w.addEventListener('deviceorientation',sensor)", """let pendingFrame=0, wakeTimer=0
+ function wakeOrbit(){
+   if(d.hidden||pendingFrame)return
+   w.clearTimeout(wakeTimer)
+   pendingFrame=w.requestAnimationFrame(step)
+ }
+ function resumeOrbit(){
+   w.removeEventListener('deviceorientation',sensor)
+   w.clearTimeout(wakeTimer)
+   if(pendingFrame)w.cancelAnimationFrame(pendingFrame)
+   pendingFrame=0
+   if(d.hidden)return
+   if(!reduce.matches)w.addEventListener('deviceorientation',sensor)
+   position=true;wakeOrbit()
+ }
+ d.addEventListener('visibilitychange',resumeOrbit)
+ reduce.addEventListener('change',resumeOrbit)
+ w.addEventListener('pageshow',resumeOrbit)""")
+    doc=replace(doc,"position=true;base=null;x=y=0","position=true;base=null;x=y=0;wakeOrbit()")
+    doc=replace(doc,"'scroll',()=>position=true,true","'scroll',()=>{position=true;wakeOrbit()},true")
+    doc=replace(doc,"new w.MutationObserver(()=>dirty=true)","new w.MutationObserver(()=>{dirty=true;wakeOrbit()})")
+    doc=replace(doc,"function step(t){\n  w.requestAnimationFrame(step)","function step(t){\n  pendingFrame=0")
+    doc=replace(doc,"if(!position&&(t-last<40||reduce.matches))return","""if(!position&&reduce.matches)return
+  if(!position&&t-last<40){wakeOrbit();return}
+  if(!reduce.matches)wakeTimer=w.setTimeout(wakeOrbit,30)""")
+    doc=replace(doc,"\n w.requestAnimationFrame(step)","\n resumeOrbit()")
+
     return replace(doc,"const selectors='#kinojoCodeRequestLookupBtn","const selectors='#kj-rotate i,#kinojoCodeRequestLookupBtn")
 p.write_text(phone(replace(s,'installOrbit(window);',injection+'installOrbit(window);')))
 p=assets/'feature.js'
@@ -150,6 +206,13 @@ run('java','-jar',D/'apktool.jar','b',src,'--no-crunch','-o',out/'intermediate.a
 aapt=D/'android-16/aapt2'
 run(aapt,'compile','--dir',src/'res','-o',out/'res.zip')
 run(aapt,'link','--proto-format','-I',D/'android-37.0/android.jar','--manifest',src/'AndroidManifest.xml','-o',out/'proto.zip',out/'res.zip')
+classes=out/'settings'
+shutil.rmtree(classes,ignore_errors=True)
+classes.mkdir()
+android=D/'android-37.0/android.jar'
+compiler=['javac'] if shutil.which('javac') else ['java','-jar',D/'ecj.jar']
+run(*compiler,'-source','8','-target','8','-g:none','-cp',android,'-d',classes,Path(__file__).with_name('AlertState.java'))
+run('java','-cp',D/'android-16/lib/d8.jar','com.android.tools.r8.D8','--release','--min-api','31','--lib',android,'--output',classes,classes/pkg/'AlertState.class')
 with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
     def add(name,data):
         item=zipfile.ZipInfo(name)
@@ -159,6 +222,8 @@ with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
     with zipfile.ZipFile(out/'intermediate.apk') as z:
         for n in sorted(z.namelist()):
             if n.endswith('.dex'):add('dex/'+n,z.read(n))
+    assert 'dex/classes4.dex' in base.namelist() and 'dex/classes5.dex' not in base.namelist()
+    add('dex/classes5.dex',(classes/'classes.dex').read_bytes())
     for f in sorted(assets.rglob('*')):
         if f.is_file():add(f.relative_to(src).as_posix(),f.read_bytes())
 bundle=out/'KINOJO-2.0.0.aab'

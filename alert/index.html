@@ -13,7 +13,7 @@
 <link rel="canonical" href="https://kinojo.info/alert/">
 <link rel="icon" href="icon.webp">
 <link href="../ui/kinojo-common-ui.css?cache=2026082101&retirement=2026100701&amp;font=2026121102&amp;shell=2026121107&amp;lookup=2026122301&amp;login=2026122603" rel="stylesheet"/>
-<link href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107&amp;layout=2026121602&amp;design=2026122502" rel="stylesheet"/>
+<link href="../ui/kinojo-public-shell.css?cache=2026083001&amp;homeBgm=2026111601&amp;simple=2026121102&amp;shell=2026121107&amp;layout=2026121602&amp;design=2026122502&amp;paint=26123001" rel="stylesheet"/>
 <link rel="stylesheet" href="../ui/kinojo-home-bgm.css?cache=2026122502&amp;shell=2026121106">
 <link rel="stylesheet" href="../ui/kinojo-bgm-meter.css?v=26122820">
 <script src="../ui/kinojo-device-router.js?cache=2026120901"></script>
@@ -31,10 +31,16 @@ html:has(#alertStory),body:has(#alertStory){overflow:clip!important;overscroll-b
 @font-face{font-family:KIntro;src:url(/alert/intro.woff2) format('woff2');font-weight:100 950;font-display:swap}
 </style><link data-page-theme rel="stylesheet" href="../ui/legion-controls.css?v=2026122604">
 <script defer src="../ui/kinojo-star-motion.js?v=2026122604"></script>
+<link rel="preload" as="script" href="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;clock=2026121301&amp;frame=2026122201&amp;menu=2026122801&amp;paint=26123001">
+<script>document.documentElement.classList.add("kj-preparing");document.addEventListener("DOMContentLoaded",()=>requestAnimationFrame(()=>document.documentElement.classList.remove("kj-preparing")),{once:true})</script>
 </head>
-<body data-kinojo-layout="alert">
+<body class="kinojo-shell-page" data-kinojo-layout="alert">
+<div class="kinojo-page-grid"><div class="kinojo-page-content">
+<header class="kinojo-page-heading"><h1>키노조 알리미</h1>
+  <small class="kinojo-page-time" id="topbarUpdateTime"></small>
+  <small class="kinojo-page-mobile-time"></small>
+</header>
 <main id="alertContent">
-<header class="kinojo-data-heading"><h1>키노조 알리미</h1></header>
 <div id="alertStory" role="region" aria-label="키노조 알리미 소개 및 설치" tabindex="0"></div><template id="storyTemplate"><style>
 
 *{box-sizing:border-box;margin:0}:host{display:block;font:500 15px KIntro,system-ui,sans-serif;color:#12233e;letter-spacing:-.035em;word-break:keep-all}button{cursor:pointer;font:inherit;letter-spacing:inherit;border:0;background:none;color:inherit;padding:0}button:focus-visible{outline:3px solid #56dfff;outline-offset:2px}
@@ -107,6 +113,7 @@ main.mobile .p3{--rim:6px;--curve:26px;box-sizing:content-box;width:var(--sw);he
 <dialog aria-label="설치 방법"><h2></h2><p></p><ol></ol><small></small><button>닫기</button></dialog>
 </template>
 </main>
+</div></div>
 
 <script src="../core/kinojo-api.js?cache=2026062922&amp;reliability=2026103101"></script>
 <script src="../core/kinojo-cache.js?cache=2026062922"></script>
@@ -116,7 +123,7 @@ main.mobile .p3{--rim:6px;--curve:26px;box-sizing:content-box;width:var(--sw);he
 <script src="../core/kinojo-route-guard.js?cache=2026122306"></script>
 <script src="../core/kinojo-debug.js?cache=2026062922"></script>
 <script src="../core/kinojo-logger.js?cache=2026062922"></script>
-<script src="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;clock=2026121301&amp;frame=2026122201&amp;menu=2026122801"></script>
+<script src="../ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;clock=2026121301&amp;frame=2026122201&amp;menu=2026122801&amp;paint=26123001"></script>
 <script src="../ui/kinojo-admin-panel.js?cache=2026071712"></script>
 <script src="../core/kinojo-supabase-client.js?cache=2026080205&amp;reliability=2026103101"></script>
 <script src="../core/kinojo-supabase-rpc.js?cache=2026082806&amp;reliability=2026103101"></script>

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [35, 36, '37.0', '37.2']
+        api: [34, 35, 36, '37.0', '37.2']
     env:
       PLAY_TOOLS: ${{ github.workspace }}/tools200
       PLAY_OUT: ${{ github.workspace }}/out200
@@ -38,7 +38,7 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
           which sdkmanager || ls "$ANDROID_HOME/cmdline-tools"
           image="system-images;android-$API;google_apis;x86_64"
-          if [[ "$API" == 37.* ]]; then image="system-images;android-$API;default;x86_64"; fi
+          if [[ "$API" == 37.* ]]; then image="system-images;android-$API;google_atd;x86_64"; fi
           sdkmanager "$image" "platforms;android-34" "emulator" >/dev/null
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -51,7 +51,11 @@ jobs:
           pid=$!
           sleep 3
           kill -0 "$pid" || { tail -20 emu.log; exit 1; }
-          trap 'adb emu kill || true' EXIT
+          function finish_qa() {
+            adb logcat -d -b all | grep -E 'system_server.*(died|killed)|Fatal signal|Fatal exception on system|FATAL EXCEPTION IN SYSTEM|Watchdog:|FATAL:|crash_dump.*signal|system_server.*(SIG|tombstone)' | tail -30 || true
+            adb emu kill || true
+          }
+          trap finish_qa EXIT
           jar="$ANDROID_HOME/platforms/android-34/android.jar"
           mkdir classes dex
           python3 .github/play200/seed.py
@@ -97,4 +101,4 @@ jobs:
           sleep 7
           adb shell pidof info.kinojo.alert.next || { adb logcat -d -s AndroidRuntime:E | tail -30; exit 1; }
           adb shell am instrument -w info.kinojo.qa/.Check | tee result
-          grep -q PASS_ALARM_54 result || { adb logcat -d -s AndroidRuntime:E Kino:E | tail -35; exit 1; }
+          grep -q PASS_ALARM_54 result || exit 1

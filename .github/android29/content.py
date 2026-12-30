@@ -303,8 +303,20 @@ WEB_PET = "074a0f2d96d9b02f860ac6ff3f61a6852c96dbbc"
 WEB_LOOKUP = "c63b9c294cc92318f3e1c6aca29d47057820040a"
 
 
+# Web first-paint shell (#799) is not available in the offline Android Portal.
+FIRST_PAINT = '96752e509fabfa09e80acd8bd530eafd898b08bb'
+def without_first_paint(path, current):
+    if path not in ('arcana/index.html', 'm/sanctuary/index.html', 'sanctuary/index.html',
+                    'ui/kinojo-common-ui.js', 'ui/kinojo-data-layout.css', 'ui/kinojo-public-shell.css',
+                    'ui/kinojo-staged-loading.css', 'ui/kinojo-staged-loading.js'):
+        return current
+    # A shallow or older checkout must never silently drop a new shared edit.
+    return merge('first-paint/' + path, git('show', f'{FIRST_PAINT}^:{path}'),
+                 git('show', f'{FIRST_PAINT}:{path}'), current)
+
+
 def legacy_source(path):
-    current = Path(path).read_bytes()
+    current = without_first_paint(path, Path(path).read_bytes())
     if path in ("arcana/index.html", "arcana/js/skillSelector.js", "m/sanctuary/index.html",
                 "sanctuary/index.html", "sanctuary/temporary/editor.html", "ui/kinojo-bgm-meter.css",
                 "ui/kinojo-unified.css", "ui/kinojo-unified.js"):
