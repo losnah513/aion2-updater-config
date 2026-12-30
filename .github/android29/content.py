@@ -303,8 +303,36 @@ WEB_PET = "074a0f2d96d9b02f860ac6ff3f61a6852c96dbbc"
 WEB_LOOKUP = "c63b9c294cc92318f3e1c6aca29d47057820040a"
 
 
+# The native shell still builds its heading and filters at runtime. Undo the
+# web-only frame as a unit before merging older HTML and lookup changes.
+WEB_FIRST_PAINT = "96752e509fabfa09e80acd8bd530eafd898b08bb"
+WEB_COST = "81b2a81a1ce121f9af6311988a4c7d6f65b5fb46"
+WEB_COST_UPDATE = "f7887c4a9bdd942b75cfa1bd544048570095b22b"
+COST_ICONS = {"arcana/assets/images/noble.png", "arcana/assets/images/shining-noble.png"}
+
+
+@lru_cache(maxsize=1)
+def web_first_paint_paths():
+    return set(git("diff", "--diff-filter=M", "--name-only", WEB_FIRST_PAINT + "^",
+                   WEB_FIRST_PAINT, "--", "*.html", "ui/*.js", "ui/*.css").decode().splitlines())
+
+
+def without_web_first_paint(path, current):
+    if path not in web_first_paint_paths():
+        return current
+    before = git("show", f"{WEB_FIRST_PAINT}^:{path}")
+    after = git("show", f"{WEB_FIRST_PAINT}:{path}")
+    return merge("web-first-paint/" + path, before, after, current)
+
+
 def legacy_source(path):
-    current = Path(path).read_bytes()
+    current = without_web_first_paint(path, Path(path).read_bytes())
+    # The build 29 APK lacks the two crystal icons. Keep its pre-#791 selector
+    # and cache tag together, without dropping unrelated changes to either file.
+    if path in ("arcana/index.html", "arcana/js/skillSelector.js"):
+        for revision in (WEB_COST_UPDATE, WEB_COST):
+            current = merge("web-cost/" + path, git("show", f"{revision}^:{path}"),
+                            git("show", f"{revision}:{path}"), current)
     if path in ("arcana/index.html", "arcana/js/skillSelector.js", "m/sanctuary/index.html",
                 "sanctuary/index.html", "sanctuary/temporary/editor.html", "ui/kinojo-bgm-meter.css",
                 "ui/kinojo-unified.css", "ui/kinojo-unified.js"):
@@ -392,6 +420,11 @@ def prepare(apk):
         for path in git("diff", "--name-only", "--diff-filter=A", BASE, "HEAD",
                         "--", "arcana", "sanctuary", "m/sanctuary", "sanctuary-management").decode().splitlines():
             if path == GUIDE_MODULE and git("show", f"HEAD:{path}") == git("show", f"{GUIDE_WEB}:{path}"):
+                continue
+            if path in COST_ICONS and path not in names:
+                check(Path(path).read_bytes() == git("show", f"{WEB_COST}:{path}"), "Changed web icon: " + path)
+                check(Path(path).name.encode() not in legacy_source("arcana/js/skillSelector.js"),
+                      "Android selector requires " + path)
                 continue
             if path.endswith((".js", ".css", ".json", ".html", ".png", ".webp")) and path not in names:
                 raise ValueError("New dependency needs APK review: " + path)
