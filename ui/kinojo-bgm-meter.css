@@ -682,3 +682,13 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
   ol { padding: 12px 0; }
   li { cursor: text; }
 }
+
+/* Keep the unplayed text neutral even on tracks with per-line colors. */
+@media (forced-colors: none) {
+  .kinojo-bgm-lyrics [data-bgm-lyric-word] { --bgm-lyric-pending: #fff; }
+  .kinojo-bgm-lyrics [data-bgm-lyric-preview],
+  .kinojo-bgm-lyrics [data-bgm-lyric-preview] .kinojo-bgm-lyric-part {
+    color: #fff;
+    opacity: 1;
+  }
+}
