@@ -15,7 +15,7 @@ public final class AlertState {
             if (o.has("server") && !(o.opt("server") instanceof String)) return false;
             if (o.has("ev") && o.optJSONObject("ev")==null) return false;
             if (o.has("priority") && o.optJSONArray("priority")==null) return false;
-            return o.has("server") || o.has("ev") || o.has("quiet") || o.has("night") || o.has("hourly") || o.has("pause");
+            return o.has("server") || o.has("ev") || o.has("quiet") || o.has("night") || o.has("pause");
         } catch (JSONException e) { return false; }
     }
     private static String string(SharedPreferences prefs,String key) {

@@ -25,11 +25,11 @@ assert 'b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac' in cer
 assert 'AndroidVersion.ApiLevel=37' in (D/'android-37.0/source.properties').read_text()
 src=out/'decoded'
 run('java','-jar',D/'apktool.jar','d','-f',source,'-o',src)
-# Apply the same maintenance and hourly schedule as the direct 1.6.3 release.
+# Apply the same game-event maintenance gate as the direct 1.6.3 release.
 import runpy
 direct=ROOT/'.github/android55'
-verify(direct/'build.py','2877f8454626c9c3e2e0ad368767431dd5e6a91c93c2204fd9670e0e1be65b25')
-verify(direct/'Guard.java','5a6fc4139f7ae3d6a67c92d0d2323ec0eac1018ae540d0a1b5fad71872b1ddfc')
+verify(direct/'build.py','69068b1d6ce83f877902f879ae03842c2f12a236ec2e60f4feca57145d898192')
+verify(direct/'Guard.java','ae7dd0038e66b8b036149b18ebf725a5aa0aef3fd3185c6fce7ea022fe31266f')
 shared=runpy.run_path(str(direct/'build.py'))
 shared['native'](src)
 ns='http://schemas.android.com/apk/res/android'
@@ -249,8 +249,8 @@ stubs=classes/'Stubs.java'
 stubs.write_text("""package info.kinojo.alert;
 import android.content.*;
 class Maintenance {static String URL_BASE,PUBLIC;}
-class Tick {static boolean ok(Context c){return false;} static void deliver(Context c,Intent i){}}
-class Main {}
+class Tick {static String[] names; static boolean ok(Context c){return false;} static void deliver(Context c,Intent i){}}
+
 """)
 run(*compiler,'-source','8','-target','8','-g:none','-cp',android,'-d',classes,stubs,direct/'Guard.java',Path(__file__).with_name('AlertState.java'))
 run('java','-cp',D/'android-16/lib/d8.jar','com.android.tools.r8.D8','--release','--min-api','31','--lib',android,'--output',classes,classes/pkg/'AlertState.class',classes/pkg/'Guard.class')

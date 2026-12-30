@@ -23,10 +23,10 @@ jobs:
       - name: Assemble and validate unsigned AAB
         run: |
           if [ ! -f .github/android55/Guard.java ]; then
-            git fetch --no-tags origin 9ffa94cbda4b3e309a767143201d70b8511d265d
-            git archive 9ffa94cbda4b3e309a767143201d70b8511d265d .github/android55 | tar xf -
+            git fetch --no-tags origin 2ff26b3d7b14ae26b2089a2a8ad2d0d869df607f
+            git archive 2ff26b3d7b14ae26b2089a2a8ad2d0d869df607f .github/android55 | tar xf -
           fi
-          echo 'd34adf54b2db40038723d4e9c8e5224dcf25ae96ab34bdf557eba7e475ecefd2  .github/android55/Check.java' | sha256sum -c
+          echo 'e748f6b9ebf93a1bded501de54d379fc54c17246fd8ad5b65d1140247f7099f2  .github/android55/Check.java' | sha256sum -c
           bash .github/play200/prepare.sh
           python3 -B .github/play200/build.py >build.log || { tail build.log; exit 1; }
           java -jar "$PLAY_TOOLS/bundletool.jar" dump manifest --bundle="$PLAY_OUT/KINOJO-2.0.0.aab" >manifest.xml
@@ -122,6 +122,6 @@ jobs:
           adb shell svc data disable
           adb shell appops set info.kinojo.alert.next SCHEDULE_EXACT_ALARM allow
           adb shell pm grant info.kinojo.alert.next android.permission.POST_NOTIFICATIONS
-          adb shell date -u 123002002026.01
+          adb shell date -u 123002552026.01
           adb shell am instrument -w info.kinojo.qa/.Check | tee result
           grep -q PASS_ALARM_55 result || exit 1
