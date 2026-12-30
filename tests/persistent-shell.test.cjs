@@ -48,6 +48,8 @@ async function test(browser,width){
       document.documentElement.style.getPropertyValue('--kinojo-bgm-bar-height')
     ]);
     // This fixture blocks all audio. Exercise both paused and playing CSS states.
+    // Finish the rejected playlist request first. Its error handler resets data-playing.
+    await p.waitForFunction(()=>document.querySelector('[data-bgm-play]')?.disabled===false);
     assert.equal(await p.locator('.kinojo-bgm-lyrics').evaluate(el=>getComputedStyle(el).display),'none');
     await p.locator('[data-bgm-play]').evaluate(el=>el.dataset.playing='true');
     const closed=await measure();
