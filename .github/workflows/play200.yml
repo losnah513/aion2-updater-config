@@ -46,7 +46,7 @@ jobs:
           emulator -list-avds | grep -x alert
           sed -i "/^disk.dataPartition.size/d" "$ANDROID_AVD_HOME/alert.avd/config.ini"
           echo disk.dataPartition.size=6G >> "$ANDROID_AVD_HOME/alert.avd/config.ini"
-          emulator -avd alert -partition-size 6144 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader >emu.log 2>&1 &
+          emulator -avd alert -partition-size 6144 -memory 3072 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader >emu.log 2>&1 &
           pid=$!
           sleep 3
           kill -0 "$pid" || { tail -20 emu.log; exit 1; }
@@ -64,13 +64,18 @@ jobs:
           timeout 285 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
           adb shell input keyevent 82
           adb shell settings put system screen_off_timeout 180000
+          adb shell cmd package wait-for-handler --timeout 30000 || true
+          sleep 12
+          function wait_for_android() { timeout 100 bash -c 'until adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'; }
+          wait_for_android
           adb shell df -h /data
-          adb install -g aligned-qa.apk
+          adb install --no-incremental -g aligned-qa.apk
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
-          adb install test-qa.apk
+          wait_for_android
+          adb install --no-incremental test-qa.apk
           adb shell am instrument -w -e phase seed info.kinojo.qa/.Check | grep PASS_SEED
-          adb install -r universal.apk
+          adb install --no-incremental -r universal.apk
           adb shell am start -W -n info.kinojo.alert.next/info.kinojo.alert.Main
           sleep 7
           adb shell pidof info.kinojo.alert.next || { adb logcat -d -s AndroidRuntime:E | tail -30; exit 1; }
