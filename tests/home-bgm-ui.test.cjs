@@ -504,8 +504,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.deepEqual(await page.locator('audio').evaluate(audio=>[audio.volume,audio.muted]),[0.37,false]);
       await page.close();
     }
-    const followingLines=Array.from({length:24},(_,i)=>`[00:${(2+i*.2).toFixed(2).padStart(5,'0')}]${i===23?"[color:#ffb6d7][reveal]":""}가사 ${i+1}`);
-    editedLyric=['[00:00.80]<00:00.80>첫 번째 <00:01.20>가사','[00:01.60]',...followingLines,'[00:07.00]'].join('\n');
+    const followingLines=Array.from({length:24},(_,i)=>`[00:${(2+i*.2).toFixed(2).padStart(5,'0')}]${i===23?"[color:#ffb6d7][reveal]":i===0?"[color:#ff7963]":""}가사 ${i+1}`);
+    editedLyric=['[00:00.80][color:#ffd04b]<00:00.80>첫 번째 <00:01.20>가사','[00:01.60]',...followingLines,'[00:07.00]'].join('\n');
     const lyricsPage=await browser.newPage({viewport:{width:320,height:650},reducedMotion:'reduce'});
     await isolatePlaywrightPage(lyricsPage);
     await lyricsPage.addInitScript(()=>{
@@ -562,7 +562,11 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
     await waitLine('첫 번째 가사');
     assert.equal(await secondary.textContent(),'가사 1');
     assert.equal(await secondary.getAttribute('data-bgm-lyric-preview'),'');
-    assert.ok(Number(await secondary.evaluate(el=>getComputedStyle(el).opacity))<1);
+    assert.deepEqual(await secondary.evaluate(el=>[getComputedStyle(el).color,getComputedStyle(el).opacity]),['rgb(255, 255, 255)','1']);
+    for(const line of [lyricsPage.locator('[data-bgm-lyric-line]'),activeLine]){
+      const gradient=await line.locator('[data-bgm-lyric-word]').first().evaluate(el=>getComputedStyle(el).backgroundImage);
+      assert.ok(gradient.includes('rgb(255, 208, 75) 50%') && gradient.includes('rgb(255, 255, 255) 50%'),gradient);
+    }
     const footFill=await lyricsPage.locator('[data-bgm-lyric-line] span').first().evaluate(el=>el.style.getPropertyValue('--bgm-fill'));
     assert.equal(footFill,'50.0%');
     assert.equal(await activeLine.locator('span').first().evaluate(el=>el.style.getPropertyValue('--bgm-fill')),footFill);
