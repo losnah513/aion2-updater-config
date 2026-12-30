@@ -29,6 +29,7 @@ test("library: fixed header, persistent publication toggle, class and music tags
           title: "노래 " + i,
           state: "READY",
           sort_order: i,
+          created_at: new Date(2026, 0, 13 - i).toISOString(),
           play_count: i,
           like_count: 0,
           extension: "mp3",
@@ -81,7 +82,12 @@ test("library: fixed header, persistent publication toggle, class and music tags
       await pick("sort", "plays");
       assert.match(await page.locator(".song").first().innerText(), /노래 12/);
       await pick("sort", "order");
+      assert.match(await page.locator(".song").first().innerText(), /노래 12/);
+      await pick("sort", "recent");
+      assert.match(await page.locator(".song").first().innerText(), /노래 0/);
+      await pick("sort", "order");
       await action("new");
+      assert.equal(await page.locator("#order").inputValue(), "13");
       assert.equal(await page.locator("dialog select").count(), 0);
       assert.ok(
         await page.evaluate(

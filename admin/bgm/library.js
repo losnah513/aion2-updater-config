@@ -203,6 +203,7 @@ window.mountLibrary = async function (service, tracks) {
             tags: meta.tags,
             title: row.title,
             order: row.sort_order,
+            created: row.created_at || "",
             plays: row.play_count,
             likes: row.like_count,
             inst: row.inst_version ? "등록된 반주" : "",
@@ -330,10 +331,12 @@ const track = (i) => db.tracks.find((t) => t.id === i),
   tagCount = (t) => db.tracks.filter((x) => x.tags.includes(t)).length;
 const inside = (c) => db.tracks.filter((t) => t.cat === c);
 const available = (t) => t.public && cat(t.cat)?.public;
+const recentFirst = (a, b) => b.created.localeCompare(a.created) || b.id.localeCompare(a.id);
+const priorityFirst = (a, b) => b.order - a.order || recentFirst(a, b);
 const queue = (prefs = db.settings) =>
   db.tracks
     .filter((t) => t.cat === prefs.main && available(t) && !t.skip)
-    .sort((a, b) => a.order - b.order);
+    .sort(priorityFirst);
 const showCover = (t) => {
   let src = t.image;
   return `<span class="cover">${src && (src.startsWith(base + "/functions/") || /^data:image\/(png|webp|jpeg);base64,/.test(src)) ? `<img alt="" src="${esc(src)}">` : icon("Music2", 25)}</span>`;
@@ -457,8 +460,8 @@ function filtered() {
     .sort(
       (a, b) =>
         ({
-          order: a.order - b.order,
-          recent: db.tracks.indexOf(b) - db.tracks.indexOf(a),
+          order: priorityFirst(a, b),
+          recent: recentFirst(a, b),
           name: a.title.localeCompare(b.title, "ko"),
           plays: b.plays - a.plays,
           likes: b.likes - a.likes,
@@ -797,6 +800,7 @@ function edit(i, focus = "") {
     : {
         classes: [],
         id: id(),
+        created: new Date().toISOString(),
         title: "",
         cat: category || db.settings.main,
         tags: [],
@@ -820,7 +824,7 @@ function edit(i, focus = "") {
     `<div class="upload"><div id="coverBox">${showCover(draft)}</div><div class="grow stack">${field("곡 제목", input("name", draft.title, 'maxlength="100" required placeholder="곡 제목을 입력하세요"'))}<div class="flex">${btn("pickCover", "Image", t ? "커버 변경" : "커버 추가", "subtle") + btn("removeCover", "X", "선택 취소", "ghost")}<input type="file" id="picture" hidden accept="image/jpeg,image/png,image/webp"></div></div></div>
  <div class="two stackphone filePair">${(t ? ["inst"] : ["audio", "inst"]).map((k, j) => field((k === "inst" ? "반주 파일 (선택)" : "원곡 파일") + `<small class="clip" id="${k}label">${esc(draft[k] || "미등록")}</small>`, `<input type="file" id="${k}file" accept=".mp3,.ogg,.m4a" ${!j && !t ? "required" : ""}>`)).join("")}</div>
  <p class="small">MP3 · M4A · OGG · 파일당 최대 10 MiB</p>
- <div class="two songCategory">${field("카테고리", select("category", categories(), draft.cat, "카테고리")) + field("목록 순서", input("order", draft.order, 'type="number" min="0" max="9999" required'))}</div>
+ <div class="two songCategory">${field("카테고리", select("category", categories(), draft.cat, "카테고리")) + field("우선순위 (큰 수 먼저)", input("order", draft.order, 'type="number" min="0" max="9999" required'))}</div>
  <div id="jobBox" class="jobBox">${jobBox()}</div>
  ${tagEditor()}
  <div class="row wrapline"><label class="flex"><input type="checkbox" id="public" ${draft.public ? "checked" : ""}>곡 공개</label><label class="flex"><input type="checkbox" id="skip" ${draft.skip ? "checked" : ""}>기본 재생에서 제외</label></div>
@@ -859,13 +863,13 @@ function edit(i, focus = "") {
       await commit(
         t ? "곡 정보를 저장했습니다." : "음원을 등록했습니다.",
         async () => {
-          await api.update(draft, files, !t, t);
+          await api.update(draft, files, !t, t, +get("order").value !== +get("order").defaultValue);
           saveTags(draft.tags);
           if (t) Object.assign(t, draft);
           else db.tracks.push(draft);
           tab = 0;
           resetFilter();
-          if (!t) sort = "recent";
+          if (!t) sort = "order";
         },
       );
     },

@@ -26,7 +26,7 @@ window.KinojoBgmLibrary = function ({
         ? resolve()
         : reject(new Error("관리 화면을 새로고침해 주세요."));
   });
-  frame.src = "/admin/bgm/library.html?v=2026122601";
+  frame.src = "/admin/bgm/library.html?v=2026123001";
   card.before(frame);
   const client = window.KinojoSupabaseClientCore;
   async function library(payload = {}) {
@@ -52,7 +52,7 @@ window.KinojoBgmLibrary = function ({
       );
     return result;
   }
-  async function update(t, files, creating, old) {
+  async function update(t, files, creating, old, manualOrder) {
     const extension = (file) => file.name.split(".").pop().toLowerCase();
     const cover = files.picture ? await prepareCover(files.picture) : null;
     if (creating) {
@@ -62,6 +62,8 @@ window.KinojoBgmLibrary = function ({
         files.audio,
       );
       t.id = track.id;
+      t.created = track.created_at || t.created;
+      if (!manualOrder) t.order = track.sort_order;
     }
     if (
       creating ||
