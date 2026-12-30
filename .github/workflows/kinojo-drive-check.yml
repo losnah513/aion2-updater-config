@@ -1,11 +1,12 @@
 name: KINOJO Drive connection check
 on:
   workflow_dispatch:
+
 permissions: {}
 
 jobs:
   check:
-    if: github.run_number == '4' && github.run_attempt == '1' && github.actor == 'losnah513' && github.repository_id == '1246332233' && github.repository_owner_id == '286864026' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: github.repository_id == '1246332233' && github.repository_owner_id == '286864026' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -24,7 +25,7 @@ jobs:
           export_environment_variables: false
           token_format: access_token
           access_token_lifetime: 300s
-          access_token_scopes: https://www.googleapis.com/auth/drive
+          access_token_scopes: https://www.googleapis.com/auth/drive.file
       - name: Verify Drive identity without listing or changing files
         env:
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
@@ -43,45 +44,4 @@ jobs:
           if json.load(response).get('user', {}).get('emailAddress') != os.environ['DRIVE_ACCOUNT']:
               raise SystemExit('Drive identity mismatch')
           print('PASS: Drive about.get HTTP 200, service account verified')
-          PY
-      - name: Check only the dedicated text probe and read back the change
-        env:
-          PROBE_ID: 1EK2A6RVw58UVHALVPGG2CpYk4KAGfOdX
-          PROBE: b20e3d7c
-          DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
-        run: |
-          python3 - <<'PY'
-          import http.client, json, os, re, urllib.parse
-          suffix = os.environ['PROBE']
-          if not re.fullmatch('[0-9a-f]{8}', suffix):
-              raise SystemExit('Invalid probe suffix')
-          name = f'kinojo-drive-check-{suffix}.txt'
-
-          def drive(method, path, body=None):
-              conn = http.client.HTTPSConnection('www.googleapis.com', timeout=15)
-              headers = {'Authorization': 'Bearer ' + os.environ['DRIVE_TOKEN']}
-              if body is not None:
-                  headers['Content-Type'] = 'text/plain'
-              conn.request(method, path, body=body, headers=headers)
-              response = conn.getresponse()
-              if response.status != 200:
-                  raise SystemExit(f'Drive {method} failed (HTTP {response.status})')
-              return response.read(4096)
-
-          probe_id = os.environ.get('PROBE_ID')
-          fields = 'id,name,size,mimeType,trashed,capabilities(canEdit)'
-          file = json.loads(drive('GET', f'/drive/v3/files/{probe_id}?fields={fields}'))
-          if file['name'] != name or file['mimeType'] != 'text/plain' or file['trashed']:
-              raise SystemExit('Not the expected text probe')
-          original = b'KINOJO Drive check v1\n'
-          if not file['capabilities']['canEdit'] or int(file['size']) != len(original):
-              raise SystemExit('Probe size or edit permission mismatch')
-          path = '/drive/v3/files/' + file['id']
-          if drive('GET', path + '?alt=media') != original:
-              raise SystemExit('Unexpected probe content, stopping before write')
-          updated = b'KINOJO Drive check OK ' + os.environ['GITHUB_RUN_ID'].encode() + b'\n'
-          drive('PATCH', '/upload' + path + '?uploadType=media&fields=id', updated)
-          if drive('GET', path + '?alt=media') != updated:
-              raise SystemExit('Drive readback mismatch')
-          print('PASS: probe read, update and exact readback')
           PY
