@@ -1,3 +1,10 @@
+## 운영 SQL 조회 비용 절감 · 2026-12-30
+
+- 기준 c9fb532a · codex/reduce-server-work · supabase/migrations/20261230025358_kinojo_reduce_projection_cost.sql. 웹·앱 파일과 타임아웃, 실행 권한, 데이터 저장 규칙은 유지한다.
+- 성역 지원 캐릭터의 충돌 결과를 함수 호출 안에서만 본캐별로 재사용한다. 본캐 이름 조회에 부분 인덱스를 추가한다. 오늘 이후 일정이 없을 때도 회원 확인은 먼저 수행한다.
+- 명예의 전당에서 스칼라 재귀를 생략하고 전체 순위는 기존 순위 스냅샷을 직접 페이지 단위로 읽는다. 직업 필터의 이전 순위 재계산과 실시간 프로필 변환은 유지한다.
+- PGlite 0.5.8로 node tests/server-projection-cost.test.cjs 실행. 함수 4개의 소유자·ACL과 결과를 비교하고 회귀 시 supabase/rollbacks/20261230025358_kinojo_reduce_projection_cost.sql을 적용한다. 이후 같은 함수가 변경되었다면 먼저 변경분을 대조한다.
+
 ## 운영 조회 중복 및 배너 복구 · 2026-12-30
 
 - codex/fix-runtime-delays. 공통 알림과 성역 상단은 동일 세션에서 진행 중인 조회 및 완료 직후 1.5초만 공유한다. 성역 초기 요청 중 같은 권한·세션 이벤트를 합친다.
