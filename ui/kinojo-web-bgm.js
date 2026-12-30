@@ -1098,6 +1098,7 @@ SOFTWARE.
   }
   function stopAutoplay() {
     autoPending = false;
+    play.removeAttribute('aria-description');
     document.removeEventListener('click', onHomeClick, true);
     window.removeEventListener('kinojo:bgm-frame-activation', onFrameActivation);
   }
@@ -1119,6 +1120,7 @@ SOFTWARE.
     const track = current();
     if (!track) return;
     const attempt = ++generation;
+    play.removeAttribute('aria-description');
     status.textContent = '';
     if (!audio.getAttribute('src') || audio.error) audio.src = vocalsOn ? track.url : track.instUrl;
     try {
@@ -1130,7 +1132,8 @@ SOFTWARE.
     } catch (error) {
       if (attempt !== generation) return;
       if (automatic && autoPending && error?.name === 'NotAllowedError') {
-        status.textContent = '화면을 누르면 BGM 재생을 시작합니다.';
+        // A blocked autoplay attempt is a normal idle state, not a status row.
+        play.setAttribute('aria-description', '화면을 누르면 BGM 재생을 시작합니다.');
         document.addEventListener('click', onHomeClick, true);
         window.addEventListener('kinojo:bgm-frame-activation', onFrameActivation);
       } else {
