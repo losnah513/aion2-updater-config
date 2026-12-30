@@ -410,6 +410,25 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       assert.equal(await page.locator('[data-bgm-play]').getAttribute('aria-description'),null);
       assert.equal((await page.locator('[data-home-bgm]').boundingBox()).height,initialHeight);
       await page.waitForFunction(()=>document.querySelector('audio').currentTime>0);
+      const showTracks=page.locator('[data-bgm-title]');
+      if(width<1000)await showTracks.tap();else await showTracks.click();
+      const bars=page.locator('[data-bgm-track][aria-current] .rowicon path');
+      const animated=()=>page.locator('.rowicon path').evaluateAll(paths=>paths.filter(p=>p.getAnimations().length).length);
+      await page.locator('[data-bgm-track][aria-current] .rowicon svg').waitFor();
+      assert.equal(await animated(),6);
+      const heights=()=>bars.evaluateAll(paths=>paths.map(p=>p.getBoundingClientRect().height));
+      const frame=await heights();
+      await page.waitForTimeout(140);
+      assert.notDeepEqual(await heights(),frame);
+      await page.locator('audio').evaluate(el=>el.dispatchEvent(new Event('waiting')));
+      assert.equal(await animated(),0);
+      await page.locator('audio').evaluate(el=>el.dispatchEvent(new Event('playing')));
+      assert.equal(await animated(),6);
+      await page.emulateMedia({reducedMotion:'reduce'});
+      assert.equal(await animated(),0);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.keyboard.press('Escape');
+      assert.equal(await animated(),0);
       await page.getByRole('button',{name:'일시정지'}).click();
       const meter=page.locator('.bgm-meter');
       assert.ok(await meter.evaluate(el=>el.scrollWidth<=el.clientWidth && el.clientHeight>=20));
@@ -520,7 +539,8 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
       const rank=prefix+'ranking/?period=week#top';
       const hof=prefix+'hof/';
       await page.goto(base+prefix);
-      await page.locator('[data-bgm-play][aria-description]').waitFor();
+      // Navigation continuity applies whether Chrome permits or blocks autoplay.
+      await page.locator('[data-bgm-play]:enabled').waitFor();
       await page.getByRole('button',{name:'홈 동작'}).click();
       await page.waitForFunction(()=>document.querySelector('audio').currentTime>0);
       const elapsed=await page.locator('audio').evaluate(audio=>{

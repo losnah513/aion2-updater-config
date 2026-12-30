@@ -801,3 +801,26 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
   }
 }
 .kinojo-home-bgm .bgm-song-row button[data-heart] small {display:block;width:auto;color:inherit}
+
+/* The six strokes have different lengths in the resting waveform. */
+@media (prefers-reduced-motion:no-preference) {
+  .kinojo-home-bgm[data-bgm-flow="on"] [data-bgm-dialog][open]
+  [data-bgm-track][aria-current="true"] .rowicon path {
+    transform-box:fill-box;
+    transform-origin:center;
+    vector-effect:non-scaling-stroke;
+    animation:bgm-equalizer .82s ease-in-out infinite;
+    &:nth-child(1) {--peak:3.4;animation-delay:-.32s}
+    &:nth-child(2) {--peak:1.4;animation-duration:.69s;animation-delay:-.18s}
+    &:nth-child(3) {--peak:1;animation-duration:.93s;animation-delay:-.57s}
+    &:nth-child(4) {--peak:2.4;animation-duration:.76s;animation-delay:-.41s}
+    &:nth-child(5) {--peak:1.2;animation-duration:.87s;animation-delay:-.12s}
+    &:nth-child(6) {--peak:3.6;animation-duration:.74s;animation-delay:-.5s}
+  }
+  @keyframes bgm-equalizer {
+    0%,100% {transform:scaleY(calc(var(--peak) * .28))}
+    24% {transform:scaleY(var(--peak))}
+    50% {transform:scaleY(calc(var(--peak) * .42))}
+    73% {transform:scaleY(calc(var(--peak) * .76))}
+  }
+}
