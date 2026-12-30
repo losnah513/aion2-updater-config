@@ -71,7 +71,7 @@ jobs:
           adb shell df -h /data
           trap 'adb logcat -b crash -d | grep -E "FATAL|Exception|Process:" | tail -12 || true' ERR
           function ready_user() {
-            timeout 140 bash -c 'until adb shell cmd user is-user-unlocked 0 2>/dev/null | grep -q true && adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'
+            timeout 140 bash -c 'until adb shell am get-started-user-state 0 2>/dev/null | grep -q RUNNING_UNLOCKED && adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'
           }
           ready_user
           adb shell cmd connectivity airplane-mode enable
