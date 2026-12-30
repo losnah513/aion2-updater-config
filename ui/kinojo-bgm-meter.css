@@ -758,17 +758,26 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
 @media(max-width:414px){
   .kinojo-home-bgm .kinojo-bgm-tracks button[data-bgm-track]>small,.kinojo-home-bgm .searchrow button:not([data-favorites]) svg {display:none}
 }
-/* At the smallest widths the title takes over the cover's lyrics target. */
-@media(max-width:389px),(min-width:600px) and (max-width:624px){
-  .kinojo-home-bgm .bgm-summary {position:relative}
-  .kinojo-home-bgm .bgm-summary .bgm-cover-lyrics .kinojo-bgm-cover-art{display:none}
-  .kinojo-home-bgm .bgm-summary button.bgm-cover-lyrics {
-    position:absolute;inset:0 auto auto 0;width:calc(100% - 52px);height:46%;z-index:1;
-    background:transparent!important;
+.kinojo-home-bgm [data-bgm-title] {cursor:pointer}
+.kinojo-home-bgm [data-bgm-title]:focus-visible {outline:2px solid var(--blue);outline-offset:1px}
+/* Keep the cover, title and seek bar as separate touch targets. */
+@media(max-width:389px){
+  .kinojo-home-bgm .kinojo-bgm-inner {
+    --button:clamp(36px,calc(10vw + 4px),40px);
+    min-height:64px;
+  }
+  .kinojo-home-bgm .bgm-summary button[data-bgm-like] {width:var(--button);height:var(--button)}
+  .kinojo-home-bgm .bgm-summary:has(.bgm-cover-lyrics) {gap:3px}
+  .bgm-meter-ready .bgm-summary .bgm-meter :is([data-bgm-time],.bgm-sky span) {
+    font-size:10px;letter-spacing:-.35px;
   }
 }
+@media(min-width:600px) and (max-width:624px){
+  .kinojo-home-bgm .kinojo-bgm-inner {gap:8px}
+  .kinojo-home-bgm .bgm-summary {gap:5px}
+}
 @media(max-width:370px){
-  .kinojo-home-bgm .kinojo-bgm-inner {padding-block:8px}
+  .kinojo-home-bgm .kinojo-bgm-inner {padding-block:8px;min-height:60px}
   .kinojo-home-bgm .kinojo-bgm-inner,.kinojo-home-bgm .kinojo-bgm-controls,.kinojo-home-bgm .bgm-summary {gap:2px}
   .kinojo-home-bgm .kinojo-bgm-track strong {font-size:12px}
 }

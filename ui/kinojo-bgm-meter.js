@@ -1,4 +1,4 @@
-import './kinojo-web-bgm.js?v=26123034';
+import './kinojo-web-bgm.js?v=26123035';
 import './kinojo-bgm-cover.js?v=2026122501';
 import './kinojo-bgm-dismiss.js?v=2026122501';
 // Web-only transport. The drawer's seek control owns playback and play accounting.

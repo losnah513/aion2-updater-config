@@ -73,7 +73,7 @@ SOFTWARE.
     <div class="bgm-summary">
       <span class="kinojo-bgm-cover-art" aria-hidden="true">♫</span>
       <div class="kinojo-bgm-track">
-        <strong data-bgm-title aria-live="polite">BGM 목록 불러오는 중…</strong><small data-bgm-time>0:00 / 0:00</small>
+        <strong data-bgm-title role="button" tabindex="0" aria-haspopup="dialog" aria-live="polite">BGM 목록 불러오는 중…</strong><small data-bgm-time>0:00 / 0:00</small>
         <small class="bgm-stats"><span class="kinojo-bgm-play-count" data-bgm-play-count hidden></span></small>
         <div class="bgm-rail"></div>
       </div>
@@ -1235,6 +1235,7 @@ SOFTWARE.
     listButton.title = `곡 목록 · ${options.get(active.cat) || '기본'} ${tracks.length}곡`;
     const text = root.querySelector('[data-bgm-title]');
     text.dataset.scope = options.get(active.cat) || '';
+    text.setAttribute('aria-label', (t?.title || 'BGM') + ' · 곡 목록 열기');
     text.title = `${t?.title || ''} · ${options.get(active.cat) || '기본'} ${tracks.length}곡`;
   }
   function draw(top = true) {
@@ -1818,7 +1819,18 @@ SOFTWARE.
     stopAutoplay();
     advance(continuePlaying);
   });
-  listButton.addEventListener('click', showSongs);
+  let listOpener = listButton;
+  for (const trigger of [listButton, title]) {
+    trigger.addEventListener('click', () => {
+      listOpener = trigger;
+      showSongs();
+    });
+  }
+  title.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) title.click();
+  });
   coverNav.querySelector('[data-bgm-cover-back]').addEventListener('click', () => browseCovers(-1));
   coverNav.querySelector('[data-bgm-cover-forward]').addEventListener('click', () => browseCovers(1));
   dialog.addEventListener('keydown', (event) => {
@@ -1843,7 +1855,9 @@ SOFTWARE.
         modal.close();
     });
   }
-  dialog.addEventListener('close', () => listButton.focus());
+  dialog.addEventListener('close', () => {
+    listOpener.focus({ preventScroll: true });
+  });
   list.addEventListener('click', (event) => {
     const heart = event.target.closest('[data-heart]');
     if (heart) {
