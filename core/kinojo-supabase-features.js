@@ -11,7 +11,14 @@
   const clientCore=window.KinojoSupabaseClientCore;
   const rpcCore=window.KinojoSupabaseRpcCore;
   if(!clientCore||!rpcCore) throw new Error('KINOJO Supabase core modules load order error');
-  const {normalizePassKey,normalizeRole,roleFromLevel,roleToLevel,getRoleLabel,getConfig,isPreferred,isConfigured,isConfiguredAsync,ensureReady,loadRemoteConfig,ensureConfig,headers,buildUrl,request,invokeEdgeFunction}=clientCore;
+  const {normalizePassKey,normalizeRole,roleFromLevel,roleToLevel,getRoleLabel,getConfig,isPreferred,isConfigured,isConfiguredAsync,ensureReady,loadRemoteConfig,ensureConfig,headers,buildUrl,request,invokeEdgeFunction:invokeTransport}=clientCore;
+  function invokeEdgeFunction(name,body,options){
+    if(name!=='sanctuary-management'||['bootstrap','month','notification-summary'].includes(body?.action)){
+      return invokeTransport(name,body,options);
+    }
+    sanctuaryReads.clear();
+    return invokeTransport(name,body,options).finally(()=>sanctuaryReads.clear());
+  }
   const {buildRpcUrl,rpc}=rpcCore;
 
 
@@ -928,7 +935,22 @@
     return rpc('kinojo_web_get_sanctuary_master', {});
   }
 
-  async function readSanctuary(body){
+  // Share reads only until settlement. A write invalidates all pending reads
+  // so its follow-up refresh never joins a projection started before the edit.
+  const sanctuaryReads=new Map();
+  function readSanctuary(body){
+    const key=JSON.stringify(body);
+    let task=sanctuaryReads.get(key);
+    if(!task){
+      task=sendSanctuaryRead(body).finally(()=>{
+        if(sanctuaryReads.get(key)===task)sanctuaryReads.delete(key);
+      });
+      sanctuaryReads.set(key,task);
+    }
+    return task.then(value=>value==null?value:JSON.parse(JSON.stringify(value)));
+  }
+
+  async function sendSanctuaryRead(body){
     // The Edge adapter maps Postgres timeouts to SANCTUARY_REQUEST_FAILED
     // (400). Never repeat validation failures, writes, or a different session.
     const start=Date.now();

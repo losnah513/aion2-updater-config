@@ -126,11 +126,20 @@
     return normalizeAuthResult(api,data);
   }
 
+  // Validate only in flight. Never cache a completed authentication decision.
+  const validating=new Map();
   async function validateSession(sessionToken){
     const api=await ensureReady();
     const token=String(sessionToken||'').trim();
     if(!isServerSessionToken(token))throw new Error('Server 로그인 세션을 확인할 수 없습니다.');
-    const data=await invokeAuthAction('validate',{sessionToken:token});
+    let pending=validating.get(token);
+    if(!pending){
+      pending=invokeAuthAction('validate',{sessionToken:token}).finally(()=>{
+        if(validating.get(token)===pending)validating.delete(token);
+      });
+      validating.set(token,pending);
+    }
+    const data=JSON.parse(JSON.stringify(await pending));
     return normalizeAuthResult(api,data,token);
   }
 
@@ -145,6 +154,7 @@
   async function revokeSession(sessionToken,reason){
     const token=String(sessionToken||'').trim();
     if(!isServerSessionToken(token))return {ok:true,revoked:false,code:'NO_ACTIVE_SESSION'};
+    validating.delete(token);
     return invokeAuthAction('logout',{
       sessionToken:token,
       reason:String(reason||'logout').trim().slice(0,80)||'logout'

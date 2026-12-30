@@ -1555,3 +1555,7 @@ Implementation, deployment order, compatibility and non-destructive feature roll
 2026-12-28 · Android 1.5.9 (51), PWA 1.0.61 후보. 앱 도구 제목과 배너, 본문 경계 통합. 웹 변경 시 python3 -B .github/android51/pwa.py 로 공유 부분 재생성 후 해시 검증. APK는 1.5.8 기준 고정 빌드. 실기기 검증 별도.
 
 2026-12-28 · Android 1.6.0 (52), PWA 1.0.62. 조회창·닫기·시간표 공통 규격 통합. 앱 데이터·인증·계산 및 별빛 엔진 유지. .github/android52/pwa.py로 앱 공통 코드를 재생성하고 Android는 서명된 1.5.9를 기준으로 빌드한다.
+
+## 2026-12-30 · 운영 DB 부하 보호
+
+기준 bf6e6e1924b4d7d12d42b9fbcee83cc41b545f2d. AGENTS.md의 운영 DB 부하 보호 절차로 검수한다. node tests/production-budget.test.cjs, node tests/header-load.test.cjs, node tests/web-shell-auth-contract.test.js, node tests/character-refresh-release-manifest.test.cjs, PGlite 0.5.8 환경의 node tests/retry-budget.test.cjs로 확인한다. DB 변경은 20261230055500_kinojo_bound_retry_candidates.sql 한 쌍이며 원복 시 supabase/rollbacks의 동명 파일을 사용한다. 기존 전투력 재시도 조건이 바뀌면 kj_needs_sync 사전 조건과 함께 재검토한다. Edge 원복 기준은 동일 기준 SHA의 kinojo-home-bgm 단일 index.ts다. Git 반영과 DB·Edge 운영 배포를 별도로 확인한다.

@@ -78,3 +78,24 @@ test('a wrapped database timeout can recover but a validation error stops',async
   await assert.rejects(api.getSanctuaryManagementBootstrap('test'));
   assert.equal(calls.length,3);
 });
+
+test('same session sanctuary reads join only in flight, and do not share objects',async()=>{
+  const {api,calls,switchUser}=environment();
+  const read=()=>api.getSanctuaryManagementBootstrap('a');
+  const first=read(),second=read();
+  switchUser();
+  const [a,b]=await Promise.all([first,second,read(),api.getSanctuaryManagementBootstrap('b')]);
+  assert.notEqual(a,b);assert.equal(calls.length,3);
+  await read();assert.equal(calls.length,4);
+});
+
+test('concurrent ranking reads share retry, but not filters or caller cancellation',async()=>{
+  const {rpc,calls,responses}=environment();
+  const read=(page,options)=>rpc('kinojo_web_get_legion_ranking',{p_page:page},options);
+  responses.push(500,200);
+  const values=await Promise.all(Array.from({length:12},()=>read(1)));
+  assert.equal(calls.length,2);
+  assert.notEqual(values[0],values[1]);
+  await Promise.all([read(1),read(2),read(1,{signal:{aborted:false}})]);
+  assert.equal(calls.length,5);
+});

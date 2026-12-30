@@ -271,13 +271,16 @@ async function verifyAuthEdgeContract() {
   assert.equal(service.isServerSessionToken(opaqueToken), true);
   assert.equal(service.isServerSessionToken('supabase:7:123'), false);
 
+  const [left,right]=await Promise.all([service.validateSession(opaqueToken),service.validateSession(opaqueToken)]);
+  assert.notEqual(left,right);
+  assert.equal(calls.length,2);
   await service.validateSession(opaqueToken);
   await service.touchSession(opaqueToken);
   await service.revokeSession(opaqueToken, 'test_logout');
-  assert.deepEqual(calls.slice(1).map(call => call.body.action), ['validate', 'touch', 'logout']);
+  assert.deepEqual(calls.slice(1).map(call => call.body.action), ['validate', 'validate', 'touch', 'logout']);
   assert.equal(calls[1].body.sessionToken, opaqueToken);
   assert.equal(calls[2].body.sessionToken, opaqueToken);
-  assert.equal(calls[3].body.reason, 'test_logout');
+  assert.equal(calls[4].body.reason, 'test_logout');
   assert.ok(listeners.has('kinojo:auth-clearing'), 'auth clearing revoke listener must be installed');
 
   if (process.env.CI === 'true') {
