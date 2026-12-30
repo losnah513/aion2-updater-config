@@ -144,6 +144,41 @@ test('BGM player and admin controls at PC and narrow mobile widths', async () =>
   const launch=policy=>chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--autoplay-policy='+policy]});
   const browser=await launch('user-gesture-required');
   try {
+    // Exercise both paths using local audio. Never call the production signer in CI.
+    for (const [width, height, unavailable] of [[1440,900,false],[345,780,true],[884,950,false],[950,884,true]]) {
+      const page = await browser.newPage({viewport:{width,height},hasTouch:width<1000});
+      await isolatePlaywrightPage(page);
+      await page.addInitScript(()=>localStorage.setItem('kinojo-bgm-playback-modes','{"shuffle":false,"repeat":"all"}'));
+      let signedRequests=0, originalRequests=0;
+      const first=tracks[0], name=first.id+'.mp3';
+      const urls={[name]:base+'/storage/test-r2/'+name,
+        [first.id+'.inst-1']:base+'/storage/test-r2/inst'};
+      await page.route('**/kinojo-home-bgm?action=playlist',route=>{
+        assert.equal(route.request().headers().accept,'application/vnd.kinojo.playback+json');
+        return route.fulfill({json:{ok:true,tracks:[first],playback:{ttl:3600,urls}}});
+      });
+      await page.route('**/storage/**',route=>{
+        if(route.request().url().includes('/test-r2/')){
+          signedRequests++;
+          if(unavailable) return route.fulfill({status:403,body:''});
+        } else originalRequests++;
+        return route.fallback();
+      });
+      await page.goto(base+'/ranking/');
+      await page.locator('[data-bgm-play]').click();
+      await page.waitForFunction(()=>document.querySelector('audio').currentTime>0.2,null,{timeout:7000});
+      assert.equal(signedRequests>0,true);
+      assert.equal(originalRequests>0,unavailable);
+      assert.equal(await page.locator('[data-bgm-status]').textContent(),'');
+      await page.locator('audio').evaluate(el=>{el.currentTime=2});
+      await page.waitForFunction(()=>document.querySelector('audio').currentTime>2.1);
+      await openOptions(page);
+      await page.getByRole('button',{name:'보컬',exact:true}).click();
+      await page.waitForFunction(()=>document.querySelector('audio').currentTime>2 && !document.querySelector('audio').paused);
+      assert.match(await page.locator('audio').getAttribute('src'),unavailable?/\.inst-1\?v=/:/test-r2\/inst$/);
+      assert.equal(await page.evaluate(()=>JSON.stringify(sessionStorage).includes('test-r2')),false);
+      await page.close();
+    }
     for(const width of [1440,390,320]){
       const page=await browser.newPage({viewport:{width,height:820},hasTouch:width<800,isMobile:width<800});
       await isolatePlaywrightPage(page);

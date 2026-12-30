@@ -1,3 +1,10 @@
+## 웹 BGM 재생 경로 · 2026-12-30
+
+- https://github.com/losnah513/aion2-updater-config · 기준 main c4a083d38c839074761e72cc4726fdc5b03d4b29 · feat/kinojo-r2-web-playback-261230 · 웹 26123039. 메뉴·가사·UI·관리자 업로드·DB 변경 없음.
+- kinojo-home-bgm의 공개 목록에서 전용 Accept 요청에만 R2 읽기 전용 키로 2시간 GET 주소를 발급한다. 검증한 19곡과 반주 7개만 허용하며 반주 슬롯과 버전이 모두 일치해야 한다. 서명은 서버와 플레이어 메모리에서만 사용한다. 주소나 키는 로그와 증거에 남기지 않는다.
+- 적용 순서: 함수 배포와 서명 검증 후 웹 전환. 복구는 웹을 이전 버전으로 돌린 뒤 필요하면 함수도 위 기준으로 복구한다. 기존 Supabase 파일 유지. 신규 곡·교체 반주·서명 실패는 Supabase로 재생한다. 새 파일은 별도 복사 및 검증 후 목록을 확장한다. 기존 앱 내장 플레이어는 이번 전환 대상에서 제외한다.
+- 검증: node --test tests/home-bgm-server.test.cjs tests/bgm-library-db.test.cjs tests/home-bgm-ui.test.cjs tests/bgm-library.test.cjs (Playwright Chromium 및 PGlite 필요). 운영 전용 계정과 실기기 검증은 별도 기록. [작업 기준](https://drive.google.com/file/d/1TkWRGDdaikUS9RGJyXWWl3jQXH0-PS-e/view)
+
 ## 웹 BGM 곡 목록 하단 · 2026-12-30
 
 - 웹 26123038. 하단 페이지 이동 버튼과 범위 표시 및 관련 계산을 제거했다. 우측 결과 재생, 휠·터치 스크롤과 키보드 방향키 탐색은 유지한다.
