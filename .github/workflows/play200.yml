@@ -52,7 +52,8 @@ jobs:
           sleep 3
           kill -0 "$pid" || { tail -20 emu.log; exit 1; }
           function finish_qa() {
-            adb logcat -d -b all | grep -E 'system_server.*(died|killed)|Fatal signal|Fatal exception on system|FATAL EXCEPTION IN SYSTEM|Watchdog:|FATAL:|crash_dump.*signal|system_server.*(SIG|tombstone)' | tail -30 || true
+            if [ "$?" -eq 0 ]; then adb emu kill || true; return; fi
+            adb logcat -d -b all | grep -E 'system_server.*(died|killed)|Fatal signal|Fatal exception on system|FATAL EXCEPTION IN SYSTEM| E Watchdog:|FATAL:|crash_dump.*signal|system_server.*(SIG|tombstone)' | tail -30 || true
             adb emu kill || true
           }
           trap finish_qa EXIT
@@ -99,6 +100,8 @@ jobs:
           ready_user
           adb shell am start -W -n info.kinojo.alert.next/info.kinojo.alert.Main
           sleep 7
-          adb shell pidof info.kinojo.alert.next || { adb logcat -d -s AndroidRuntime:E | tail -30; exit 1; }
+          adb shell pidof info.kinojo.alert.next
+          adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionName=2.0.0'
+          adb shell dumpsys activity activities | grep -m1 'mResumedActivity.*info.kinojo.alert.next' || adb shell dumpsys window | grep 'mCurrentFocus.*info.kinojo.alert.next'
           adb shell am instrument -w info.kinojo.qa/.Check | tee result
           grep -q PASS_ALARM_54 result || exit 1

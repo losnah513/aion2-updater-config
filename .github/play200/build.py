@@ -1,5 +1,5 @@
 """KINOJO Play flavor: pinned native core + audited web overlay + API 37 app bundle."""
-import hashlib, json, os, re, shutil, subprocess, sys, zipfile
+import base64, hashlib, json, os, re, shutil, subprocess, sys, zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -132,6 +132,21 @@ for sig in ['ready(Landroid/content/Context;)','schedule(Landroid/content/Contex
 ''')
 assets=src/'assets'
 _,files=content.prepare(D/'38.apk')
+# Direct channel #801 omits crystal costs to support older asset maps.
+# Replay only the reviewed cost changes into this Play-specific selector.
+selector='arcana/js/skillSelector.js'
+name='site/'+selector
+data=files.get(name,(assets/name).read_bytes())
+for rev in (content.WEB_COST,content.WEB_COST_UPDATE):
+    data=content.merge('play-cost/'+selector,data,content.git('show',rev+'^:'+selector),content.git('show',rev+':'+selector))
+expr=b"'/arcana/assets/images/'+(shining?'shining-noble':'noble')+'.png'"
+assert data.count(expr)==1
+def embed(icon):
+    path='arcana/assets/images/'+icon+'.png'
+    raw=Path(path).read_bytes()
+    assert path in content.COST_ICONS and raw==content.git('show',content.WEB_COST+':'+path)
+    return b"'data:image/png;base64,"+base64.b64encode(raw)+b"'"
+files[name]=data.replace(expr,b"(shining?"+embed('shining-noble')+b":"+embed('noble')+b")")
 for path,raw in files.items():
     f=assets/path
     # Native Portal provides the header. These entry points also contain
@@ -231,3 +246,19 @@ bundle.unlink(missing_ok=True)
 tool=['java','-jar',D/'bundletool.jar']
 run(*tool,'build-bundle','--modules='+str(out/'base.zip'),'--output='+str(bundle))
 run(*tool,'validate','--bundle='+str(bundle))
+
+# Fail closed without printing file contents or any matched credentials.
+with zipfile.ZipFile(bundle) as archive:
+    for item in archive.infolist():
+        if item.filename.lower().endswith(('.p12','.jks','.keystore','.pem','.key','.env','.map')):
+            raise ValueError('Disallowed file type in release')
+        raw=archive.read(item)
+        if re.search(rb'-----BEGIN [A-Z ]*PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{18,}',raw):
+            raise ValueError('Private material detected in release')
+        for value in re.findall(rb'eyJ[\w-]+\.([\w-]+)\.[\w-]+',raw):
+            try:
+                role=json.loads(base64.urlsafe_b64decode(value+b'===')).get('role')
+            except (ValueError,AttributeError):
+                continue
+            if role in ('service_role','authenticated','supabase_admin'):
+                raise ValueError('Privileged session in release')

@@ -54,6 +54,15 @@ for asset in (b'kinojo-common-ui.css',b'sanctuary-management-draft.js',b'sanctua
     web_lookup = base_lookup.replace(b'10"',b'10&amp;lookup=2026122301"')
     assert merge('m/sanctuary/index.html', b'phone', base_lookup, web_lookup) == b'phone'
 
+# Keep the legacy frame coherent while allowing later shared changes.
+for entry in ("arcana/index.html", "m/sanctuary/index.html", "ui/kinojo-common-ui.js",
+              "ui/kinojo-staged-loading.js", "ui/kinojo-public-shell.css"):
+    before = git("show", f"{WEB_FIRST_PAINT}^:{entry}")
+    after = git("show", f"{WEB_FIRST_PAINT}:{entry}")
+    assert without_web_first_paint(entry, after) == before
+    assert without_web_first_paint(entry, b"future\n" + after) == b"future\n" + before
+    assert b"kj-preparing" not in legacy_source(entry)
+
 # The old WebView cannot load the new shared login and pointer assets.
 for entry in GUIDE_HOSTS:
     before = git("show", f"{GUIDE_WEB}^:{entry}")
@@ -96,19 +105,3 @@ for entry in ("arcana/index.html", "m/sanctuary/index.html", "arcana/js/characte
     after = git("show", f"{WEB_RENDER}:{entry}")
     assert without_web_render(entry, after) == before
     assert without_web_render(entry, b"future\n" + after) == b"future\n" + before
-
-# The web-only lookup commit also bumped the selector URL. Preserve later bumps.
-painted = Path("arcana/index.html").read_bytes()
-offline = without_first_paint("arcana/index.html", painted)
-before = git("show", f"{FIRST_PAINT}^:arcana/index.html")
-after = git("show", f"{FIRST_PAINT}:arcana/index.html")
-assert without_first_paint("arcana/index.html", after) == before
-assert without_first_paint("arcana/index.html", after + b"future\n") == before + b"future\n"
-page = merge("web-lookup/arcana/index.html", git("show", WEB_LOOKUP + "^:arcana/index.html"),
-             git("show", WEB_LOOKUP + ":arcana/index.html"), offline)
-assert b"kinojo-lookup.js" not in page
-tag = rb'js/skillSelector\.js\?v=\d+'
-assert re.findall(tag, page) == re.findall(tag, painted) != []
-selector = offline_crystals(legacy_source("arcana/js/skillSelector.js"))
-for image in CRYSTALS:
-    assert base64.b64encode(Path(image).read_bytes()) in selector
