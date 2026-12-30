@@ -44,7 +44,9 @@ jobs:
           echo no | avdmanager create avd --force --device pixel_6 -n alert -k "$image"
           sudo chown "$USER" /dev/kvm
           emulator -list-avds | grep -x alert
-          emulator -avd alert -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader >emu.log 2>&1 &
+          sed -i "/^disk.dataPartition.size/d" "$ANDROID_AVD_HOME/alert.avd/config.ini"
+          echo disk.dataPartition.size=6G >> "$ANDROID_AVD_HOME/alert.avd/config.ini"
+          emulator -avd alert -partition-size 6144 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader >emu.log 2>&1 &
           pid=$!
           sleep 3
           kill -0 "$pid" || { tail -20 emu.log; exit 1; }
@@ -62,6 +64,7 @@ jobs:
           timeout 285 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
           adb shell input keyevent 82
           adb shell settings put system screen_off_timeout 180000
+          adb shell df -h /data
           adb install -g aligned-qa.apk
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
