@@ -8,7 +8,6 @@ const root=path.resolve(__dirname,'..');
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{for(const width of [1440,701,600,390,320]){
   const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<=600});await isolatePlaywrightPage(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  
   // Only the local server and the explicit roster response participate in this fixture.
   const origin='http://127.0.0.1:'+server.address().port;
   await page.context().route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
