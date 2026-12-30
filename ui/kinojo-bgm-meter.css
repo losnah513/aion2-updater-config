@@ -620,3 +620,52 @@ body[data-kinojo-layout] .kinojo-home-bgm .kinojo-bgm-slide {
 .kinojo-home-bgm button:hover::after {
   content: none !important;
 }
+.kinojo-bgm-tracks .bgm-song-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 4px;
+  align-items: center;
+  scroll-snap-align: start;
+}
+.bgm-song-row button[data-bgm-track] {
+  min-width: 0;
+  scroll-snap-align: none;
+}
+.kinojo-bgm-tracks .bgm-song-row button[data-bgm-read] {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  gap: 3px;
+  scroll-snap-align: none;
+  border: 1px solid #c6dafd;
+  border-radius: 10px;
+  background: #fff;
+  color: #1255b5;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+  &:disabled {
+    cursor: not-allowed;
+    color: #78879f;
+    background: #f1f4f9;
+    border-color: #e2e8f1;
+    opacity: 1;
+  }
+  &:focus-visible {
+    outline: 2px solid #155bc0;
+    outline-offset: 1px;
+  }
+  @media (hover: hover) {
+    &:enabled:hover { background: #eaf2ff; border-color: #86ace9; }
+  }
+  &:enabled:active { background: #dceaff; }
+  svg { width: 18px; height: 18px; }
+}
+.kinojo-bgm-lyrics-dialog[data-reading] .kinojo-bgm-lyrics-body {
+  ol { padding: 12px 0; }
+  li { cursor: text; }
+}

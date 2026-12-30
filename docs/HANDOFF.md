@@ -1,3 +1,8 @@
+## 웹 BGM 곡 목록 가사 보기 · 2026-12-30
+
+- 6e8f3f14 기준 codex/list-lyrics, 웹 26123021. 곡별 가사 버튼은 재생과 분리된 읽기 전용 창을 열고 닫으면 목록으로 돌아간다. hasLyrics가 false인 곡은 비활성화한다. 하단 전체 가사는 기존 동기화와 구간 이동을 유지한다.
+- Chrome에서 node --test tests/home-bgm-ui.test.cjs로 확인한다. 복구 시 이 웹 커밋을 되돌린다. API와 앱 설정 변경 없음.
+
 ## 공개 웹 첫 화면 · 2026-12-30
 
 - [PR #799](https://github.com/losnah513/aion2-updater-config/pull/799) · 기준 main f7887c4a · codex/first-paint-layout · 웹 자산 paint=26123001
