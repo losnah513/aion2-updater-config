@@ -76,8 +76,6 @@ async function run(browser, width, reference, mode) {
     if(request.origin !== url.origin || route.request().method()!=='GET') return route.abort();
     if (name === file) {
       const html = reference ? fixture.replace(mock,scenario+spy) : read(file)
-        .replace(/<section class="sanctuary-management-page-bar"[\s\S]*?<\/section>/,'<header class="kinojo-page-heading"><h1>성역</h1><details class="kinojo-page-filter"><summary>필터</summary><div class="kinojo-page-filter-panel">$&</div></details></header>')
-        .replace('kinojo-page-booting','') // Normally cleared by the authentication shell.
         .replace(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g,(tag,src) =>
           /sanctuary-management\/js\/|sanctuary\/js\/public|core\/kinojo-motion/.test(src) ? tag : '')
         .replace(/<script src="[^"]*sanctuary-management\/js\/sanctuary-management\.js/,tag=>'<script>'+scenario+spy+'</script>'+tag);
