@@ -21,13 +21,11 @@ jobs:
           sha256sum base.apk
           java -jar apktool.jar d -r -o apk base.apk
           cd apk
-          ls smali*/info/kinojo/alert | grep -v '\$'
-          grep -inE 'hour|chime|clock|\\uc815\\uc2dc|\\uc2dc\\uc608|\\uc815\\uc624|->deliver\(|->schedule\(|->blocked\(' smali*/info/kinojo/alert/*.smali | cut -c1-165 | head -90
+          cd assets
           python3 - <<'PY'
-          import pathlib,re
-          for p in pathlib.Path('assets').glob('*'):
-              if p.suffix not in ['.js','.html','.json']: continue
-              data=p.read_text()
-              print(p.name, [m.group() for m in re.finditer('.{0,22}(?:정시|매시|시예요|시입니다|hourly|chime).{0,30}',data,re.I)][:8])
+          import re
+          s=open('index.html').read()
+          for m in re.finditer(r'function (?:save|settings|renderSettings|drawSettings|saveState|render|toggle|setting|switchRow)\(|야간|일시정지|알림 설정|정시|알림설정',s):
+            print(s[m.start()-45:m.start()+185])
           PY
-          sed -n '/^\.method .*skip(/,/^\.end method/p' smali_classes2/info/kinojo/alert/Ring.smali | grep -Ev '(^ *($|\.line))'
+          grep -E 'method .* (save|state|put|read|set)' '../smali/info/kinojo/alert/Main$Bridge.smali'
