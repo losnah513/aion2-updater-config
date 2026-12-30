@@ -98,11 +98,17 @@ for entry in ("arcana/index.html", "m/sanctuary/index.html", "arcana/js/characte
     assert without_web_render(entry, b"future\n" + after) == b"future\n" + before
 
 # The web-only lookup commit also bumped the selector URL. Preserve later bumps.
+painted = Path("arcana/index.html").read_bytes()
+offline = without_first_paint("arcana/index.html", painted)
+before = git("show", f"{FIRST_PAINT}^:arcana/index.html")
+after = git("show", f"{FIRST_PAINT}:arcana/index.html")
+assert without_first_paint("arcana/index.html", after) == before
+assert without_first_paint("arcana/index.html", after + b"future\n") == before + b"future\n"
 page = merge("web-lookup/arcana/index.html", git("show", WEB_LOOKUP + "^:arcana/index.html"),
-             git("show", WEB_LOOKUP + ":arcana/index.html"), Path("arcana/index.html").read_bytes())
+             git("show", WEB_LOOKUP + ":arcana/index.html"), offline)
 assert b"kinojo-lookup.js" not in page
 tag = rb'js/skillSelector\.js\?v=\d+'
-assert re.findall(tag, page) == re.findall(tag, Path("arcana/index.html").read_bytes()) != []
+assert re.findall(tag, page) == re.findall(tag, painted) != []
 selector = offline_crystals(legacy_source("arcana/js/skillSelector.js"))
 for image in CRYSTALS:
     assert base64.b64encode(Path(image).read_bytes()) in selector
