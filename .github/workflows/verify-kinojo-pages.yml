@@ -401,9 +401,12 @@ jobs:
           node tests/character-refresh-worker-recovery.test.cjs
           node tests/character-refresh-worker-terminal.test.cjs
           node tests/character-refresh-budget.test.cjs
+          node tests/production-budget.test.cjs
+          node tests/header-load.test.cjs
       - name: Verify Sanctuary List retry database boundary
         run: |
           npm install --prefix "$RUNNER_TEMP/sanctuary-db" --no-package-lock @electric-sql/pglite@0.5.8
+          PGLITE_MODULE="$RUNNER_TEMP/sanctuary-db/node_modules/@electric-sql/pglite" node tests/retry-budget.test.cjs
           PGLITE_MODULE="$RUNNER_TEMP/sanctuary-db/node_modules/@electric-sql/pglite" node tests/platform-public-surface.test.cjs
           PGLITE_MODULE="$RUNNER_TEMP/sanctuary-db/node_modules/@electric-sql/pglite" node tests/platform-write-rpc.test.cjs
           PGLITE_MODULE="$RUNNER_TEMP/sanctuary-db/node_modules/@electric-sql/pglite" node tests/platform-rpc-only-acl.test.cjs
@@ -540,6 +543,10 @@ jobs:
           KINOJO_BALANCE_NATIVE=1 node tests/sanctuary-balanced-teams.test.cjs
 
   verify-live-readback:
+    concurrency:
+      group: kinojo-production-readback
+      queue: max
+      cancel-in-progress: false
     if: github.event_name != 'pull_request'
     needs: verify-source
     runs-on: ubuntu-latest

@@ -26,6 +26,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
+    concurrency:
+      group: kinojo-production-readback
+      queue: max
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.preview.outputs.changed }}

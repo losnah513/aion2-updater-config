@@ -119,6 +119,10 @@ jobs:
           CHROME_PATH="$chrome" node tests/banner-admin-browser-e2e.cjs
 
   verify-live-readback:
+    concurrency:
+      group: kinojo-production-readback
+      queue: max
+      cancel-in-progress: false
     if: github.event_name == 'push'
     needs: verify-source
     runs-on: ubuntu-latest

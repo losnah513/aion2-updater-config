@@ -16,7 +16,7 @@ const root=path.resolve(__dirname,'..');
  const results=[];
  try{
  for(const [width,height] of [[1920,900],[701,800],[700,800],[390,844],[320,740],[900,740]]){
-  console.log("Checking",width); const page=await browser.newPage({viewport:{width,height},hasTouch:width<=700});await isolatePlaywrightPage(page);const errors=[];
+  console.log("Checking",width); const page=await browser.newPage({viewport:{width,height},hasTouch:width<=700});await isolatePlaywrightPage(page,{liveRoster:!!process.env.ROSTER_LIVE_DATA});const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   // Page-level fixtures take priority. Unrelated live services must not delay local checks.
   if(!process.env.ROSTER_LIVE_DATA)await page.context().route('**/*',route=>
@@ -228,8 +228,16 @@ const root=path.resolve(__dirname,'..');
     await page.keyboard.press('Home');await page.keyboard.press('Enter');
     await page.waitForTimeout(190);await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.querySelectorAll('.is-image-visible').length===3);
-    await page.waitForTimeout(500);assert.equal(await page.locator('#rosterSelected').textContent(),fixture[1].name);
+    await page.waitForFunction(name=>document.querySelector('#rosterSelected').textContent===name &&
+      !document.querySelector('.roster-image[aria-busy=true]') &&
+      document.querySelectorAll('.roster-image img').length<=2 &&
+      [...document.querySelectorAll('.roster-image img')].some(img=>img.complete&&img.naturalWidth>0),fixture[1].name);
+    assert.equal(await page.locator('#rosterSelected').textContent(),fixture[1].name);
   }
+  if(!process.env.ROSTER_LIVE_DATA)await page.waitForFunction(()=>{
+    const count=document.querySelectorAll('.roster-image img').length;
+    return count>0 && count<=2 && !document.querySelector('.roster-image[aria-busy=true]');
+  });
   const metrics=await page.evaluate(()=>{const v=document.querySelector('.roster-viewer').getBoundingClientRect();return{overflow:document.documentElement.scrollWidth-innerWidth,viewerBottom:v.bottom,images:document.querySelectorAll('.roster-image img').length}});
   assert.equal(metrics.overflow,0);if(!process.env.ROSTER_LIVE_DATA)assert.ok(metrics.images>=1&&metrics.images<=2);assert.deepEqual(errors,[]);
   if(!process.env.ROSTER_LIVE_DATA&&(width===1920||width===390)){

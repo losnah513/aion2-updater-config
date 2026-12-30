@@ -168,6 +168,20 @@ function isCover(data: Uint8Array<ArrayBuffer>) {
   return width > 0 && (!canvasWidth || (canvasWidth === width && canvasHeight === height));
 }
 
+// Public GETs only. Never pool a Response stream, session, playback or write.
+// Keep no settled result, so realtime refreshes see the current publication.
+const publicReads = new Map<string, Promise<unknown>>();
+function sharePublic<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const existing = publicReads.get(key);
+  if (existing) return existing as Promise<T>;
+  if (publicReads.size >= 32) return read();
+  const result = read().finally(() => {
+    if (publicReads.get(key) === result) publicReads.delete(key);
+  });
+  publicReads.set(key, result);
+  return result;
+}
+
 Deno.serve(async (request: Request) => {
   try {
     const origin = request.headers.get("origin");
@@ -230,14 +244,18 @@ Deno.serve(async (request: Request) => {
         for (let i = 0; i < data.length; i += 8192) binary += String.fromCharCode(...data.subarray(i, i + 8192));
         image = btoa(binary);
       }
-      const response = await fetch(base + "/rest/v1/rpc/kinojo_home_bgm_covers_v1", {
-        method: "POST", signal: AbortSignal.timeout(8000),
-        headers: { ...service, "content-type": "application/json" },
-        body: JSON.stringify({ p_action: catalog ? "catalog" : saving ? "save" : "get",
-          p_id: id, p_version: version, p_session_token: saving ? session : null, p_image: image }),
-      });
-      if (!response.ok) throw new BgmError("SERVER_ERROR", 502);
-      const result = await response.json();
+      const readCover = async () => {
+        const response = await fetch(base + "/rest/v1/rpc/kinojo_home_bgm_covers_v1", {
+          method: "POST", signal: AbortSignal.timeout(8000),
+          headers: { ...service, "content-type": "application/json" },
+          body: JSON.stringify({ p_action: catalog ? "catalog" : saving ? "save" : "get",
+            p_id: id, p_version: version, p_session_token: saving ? session : null, p_image: image }),
+        });
+        if (!response.ok) throw new BgmError("SERVER_ERROR", 502);
+        return await response.json();
+      };
+      const result = saving ? await readCover() :
+        await sharePublic(catalog ? "catalog" : "cover:" + id + ":" + version, readCover);
       if (!result.ok) throw new BgmError(result.code, result.code === "ADMIN_ACCESS_REQUIRED" ? 403 : 404);
       if (catalog || saving) return reply(request, result);
       return new Response(Uint8Array.from(atob(result.image), value => value.charCodeAt(0)), {
@@ -260,7 +278,7 @@ Deno.serve(async (request: Request) => {
       if (!result.ok) throw new BgmError(result.code, result.code === "TRACK_UNAVAILABLE" ? 404 : 400);
       return reply(request, result);
     }
-    if (request.method === "GET" && action === "playlist") return reply(request, await rpc("playlist"));
+    if (request.method === "GET" && action === "playlist") return reply(request, await sharePublic("playlist", () => rpc("playlist")));
     if (request.method === "POST" && action === "record-play") {
       if (!origin || !origins.has(origin)) return reply(request, { ok: false }, 403);
       const id = params.get("id") || "";
