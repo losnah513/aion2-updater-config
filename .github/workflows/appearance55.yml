@@ -1,0 +1,87 @@
+name: Android 55 appearance
+on:
+  pull_request:
+    paths: ['.github/workflows/appearance55.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Reconstruct pinned release
+        run: |
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
+          curl -fsSL --retry 2 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          node tests/alert-assets.cjs
+          node tests/pet-calculation.cjs
+          node tests/mobile-150.cjs
+          node tests/mobile-151.cjs
+          /usr/bin/python3 .github/android55/build.py base.apk apktool.jar aligned.apk
+          sha256sum aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs base.apk | grep -F 'certificate SHA-256 digest: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging aligned.apk | grep "^package: name='info.kinojo.alert.next' versionCode='55' versionName='1.6.3'"
+          zipalign_bin="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          "$zipalign_bin" -c 4 aligned.apk
+          java -jar apktool.jar d -r -o check aligned.apk
+      - name: Compare settings in embedded shells without remote calls
+        run: |
+          mkdir -p /tmp/shots
+          timeout 25 sudo apt-get install -y fonts-noto-cjk >/dev/null || true
+          python3 - <<'PY'
+          import zipfile,pathlib,subprocess,json,re
+          measurements={}
+          for build in ('base','aligned'):
+            root=pathlib.Path('/tmp')/build
+            with zipfile.ZipFile(build+'.apk') as z:
+              for n in z.namelist():
+                if n.startswith('assets/') and '..' not in n:z.extract(n,root)
+            p=root/'assets/index.html'
+            feed=(p.parent/'feed.json').read_text()
+            prefix="""<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-eval' 'unsafe-inline' file: data: blob:; connect-src 'none'"><script>
+            let qaState='{"server":"지켈"}';
+            window.Kino=new Proxy({feed:()=>JSON.stringify(FEEDHERE),state:()=>qaState,save:x=>qaState=x,allowed:()=>true,ready:()=>true,seenNotes:()=>99},{get:(t,k)=>t[k]||(()=>false)});
+            </script>""".replace('FEEDHERE',feed)
+            end="""<style>*{animation:none!important;transition:none!important}</style><script>
+            window.addEventListener('load',()=>setTimeout(()=>{
+              try{
+               prefs();
+               for(const el of document.querySelectorAll('[id]')){
+                 if(/splash|intro|onboard|boot|welcome/i.test(el.id))el.style.setProperty('display','none','important');
+               }
+               shade.style.setProperty('z-index','2147483647','important');
+               document.body.appendChild(shade);
+               let btn=false;
+               setTimeout(()=>{
+                let b=document.querySelector('[data-a=order]');
+                if(!b)return;
+                b.scrollIntoView({block:'center'});
+                let r=b.getBoundingClientRect();
+                document.documentElement.setAttribute('data-audit',[!!btn,Math.round(r.width),Math.round(r.height),r.x>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,b.getAttribute('aria-checked')].join('/'));
+               },350);
+              }catch(e){document.documentElement.setAttribute('data-audit',e.name)}
+            },700))
+            </script>"""
+            p.write_text(re.sub(r'(?i)<head[^>]*>',lambda m:m[0]+prefix,p.read_text().replace("1.6.3","1.6.2"),count=1)+end)
+            for size in ['360,800','344,882','768,900','900,768']:
+              file='/tmp/shots/'+size.replace(',','-')+'-'+build+'.png'
+              filepage=root/'assets/test.html'
+              width,height=size.split(',')
+              filepage.write_text('<body style="margin:0"><iframe style="border:0;width:'+width+'px;height:'+height+'px" src="index.html"></iframe><script>setTimeout(()=>{document.documentElement.setAttribute("data-audit",document.querySelector("iframe").contentDocument.documentElement.getAttribute("data-audit"))},1900)</script>')
+              run=subprocess.run(['google-chrome','--headless','--no-sandbox','--disable-background-networking','--disable-gpu','--allow-file-access-from-files','--window-size='+size,'--virtual-time-budget=2200','--screenshot='+file,'--dump-dom',filepage.as_uri()],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25)
+              m=re.search(b'data-audit="([^"]{0,100})"',run.stdout)
+              print('QA',size,build,m[1] if m else 'no result')
+              if not m:continue
+              if build=='base': measurements[size]=m[1]
+              else: assert measurements[size]==m[1]
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: settings-check
+          path: /tmp/shots/*.png
+          retention-days: 1
