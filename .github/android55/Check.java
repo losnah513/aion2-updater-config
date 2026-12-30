@@ -8,7 +8,6 @@ import org.json.*;
 import java.lang.reflect.*;
 import java.net.*;
 import java.io.*;
-import java.time.*;
 
 public class Check extends Instrumentation {
     Context app;
@@ -66,7 +65,7 @@ public class Check extends Instrumentation {
                     public OutputStream getOutputStream(){return new ByteArrayOutputStream();}
                     public int getResponseCode() throws IOException {
                         calls++;
-                        if(mode.equals("slow"))SystemClock.sleep(11000);
+                        if(mode.equals("slow")){SystemClock.sleep(11000);return 503;}
                         if(mode.equals("down"))throw new IOException("offline");
                         return 200;
                     }
@@ -80,49 +79,32 @@ public class Check extends Instrumentation {
     }
     Class<?> gate;
     final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){}};
-    void send(boolean hourly)throws Exception{
+    void send()throws Exception{
         JSONObject job=new JSONObject().put("title","슈고 페스타").put("text","QA")
           .put("alarm",true).put("push",true).put("vibrate",true).put("startMinute",660).put("leadMinute",0);
         long now=System.currentTimeMillis();
-        long at=hourly?now-now%3600000L:now;
-        JSONObject p=new JSONObject().put("jobs",new JSONArray().put(job)).put("at",at).put("hourly",hourly);
+        long at=now;
+        JSONObject p=new JSONObject().put("jobs",new JSONArray().put(job)).put("at",at);
         gate.getMethod("gate",BroadcastReceiver.class,Context.class,Intent.class)
           .invoke(null,receiver,app,new Intent().putExtra("plan",p.toString()));
-    }
-    void clock()throws Exception{
-        boolean seen=false;
-        for(StatusBarNotification item:manager.getActiveNotifications())if("hourly".equals(item.getTag())){
-            check(manager.getNotificationChannel(item.getNotification().getChannelId()).getSound()!=null,"audible hourly channel");
-            seen=true;
-        }
-        check(seen,"clock while "+mode);
-        manager.cancel("hourly",55);
-        app.getSharedPreferences("notice-gate-v2",0).edit().remove("hour").commit();
     }
     void cases()throws Exception{
         gate=Class.forName("info.kinojo.alert.Guard");
         SharedPreferences p=app.getSharedPreferences("notice-gate-v2",0);
-        Method merge=gate.getDeclaredMethod("merge",JSONObject.class,JSONObject.class,long.class);
-        merge.setAccessible(true);
-        long at=Instant.parse("2026-12-30T02:00:00Z").toEpochMilli();
-        JSONObject plan=new JSONObject().put("at",at).put("jobs",new JSONArray().put(1));
-        JSONObject config=new JSONObject().put("hourly",true);
-        merge.invoke(null,plan,config,at-60000);
-        check(plan.optBoolean("hourly")&&plan.getJSONArray("jobs").length()==1,"combined plan");
-        JSONObject paused=new JSONObject().put("at",Long.MAX_VALUE);
-        merge.invoke(null,paused,config.put("pause",true),at-60000);
-        check(!paused.has("hourly"),"pause");
+        Class<?> base=Class.forName("info.kinojo.alert.Maintenance");
+        check(String.valueOf(field(base,null,"URL_BASE")).startsWith("https://josvoltpktvwysrasffq.supabase.co"),"production endpoint");
+        check(String.valueOf(field(base,null,"PUBLIC")).length()>20,"client configuration");
         check(app.getSystemService(AlarmManager.class).canScheduleExactAlarms(),"alarm permission");
         mode="offline";
-        send(true);SystemClock.sleep(1300);clock();SystemClock.sleep(5400);
+        send();SystemClock.sleep(1300);SystemClock.sleep(5400);
         check(current()==null&&p.getAll().toString().contains("suppressed"),"airplane mode");
         mock();
-        mode="slow";send(true);SystemClock.sleep(1200);clock();
+        mode="slow";send();SystemClock.sleep(1200);
         SystemClock.sleep(10400);
         check(current()==null&&calls>0&&p.getAll().toString().contains("deadline-suppressed"),"11 second timeout");
         for(String s:new String[]{"active","planned","extended","stale","down"}){
-            mode=s;int count=calls;send(true);SystemClock.sleep(1100);clock();
-            check(current()==null,s);
+            mode=s;int count=calls;send();SystemClock.sleep(1100);
+            check(current()==null&&calls>count,s);
             if(s.equals("down")||s.equals("stale"))check(calls-count==2,"retry "+s);
         }
         mode="early";
@@ -130,7 +112,7 @@ public class Check extends Instrumentation {
           .invoke(null,receiver,app,new Intent("info.kinojo.alert.CHECK_WINDOW"));
         SystemClock.sleep(600);
         check(p.getString("snapshot","").contains("planned"),"planned cached");
-        mode="clear";send(false);SystemClock.sleep(1500);
+        mode="clear";send();SystemClock.sleep(1500);
         check(current()!=null,"game restored after cancellation or early close");
     }
     public void onCreate(Bundle args){super.onCreate(args);start();}
@@ -140,7 +122,7 @@ public class Check extends Instrumentation {
             app=getTargetContext();
             manager=app.getSystemService(NotificationManager.class);
             ring=Class.forName("info.kinojo.alert.Ring");
-            app.getSharedPreferences("kino",0).edit().putString("state","{\"night\":false,\"quiet\":true,\"hourly\":true}").commit();
+            app.getSharedPreferences("kino",0).edit().putString("state","{\"night\":false,\"quiet\":true}").commit();
             cases();
             long end=deadline();
             check(end-SystemClock.uptimeMillis()>26000 && end-SystemClock.uptimeMillis()<=30000,"30 seconds");
@@ -157,7 +139,7 @@ public class Check extends Instrumentation {
             app.startService(new Intent(app,ring).setAction("info.kinojo.alert.ACK").putExtra("session",id));
             SystemClock.sleep(1500);
             check(current()==null && records()==1,"ACK creates no record and preserves previous history");
-            report.putString("result","PASS_ALARM_55");
+            report.putString("result","PASS_ALARM_55 offline slow11 active planned extended stale retry prefetch clear replay30 missed ack");
             finish(-1,report);
         }catch(Throwable e){
             report.putString("failure",android.util.Log.getStackTraceString(e));

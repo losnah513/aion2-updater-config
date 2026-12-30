@@ -4,44 +4,21 @@ import android.content.*;
 import android.os.*;
 import java.io.*;
 import java.net.*;
-import java.time.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.*;
 
 public final class Guard {
     static final String PRE="info.kinojo.alert.CHECK_WINDOW";
-    static final ZoneId SEOUL=ZoneId.of("Asia/Seoul");
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("notice-gate-v2",0);}
-    static JSONObject settings(Context c)throws Exception{
-        return new JSONObject(c.getSharedPreferences("kino",0).getString("state","{}"));
-    }
     static synchronized void log(Context c,String reason){
         SharedPreferences p=prefs(c);
         int n=p.getInt("slot",0);
         p.edit().putString("event"+n,System.currentTimeMillis()+" "+reason)
             .putInt("slot",(n+1)%48).apply();
     }
-    static boolean allowedHour(JSONObject state,ZonedDateTime time){
-        int h=time.getHour();
-        return state.optBoolean("hourly")&&!state.optBoolean("pause")&&h>=9&&h<=20
-            &&(!state.optBoolean("night",true)||(h>=state.optInt("am",7)&&h<(state.optInt("pm",10)%12)+12));
-    }
-    static void merge(JSONObject plan,JSONObject state,long now)throws Exception{
-        if(!state.optBoolean("hourly")||state.optBoolean("pause"))return;
-        ZonedDateTime t=Instant.ofEpochMilli(now).atZone(SEOUL).withMinute(0).withSecond(0).withNano(0);
-        for(int i=0;i<26;i++){
-            t=t.plusHours(1);
-            if(!allowedHour(state,t))continue;
-            long at=t.toInstant().toEpochMilli(),game=plan.getLong("at");
-            if(at<game)plan.put("at",at).put("jobs",new JSONArray());
-            if(at<=game)plan.put("hourly",true);
-            return;
-        }
-    }
     public static void schedule(Context c,JSONObject plan){
         try{
             long now=System.currentTimeMillis();
-            merge(plan,settings(c),now);
             AlarmManager m=c.getSystemService(AlarmManager.class);
             PendingIntent pre=PendingIntent.getBroadcast(c,55,new Intent(c,Tick.class).setAction(PRE),PendingIntent.FLAG_IMMUTABLE);
             m.cancel(pre);
@@ -53,22 +30,6 @@ public final class Guard {
                 m.set(AlarmManager.RTC_WAKEUP,now+1000,pre);
         }catch(Exception e){log(c,"preflight-unavailable");}
     }
-    static void hour(Context c,long at)throws Exception{
-        ZonedDateTime time=Instant.ofEpochMilli(at).atZone(SEOUL);
-        if(time.getMinute()!=0||!allowedHour(settings(c),time)||!Tick.ok(c)||prefs(c).getLong("hour",0)==at)return;
-        int h=time.getHour();
-        String message=h==12?"정오예요!":(h<12?"오전 "+h:"오후 "+(h-12))+"시예요!";
-        NotificationManager m=c.getSystemService(NotificationManager.class);
-        m.createNotificationChannel(new NotificationChannel("hourly55","정시 알림",NotificationManager.IMPORTANCE_DEFAULT));
-        Notification note=new Notification.Builder(c,"hourly55").setSmallIcon(0x7f010001)
-            .setContentTitle("정시 알림").setContentText(message).setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(c,55,new Intent(c,Main.class),PendingIntent.FLAG_IMMUTABLE))
-            .build();
-        m.notify("hourly",55,note);
-        prefs(c).edit().putLong("hour",at).apply();
-        log(c,"hourly-posted");
-    }
-
     static boolean blocked(JSONObject feed,long t)throws Exception{
         if(!feed.getBoolean("fresh")||feed.getBoolean("blocked"))return true;
         JSONArray windows=feed.getJSONArray("windows");
@@ -121,22 +82,34 @@ public final class Guard {
         if(!PRE.equals(i.getAction()))return false;
         run(r,c,null,0);return true;
     }
+    static String ids(Intent i){
+        if(i==null)return "";
+        try{
+            JSONArray jobs=new JSONObject(i.getStringExtra("plan")).getJSONArray("jobs");
+            StringBuilder b=new StringBuilder();
+            for(int n=0;n<jobs.length()&&n<9;n++){
+                String title=jobs.getJSONObject(n).optString("title");
+                b.append("/").append(java.util.Arrays.asList(Tick.names).indexOf(title));
+            }
+            return b.toString();
+        }catch(Exception e){return "";}
+    }
     public static void gate(BroadcastReceiver r,Context c,Intent i){
         try{
             JSONObject p=new JSONObject(i.getStringExtra("plan"));
             long at=p.getLong("at"),age=System.currentTimeMillis()-at;
-            if(age<0||age>=90000)return;
-            if(p.optBoolean("hourly"))try{hour(c,at);}catch(Exception e){log(c,"hourly-unavailable");}
+            if(age<0||age>=90000){log(c,"invalid-time");return;}
             if(p.getJSONArray("jobs").length()>0)run(r,c,i,at);
         }catch(Exception e){log(c,"invalid-plan");}
     }
     static void run(BroadcastReceiver receiver,Context c,Intent i,long at){
         BroadcastReceiver.PendingResult pending=receiver.goAsync();
+        String events=ids(i);
         Handler main=new Handler(Looper.getMainLooper());
         AtomicBoolean done=new AtomicBoolean();
         Runnable timeout=()->{
             if(done.compareAndSet(false,true)){
-                log(c,"deadline-suppressed");
+                log(c,"deadline-suppressed"+events);
                 if(pending!=null)pending.finish();
             }
         };
@@ -165,8 +138,8 @@ public final class Guard {
                 main.removeCallbacks(timeout);
                 try{
                     if(i==null)log(c,"pre-"+status);
-                    else if(pass&&!muted(c)){log(c,"game-authorized");Tick.deliver(c,i);}
-                    else log(c,"game-suppressed-"+status);
+                    else if(pass&&!muted(c)){log(c,"game-authorized"+events);Tick.deliver(c,i);}
+                    else log(c,"game-suppressed-"+status+events);
                 }finally{if(pending!=null)pending.finish();}
             });
         },"KinojoGate").start();

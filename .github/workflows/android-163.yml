@@ -36,14 +36,8 @@ jobs:
           diffs=[n for n in a.namelist() if a.read(n)!=b.read(n)]
           print('Changed entries',diffs)
           assert set(diffs)<=set(['AndroidManifest.xml','assets/index.html','classes.dex','classes2.dex','classes3.dex'])
-          import runpy,re
-          app=runpy.run_path('.github/android55/build.py')
-          assert app['update']('assets/index.html',a.read('assets/index.html'))==b.read('assets/index.html')
-          html=b.read('assets/index.html').decode()
-          for key in ['sw=','txt=','Kino.state','function prefs','function act(','if(a===\'pause\'']:
-              i=html.find(key)
-              if i>=0:print(html[i:i+280])
-          print([m.group() for m in re.finditer('.{0,28}state.{0,34}Kino.state.{0,50}',html)][:2])
+          assert a.read('assets/index.html').replace(b'1.6.2',b'1.6.3')==b.read('assets/index.html')
+          assert all(a.read(n)==b.read(n) for n in a.namelist() if n.startswith(('assets/','res/')) and n!='assets/index.html')
           print('Unchanged files',len(a.namelist())-len(diffs))
           PY
           cd check/smali_classes2/info/kinojo/alert
@@ -51,7 +45,7 @@ jobs:
           grep -B 6 -A 8 'iput-wide .*deadline:J' Ring.smali
           grep -E 'class |method |expireGroup' 'Ring$Deadline.smali'
           grep -q 'expireGroup()V' 'Ring$Deadline.smali'
-      - name: Exercise merging, timeout and ACK on Android 34
+      - name: Exercise game-only gate, maintenance, offline timeout and ACK on Android 34
         run: |
           set -eo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"

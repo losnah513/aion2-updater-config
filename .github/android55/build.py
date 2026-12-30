@@ -51,8 +51,8 @@ def compile_guard(tmp):
     stubs.write_text("""package info.kinojo.alert;
 import android.content.*;
 class Maintenance {static String URL_BASE,PUBLIC;}
-class Tick {static boolean ok(Context c){return false;} static void deliver(Context c,Intent i){}}
-class Main {}
+class Tick {static String[] names; static boolean ok(Context c){return false;} static void deliver(Context c,Intent i){}}
+
 """)
     dex=tmp/'dex'
     dex.mkdir()
@@ -61,15 +61,7 @@ class Main {}
     return (dex/'classes.dex').read_bytes()
 
 def update(name,data):
-    if name!='assets/index.html': return data
-    html=data.decode().replace('1.6.2','1.6.3')
-    hook="+settingLink('알림 우선순위','order')"
-    action="function act(a){"
-    assert html.count(hook)==html.count(action)==1
-    row="""+'<div class="listrow">'+txt('정시 알림','오전 9시 ~ 오후 8시')+sw('hourly',!!state.hourly,'정시 알림')+'</div>'"""
-    return html.replace(hook,row+hook).replace(action,action+"""
- if(a==='hourly'){state.hourly=!state.hourly;store();prefs();return}
-""").encode()
+    return data.replace(b'1.6.2',b'1.6.3') if name=='assets/index.html' else data
 
 def build(base, tool, output):
     for path, expected in [(base, BASE), (tool, TOOL)]:
