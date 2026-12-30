@@ -1,0 +1,27 @@
+name: Sign KINOJO Android 1.6.3
+on:
+  pull_request:
+    paths: ['.github/android55/**', '.github/workflows/android-163.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Reconstruct pinned release
+        run: |
+          curl -A 'KINOJO Android Mobile release QA' -fsSL --max-time 90 'https://josvoltpktvwysrasffq.supabase.co/functions/v1/kinojo-mobile-release?download=android&edition=next' -o base.apk
+          curl -fsSL --retry 2 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o apktool.jar
+          echo '56d59c524fc764263ba8d345754d8daf55b1887818b15cd3b594f555d249e2db  apktool.jar' | sha256sum -c -
+          sha256sum base.apk
+          java -jar apktool.jar d -r -o apk base.apk
+          cd apk
+          grep -Eh '^\.method |Maintenance;->(gate|muted|check)|Tick;->' smali*/info/kinojo/alert/{Tick,Ring,Main}.smali || true
+          grep -vE '(^ *($|\.line)|[a-zA-Z0-9_-]{48})' smali/info/kinojo/alert/Tick.smali
+          grep -nE 'Maintenance;->|Ring;->blocked' smali*/info/kinojo/alert/*.smali | grep -v '/Maintenance'
+          grep -E '^\.field .*:Ljava/lang/String;' smali_classes4/info/kinojo/alert/Maintenance.smali | cut -d= -f1
