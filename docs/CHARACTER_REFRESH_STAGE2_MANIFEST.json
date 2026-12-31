@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "33943696864a7ce721e9b10e58ee6796c2d3cf29314d64d6fb702f11d00bfd38"
+      "sha256": "80067297c5c8d8006b95e2b6e07f4da465287faf24eced4f2d6ae957ebca01cb"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "ca123890c09df73c705445546c8b0ec2b269a47ab3709df2942a744427b8be39"
+      "sha256": "f793edb3b8141fff967d7db77dae45b27a9dc76f70ea281ed2953bb47efd1873"
     },
     {
       "path": "supabase/config.toml",
@@ -607,6 +607,22 @@
       "path": "supabase/config.toml",
       "previousSha256": "9e764b98824e6bf35b870b35e9bcfc7f48e6c42343b8257c05bcedf0fcd78dbb",
       "sha256": "e00f911c7deef4ccc68e64db8e6250c14635eb21c8062012fedf046a549a6c4b",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, member-session-local.test.cjs, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Use the verified membership shell for both admin headers",
+      "path": "admin/index.html",
+      "previousSha256": "33943696864a7ce721e9b10e58ee6796c2d3cf29314d64d6fb702f11d00bfd38",
+      "sha256": "80067297c5c8d8006b95e2b6e07f4da465287faf24eced4f2d6ae957ebca01cb",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, member-session-local.test.cjs, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Use the verified membership shell for both admin headers",
+      "path": "m/admin/index.html",
+      "previousSha256": "ca123890c09df73c705445546c8b0ec2b269a47ab3709df2942a744427b8be39",
+      "sha256": "f793edb3b8141fff967d7db77dae45b27a9dc76f70ea281ed2953bb47efd1873",
       "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, member-session-local.test.cjs, home-bgm-server.test.cjs"
     }
   ]

@@ -31,7 +31,7 @@ let handler;
 const context=vm.createContext({
   Request,Response,Headers,URL,URLSearchParams,TextEncoder,AbortController,crypto:require('node:crypto').webcrypto,setTimeout,clearTimeout,
   Deno:{env:{get:name=>name==='SUPABASE_URL'?'https://fixture.invalid':name==='SUPABASE_SERVICE_ROLE_KEY'?'fixture-service-key':undefined},serve:fn=>{handler=fn;}},
-  fetch:async()=>new Response(JSON.stringify({ok:true,apiVersion:1.8,schemaVersion:446,databaseContract:446,teams:[]})),
+  fetch:async url=>new Response(JSON.stringify(url.endsWith("session_validate_v320")?{ok:true,profile:{id:1,level:1}}:{ok:true,apiVersion:1.8,schemaVersion:446,databaseContract:446,teams:[]})),
 });
 vm.runInContext(stripTypeScriptTypes(require('node:fs').readFileSync(require('node:path').join(__dirname,'../supabase/functions/_shared/member-images.ts'),'utf8').replace('export async','async')+'\n'+edge.replace(/^import .*member-images.*$/m,''),{mode:'strip'}),context);
 (async()=>{

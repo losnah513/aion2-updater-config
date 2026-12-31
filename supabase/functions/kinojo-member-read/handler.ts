@@ -70,7 +70,11 @@ export async function handle(request:Request):Promise<Response>{
     if(user?.ok!==true)return fail(401,'SESSION_TOKEN_INVALID');
     if(!user.profile?.id||!(Number(user.profile.level)>=1))return fail(403,'MEMBER_REQUIRED');
     const result=await call(operation,args);
-    if(!result.ok)return fail(result.status,'MEMBER_READ_FAILED');
+    if(!result.ok){
+      // Preserve only the two retryable SQL states. Do not forward SQL messages or details.
+      const code=(await result.json().catch(()=>null))?.code;
+      return fail(result.status,code==='57014'||code==='55P03'?code:'MEMBER_READ_FAILED');
+    }
     const payload=await memberImages(await result.json(),()=>({url,key}));
     return Response.json(payload,{headers});
   }catch{return fail(503,'SERVICE_UNAVAILABLE')}

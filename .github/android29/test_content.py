@@ -111,3 +111,9 @@ for entry, blob in WEB_READ_BLOBS.items():
     web = git("show", blob)
     assert without_web_reads(entry, web) == baseline
     assert without_web_reads(entry, b"future\n" + web) == b"future\n" + baseline
+
+for entry, blob in WEB_GUEST_BLOBS.items():
+    baseline = git("show", f"{WEB_GUEST_BASE}:{entry}")
+    web = git("show", blob)
+    assert without_public_home(entry, web) == baseline
+    assert without_public_home(entry, web + b"\n/* future */\n") == baseline + b"\n/* future */\n"

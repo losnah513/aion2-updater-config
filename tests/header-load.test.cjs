@@ -8,6 +8,7 @@ function environment(){
   let responses=[],failures=[];
   let account=1;
   const window={
+    KinojoAuthSessionCore:{getSession:()=>window.KinojoAuth.getSession()},
     KinojoAuth:{getSession:()=>({token:'kws_'+String(account).repeat(44)})},
     KinojoSupabaseClientCore:{
       ensureConfig:async()=>({url:'https://example.invalid'}),headers:()=>({}),
@@ -101,16 +102,17 @@ test('concurrent ranking reads share retry, but not filters or caller cancellati
 });
 
 function publicFixture(){
+  let user=1;
   let now=Date.parse('2026-12-30T14:59:59Z'),calls=0,fail=false;
   const data=new Map(),locks=new Map();
-  const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const storage={get length(){return data.size},key:i=>[...data.keys()][i],removeItem:k=>data.delete(k),getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
   const navigator={locks:{request(k,opts,read){
     const next=(locks.get(k)||Promise.resolve()).then(read);
     locks.set(k,next.catch(()=>{}));
     return next;
   }}};
   function tab(pathname='/',localStorage=storage){
-    const window={localStorage,navigator,location:{pathname},KinojoSupabaseClientCore:{
+    const window={KinojoAuthSessionCore:{getSession:()=>user?{token:'kws_'+String(user).repeat(44)}:null},localStorage,navigator,location:{pathname},KinojoSupabaseClientCore:{
       ensureConfig:async()=>({url:'https://example.invalid'}),headers:()=>({}),
       fetchText:async()=>{
         calls++;
@@ -123,7 +125,7 @@ function publicFixture(){
       {window,AbortSignal,Date:class extends Date{static now(){return now}}});
     return window.KinojoSupabaseRpcCore.rpc;
   }
-  return {tab,data,calls:()=>calls,tick:ms=>now+=ms,fail:value=>fail=value};
+  return {tab,data,setUser:n=>user=n,calls:()=>calls,tick:ms=>now+=ms,fail:value=>fail=value};
 }
 const master='kinojo_web_get_sanctuary_master',visit='kinojo_public_visit_summary_266',events='kinojo_web_event_notice_groups';
 test('public reads only join exact presets, return copies and expire independently',async()=>{
@@ -143,10 +145,10 @@ test('public reads only join exact presets, return copies and expire independent
 test('separate browser contexts do not share, same-origin tabs share under a lock',async()=>{
   for(const count of [10,50,100]){
     const f=publicFixture();
-    await Promise.all(Array.from({length:count},()=>f.tab()(master,{})));
+    await Promise.all(Array.from({length:count},()=>f.tab()(visit,{})));
     assert.equal(f.calls(),1);
     const isolated=Array.from({length:count},()=>publicFixture());
-    await Promise.all(isolated.map(o=>o.tab()(master,{})));
+    await Promise.all(isolated.map(o=>o.tab()(visit,{})));
     assert.equal(isolated.reduce((n,o)=>n+o.calls(),0),count);
   }
 });
@@ -162,12 +164,32 @@ test('no persistent reuse for writes, notification, session, options, other argu
 });
 test('cache corruption, disabled storage and upstream failure do not duplicate a request',async()=>{
   const f=publicFixture(),rpc=f.tab();
-  await rpc(master,{});f.data.set([...f.data.keys()][0],'{');
-  f.fail(true);await assert.rejects(rpc(master,{}),/offline/);assert.equal(f.calls(),2);
-  f.fail(false);await rpc(master,{});assert.equal(f.calls(),3);
+  await rpc(visit,{});f.data.set([...f.data.keys()][0],'{');
+  f.fail(true);await assert.rejects(rpc(visit,{}),/offline/);assert.equal(f.calls(),2);
+  f.fail(false);await rpc(visit,{});assert.equal(f.calls(),3);
   const deny=()=>{throw Error('denied')};
   const locked=f.tab('/',{getItem:deny,setItem:deny});
-  await locked(master,{});await locked(master,{});assert.equal(f.calls(),5);
+  await locked(visit,{});await locked(visit,{});assert.equal(f.calls(),5);
+});
+test('master never persists or crosses sessions and old public copies are purged',async()=>{
+  const f=publicFixture();
+  f.data.set('kj:public:1:https://example.invalid:'+master,'old');
+  f.setUser(0);
+  const rpc=f.tab();
+  assert.equal(f.data.size,0);
+  await assert.rejects(rpc(master,{}),e=>e.status===401);
+  assert.equal(f.calls(),0);
+  f.setUser(1);
+  const stale=rpc(master,{});
+  f.setUser(2);
+  await assert.rejects(stale,e=>e.status===401);
+  const first=await rpc(master,{});
+  assert.deepEqual(await rpc(master,{}),first);
+  f.setUser(3);
+  assert.notEqual((await rpc(master,{})).items[0],first.items[0]);
+  assert.equal(f.data.size,0);
+  f.setUser(0);
+  await assert.rejects(rpc(master,{}),e=>e.status===401);
 });
 test('only one visible poll survives overlapping boot, session changes and a slow response',async()=>{
   const source=fs.readFileSync('ui/kinojo-common-ui.js','utf8');

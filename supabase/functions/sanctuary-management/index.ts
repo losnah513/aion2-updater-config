@@ -64,6 +64,8 @@ Deno.serve(async(request:Request)=>{if(!originAllowed(request))return failure(re
     if(["bootstrap","revision","month"].includes(action)){
       const check=await rpc("kinojo_web_session_validate_v320",{p_session_token:credential,p_touch:false});
       if(check.ok!==true)return failure(request,"SESSION_TOKEN_INVALID","로그인을 다시 확인해 주세요.",401);
+      const profile=object(check.profile);
+      if(!profile?.id||!(Number(profile.level)>=1))return failure(request,"MEMBER_REQUIRED","회원 자격을 확인해 주세요.",403);
     }
     if(WRITE_ACTIONS.has(action))await assertWrite(credential,action);
     if(action==="bootstrap"){const sanctuaryCode=text(body.sanctuaryCode,40);return response(request,await rpc("kinojo_sanctuary_management_bootstrap_v2",{p_credential:credential,p_sanctuary_code:sanctuaryCode||null}));}

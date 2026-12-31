@@ -95,6 +95,7 @@ assert.equal(arcanaDestination, 'https://kinojo.info/arcana/?test=1&view=mobile#
 
 for (const page of ['admin/index.html', 'm/admin/index.html']) {
   const html = read(page);
+  assert.ok(html.includes('kinojo-membership.js') && html.indexOf('kinojo-membership.js') < html.indexOf('kinojo-common-ui.js'), page+' requires membership before common UI');
   assert.ok(html.includes('kinojo-common-ui.js?cache=2026083001'), `${page}: common UI cache missing`);
   assert.ok(html.includes('kinojo-auth-session.js?cache=2026081801'), `${page}: stale auth session cache`);
   assert.ok(html.includes('kinojo-auth-ui.js?cache=2026082901'), `${page}: stale auth UI cache`);

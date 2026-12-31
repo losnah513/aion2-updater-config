@@ -6,7 +6,15 @@ const root=path.resolve(__dirname,'..'),origin='http://127.0.0.1:49011';
 const cases={PC:[[1920,846],[1440,900],[1280,800]],A:[[344,882],[320,720],[360,880]],
  B:[[390,844],[400,640],[412,915]],C:[[768,1024],[820,1180],[720,828]],D:[[1024,768],[1180,820],[700,620]]};
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-async function setup(browser,type){
+// A silent PCM fixture exercises the real media element without fetching audio.
+const track={id:'ffad2733-d0ef-4c98-8e1a-cccee1d9972a',title:'재생 검수',extension:'mp3',playCount:1};
+const fileName=track.id+'.mp3';
+const wave=Buffer.alloc(44+16000*15);
+wave.write('RIFF');wave.writeUInt32LE(wave.length-8,4);wave.write('WAVEfmt ',8);
+wave.writeUInt32LE(16,16);wave.writeUInt16LE(1,20);wave.writeUInt16LE(1,22);
+wave.writeUInt32LE(8000,24);wave.writeUInt32LE(16000,28);wave.writeUInt16LE(2,32);
+wave.writeUInt16LE(16,34);wave.write('data',36);wave.writeUInt32LE(wave.length-44,40);
+async function setup(browser,type,media=false){
  const mobile=type!=='PC';
  const p=await browser.newPage({viewport:{width:cases[type][0][0],height:cases[type][0][1]},
   isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',...(mobile?{userAgent:'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'}:{})});
@@ -18,6 +26,16 @@ async function setup(browser,type){
   const req=r.request(),url=new URL(req.url());let k=url.pathname;
   const json=data=>r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}});
   if(req.method()==='OPTIONS')return r.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'}});
+  if(media&&k.endsWith('/'+fileName)){
+   const signed=k.includes('/test-r2/');
+   requests.push(signed?'signed':'original');
+   if(signed&&media==='fail')return r.fulfill({status:403,body:''});
+   return r.fulfill({contentType:'audio/wav',body:wave,headers:{'access-control-allow-origin':'*'}});
+  }
+  if(media&&k.endsWith('/kinojo-home-bgm')&&url.searchParams.get('action')==='playlist'){
+   assert.equal(req.headers().accept,'application/vnd.kinojo.playback+json');
+   return json({ok:true,tracks:[track],playback:{ttl:3600,urls:{[fileName]:origin+'/test-r2/'+fileName}}});
+  }
   if(url.origin===origin){
    if(req.method()==='HEAD')return r.fulfill({headers:{date:new Date().toUTCString()}});
    const file=path.resolve(root,'.'+decodeURIComponent(k)+(k.endsWith('/')?'index.html':''));
@@ -41,7 +59,7 @@ async function setup(browser,type){
     if(body.action==='login')identity='kws_'+require('node:crypto').randomBytes(36).toString('hex');
     else if(!identity||identity!==body.sessionToken)return json({ok:false,code:'SESSION_REVOKED',message:'SESSION_INVALID'});
     if(body.action==='logout')identity=null;
-    return json({ok:true,session:{token:identity},profile:{mainCharacter:'예시회원',role:'MEMBER',level:1}});
+    return json({ok:true,session:{token:identity},profile:{id:1,mainCharacter:'예시회원',role:'MEMBER',level:1}});
   }
   if(k.endsWith('/kinojo_web_get_sanctuary_master'))return json({ok:true,items:['rudra','bagot','kaldrix','sanctuary4'].map((code,i)=>({code,id:i+1,name:'성역 '+(i+1)}))});
   if(k.endsWith('/kinojo_web_get_hof_display_v301'))return json({ok:true,summarySections:{pveTop:[{name:'예시회원',value:120000}]}});
@@ -121,6 +139,30 @@ async function run(browser,type){
  }catch(e){console.error(type,new URL(p.url()).pathname,errors,requests.slice(-10));throw e}finally{await p.context().close()}
 }
 
+async function music(browser,type){
+ for(const mode of ['signed','fail']){
+  const {p,requests,home,errors}=await setup(browser,type,mode);
+  try{
+   await p.goto(home);
+   await p.waitForSelector('.guest-home');
+   await p.waitForFunction(()=>document.querySelector('audio')?.readyState>=2);
+   if(await p.locator('audio').first().evaluate(a=>a.paused))await p.locator('[data-bgm-play]').click();
+   await p.waitForFunction(()=>document.querySelector('audio')?.currentTime>0.1);
+   assert(requests.includes('signed'));
+   assert.equal(requests.includes('original'),mode==='fail');
+   const audio=await p.locator('audio').first().elementHandle();
+   for(const member of [false,true,false]){
+    if(member)await login(p);
+    await inspect(p,member);
+    assert(await audio.evaluate(a=>a.isConnected&&!a.paused&&a.currentTime>0));
+    assert(!await p.evaluate(()=>[localStorage,sessionStorage].some(s=>JSON.stringify(s).includes('/test-r2/'))));
+    if(member){await p.click('#kjAccountToggle');await p.click('#kinojoLogoutBtn')}
+   }
+   assert.deepEqual(errors,[]);
+   console.log(type,mode,'guest, member, logout playback OK');
+  }catch(error){console.error(type,mode,requests.slice(-16),errors,await p.locator('audio').evaluateAll(nodes=>nodes.map(a=>[a.paused,a.readyState,a.error?.code,a.currentTime])));throw error}finally{await p.context().close()}
+ }
+}
 async function lifecycle(browser,type){
  const {p,requests,home,errors}=await setup(browser,type);
  try{
@@ -211,8 +253,8 @@ async function direct(browser,type){
  finally{await p.context().close()}
 }
 (async()=>{
- const b=await chromium.launch(process.env.CHROME_CHANNEL?{channel:process.env.CHROME_CHANNEL}:{});
- const plans = {home:run, direct, flow, life:lifecycle};
+ const b=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined,args:process.argv.slice(2).every(v=>v.startsWith('music-'))?['--autoplay-policy=no-user-gesture-required']:[]});
+ const plans = {home:run, direct, flow, music, life:lifecycle};
  const args = process.argv.slice(2);
  const selected = args.length ? args : Object.keys(cases).flatMap(type =>
   Object.keys(plans).map(plan=>plan+'-'+type));
