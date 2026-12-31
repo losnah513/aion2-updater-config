@@ -4,32 +4,7 @@ p=Path('.github/android55/Check.java')
 text=p.read_text().replace('super.onCreate(args);start();', r'''super.onCreate(args);
     String phase=args.getString("phase","");
     if("live".equals(phase)||"cached".equals(phase)){
-        new Thread(()->{
-            try{
-                Context c=getTargetContext();
-                Class<?> type=Class.forName("info.kinojo.alert.Bulletins");
-                Method snapshot=type.getMethod("snapshot",Context.class);
-                int expected=Integer.parseInt(args.getString("revision"));
-                int previous=new JSONObject((String)snapshot.invoke(null,c)).getInt("revision");
-                if("live".equals(phase)){
-                    if(previous!=1)throw new AssertionError("initial content");
-                    type.getMethod("refresh",Context.class,boolean.class).invoke(null,c,false);
-                }
-                JSONObject obj=null;
-                for(int i=0;i<120;i++){
-                    obj=new JSONObject((String)snapshot.invoke(null,c));
-                    if(!"checking".equals(obj.optString("status")))break;
-                    SystemClock.sleep(200);
-                }
-                int actual=obj.getInt("revision");
-                String status=obj.optString("status");
-                if(expected!=actual||("live".equals(phase)&&!"updated".equals(status)&&!"current".equals(status)))
-                    throw new AssertionError(phase+" "+previous+" -> "+actual+" "+status);
-                Bundle result=new Bundle();
-                result.putString("result","PASS_CONTENT "+phase+" "+previous+" -> "+actual+" "+status);
-                finish(-1,result);
-            }catch(Exception e){throw new AssertionError(e);}
-        }).start();
+        BulletinCheck.run(this,args);
         return;
     }
     if("play".equals(phase)){

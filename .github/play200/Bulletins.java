@@ -1,6 +1,10 @@
 package info.kinojo.alert;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.WebView;
+import java.lang.ref.WeakReference;
 import android.content.SharedPreferences;
 import java.io.*;
 import java.net.URL;
@@ -15,7 +19,37 @@ public final class Bulletins {
     private static final String URL_TEXT = "https://raw.githubusercontent.com/losnah513/aion2-updater-config/codex/play204-content-update/.github/play200/channel.json";
     private static final String DEFAULT = "{\"schema\":1,\"revision\":1,\"title\":\"알림을 놓치지 않으려면\",\"notice\":\"전체 설정의 알림 권한에서 알림과 정확한 알람이 허용되어 있는지 확인해 주세요.\",\"tip\":\"자주 보는 이벤트는 전체 설정에서 알림 우선순위를 바꿀 수 있어요.\"}";
     private static volatile String status = "";
-    private static boolean busy;
+    // All lifecycle/scheduling state is confined to the main looper.
+    private static final Handler ui = new Handler(Looper.getMainLooper());
+    private static WeakReference<WebView> screen = new WeakReference<>(null);
+    private static final long FOREGROUND_MS = 120_000L;
+    private static boolean busy, pending;
+    private static String validator;
+    private static final Runnable tick = () -> {
+        WebView view = screen.get();
+        if (view != null) start(view.getContext(),false);
+    };
+
+    public static void resume(WebView view) {
+        if (view==null) return;
+        screen = new WeakReference<>(view);
+        notifyScreen();
+        start(view.getContext(),true);
+    }
+
+    public static void pause(WebView view) {
+        if (screen.get()!=view) return;
+        screen.clear();
+        pending=false;
+        ui.removeCallbacks(tick);
+    }
+
+    // No remote values are interpolated into JavaScript.
+    private static void notifyScreen() {
+        WebView view=screen.get();
+        if (view!=null) view.evaluateJavascript(
+            "window.dispatchEvent(new Event('kinojo:bulletin'))",null);
+    }
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("kinojo_bulletins_v1",Context.MODE_PRIVATE);
@@ -51,7 +85,7 @@ public final class Bulletins {
         catch (Exception ignored) { return DEFAULT; }
     }
 
-    private static String fetch() throws IOException {
+    private static boolean fetch(SharedPreferences p) throws JSONException,IOException {
         HttpsURLConnection h = (HttpsURLConnection)new URL(URL_TEXT).openConnection();
         h.setConnectTimeout(6000);
         h.setReadTimeout(6000);
@@ -59,7 +93,10 @@ public final class Bulletins {
         h.setUseCaches(false);
         h.setRequestProperty("Accept-Encoding","identity");
         try {
-            if (h.getResponseCode()!=200 || h.getContentLengthLong()>4096)
+            if (validator!=null) h.setRequestProperty("If-None-Match",validator);
+            int code=h.getResponseCode();
+            if (code==304 && validator!=null) return false;
+            if (code!=200 || h.getContentLengthLong()>4096)
                 throw new IOException("response");
             try (InputStream in = h.getInputStream()) {
                 byte[] bytes = new byte[4097];
@@ -68,7 +105,10 @@ public final class Bulletins {
                     count+=n;
                     if (count>4096) throw new IOException("length");
                 }
-                return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes,0,count)).toString();
+                String raw=StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes,0,count)).toString();
+                boolean changed=apply(p,raw);
+                validator=h.getHeaderField("ETag");
+                return changed;
             }
         } finally { h.disconnect(); }
     }
@@ -82,24 +122,39 @@ public final class Bulletins {
         return true;
     }
 
-    public static synchronized void refresh(Context context,boolean manual) {
-        if (busy) return;
+    // The JavascriptInterface may invoke this from a background thread.
+    public static void refresh(Context context) {
+        Context app=context.getApplicationContext();
+        ui.post(()->{ if (screen.get()!=null) start(app,false); });
+    }
+
+    private static void start(Context context,boolean resumed) {
+        ui.removeCallbacks(tick);
+        if (busy) {
+            if (resumed) pending=true;
+            return;
+        }
         final SharedPreferences p=prefs(context.getApplicationContext());
-        long now=System.currentTimeMillis();
-        long elapsed=now-p.getLong("attempt",0);
-        if (elapsed>=0 && elapsed<(manual?10000L:900000L)) return;
-        p.edit().putLong("attempt",now).apply();
         busy=true;
         status="checking";
+        notifyScreen();
         new Thread(()->{
             try {
-                boolean changed=apply(p,fetch());
-                p.edit().putLong("attempt",System.currentTimeMillis()).apply();
+                boolean changed=fetch(p);
                 status=changed?"updated":"current";
             } catch (Exception failure) {
                 status="offline";
             } finally {
-                synchronized (Bulletins.class) { busy=false; }
+                ui.post(()->{
+                    busy=false;
+                    boolean again=pending;
+                    pending=false;
+                    WebView view=screen.get();
+                    if (view==null) return;
+                    notifyScreen();
+                    if (again) start(view.getContext(),false);
+                    else ui.postDelayed(tick,FOREGROUND_MS);
+                });
             }
         },"KinojoBulletins").start();
     }

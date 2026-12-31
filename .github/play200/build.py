@@ -39,8 +39,8 @@ root=manifest.getroot()
 assert root.get('package')=='info.kinojo.alert.next'
 for a in list(root.attrib):
     if 'compileSdk' in a or 'platformBuild' in a:del root.attrib[a]
-root.set(key+'versionCode','60')
-root.set(key+'versionName','2.0.4')
+root.set(key+'versionCode','61')
+root.set(key+'versionName','2.0.5')
 root.insert(0,ET.Element('uses-sdk',{key+'minSdkVersion':'31',key+'targetSdkVersion':'37'}))
 for parent in (root,root.find('application')):
     for child in list(parent):
@@ -73,8 +73,8 @@ p=native/'Main.smali'
 s=replace(p.read_text(),'# direct methods','.field private playUpdates:Linfo/kinojo/alert/PlayUpdates;\n\n# direct methods')
 resume='invoke-super {p0}, Landroid/app/Activity;->onResume()V'
 s=replace(s,resume,resume+"""
-    const/4 v0, 0x0
-    invoke-static {p0, v0}, Linfo/kinojo/alert/Bulletins;->refresh(Landroid/content/Context;Z)V
+    iget-object v0, p0, Linfo/kinojo/alert/Main;->web:Landroid/webkit/WebView;
+    invoke-static {v0}, Linfo/kinojo/alert/Bulletins;->resume(Landroid/webkit/WebView;)V
     iget-object v0, p0, Linfo/kinojo/alert/Main;->playUpdates:Linfo/kinojo/alert/PlayUpdates;
     if-nez v0, :play_resume
     invoke-static {p0}, Linfo/kinojo/alert/PlayUpdates;->create(Landroid/app/Activity;)Linfo/kinojo/alert/PlayUpdates;
@@ -87,6 +87,8 @@ s=replace(s,resume,resume+"""
 """)
 pause='.method public onPause()V\n    .locals '
 s=replace(s,pause+'0',pause+"""1
+    iget-object v0, p0, Linfo/kinojo/alert/Main;->web:Landroid/webkit/WebView;
+    invoke-static {v0}, Linfo/kinojo/alert/Bulletins;->pause(Landroid/webkit/WebView;)V
     iget-object v0, p0, Linfo/kinojo/alert/Main;->playUpdates:Linfo/kinojo/alert/PlayUpdates;
     if-eqz v0, :play_skip
     invoke-virtual {v0}, Linfo/kinojo/alert/PlayUpdates;->pause()V
@@ -96,7 +98,7 @@ p.write_text(s)
 p=native/'Main$Bridge.smali'
 s=p.read_text()
 assert s.count('0x37')==2
-s=s.replace('0x37','0x3c')
+s=s.replace('0x37','0x3d')
 s=method(s,'public transfer()Ljava/lang/String;','.locals 1\n    const-string v0, "idle|0|0|false"\n    return-object v0')
 s=replace(s,'invoke-static {v0}, Linfo/kinojo/alert/Install;->begin(Linfo/kinojo/alert/Main;)V','''new-instance v1, Landroid/content/Intent;
     const-string p0, "android.intent.action.VIEW"
@@ -143,8 +145,7 @@ s+="""
     .annotation runtime Landroid/webkit/JavascriptInterface;
     .end annotation
     iget-object v0, p0, Linfo/kinojo/alert/Main$Bridge;->this$0:Linfo/kinojo/alert/Main;
-    const/4 v1, 0x1
-    invoke-static {v0, v1}, Linfo/kinojo/alert/Bulletins;->refresh(Landroid/content/Context;Z)V
+    invoke-static {v0}, Linfo/kinojo/alert/Bulletins;->refresh(Landroid/content/Context;)V
     return-void
 .end method
 """
@@ -155,9 +156,9 @@ p=native/'UpdateJob.smali'
 s=method(p.read_text(),'static ready(Landroid/content/Context;)Z','.locals 1\n    const/4 v0, 0x0\n    return v0')
 s=replace(s,'invoke-static/range {p0 .. p0}, Linfo/kinojo/alert/Install;->download(Landroid/content/Context;)Ljava/io/File;','nop')
 s=replace(s,'if-le v6, v0, :cond_8\n\n    const/4 v5, 0x1','const/4 v5, 0x0')
-p.write_text(s.replace('0x37','0x3c'))
+p.write_text(s.replace('0x37','0x3d'))
 p=src/'smali_classes3'/pkg/'Counts.smali'
-p.write_text(replace(p.read_text(),'"1.6.3"','"2.0.4"'))
+p.write_text(replace(p.read_text(),'"1.6.3"','"2.0.5"'))
 # No downloadable code on Play. Retain the ABI used by the pinned core.
 p=p.parent
 for path in p.glob('Bundles*.smali'):path.unlink()
@@ -230,16 +231,16 @@ if feed['rev']<=cal['rev']+47:
         for k in ('days','times','desc'):row[k]=delta[k]
     for k in ('groups','match','label'):feed[k]=cal[k]
     feed['rev']=cal['rev']+47
-feed.update(version='2.0.4',build=60)
+feed.update(version='2.0.5',build=61)
 p.write_text(json.dumps(feed,ensure_ascii=False))
 p=assets/'index.html'
-s=p.read_text().replace('1.6.3','2.0.4')
+s=p.read_text().replace('1.6.3','2.0.5')
 s=s[:s.index('let transferTimer;')]+"""function updateInfo(){
- modal('앱 업데이트','<h3>키노조 알리미 2.0.4</h3><p class="hint">앱을 실행하면 Google Play에서 새 버전을 확인해요. 이벤트 시간표는 자동으로 갱신돼요.</p>'+B('Google Play에서 확인','market','primary wide')+B('업데이트 내역','history','btn wide')+B('알림 권한 확인','permit','link wide'))
+ modal('앱 업데이트','<h3>키노조 알리미 2.0.5</h3><p class="hint">앱을 실행하면 Google Play에서 새 버전을 확인해요. 이벤트 시간표는 자동으로 갱신돼요.</p>'+B('Google Play에서 확인','market','primary wide')+B('업데이트 내역','history','btn wide')+B('알림 권한 확인','permit','link wide'))
 }
 """+s[s.index('function refreshed(change)'):]
 s=s[:s.index("if(k==='install')")]+"""if(k==='market')return Kino.install();"""+s[s.index("if(k==='update')"):]
-s=replace(s," ['캐릭터 조회창',"," ['Google Play 2.0.4','업데이트 진행률을 볼 수 있어요. 전체 설정에서 공지와 사용 팁도 확인하세요.'],\n ['캐릭터 조회창',")
+s=replace(s," ['캐릭터 조회창',"," ['Google Play 2.0.5','앱을 열거나 돌아올 때, 그리고 사용 중에도 공지와 사용 팁을 자동으로 갱신해요.'],\n ['캐릭터 조회창',")
 s=replace(s,"function prefs(){",Path(__file__).with_name('bulletins.js').read_text()+"\nfunction prefs(){")
 s=replace(s,"settingLink('앱 업데이트','update',","settingLink('공지와 사용 팁','bulletins','콘텐츠 '+bulletin().revision)+settingLink('앱 업데이트','update',")
 s=replace(s,"if(k==='market')","if(k==='bulletins')return showBulletin();if(k==='bulletinCheck')return showBulletin(true);if(k==='market')")
@@ -331,7 +332,7 @@ with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
     add('dex/classes6.dex',(classes/'classes.dex').read_bytes())
     for f in sorted(assets.rglob('*')):
         if f.is_file():add(f.relative_to(src).as_posix(),f.read_bytes())
-bundle=out/('offline-qa.aab' if offline else 'KINOJO-2.0.4.aab')
+bundle=out/('offline-qa.aab' if offline else 'KINOJO-2.0.5.aab')
 bundle.unlink(missing_ok=True)
 tool=['java','-jar',D/'bundletool.jar']
 run(*tool,'build-bundle','--modules='+str(out/'base.zip'),'--output='+str(bundle))
