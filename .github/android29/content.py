@@ -375,7 +375,11 @@ def without_public_home(path, current):
 
 
 def legacy_source(path):
-    current = without_web_reads(path, without_public_home(path, Path(path).read_bytes()))
+    source = Path(path).read_bytes()
+    if path == "arcana/index.html":
+        # Web-only parser warning assets are not part of the signed APK.
+        source = re.sub(rb'(?m)^  <(?:link |script defer )[^\r\n]+/pvpBanner\.(?:js|css)\?v=\d+[^\r\n]*\r?\n', b'', source)
+    current = without_web_reads(path, without_public_home(path, source))
     current = without_web_first_paint(path, current)
     # The build 29 APK lacks the two crystal icons. Keep its pre-#791 selector
     # and cache tag together, without dropping unrelated changes to either file.

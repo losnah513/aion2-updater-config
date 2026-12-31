@@ -1,0 +1,31 @@
+#arcanaPvpWarning{display:none}
+.arcana-character-entry[data-arcana-pvp][data-result] #arcanaCharacterName#arcanaCharacterName{max-width:var(--pvp-name-limit,100%)!important}
+.arcana-character-entry[data-arcana-pvp]:not([data-flow]) .kj-analysis-brief{justify-self:end!important;margin-left:0!important}
+.arcana-character-entry[data-arcana-pvp]:not([data-flow]) #arcanaCharacterSummary#arcanaCharacterSummary{flex-wrap:nowrap!important}
+.arcana-character-entry[data-arcana-pvp]:not([data-flow]) #arcanaPvpWarning{
+ display:flex;align-items:center;gap:.25em;position:absolute;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;
+ font-size:var(--signal-size,16px);font-weight:900;line-height:1.06;letter-spacing:-.055em;
+ white-space:nowrap;text-align:center;color:white;
+ isolation:isolate;height:100%;width:max-content;
+}
+#arcanaPvpWarning b{font-weight:950;letter-spacing:0}
+#arcanaPvpWarning em{font-style:normal}
+#arcanaPvpWarning svg{width:1.19em;height:1.19em;filter:drop-shadow(0 1px 1px #02183999)}
+
+#arcanaPvpWarning>span{display:block;padding:.08em .09em;color:white;text-shadow:none;-webkit-text-stroke:0}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ #arcanaPvpWarning>span{
+  background-image:repeating-linear-gradient(115deg,#ffca05 0 .45em,#fff .45em 1.12em);
+  background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+ }
+ @media(prefers-reduced-motion:no-preference){
+  #arcanaPvpWarning>span{animation:arcanaWarningSlide 1.6s linear infinite}
+ }
+}
+@keyframes arcanaWarningSlide{from{background-position:0 0}to{background-position:1.23578em 0}}
+@media(forced-colors:active){#arcanaPvpWarning>span{background:none;-webkit-text-fill-color:CanvasText;-webkit-text-stroke:0}}
+.arcana-character-entry[data-pvp-two] #arcanaPvpWarning em{display:block}
+.arcana-character-entry[data-pvp-two] #arcanaPvpWarning svg{width:1.45em;height:1.45em}
+.arcana-character-entry[data-arcana-pvp][data-pvp-stack]:not([data-flow]) #arcanaPvpWarning{top:auto;bottom:1px;height:44%;transform:translateX(-50%);gap:.12em}
+.arcana-character-entry[data-arcana-pvp][data-pvp-stack]:not([data-flow]) #arcanaCharacterSummary{transform:translateY(-9px)!important}
+.arcana-character-entry[data-pvp-compact] #arcanaPvpWarning span span{display:none}

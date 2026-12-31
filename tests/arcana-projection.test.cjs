@@ -69,7 +69,8 @@ test('web reopens an old setup for editing, keeps option verification separate a
   const api=new Function('Deno',require('node:module').stripTypeScriptTypes(source)+`
     return async (job,master,current,scan)=>{
       previousArcana=async()=>job;
-      rpc=async()=>null;
+      rpc=async(name,args)=>name==='kinojo_extract_aion_pvp_dom'
+        ?{gearType:args.p_html.includes('PVP 피해 증폭')?'PVP':'PVE',gearParseStatus:'CONFIRMED'}:null;
       dbRows=async()=>scan?[current]:[];
       const paths=[];
       officialJson=async(url)=>{paths.push(url);return url.includes('/character/info')?current.info:current.equipment};
@@ -86,6 +87,11 @@ test('web reopens an old setup for editing, keeps option verification separate a
   const [same,count]=await api(before,m,current,false);
   assert.equal(count,2);
   assert.equal(same.stored.detailRefresh.refreshedAt,before.completed_at);
+  assert.equal(same.stored.arcanaGear,'PVE');
+  current.info.title={titleList:[{equipStatList:[{desc:'PVP 피해 증폭'}]}]};
+  const [updated,checks]=await api(before,m,current,false);
+  assert.equal(updated.stored.arcanaGear,'PVP');
+  assert.equal(checks,2);
   current.info.profile.combatPower++;
   for(const scan of [true,false]){
     const [value,n]=await api(before,m,current,scan);

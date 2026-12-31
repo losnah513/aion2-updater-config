@@ -14,6 +14,7 @@ let t,next,calls,events,task,save,fail,claimed;
 function reset(){t=next=0;calls=[];events=[];task=null;save=null;fail='';claimed=false}
 const copy=x=>JSON.parse(JSON.stringify(x));
 const rpc=async(n,p)=>{
+ if(n==='kinojo_extract_aion_pvp_dom')return {gearType:'PVP',gearParseStatus:'CONFIRMED'};
  if(n==='arcana_power_read')return {snapshot:{...stored,profile:{...info.profile,combatPower:90000}},id:'old',at:new Date().toISOString()};
  if(n==='arcana_guest_begin'){if(!p.p_start)return {ok:claimed,state:'running',serverId:1};const start=!claimed;claimed=true;return {claimed:start,ok:true,state:'running',id:'new',serverId:1}}
  if(n==='arcana_guest_progress')events.push({t,...copy(p)});
@@ -38,6 +39,8 @@ reset();await ctx.guestSkills(request);await task;
 console.log('changed guest',calls.length,t,events.at(-1)?.p_state,events.find(x=>x.p_state==='running'&&x.p_snapshot)?.t);
 assert.equal(events.at(-1).p_state,'completed');
 assert.equal(save.skillSources.parts.length,20);
+assert.equal(events.at(-1).p_snapshot.arcanaGear,'PVP');
+assert.equal(save.arcanaGear,'PVP');
 assert.equal(save.skillSources.parts.find(x=>x.slot==='Ring1').ringStats[0].value,202);
 const expected=copy(save.skillSources);
 assert.equal(calls.length,27);
