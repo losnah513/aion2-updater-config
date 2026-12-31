@@ -8,6 +8,13 @@
     <div class="roster-link-results" aria-live="polite"></div>
     <section class="roster-link-pool"><h3>불러온 캐릭터</h3><div class="roster-link-pool-zone" data-zone="pool"></div></section>
     <div class="roster-link-board" aria-label="본캐·부캐 배치"><section class="roster-link-main" data-zone="main"><h3>본캐</h3><div class="roster-link-main-cards"></div></section><section class="roster-link-alts" data-zone="alts"><h3>부캐 <span></span></h3><div class="roster-link-alt-cards"></div></section><svg class="roster-link-wires" aria-hidden="true"></svg></div>
+    <section class="roster-switch" hidden>
+      <label for="rosterSuccessor">본캐 교체</label>
+      <select id="rosterSuccessor" class="kinojo-input"></select>
+      <button type="button" class="kinojo-btn secondary" data-promote>수동 교체</button>
+      <button type="button" class="kinojo-btn" data-plan>자동 교체 예약</button>
+      <small aria-live="polite"></small>
+    </section>
     <p class="roster-link-message" role="status" aria-live="polite"></p></div>
     <footer class="roster-link-footer"><small>레기온과 이미지는 유지됩니다.</small><div><button class="kinojo-btn secondary" type="button" data-close>취소</button><button class="kinojo-btn" type="button" data-save disabled>연결 저장</button></div></footer>`;
   document.body.append(dialog);
@@ -18,8 +25,9 @@
   const say=message=>{$('.roster-link-message').textContent=message||'';};
   const pool=()=>[...cards.keys()].filter(id=>id!==main&&!alts.includes(id)&&!detached.has(id));
   const changed=()=>main&&(detached.size>0||[...cards.values()].some(c=>c.mainCharacterId!==main||c.isMain!==(c.characterId===main)));
-  function controls(){openButton.hidden=!allowed();dialog.querySelectorAll('input,button').forEach(b=>b.disabled=busy||saved||!allowed()||(b.dataset.characterId&&!cards.get(b.dataset.characterId)?.available));$('[data-save]').disabled=busy||saved||!allowed()||!main||pool().length>0||!changed()||[...cards.values()].some(c=>!c.available);dialog.setAttribute('aria-busy',String(busy));}
-  function clear(){generation++;cards.clear();families.clear();main=null;alts=[];positions.clear();detached.clear();requestId=null;pointer=null;busy=false;saved=false;$('.roster-link-results').replaceChildren();$('#rosterLinkQuery').value='';render();say('캐릭터를 조회해 연결된 가족을 불러오세요.');}
+  let plan=null,powers={};
+  function controls(){openButton.hidden=!allowed();dialog.querySelectorAll('input,button,select').forEach(b=>b.disabled=busy||saved||!allowed()||(b.dataset.characterId&&!cards.get(b.dataset.characterId)?.available));$('[data-save]').disabled=busy||saved||!allowed()||!main||pool().length>0||!changed()||[...cards.values()].some(c=>!c.available);dialog.setAttribute('aria-busy',String(busy));}
+  function clear(){plan=null;powers={};generation++;cards.clear();families.clear();main=null;alts=[];positions.clear();detached.clear();requestId=null;pointer=null;busy=false;saved=false;$('.roster-link-results').replaceChildren();$('#rosterLinkQuery').value='';render();say('캐릭터를 조회해 연결된 가족을 불러오세요.');}
   function close(){if(busy)return;confirmDialog.close();dialog.close();clear();openButton.focus();}
   dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
   dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
@@ -45,13 +53,14 @@
   };
   async function load(characterId){
     if(busy||saved||!allowed())return;const token=++generation;busy=true;controls();
-    try{const {family}=await call('family-load',{characterId:String(characterId)});if(token!==generation||!dialog.open)return;
+    try{const response=await call('family-load',{characterId:String(characterId)});if(token!==generation||!dialog.open)return;
+      const {family}=response;
       if(!family||!Array.isArray(family.items))throw new Error('가족 정보를 확인하지 못했습니다.');
       if(families.has(family.rootId)){if(families.get(family.rootId).revision!==family.revision)throw new Error('가족 관계가 변경되었습니다. 닫은 뒤 다시 불러와 주세요.');say('이미 불러온 가족입니다.');return;}
       if(family.items.some(c=>cards.has(c.characterId)))throw new Error('불러온 가족의 관계가 변경되었습니다. 닫은 뒤 다시 불러와 주세요.');
       if(cards.size+family.items.length>100)throw new Error('한 번에 100명까지 연결할 수 있습니다.');
       const first=cards.size===0;families.set(family.rootId,{rootId:family.rootId,revision:family.revision});family.items.forEach(c=>cards.set(c.characterId,c));
-      if(first){main=family.items.find(c=>c.characterId===family.rootId&&c.isMain)?.characterId||null;alts=family.items.filter(c=>c.characterId!==main).map(c=>c.characterId);}
+      if(first){plan=response.plan||null;powers=response.powers||{};main=family.items.find(c=>c.characterId===family.rootId&&c.isMain)?.characterId||null;alts=family.items.filter(c=>c.characterId!==main).map(c=>c.characterId);}
       requestId=null;$('.roster-link-results').replaceChildren();render();say('카드를 끌어 본캐·부캐 영역에 배치하세요.');
     }catch(error){if(token===generation)say(messageFor(error));}finally{if(token===generation){busy=false;controls();}}
   }
@@ -68,8 +77,46 @@
   }
   function render(){
     const fill=(el,ids,text)=>{el.replaceChildren();if(ids.length)ids.forEach(id=>el.append(card(id)));else{const hint=document.createElement('span');hint.className='roster-link-empty';hint.textContent=text;el.append(hint);}};
-    fill(poolZone,[...pool(),...detached],'배치를 해제할 카드는 이곳으로 옮기세요.');fill($('.roster-link-main-cards'),main?[main]:[],'본캐 카드를 놓으세요.');fill($('.roster-link-alt-cards'),alts,'부캐 카드를 자유롭게 놓으세요.');$('.roster-link-alts h3 span').textContent=alts.length?alts.length+'명':'';controls();layout();
+    fill(poolZone,[...pool(),...detached],'배치를 해제할 카드는 이곳으로 옮기세요.');fill($('.roster-link-main-cards'),main?[main]:[],'본캐 카드를 놓으세요.');fill($('.roster-link-alt-cards'),alts,'부캐 카드를 자유롭게 놓으세요.');$('.roster-link-alts h3 span').textContent=alts.length?alts.length+'명':'';renderSwitch();controls();layout();
   }
+  const switchBox=$('.roster-switch'),candidate=$('#rosterSuccessor');
+  function renderSwitch(){
+    switchBox.hidden=!main||!alts.length||families.size!==1||!!changed()||!!pool().length;
+    if(switchBox.hidden)return;
+    const selected=plan?.target||candidate.value;
+    candidate.replaceChildren(...alts.map(id=>new Option(cards.get(id).name+' ['+cards.get(id).serverName+']',id)));
+    if(alts.includes(selected))candidate.value=selected;
+    $('[data-plan]').textContent=plan?'예약 취소':'자동 교체 예약';
+    describeSwitch();
+  }
+  function describeSwitch(){
+    const id=candidate.value;
+    const label=k=>cards.get(k).name+' '+(powers[k]>0?(powers[k]/1000).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1}):'미집계');
+    const status=plan?'예약 중 · '+(cards.get(plan.target)?.name||'연결 변경')+' · ':'';
+    switchBox.querySelector('small').textContent=status+'PVE '+label(main)+' → '+label(id)+' · 정기 갱신 후 부캐가 앞서면 한 번만 자동 교체합니다. 연결을 변경하면 예약이 취소됩니다.';
+  }
+  candidate.onchange=describeSwitch;
+  $('[data-promote]').onclick=()=>{
+    if(busy||saved||switchBox.hidden||!allowed())return;
+    const id=candidate.value;
+    if(!confirm(cards.get(id).name+'을(를) 본캐로 교체할까요? 기존 본캐와 나머지 부캐는 새 본캐에 연결됩니다.'+(plan?' 기존 예약은 취소됩니다.':'')))return;
+    place(id,'main');
+    $('[data-save]').click();
+  };
+  $('[data-plan]').onclick=async()=>{
+    if(busy||saved||switchBox.hidden||!allowed())return;
+    const targetId=plan?.target||candidate.value,mode=plan?'cancel':'reserve';
+    if(!confirm((cards.get(targetId)?.name||'기존 후보')+' 본캐 교체를 '+(plan?'취소':'예약')+'할까요?'))return;
+    const token=++generation;busy=true;controls();
+    try{
+      const result=await call('family-plan',{mode,characterId:main,revision:families.get(main).revision,
+        ...(plan?{planId:plan.id}:{targetId})});
+      if(token!==generation)return;
+      plan=result.plan;powers=result.powers;renderSwitch();
+      say(plan?'자동 교체를 예약했습니다.':'예약을 취소했습니다.');
+    }catch(error){if(token===generation)say(messageFor(error));}
+    finally{if(token===generation){busy=false;controls();}}
+  };
   function layout(){const zone=$('.roster-link-alt-cards'),columns=Math.max(1,Math.floor((zone.clientWidth-16)/170));const required=52+Math.ceil(alts.length/columns)*70;board.style.setProperty('--roster-link-extra',Math.max(0,required-220)+'px');alts.forEach((id,i)=>{const el=zone.querySelector('[data-character-id="'+id+'"]');const p=positions.get(id)||{x:16+(i%columns)*170,y:46+Math.floor(i/columns)*70};p.x=Math.max(6,Math.min(p.x,zone.clientWidth-el.offsetWidth-6));p.y=Math.max(36,Math.min(p.y,zone.clientHeight-el.offsetHeight-6));positions.set(id,p);el.style.left=p.x+'px';el.style.top=p.y+'px';});draw();}
   function draw(){wires.replaceChildren();const source=$('.roster-link-main-cards .roster-link-card');if(!source)return;const area=board.getBoundingClientRect(),s=source.getBoundingClientRect(),mobile=matchMedia('(max-width:600px)').matches;wires.setAttribute('viewBox','0 0 '+area.width+' '+area.height);
     alts.forEach(id=>{const el=$('.roster-link-alt-cards [data-character-id="'+id+'"]');if(!el)return;const t=el.getBoundingClientRect(),x1=(mobile?s.left+s.width/2:s.right)-area.left,y1=(mobile?s.bottom:s.top+s.height/2)-area.top,x2=(mobile?t.left+t.width/2:t.left)-area.left,y2=(mobile?t.top:t.top+t.height/2)-area.top,d=Math.max(30,Math.abs(mobile?y2-y1:x2-x1)*.5);const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',mobile?`M ${x1} ${y1} C ${x1} ${y1+d}, ${x2} ${y2-d}, ${x2} ${y2}`:`M ${x1} ${y1} C ${x1+d} ${y1}, ${x2-d} ${y2}, ${x2} ${y2}`);wires.append(path);for(const[x,y]of[[x1,y1],[x2,y2]]){const port=document.createElementNS(wires.namespaceURI,'circle');port.setAttribute('cx',x);port.setAttribute('cy',y);port.setAttribute('r',3);wires.append(port);}});

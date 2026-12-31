@@ -22,6 +22,12 @@ async function invoke(body){return handler(new Request('https://fixture.invalid'
  assert.equal((await invoke(detached)).status,200);assert.deepEqual(calls.at(-1).body.p_detached,['12']);
  assert.equal((await invoke({...detached,detachedCharacterIds:[12]})).status,400);
  assert.equal((await (await invoke({action:'health'})).json()).apiVersion,'1.13');
+ const plan={action:'family-plan',mode:'reserve',characterId:'11',targetId:'12',revision:'a'.repeat(32),sessionToken};
+ assert.equal((await invoke(plan)).status,200);
+ assert.equal(calls.at(-1).name,'kinojo_roster_main_plan');
+ assert.equal((await invoke({...plan,mode:'load'})).status,400);
+ assert.equal((await invoke({...plan,mode:'cancel'})).status,400);
+ manager=false;assert.equal((await invoke(plan)).status,403);manager=true;
  dbFailed=true;const failed=await invoke({action:'family-save',sessionToken,requestId:'fixture-request-478',mainCharacterId:'11',altCharacterIds:['12'],expectedFamilies:[{rootId:'11',revision:'a'.repeat(32)}]});assert.equal(failed.status,500);const failure=await failed.json();assert.equal(failure.code,'FAMILY_SERVER_ERROR');assert(failure.message.includes('본캐·부캐 연결'));assert(!failure.message.includes('캐릭터 추가'));
  console.log('roster family Edge auth/validation/routing: PASS');
 })().catch(e=>{console.error(e);process.exitCode=1;});
