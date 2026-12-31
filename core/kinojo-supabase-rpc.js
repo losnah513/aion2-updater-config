@@ -98,8 +98,24 @@
     'kinojo_web_get_my_hof_ranking_v329','kinojo_web_get_hof_family_rankings_v541',
     'kinojo_web_get_my_sanctuary_topbar','kinojo_web_notification_summary_v316'
   ]);
+  // Identical public projections share the same deadline and one retry.
+  // Consumers with their own cancellation or options retain independent transport.
+  const publicReads=new Set(['kinojo_web_get_legion_ranking','kinojo_web_get_hof_display_v301',
+    'kinojo_web_get_hof_family_rankings_v541','kinojo_web_get_sanctuary_master']);
+  const pending=new Map();
   async function rpc(fn, params, options){
     if(window.KinojoMembership?.protectedPage) await window.KinojoMembership.requireMember();
+    if(!publicReads.has(fn)||options!=null)return requestRpc(fn,params,options);
+    const key=JSON.stringify([fn,params,currentServerSessionToken()]);
+    let task=pending.get(key);
+    if(!task){
+      task=requestRpc(fn,params,options).finally(()=>pending.delete(key));
+      pending.set(key,task);
+    }
+    const result=await task;
+    return result==null?result:JSON.parse(JSON.stringify(result));
+  }
+  async function requestRpc(fn, params, options){
     // Hall previews and pagination use an explicit 15s budget, shared by both attempts.
     const family=fn==='kinojo_web_get_hof_family_rankings_v541';
     const budget=options?.timeoutMs??30000;

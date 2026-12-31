@@ -168,6 +168,84 @@ function isCover(data: Uint8Array<ArrayBuffer>) {
   return width > 0 && (!canvasWidth || (canvasWidth === width && canvasHeight === height));
 }
 
+// Public GETs only. Never pool a Response stream, session, playback or write.
+// Keep no settled result, so realtime refreshes see the current publication.
+const publicReads = new Map<string, Promise<unknown>>();
+function sharePublic<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const existing = publicReads.get(key);
+  if (existing) return existing as Promise<T>;
+  if (publicReads.size >= 32) return read();
+  const result = read().finally(() => {
+    if (publicReads.get(key) === result) publicReads.delete(key);
+  });
+  publicReads.set(key, result);
+  return result;
+}
+
+// Only verified objects from the 2026-12-30 copy. Slots can be reused, so pin the instrumental revision.
+const verifiedAudio = new Map(Object.entries({
+  "9af878e9-f35d-43af-8910-428860c82fff.mp3": "",
+  "84b2d7bf-e875-4691-9ae9-871be8730fcf.mp3": "",
+  "a913aab3-1e68-41a7-9c87-fa78964b6e8f.mp3": "",
+  "084c05ac-d026-4c4a-a64d-1a5083ab6dc9.mp3": "",
+  "0b728b85-838f-4f2a-a687-6a71f55b5607.mp3": "",
+  "ec692da3-d3d4-4bf5-adc2-80befe2c4ad7.mp3": "",
+  "3471740c-2e2c-47bb-8a8b-c8fb29ae0818.mp3": "",
+  "67875b20-e05d-4ecf-b278-5ebe7b0a0e0d.mp3": "",
+  "25a564aa-39ef-4ef6-b3f9-6a8911917199.mp3": "",
+  "522953d5-2192-40bd-97c9-5c3402132b4f.mp3": "",
+  "b9ca6317-77b9-4011-b7ce-ff533fe56d76.mp3": "",
+  "49d43d10-aad4-4011-967e-32f987c5da7f.mp3": "",
+  "7497bb2a-23d0-4012-953d-029f4605fa80.mp3": "",
+  "7497bb2a-23d0-4012-953d-029f4605fa80.inst-1": "e5317fdf-942c-4be7-a339-a70543ea042d",
+  "2867cc6c-9c15-419e-b18c-eb21f5655883.mp3": "",
+  "2867cc6c-9c15-419e-b18c-eb21f5655883.inst-1": "1c1ff52a-064d-4556-bdc2-dd4188373456",
+  "ae9d05d3-8d68-4e13-9a82-6509e8269c82.mp3": "",
+  "ae9d05d3-8d68-4e13-9a82-6509e8269c82.inst-1": "51d949ae-347f-413f-993e-b36a611197e9",
+  "63e59aad-8fd1-4353-853a-cca51bfa272f.mp3": "",
+  "63e59aad-8fd1-4353-853a-cca51bfa272f.inst-1": "6a5b0a64-cd56-45e5-9e1c-c920f18b76d4",
+  "78658e57-95a2-40a7-9e6b-1e3dc5505763.mp3": "",
+  "78658e57-95a2-40a7-9e6b-1e3dc5505763.inst-1": "230c7437-3945-4f9b-b41e-d27148491b93",
+  "c83f6013-dc06-4407-a952-aca870f97eb3.mp3": "",
+  "c83f6013-dc06-4407-a952-aca870f97eb3.inst-1": "8ca09e3b-6e24-4e67-a32e-bb6196709120",
+  "4f87dd14-ab75-48a4-b295-96853dec1347.mp3": "",
+  "4f87dd14-ab75-48a4-b295-96853dec1347.inst-1": "b5162c08-244d-40ac-8cd4-52ef3738df38"
+}));
+const signedAudio = new Map<string, { url: string; until: number }>();
+type Song = { id: string; extension: string; instSlot?: number; instVersion?: string };
+async function playbackLinks(songs: Song[]) {
+  const env = (name: string) => Deno.env.get(name)?.trim() || "";
+  const endpoint = env("R2_ENDPOINT").replace(/\/+$/, "");
+  const accessKeyId = env("R2_PLAYBACK_ACCESS_KEY_ID");
+  const secretAccessKey = env("R2_PLAYBACK_SECRET_ACCESS_KEY");
+  if (!accessKeyId || !secretAccessKey || !/^https:\/\/[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(endpoint)) return;
+  const { AwsClient } = await import("npm:aws4fetch@1.0.20");
+  const client = new AwsClient({ accessKeyId, secretAccessKey, region: "auto", service: "s3" });
+  const keys = new Set<string>();
+  for (const song of songs) {
+    const original = song.id + "." + song.extension;
+    const inst = song.id + ".inst-" + song.instSlot;
+    if (verifiedAudio.get(original) === "") keys.add(original);
+    if (song.instVersion && verifiedAudio.get(inst) === song.instVersion) keys.add(inst);
+  }
+  const now = Date.now();
+  const urls: Record<string, string> = {};
+  let ttl = 5400;
+  await Promise.all([...keys].map(async name => {
+    let link = signedAudio.get(name);
+    if (!link || link.until < now + 3600000) {
+      const request = await client.sign(endpoint + "/kinojo-music/" + name + "?X-Amz-Expires=7200", {
+        aws: { signQuery: true },
+      });
+      link = { url: request.url, until: now + 7200000 };
+      signedAudio.set(name, link);
+    }
+    ttl = Math.min(ttl, Math.floor((link.until - now) / 1000) - 900);
+    urls[name] = link.url;
+  }));
+  return { urls, ttl };
+}
+
 Deno.serve(async (request: Request) => {
   try {
     const origin = request.headers.get("origin");
@@ -230,14 +308,18 @@ Deno.serve(async (request: Request) => {
         for (let i = 0; i < data.length; i += 8192) binary += String.fromCharCode(...data.subarray(i, i + 8192));
         image = btoa(binary);
       }
-      const response = await fetch(base + "/rest/v1/rpc/kinojo_home_bgm_covers_v1", {
-        method: "POST", signal: AbortSignal.timeout(8000),
-        headers: { ...service, "content-type": "application/json" },
-        body: JSON.stringify({ p_action: catalog ? "catalog" : saving ? "save" : "get",
-          p_id: id, p_version: version, p_session_token: saving ? session : null, p_image: image }),
-      });
-      if (!response.ok) throw new BgmError("SERVER_ERROR", 502);
-      const result = await response.json();
+      const readCover = async () => {
+        const response = await fetch(base + "/rest/v1/rpc/kinojo_home_bgm_covers_v1", {
+          method: "POST", signal: AbortSignal.timeout(8000),
+          headers: { ...service, "content-type": "application/json" },
+          body: JSON.stringify({ p_action: catalog ? "catalog" : saving ? "save" : "get",
+            p_id: id, p_version: version, p_session_token: saving ? session : null, p_image: image }),
+        });
+        if (!response.ok) throw new BgmError("SERVER_ERROR", 502);
+        return await response.json();
+      };
+      const result = saving ? await readCover() :
+        await sharePublic(catalog ? "catalog" : "cover:" + id + ":" + version, readCover);
       if (!result.ok) throw new BgmError(result.code, result.code === "ADMIN_ACCESS_REQUIRED" ? 403 : 404);
       if (catalog || saving) return reply(request, result);
       return new Response(Uint8Array.from(atob(result.image), value => value.charCodeAt(0)), {
@@ -260,7 +342,15 @@ Deno.serve(async (request: Request) => {
       if (!result.ok) throw new BgmError(result.code, result.code === "TRACK_UNAVAILABLE" ? 404 : 400);
       return reply(request, result);
     }
-    if (request.method === "GET" && action === "playlist") return reply(request, await rpc("playlist"));
+    if (request.method === "GET" && action === "playlist") {
+      const list = await sharePublic("playlist", () => rpc("playlist"));
+      if (request.headers.get("accept") === "application/vnd.kinojo.playback+json") {
+        // Keep the normal playlist available during a key rotation or signer failure.
+        const playback = await playbackLinks(list.library || list.tracks).catch(() => undefined);
+        return reply(request, { ...list, playback });
+      }
+      return reply(request, list);
+    }
     if (request.method === "POST" && action === "record-play") {
       if (!origin || !origins.has(origin)) return reply(request, { ok: false }, 403);
       const id = params.get("id") || "";

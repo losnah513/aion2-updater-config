@@ -1031,9 +1031,12 @@ SOFTWARE.
       }
     }
   }
+  // Keep temporary signatures out of stored preferences, history and song comparisons.
+  let playback = null, sourceAttempt = null;
   function select(i, position = 0, sameTrack = false) {
     if (sameTrack) stopPlaySample();
     else resetPlayCount();
+    sourceAttempt = null;
     resumePosition = position;
     generation++;
     resetLyrics();
@@ -1090,7 +1093,20 @@ SOFTWARE.
     const attempt = ++generation;
     play.removeAttribute('aria-description');
     status.textContent = '';
-    if (!audio.getAttribute('src') || audio.error) audio.src = vocalsOn ? track.url : track.instUrl;
+    if (!audio.getAttribute('src') || audio.error) {
+      const original = vocalsOn ? track.url : track.instUrl;
+      const name = original.split('/').pop().split('?')[0];
+      const url = playback?.until > Date.now() && playback.urls[name];
+      sourceAttempt = url ? { url, original, automatic, attempt, position: resumePosition } : null;
+      audio.src = url || original;
+      if (playback && playback.until <= Date.now()) {
+        playback = null;
+        void refreshLibrary();
+      }
+    } else if (sourceAttempt) {
+      sourceAttempt.attempt = attempt;
+      sourceAttempt.automatic = automatic;
+    }
     try {
       await audio.play();
       if (attempt === generation) {
@@ -1099,6 +1115,7 @@ SOFTWARE.
       }
     } catch (error) {
       if (attempt !== generation) return;
+      if (audio.error && recoverPlayback()) return;
       if (automatic && autoPending && error?.name === 'NotAllowedError') {
         // A blocked autoplay attempt is a normal idle state, not a status row.
         play.setAttribute('aria-description', '화면을 누르면 BGM 재생을 시작합니다.');
@@ -1110,6 +1127,15 @@ SOFTWARE.
       }
     }
     button();
+  }
+  function recoverPlayback() {
+    const source = sourceAttempt;
+    if (!source || source.attempt !== generation || audio.getAttribute('src') !== source.url) return false;
+    sourceAttempt = null;
+    resumePosition = audio.currentTime || resumePosition || source.position;
+    audio.src = source.original;
+    void start(source.automatic);
+    return true;
   }
   function rememberBack(track) {
     if (track) backTracks.push(track);
@@ -1332,6 +1358,10 @@ SOFTWARE.
   }
 
   function readSongs(result) {
+    const signed = result.playback;
+    playback = signed?.urls && signed.ttl > 0
+      ? { urls: signed.urls, until: Date.now() + signed.ttl * 1000 }
+      : null;
     return (result.library || result.tracks)
       .filter(
         (t) =>
@@ -1624,7 +1654,7 @@ SOFTWARE.
       if (e?.message === 'playlist-denied') throw e;
     }
     const response = await fetch(config.url + '/functions/v1/kinojo-home-bgm?action=playlist', {
-      headers: client.headers(config),
+      headers: { ...client.headers(config), Accept: 'application/vnd.kinojo.playback+json' },
       signal: AbortSignal.timeout(12000),
       cache: 'no-store',
     });
@@ -1883,6 +1913,7 @@ SOFTWARE.
     } else advance(true);
   });
   audio.addEventListener('error', () => {
+    if (!audio.error || recoverPlayback()) return;
     if (audio.getAttribute('src'))
       status.textContent = '음원을 불러오지 못했습니다. 재생 또는 다음 곡을 눌러 주세요.';
   });

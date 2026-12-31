@@ -332,8 +332,9 @@ def without_web_first_paint(path, current):
 # Keep browser-only polling and retry changes out of the signed WebView.
 # Pin only the affected blobs so unrelated later edits still merge.
 WEB_READ_BLOBS = {
-    "core/kinojo-supabase-features.js": "f6d98de9c892da17dedcbf62c5803b08c5b2d097",
-    "core/kinojo-supabase-rpc.js": "36a78a7eb3a1e419e1f0ec539bad44b641451cb9",
+    "core/kinojo-auth-service.js": "3c2e8edaa22340ff05dcc9a38f78e8d7801d9add",
+    "core/kinojo-supabase-features.js": "312dd2b612eabaad4e105184b77c8f6cb5d64813",
+    "core/kinojo-supabase-rpc.js": "49756e1a7200d94fe07e75c03b0af8130e9f7946",
     "sanctuary-management/js/sanctuary-management.js": "0a254f25a6e28f211bf08373cfeb4acaad133596",
     "ui/kinojo-banner-runtime.js": "b67d650592b0eaf3241c0b5aa588e3b63df20a7a",
 }

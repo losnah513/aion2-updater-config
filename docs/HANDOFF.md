@@ -1,3 +1,10 @@
+## 웹 BGM 재생 경로 · 2026-12-30
+
+- https://github.com/losnah513/aion2-updater-config · 기준 main c4a083d38c839074761e72cc4726fdc5b03d4b29 · feat/kinojo-r2-web-playback-261230 · 웹 26123039. 메뉴·가사·UI·관리자 업로드·DB 변경 없음.
+- kinojo-home-bgm의 공개 목록에서 전용 Accept 요청에만 R2 읽기 전용 키로 2시간 GET 주소를 발급한다. 검증한 19곡과 반주 7개만 허용하며 반주 슬롯과 버전이 모두 일치해야 한다. 서명은 서버와 플레이어 메모리에서만 사용한다. 주소나 키는 로그와 증거에 남기지 않는다.
+- 적용 순서: 함수 배포와 서명 검증 후 웹 전환. 복구는 웹을 이전 버전으로 돌린 뒤 필요하면 함수도 위 기준으로 복구한다. 기존 Supabase 파일 유지. 신규 곡·교체 반주·서명 실패는 Supabase로 재생한다. 새 파일은 별도 복사 및 검증 후 목록을 확장한다. 기존 앱 내장 플레이어는 이번 전환 대상에서 제외한다.
+- 검증: node --test tests/home-bgm-server.test.cjs tests/bgm-library-db.test.cjs tests/home-bgm-ui.test.cjs tests/bgm-library.test.cjs (Playwright Chromium 및 PGlite 필요). 운영 전용 계정과 실기기 검증은 별도 기록. [작업 기준](https://drive.google.com/file/d/1TkWRGDdaikUS9RGJyXWWl3jQXH0-PS-e/view)
+
 ## 웹 BGM 곡 목록 하단 · 2026-12-30
 
 - 웹 26123038. 하단 페이지 이동 버튼과 범위 표시 및 관련 계산을 제거했다. 우측 결과 재생, 휠·터치 스크롤과 키보드 방향키 탐색은 유지한다.
@@ -1555,3 +1562,7 @@ Implementation, deployment order, compatibility and non-destructive feature roll
 2026-12-28 · Android 1.5.9 (51), PWA 1.0.61 후보. 앱 도구 제목과 배너, 본문 경계 통합. 웹 변경 시 python3 -B .github/android51/pwa.py 로 공유 부분 재생성 후 해시 검증. APK는 1.5.8 기준 고정 빌드. 실기기 검증 별도.
 
 2026-12-28 · Android 1.6.0 (52), PWA 1.0.62. 조회창·닫기·시간표 공통 규격 통합. 앱 데이터·인증·계산 및 별빛 엔진 유지. .github/android52/pwa.py로 앱 공통 코드를 재생성하고 Android는 서명된 1.5.9를 기준으로 빌드한다.
+
+## 2026-12-30 · 운영 DB 부하 보호
+
+기준 bf6e6e1924b4d7d12d42b9fbcee83cc41b545f2d. AGENTS.md의 운영 DB 부하 보호 절차로 검수한다. node tests/production-budget.test.cjs, node tests/header-load.test.cjs, node tests/web-shell-auth-contract.test.js, node tests/character-refresh-release-manifest.test.cjs, PGlite 0.5.8 환경의 node tests/retry-budget.test.cjs로 확인한다. DB 변경은 20261230055500_kinojo_bound_retry_candidates.sql 한 쌍이며 원복 시 supabase/rollbacks의 동명 파일을 사용한다. 기존 전투력 재시도 조건이 바뀌면 kj_needs_sync 사전 조건과 함께 재검토한다. Edge 원복 기준은 동일 기준 SHA의 kinojo-home-bgm 단일 index.ts다. Git 반영과 DB·Edge 운영 배포를 별도로 확인한다.
