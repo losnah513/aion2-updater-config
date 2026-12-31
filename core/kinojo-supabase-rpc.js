@@ -76,13 +76,70 @@
   // Consumers with their own cancellation or options retain independent transport.
   const publicReads=new Set(['kinojo_web_get_legion_ranking','kinojo_web_get_hof_display_v301',
     'kinojo_web_get_hof_family_rankings_v541','kinojo_web_get_sanctuary_master']);
+  // These exact projections contain only public information. Never derive a
+  // persistent key from arbitrary RPC parameters, headers or a user session.
+  function projection(fn,params){
+    if(!params||typeof params!=='object'||Array.isArray(params))return;
+    const keys=Object.keys(params);
+    if(!keys.length){
+      if(fn==='kinojo_web_get_sanctuary_master')return {ttl:60000,valid:d=>Array.isArray(d.items)};
+      if(fn==='kinojo_public_visit_summary_266')return {ttl:30000,valid:d=>
+        d.stats?.date===new Date(Date.now()+32400000).toISOString().slice(0,10) &&
+        Number.isFinite(d.stats.totalVisits)};
+    }
+    if(fn==='kinojo_web_event_notice_groups'&&keys.length===1&&keys[0]==='p_limit'&&params.p_limit===10)
+      return {ttl:15000,valid:d=>Array.isArray(d.groups)};
+  }
+
+  async function publicSnapshot(fn,params,rule){
+    const cfg=await ensureConfig();
+    const key='kj:public:1:'+cfg.url+':'+fn;
+    function cached(){
+      try{
+        const row=JSON.parse(window.localStorage.getItem(key));
+        const age=Date.now()-row.at;
+        if(age>=0&&age<rule.ttl&&row.data?.ok===true&&rule.valid(row.data))return row.data;
+      }catch(_error){/* Storage disabled or invalid. */}
+    }
+    async function load(){
+      const hit=cached();
+      if(hit)return hit;
+      const at=Date.now();
+      const data=await requestRpc(fn,params);
+      if(data?.ok===true&&rule.valid(data)&&Date.now()-at<rule.ttl){
+        try{
+          const value=JSON.stringify({at,data});
+          if(value.length<=131072)window.localStorage.setItem(key,value);
+        }catch(_error){/* Storage quota must not affect the response. */}
+      }
+      return data;
+    }
+    const hit=cached();
+    if(hit)return hit;
+    // Bound lock acquisition only. A rejected RPC must never trigger an
+    // additional network request in the storage/lock fallback.
+    let started=false;
+    try{
+      if(window.navigator?.locks?.request&&typeof AbortSignal?.timeout==='function'){
+        return await window.navigator.locks.request(key,{signal:AbortSignal.timeout(1500)},()=>{
+          started=true;
+          return load();
+        });
+      }
+    }catch(error){if(started)throw error}
+    return load();
+  }
+
   const pending=new Map();
   async function rpc(fn, params, options){
-    if(!publicReads.has(fn)||options!=null)return requestRpc(fn,params,options);
+    if(options!=null)return requestRpc(fn,params,options);
+    const rule=projection(fn,params);
+    if(!rule&&!publicReads.has(fn))return requestRpc(fn,params);
     const key=JSON.stringify([fn,params]);
     let task=pending.get(key);
     if(!task){
-      task=requestRpc(fn,params,options).finally(()=>pending.delete(key));
+      const admin=/\/admin(?:\/|$)/.test(window.location?.pathname||'');
+      task=(rule&&!admin?publicSnapshot(fn,{...params},rule):requestRpc(fn,params)).finally(()=>pending.delete(key));
       pending.set(key,task);
     }
     const result=await task;

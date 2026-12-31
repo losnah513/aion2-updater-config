@@ -297,20 +297,36 @@
     host.appendChild(item);requestAnimationFrame(()=>item.classList.add('show'));setTimeout(()=>{item.classList.remove('show');setTimeout(()=>item.remove(),260)},9000);
   }
   async function loadCommonNotificationSummary_(info,{notify=true}={}){
+    if(document.hidden)return;
     const credential=commonSessionCredential_();const badge=q('#kinojoAdminPendingBadge');
     if(!credential||!window.KinojoApi?.getAction){if(badge)badge.hidden=true;return;}
     const seq=++commonNotificationSeq;
     try{
-      const summary=await window.KinojoApi.getAction('notificationSummary',{});if(seq!==commonNotificationSeq)return;
+      const summary=await window.KinojoApi.getAction('notificationSummary',{});if(seq!==commonNotificationSeq||credential!==commonSessionCredential_())return;
       const total=Math.max(0,Number(summary?.totalCount||0));if(badge){badge.textContent=total>99?'99+':String(total);badge.hidden=total<1;}
       if(notify&&summary?.supportRequestCount>0)renderCommonNotificationToast_(summary,info);
       if(notify&&summary?.sanctuaryRecruitmentCount>0)renderRecruitmentNotificationToast_(summary,info);
     }catch(_err){if(seq===commonNotificationSeq&&badge)badge.hidden=true;}
   }
-  function scheduleCommonNotifications_(info){
-    if(commonNotificationTimer)clearInterval(commonNotificationTimer);
-    setTimeout(()=>loadCommonNotificationSummary_(info,{notify:true}),420);
-    commonNotificationTimer=setInterval(()=>{if(document.visibilityState==='visible')loadCommonNotificationSummary_(info,{notify:true})},30000);
+  function scheduleCommonNotifications_(info,delay=420){
+    clearTimeout(commonNotificationTimer);
+    commonNotificationTimer=0;
+    ++commonNotificationSeq;
+    if(document.hidden)return;
+    // One timer across boot, session changes and foreground resumes.
+    // A slow previous request cannot queue additional polls.
+    const poll=async()=>{
+      if(document.hidden)return;
+      const timer=commonNotificationTimer;
+      const started=Date.now();
+      try{await loadCommonNotificationSummary_(info,{notify:true})}
+      finally{
+        if(timer===commonNotificationTimer&&!document.hidden){
+          commonNotificationTimer=setTimeout(poll,Math.max(1000,30000-(Date.now()-started)));
+        }
+      }
+    };
+    commonNotificationTimer=setTimeout(poll,delay);
   }
   function pageTimeId(info){
     if(info.key==='sanctuary')return 'syncChip';
@@ -501,7 +517,7 @@
     setTimeout(()=>loadSanctuaryAlert_(info,0),220);
     scheduleCommonNotifications_(info);
     window.addEventListener('kinojo:auth-changed',()=>{syncAuthRequiredUi_();setTimeout(()=>loadSanctuaryAlert_(info,0),20);scheduleCommonNotifications_(info);});
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadCommonNotificationSummary_(info,{notify:true})});
+    document.addEventListener('visibilitychange',()=>scheduleCommonNotifications_(info,100));
     // The shared header can execute before the page's RPC client is ready.
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>loadCommonVisits(info),{once:true});
     else setTimeout(()=>loadCommonVisits(info),40);

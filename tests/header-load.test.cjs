@@ -99,3 +99,89 @@ test('concurrent ranking reads share retry, but not filters or caller cancellati
   await Promise.all([read(1),read(2),read(1,{signal:{aborted:false}})]);
   assert.equal(calls.length,5);
 });
+
+function publicFixture(){
+  let now=Date.parse('2026-12-30T14:59:59Z'),calls=0,fail=false;
+  const data=new Map(),locks=new Map();
+  const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const navigator={locks:{request(k,opts,read){
+    const next=(locks.get(k)||Promise.resolve()).then(read);
+    locks.set(k,next.catch(()=>{}));
+    return next;
+  }}};
+  function tab(pathname='/',localStorage=storage){
+    const window={localStorage,navigator,location:{pathname},KinojoSupabaseClientCore:{
+      ensureConfig:async()=>({url:'https://example.invalid'}),headers:()=>({}),
+      fetchText:async()=>{
+        calls++;
+        if(fail)throw Error('offline');
+        const stats={totalVisits:calls,date:new Date(now+32400000).toISOString().slice(0,10)};
+        return {res:{ok:true},text:JSON.stringify({ok:true,items:[calls],groups:[],stats})};
+      }
+    }};
+    vm.runInNewContext(fs.readFileSync('core/kinojo-supabase-rpc.js','utf8'),
+      {window,AbortSignal,Date:class extends Date{static now(){return now}}});
+    return window.KinojoSupabaseRpcCore.rpc;
+  }
+  return {tab,data,calls:()=>calls,tick:ms=>now+=ms,fail:value=>fail=value};
+}
+const master='kinojo_web_get_sanctuary_master',visit='kinojo_public_visit_summary_266',events='kinojo_web_event_notice_groups';
+test('public reads only join exact presets, return copies and expire independently',async()=>{
+  const f=publicFixture(),rpc=f.tab();
+  const group=()=>rpc(events,{p_limit:10});
+  const values=await Promise.all(Array.from({length:10},()=>rpc(master,{})));
+  values[0].items.pop();
+  assert.equal(values[1].items.length,1);
+  await group();await rpc(visit,{});await rpc(visit,{});
+  assert.equal(f.calls(),3);
+  f.tick(1000);await rpc(visit,{});assert.equal(f.calls(),4,'KST midnight');
+  f.tick(14000);await group();await rpc(master,{});assert.equal(f.calls(),5);
+  f.tick(16000);await rpc(visit,{});assert.equal(f.calls(),6);
+  f.tick(29000);await rpc(master,{});assert.equal(f.calls(),7);
+  f.tick(-1000);await rpc(master,{});assert.equal(f.calls(),8);
+});
+test('separate browser contexts do not share, same-origin tabs share under a lock',async()=>{
+  for(const count of [10,50,100]){
+    const f=publicFixture();
+    await Promise.all(Array.from({length:count},()=>f.tab()(master,{})));
+    assert.equal(f.calls(),1);
+    const isolated=Array.from({length:count},()=>publicFixture());
+    await Promise.all(isolated.map(o=>o.tab()(master,{})));
+    assert.equal(isolated.reduce((n,o)=>n+o.calls(),0),count);
+  }
+});
+test('no persistent reuse for writes, notification, session, options, other arguments or admin',async()=>{
+  const f=publicFixture(),rpc=f.tab(),admin=f.tab('/m/admin/index.html');
+  for(let i=0;i<2;i++){
+    await rpc(events,{p_limit:5});await rpc(master,{extra:true});
+    await rpc(visit,{},{});await admin(master,{});
+    await rpc('kinojo_web_notification_summary_v316',{});
+    await rpc('kinojo_log_page_view',{});
+  }
+  assert.equal(f.calls(),12);assert.equal(f.data.size,0);
+});
+test('cache corruption, disabled storage and upstream failure do not duplicate a request',async()=>{
+  const f=publicFixture(),rpc=f.tab();
+  await rpc(master,{});f.data.set([...f.data.keys()][0],'{');
+  f.fail(true);await assert.rejects(rpc(master,{}),/offline/);assert.equal(f.calls(),2);
+  f.fail(false);await rpc(master,{});assert.equal(f.calls(),3);
+  const deny=()=>{throw Error('denied')};
+  const locked=f.tab('/',{getItem:deny,setItem:deny});
+  await locked(master,{});await locked(master,{});assert.equal(f.calls(),5);
+});
+test('only one visible poll survives overlapping boot, session changes and a slow response',async()=>{
+  const source=fs.readFileSync('ui/kinojo-common-ui.js','utf8');
+  let id=0,calls=0,finish;
+  const timers=new Map(),document={hidden:false};
+  const ctx=vm.createContext({document,commonNotificationTimer:0,commonNotificationSeq:0,
+    setTimeout:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearTimeout:n=>timers.delete(n),
+    loadCommonNotificationSummary_:()=>{calls++;return new Promise(resolve=>{finish=resolve})}});
+  vm.runInContext(source.slice(source.indexOf('  function scheduleCommonNotifications_'),source.indexOf('  function pageTimeId')),ctx);
+  const schedule=()=>ctx.scheduleCommonNotifications_({});
+  const fire=()=>{const [key,t]=[...timers][0];timers.delete(key);return t.fn()};
+  schedule();schedule();assert.equal(timers.size,1);
+  const slow=fire();assert.equal(timers.size,0);
+  document.hidden=true;schedule();finish();await slow;assert.equal(timers.size,0);
+  document.hidden=false;schedule();const resumed=fire();finish();await resumed;
+  assert.equal(calls,2);assert.equal(timers.size,1);
+});
