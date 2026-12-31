@@ -1,3 +1,9 @@
+## 관리자 BGM 이중 저장 · 2026-12-30
+- https://github.com/losnah513/aion2-updater-config · 기준 main 471ca45d475cb403a16d68c142d0b302e473903e · feat/bgm-r2-admin-upload-261230 · 웹 26123040. 관리자 수정 화면의 원곡 파일만 선택 항목으로 추가. 등록과 교체는 각각 파일별로 발행한다. 한 곡에서 여러 파일을 동시에 수정한 경우 앞서 완료된 항목은 유지된다.
+- 반영 순서: 전용 R2_UPLOAD_ACCESS_KEY_ID 및 R2_UPLOAD_SECRET_ACCESS_KEY 설치·검증, 20261230131700_bgm_r2_upload.sql 적용, kinojo-home-bgm 배포, 웹 게시. 기존 재생 키는 읽기 전용으로 유지. 이전용 토큰에 의존하지 않는다. R2 사본은 변경 불가 버전 키로 기록하고 재생 키로 읽어 대조한다. 교체는 비활성 Supabase 슬롯에 백업한 뒤 DB에서 전환한다. 모바일 구버전 내장 플레이어는 기존 원본을 계속 사용할 수 있다. 사용하지 않는 R2 버전은 자동 삭제하지 않는다.
+- 교체 전 복구 순서는 웹·함수·롤백 SQL이다. 교체 후에는 현재 재생 코드와 버전 열을 유지하고 관리자 쓰기 부분만 복구한다. 이전 파일을 덮어쓰는 롤백은 금지한다.
+- 검증 명령: node --test tests/home-bgm-server.test.cjs tests/bgm-library-db.test.cjs tests/bgm-library.test.cjs tests/home-bgm-ui.test.cjs (PGlite, Playwright Chromium). 관리자 실계정·실기기·운영 저장은 별도 확인 대상. [작업 기준](https://drive.google.com/file/d/1TkWRGDdaikUS9RGJyXWWl3jQXH0-PS-e/view)
+
 ## 웹 BGM 재생 경로 · 2026-12-30
 
 - https://github.com/losnah513/aion2-updater-config · 기준 main c4a083d38c839074761e72cc4726fdc5b03d4b29 · feat/kinojo-r2-web-playback-261230 · 웹 26123039. 메뉴·가사·UI·관리자 업로드·DB 변경 없음.

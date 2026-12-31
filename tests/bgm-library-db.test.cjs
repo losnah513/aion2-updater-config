@@ -56,6 +56,27 @@ require('node:test').test('BGM library permissions, visibility, conflict, limits
   for (const key of ['tracks','library'])
     assert.deepEqual((await rpc('playlist'))[key].map(t=>t.id),[second,id]);
   assert.deepEqual((await rpc('list')).tracks.map(t=>t.sort_order),[2,1]);
+  await db.exec('savepoint r2_test');
+  await db.exec('alter table private.kinojo_home_bgm add column inst_pending uuid, add column inst_pending_at timestamptz; create function private.kinojo_notify_bgm() returns trigger language plpgsql as $$ begin return null; end $$;');
+  const applyAudio=folder=>db.exec(require('fs').readFileSync(__dirname+'/../supabase/'+folder+'/20261230131700_bgm_r2_upload.sql','utf8'));
+  await applyAudio('migrations');
+  await applyAudio('rollbacks');
+  await applyAudio('migrations');
+  const v=crypto.randomUUID();
+  assert.equal((await rpc('reserve-audio',{id,version:v})).slot,1);
+  assert.equal((await rpc('reserve-inst',{id,version:crypto.randomUUID()})).ok,false);
+  assert.equal((await rpc('publish-audio',{id,version:crypto.randomUUID(),bytes:11,extension:'mp3'})).ok,false);
+  const song=(await rpc('publish-audio',{id,version:v,bytes:11,extension:'ogg'})).track;
+  assert.equal(song.audio_version,v);
+  assert.equal(song.audio_slot,1);
+  assert.equal(song.audio_extension,'ogg');
+  assert.equal((await rpc('playlist')).library.find(t=>t.id===id).audioVersion,v);
+  const next=crypto.randomUUID();
+  assert.equal((await rpc('reserve-audio',{id,version:next})).ok,false);
+  assert.equal((await rpc('reserve-audio',{id,expected:v,version:next})).slot,2);
+  await rpc('cancel-inst',{id,version:next});
+  assert.equal((await rpc('list')).tracks.find(t=>t.id===id).audio_version,v);
+  await db.exec('rollback to r2_test');
   await db.exec('savepoint before_manual');
   assert.equal((await rpc('reserve',{id:third,title:'new',extension:'mp3',bytes:42})).track.sort_order,3);
   await db.exec('rollback to before_manual; update private.kinojo_home_bgm set sort_order=2');

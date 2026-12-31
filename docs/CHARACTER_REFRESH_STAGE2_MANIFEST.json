@@ -132,7 +132,7 @@
     },
     {
       "path": "core/kinojo-supabase-features.js",
-      "sha256": "4b51f82a296aa96cc8206ca40d84fa070151166aa69771f07b25941fda6d8854"
+      "sha256": "1732e627a80df1657b2498e03828a4d599f11b1eb0c12a34f140185c1ef393f7"
     },
     {
       "path": "admin/js/admin-characters.js",
@@ -148,15 +148,15 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "33ec58038f696f7003cc2f25ca82f41d425cb41777591e09286e2a3ef397a7eb"
+      "sha256": "33943696864a7ce721e9b10e58ee6796c2d3cf29314d64d6fb702f11d00bfd38"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "84ca107f020f05266b2c8977c1a961b2b1129f6bd43ed947e772115002eae492"
+      "sha256": "ca123890c09df73c705445546c8b0ec2b269a47ab3709df2942a744427b8be39"
     },
     {
       "path": "supabase/config.toml",
-      "sha256": "9e764b98824e6bf35b870b35e9bcfc7f48e6c42343b8257c05bcedf0fcd78dbb"
+      "sha256": "e00f911c7deef4ccc68e64db8e6250c14635eb21c8062012fedf046a549a6c4b"
     },
     {
       "path": "supabase/migrations/20260909082438_character_activity_lifecycle.sql",
@@ -576,6 +576,38 @@
       "previousSha256": "6ab3c6f6b076ad9b3c0a1b4dd3c42b40363843e24d680546263cc22e6b65df80",
       "sha256": "84ca107f020f05266b2c8977c1a961b2b1129f6bd43ed947e772115002eae492",
       "validation": "admin-cache-contract.test.js, character-refresh-release-manifest.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Session-verified member read gateway",
+      "path": "core/kinojo-supabase-features.js",
+      "previousSha256": "4b51f82a296aa96cc8206ca40d84fa070151166aa69771f07b25941fda6d8854",
+      "sha256": "1732e627a80df1657b2498e03828a4d599f11b1eb0c12a34f140185c1ef393f7",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, member-session-local.test.cjs, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Combined R2 admin upload and banner cache revision #825 #828",
+      "path": "admin/index.html",
+      "previousSha256": "33ec58038f696f7003cc2f25ca82f41d425cb41777591e09286e2a3ef397a7eb",
+      "sha256": "33943696864a7ce721e9b10e58ee6796c2d3cf29314d64d6fb702f11d00bfd38",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, member-session-local.test.cjs, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Combined R2 admin upload and banner cache revision #825 #828",
+      "path": "m/admin/index.html",
+      "previousSha256": "84ca107f020f05266b2c8977c1a961b2b1129f6bd43ed947e772115002eae492",
+      "sha256": "ca123890c09df73c705445546c8b0ec2b269a47ab3709df2942a744427b8be39",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, member-session-local.test.cjs, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Session-verified member read gateway",
+      "path": "supabase/config.toml",
+      "previousSha256": "9e764b98824e6bf35b870b35e9bcfc7f48e6c42343b8257c05bcedf0fcd78dbb",
+      "sha256": "e00f911c7deef4ccc68e64db8e6250c14635eb21c8062012fedf046a549a6c4b",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, member-session-local.test.cjs, home-bgm-server.test.cjs"
     }
   ]
 }
