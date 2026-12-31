@@ -1887,7 +1887,7 @@
   }
 
   async function rosterFamily(action,extra={}){
-    if(!['family-search','family-load','family-save'].includes(action))throw new Error('지원하지 않는 연결 요청입니다.');
+    if(!['family-search','family-load','family-save','family-plan'].includes(action))throw new Error('지원하지 않는 연결 요청입니다.');
     return invokeEdgeFunction('kinojo-legion-tree',{...extra,action,sessionToken:currentServerSessionCredential()});
   }
 

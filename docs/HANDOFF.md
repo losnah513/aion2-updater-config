@@ -1,3 +1,10 @@
+## 레기온 명부 본캐 교체 · 2026-12-31
+
+- https://github.com/losnah513/aion2-updater-config · main f783bfc1 · codex/family-switch · 웹 2026123101. [명부 계획](https://drive.google.com/file/d/1IBDnOgOgfFYPvzNpcOPSOLWrujp3nR7N/view) · [결과 로그](https://drive.google.com/file/d/1E8TPDN9l7Ih-EG5FyfRS9tuL5HN9uvs7/view)
+- DB 20261231091904_roster_main_switch → kinojo-legion-tree (family-plan, 기존 JWT 설정 유지) → PC·모바일 명부. 수동·예약 모두 v487 사용. 실제 예약 생성은 관리자 선택 시에만 수행.
+- KST 04:35, 10:15, 22:15 (UTC 35 19 * * *, 15 1,13 * * *)에 26시간 이내 동기화한 PVE 원값 비교. 정기 조회 시간 변경 시 함께 점검. 운영 확인은 예약·가족 변경 없이 배포 버전과 빈 초기 대기열 확인.
+- node tests/roster-family-edge.test.js / node tests/roster-family-unlink.test.cjs / node tests/roster-family-editor-e2e.js. 회귀 시 cron 중지 후 웹과 Edge 복원. 완료된 교체는 자동으로 되돌리지 않음.
+
 ## 공개 홈 운영 전환 · 2026-12-31
 
 - https://github.com/losnah513/aion2-updater-config · codex/guest-public-home PR #830 · 제품 병합 a3e3049970f620e1837d842cbdeef5b89a03ed8b · 후속 검수 codex/guest-release-check. 1776d52f Pages 배포에 동일한 공개 홈이 포함됐고 3dc473d0 트리는 병합본과 같다.
