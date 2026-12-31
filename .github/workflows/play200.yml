@@ -20,6 +20,8 @@ jobs:
             from: 56
           - api: 36
             from: 61
+          - api: 36
+            from: play-ui
     env:
       KINOJO_ALERT_GATE: ${{ vars.KINOJO_ALERT_GATE }}
       PLAY_TOOLS: ${{ github.workspace }}/tools200
@@ -49,7 +51,7 @@ jobs:
           keytool -genkeypair -alias qa -keystore qa.p12 -storepass testonly -keyalg RSA -dname CN=Emulator
           java -jar "$PLAY_TOOLS/bundletool.jar" build-apks --bundle="$bundle" --output=test.apks --mode=universal --ks=qa.p12 --ks-key-alias=qa --ks-pass=pass:testonly
           unzip -q test.apks universal.apk
-          if [ "${{ matrix.from }}" = 61 ]; then
+          if [ "${{ matrix.from }}" = play-ui ]; then
             python3 -B .github/play200/probe.py
             java -jar "$PLAY_TOOLS/bundletool.jar" build-bundle --modules="$PLAY_OUT/probe.zip" --output=probe.aab
             java -jar "$PLAY_TOOLS/bundletool.jar" build-apks --bundle=probe.aab --output=probe.apks --mode=universal --ks=qa.p12 --ks-key-alias=qa --ks-pass=pass:testonly
@@ -58,7 +60,7 @@ jobs:
           unzip -p "$bundle" base/dex/classes7.dex | sha256sum
           rm "$bundle"
       - name: Rebuild the Play baseline with the same emulator certificate
-        if: matrix.from != 55
+        if: matrix.from == 56 || matrix.from == 61
         run: |
           set -euo pipefail
           ref=6400631714dd97c4f5f1ff6a40c9a8838e9ef755
@@ -151,6 +153,15 @@ jobs:
           adb install --no-streaming --no-incremental test-qa.apk
           sleep 12
           ready_user
+          # The Play UI probe starts its own activity and requires an idle main loop.
+          # Isolate it from the simulated clock and lockscreen notifications in the alarm suite.
+          if [ "${{ matrix.from }}" = play-ui ]; then
+            adb install --no-streaming --no-incremental -r probe.apk
+            adb shell am instrument -w -e phase seed info.kinojo.qa/.Check | grep PASS_SEED
+            timeout 160 adb shell am instrument -w -e phase play info.kinojo.qa/.Check | tee probe
+            grep -q PASS_PLAY probe
+            exit 0
+          fi
           baseline=aligned-qa.apk
           if [ "${{ matrix.from }}" != 55 ]; then baseline=old.apk; fi
           adb install --no-streaming --no-incremental -g "$baseline"
@@ -208,8 +219,3 @@ jobs:
           adb shell date -u 123002552026.01
           adb shell am instrument -w info.kinojo.qa/.Check | tee result
           grep -q PASS_ALARM_55 result || exit 1
-          if [ "${{ matrix.from }}" = 61 ]; then
-            adb install --no-streaming --no-incremental -r probe.apk
-            timeout 160 adb shell am instrument -w -e phase play info.kinojo.qa/.Check | tee probe
-            grep -q PASS_PLAY probe
-          fi
