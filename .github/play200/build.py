@@ -284,6 +284,13 @@ run(*tool,'validate','--bundle='+str(bundle))
 
 # Fail closed without printing file contents or any matched credentials.
 with zipfile.ZipFile(bundle) as archive:
+    packed=json.loads(archive.read('base/assets/feed.json'))
+    if (packed['rev'] != cal['rev']+47 or
+        any(packed[k]!=cal[k] for k in ('label','groups','match')) or
+        len(packed['rows'])!=len(cal['rows']) or
+        any(row[k]!=delta[k] for row,delta in zip(packed['rows'],cal['rows'])
+            for k in ('days','times','desc'))):
+        raise ValueError('Check embedded calendar against the approved schedule')
     for item in archive.infolist():
         if item.filename.lower().endswith(('.p12','.jks','.keystore','.pem','.key','.env','.map')):
             raise ValueError('Disallowed file type in release')
