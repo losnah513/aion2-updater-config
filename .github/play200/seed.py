@@ -12,7 +12,9 @@ text=p.read_text().replace('super.onCreate(args);start();', r'''super.onCreate(a
             try{
                 Class.forName("info.kinojo.alert.PlayProbe").getMethod("run",Instrumentation.class).invoke(null,this);
                 Bundle b=new Bundle();b.putString("result","PASS_PLAY");finish(-1,b);
-            }catch(Exception ex){throw new AssertionError(ex);}
+            }catch(Throwable ex){
+                Bundle b=new Bundle();b.putString("result","FAIL_PLAY "+ex+" "+ex.getCause());finish(1,b);
+            }
         }).start();
         return;
     }
