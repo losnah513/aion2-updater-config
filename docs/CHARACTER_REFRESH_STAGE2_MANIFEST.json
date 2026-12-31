@@ -132,7 +132,7 @@
     },
     {
       "path": "core/kinojo-supabase-features.js",
-      "sha256": "6b5983466ad5b459b3e8e74c5c0375e555165816a3e4eca71d968c21b211a119"
+      "sha256": "2e45823f3fcc1ae7ed0fbd247687f05239fcf0c7aad45f679529b11955c3ec83"
     },
     {
       "path": "admin/js/admin-characters.js",
@@ -656,6 +656,14 @@
       "previousSha256": "f793edb3b8141fff967d7db77dae45b27a9dc76f70ea281ed2953bb47efd1873",
       "sha256": "d2bf4271f57b04e43730b2a0ab1151977d2a67500cffdea00b174297f233f098",
       "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Roster main switch reservation action",
+      "path": "core/kinojo-supabase-features.js",
+      "previousSha256": "6b5983466ad5b459b3e8e74c5c0375e555165816a3e4eca71d968c21b211a119",
+      "sha256": "2e45823f3fcc1ae7ed0fbd247687f05239fcf0c7aad45f679529b11955c3ec83",
+      "validation": "character-refresh-release-manifest.test.cjs, roster-family-edge.test.js, roster-family-editor-e2e.js"
     }
   ]
 }
