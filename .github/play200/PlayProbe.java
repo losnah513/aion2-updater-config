@@ -51,6 +51,11 @@ public final class PlayProbe {
         host = test.startActivitySync(new Intent().setClassName(test.getTargetContext(),
             "info.kinojo.alert.Main").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
         test.runOnMainSync(() -> {
+            check(PlayUpdates.orientationFor(1080,2400,3)==1,"phone");
+            check(PlayUpdates.orientationFor(1620,688,2)==1,"cover");
+            check(PlayUpdates.orientationFor(1080,1440,2)==-1,"inner");
+            check(PlayUpdates.orientationFor(2660,2100,3)==-1,"tablet");
+            check(host.getRequestedOrientation()==1,"portrait request");
             fake = new FakeAppUpdateManager(host);
             fake.setUpdateNotAvailable();
             flow = new PlayUpdates(host,fake);
@@ -60,7 +65,7 @@ public final class PlayProbe {
         test.runOnMainSync(() -> {
             check(dialog()==null,"unexpected prompt");
             flow.pause();
-            fake.setUpdateAvailable(62,AppUpdateType.FLEXIBLE);
+            fake.setUpdateAvailable(63,AppUpdateType.FLEXIBLE);
             flow.resume();
         });
         test.waitForIdleSync();

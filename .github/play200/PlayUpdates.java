@@ -13,6 +13,24 @@ import com.google.android.play.core.install.model.*;
 
 /** One instance per Main activity. No access to account data or alarm state. */
 public final class PlayUpdates {
+    // Use the full display rather than a keyboard- or inset-reduced content view.
+    public static int orientationFor(int width, int height, float density) {
+        int small = Math.min(width, height), large = Math.max(width, height);
+        // Compact, nearly square inner displays can be below 600dp.
+        boolean wide = small >= 600f*density ||
+            (small >= 500f*density && small >= large*.70f);
+        return wide ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED :
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+    }
+
+    public static void orient(Activity activity) {
+        android.graphics.Rect display = activity.getWindowManager().getMaximumWindowMetrics().getBounds();
+        int mode = activity.isInMultiWindowMode() ?
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED :
+            orientationFor(display.width(),display.height(),activity.getResources().getDisplayMetrics().density);
+        if(activity.getRequestedOrientation()!=mode)activity.setRequestedOrientation(mode);
+    }
+
     private final Activity activity;
     private final AppUpdateManager manager;
     private final InstallStateUpdatedListener listener;

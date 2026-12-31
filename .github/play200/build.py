@@ -39,8 +39,8 @@ root=manifest.getroot()
 assert root.get('package')=='info.kinojo.alert.next'
 for a in list(root.attrib):
     if 'compileSdk' in a or 'platformBuild' in a:del root.attrib[a]
-root.set(key+'versionCode','61')
-root.set(key+'versionName','2.0.5')
+root.set(key+'versionCode','62')
+root.set(key+'versionName','2.0.6')
 root.insert(0,ET.Element('uses-sdk',{key+'minSdkVersion':'31',key+'targetSdkVersion':'37'}))
 for parent in (root,root.find('application')):
     for child in list(parent):
@@ -98,7 +98,7 @@ p.write_text(s)
 p=native/'Main$Bridge.smali'
 s=p.read_text()
 assert s.count('0x37')==2
-s=s.replace('0x37','0x3d')
+s=s.replace('0x37','0x3e')
 s=method(s,'public transfer()Ljava/lang/String;','.locals 1\n    const-string v0, "idle|0|0|false"\n    return-object v0')
 s=replace(s,'invoke-static {v0}, Linfo/kinojo/alert/Install;->begin(Linfo/kinojo/alert/Main;)V','''new-instance v1, Landroid/content/Intent;
     const-string p0, "android.intent.action.VIEW"
@@ -156,9 +156,9 @@ p=native/'UpdateJob.smali'
 s=method(p.read_text(),'static ready(Landroid/content/Context;)Z','.locals 1\n    const/4 v0, 0x0\n    return v0')
 s=replace(s,'invoke-static/range {p0 .. p0}, Linfo/kinojo/alert/Install;->download(Landroid/content/Context;)Ljava/io/File;','nop')
 s=replace(s,'if-le v6, v0, :cond_8\n\n    const/4 v5, 0x1','const/4 v5, 0x0')
-p.write_text(s.replace('0x37','0x3d'))
+p.write_text(s.replace('0x37','0x3e'))
 p=src/'smali_classes3'/pkg/'Counts.smali'
-p.write_text(replace(p.read_text(),'"1.6.3"','"2.0.5"'))
+p.write_text(replace(p.read_text(),'"1.6.3"','"2.0.6"'))
 # No downloadable code on Play. Retain the ABI used by the pinned core.
 p=p.parent
 for path in p.glob('Bundles*.smali'):path.unlink()
@@ -231,7 +231,7 @@ if feed['rev']<=cal['rev']+47:
         for k in ('days','times','desc'):row[k]=delta[k]
     for k in ('groups','match','label'):feed[k]=cal[k]
     feed['rev']=cal['rev']+47
-feed.update(version='2.0.5',build=61)
+feed.update(version='2.0.6',build=62)
 p.write_text(json.dumps(feed,ensure_ascii=False))
 p=assets/'index.html'
 s=p.read_text().replace('1.6.3','2.0.5')
@@ -289,8 +289,12 @@ def phone(doc):
 
     return replace(doc,"const selectors='#kinojoCodeRequestLookupBtn","const selectors='#kj-rotate i,#kinojoCodeRequestLookupBtn")
 p.write_text(phone(replace(s,'installOrbit(window);',injection+'installOrbit(window);')))
+import layout
+layout.apply(p,src)
 p=assets/'feature.js'
-p.write_text(phone(injection+p.read_text()))
+p.write_text(phone(layout.native_rotation(injection)+p.read_text()))
+p=assets/'site/pet/rotation.js'
+p.write_text(layout.native_rotation(p.read_text()))
 for p in src.glob('smali*/**/*.smali'):
     assert 'Linfo/kinojo/alert/Install;' not in p.read_text(),p
 run('java','-jar',D/'apktool.jar','b',src,'--no-crunch','-o',out/'intermediate.apk')
@@ -332,7 +336,7 @@ with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
     add('dex/classes6.dex',(classes/'classes.dex').read_bytes())
     for f in sorted(assets.rglob('*')):
         if f.is_file():add(f.relative_to(src).as_posix(),f.read_bytes())
-bundle=out/('offline-qa.aab' if offline else 'KINOJO-2.0.5.aab')
+bundle=out/('offline-qa.aab' if offline else 'KINOJO-2.0.6.aab')
 bundle.unlink(missing_ok=True)
 tool=['java','-jar',D/'bundletool.jar']
 run(*tool,'build-bundle','--modules='+str(out/'base.zip'),'--output='+str(bundle))

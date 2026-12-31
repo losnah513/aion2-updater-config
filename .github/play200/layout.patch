@@ -1,0 +1,343 @@
+--- index.html
++++ index.html
+@@ -1 +1,78 @@
+-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no"><script>
++<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no"><style>
++@layer flat {
++#app #sheet:has(.dragCap):before{display:none!important}
++#sheet .dragCap{height:20px;margin:-8px auto 0;width:78%;display:grid;place-items:center;touch-action:none;cursor:grab}
++#sheet .dragCap:before{display:block;content:'';width:38px;height:4px;background:#dce1ea;border-radius:4px}
++#sheet .rankList{scrollbar-width:none;touch-action:pan-y}
++
++#app #sheet:has(>.rankList,>.prefScroll){display:flex!important;flex-direction:column!important;overflow:hidden!important;max-height:94%!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important;touch-action:pan-y}
++#app #sheet:has(>.rankList,>.prefScroll)>:not(.prefScroll,.rankList),#sheet:before{flex:none}
++#app #sheet:has(>.rankList,>.prefScroll)>.bar{margin:0 0 6px;touch-action:none;cursor:grab}
++#app #sheet:has(>.rankList,>.prefScroll):before{margin-bottom:4px}
++#sheet>.prefScroll,#sheet>.rankList{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px;overflow-anchor:none;padding:5px 2px 12px}
++#sheet>.prefScroll:focus-visible,#sheet>.rankList:focus-visible{outline:2px solid #88b6f5;outline-offset:-2px}
++#sheet .prefFoot{display:flex;flex-direction:column;align-items:center;padding-top:6px;gap:3px}
++
++
++.kjBackLink{display:inline-flex!important;align-items:center;justify-content:center;height:48px!important;min-width:108px;padding:0 4px!important;border:none!important;background:transparent!important;color:#305885!important;touch-action:manipulation;cursor:pointer}
++.kjBackLink .kjBackFace{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;padding:0 16px 0 10px;border-radius:17px;border:1px solid #dce7f6;background:#f6f9fe;font-size:14px;font-weight:650;letter-spacing:-.025em;line-height:1.25;white-space:nowrap;transition:background-color .16s,border-color .16s}
++.kjBackLink .kjBackFace svg{width:18px!important;height:18px!important;color:#2766bd;transition:transform .16s}
++.kjBackLink:focus-visible{outline:none!important}
++.kjBackLink:focus-visible .kjBackFace{outline:2px solid #2766bd;outline-offset:2px}
++@media(hover:hover){.kjBackLink:hover .kjBackFace{background:#edf4ff;border-color:#bad4f8}}
++.kjBackLink:active .kjBackFace{background:#e1edff;border-color:#abc9f6}
++@media(prefers-reduced-motion:no-preference){.kjBackLink:active svg{transform:translateX(-2px)}}
++#sheet .rankTip{font-size:13px;line-height:1.55;color:#536887;margin:0;padding:0 0 10px;border-bottom:1px solid #e2eaf6}
++#sheet .rankList .listrow{padding-block:10px}
++#sheet .settingsIntro p,#sheet .settingsIntro small{color:white}
++#sheet .prefScroll .settingsIntro{margin-top:0}
++#sheet .prefScroll .settingLink{background:transparent!important}
++#sheet .prefScroll .settingLink:hover{background:#e7effe!important}
++#sheet .prefScroll .settingLink span{white-space:nowrap}
++#sheet .prefScroll .settingsGroup{margin-bottom:10px}
++#sheet .prefScroll .settingsGroup:last-child{margin-bottom:0}
++@media(max-height:520px){
++#app #sheet:has(>.rankList,>.prefScroll){max-height:98%!important;padding-block:5px!important}
++#sheet .rankTip{font-size:12px;padding-bottom:5px}
++#sheet .prefFoot{flex-direction:row-reverse;justify-content:center;gap:10px}
++#sheet .prefFoot .wide{width:auto;flex:1}
++#sheet .prefFoot .backText{min-width:90px}
++#sheet .rankList .listrow{padding-block:5px}
++}
++
++#app header #kjTools :is(.ico,.server),#app header #kjLogin{height:36px!important;min-height:36px!important;border-radius:11px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
++#app header #kjTools :is(.ico,.server){background:#f0f5ff!important;border:1px solid #d6e4fa!important;color:#214b87!important;padding:0!important;transition:background-color .15s}
++#app header #kjTools .ico{width:36px!important;min-width:36px!important;flex:none}
++#app header #kjTools .ico svg{width:20px!important;height:20px!important}
++#app header #kjTools .server{gap:4px!important;padding:0 8px 0 11px!important;font-weight:700;font-size:14px}
++#app header #kjTools .server svg{width:15px;height:15px;flex:none;stroke-width:2.4}
++#app header #kjTools :is(.ico,.server):hover{background-color:#e2edff!important;border-color:#abc9f9!important}
++#app header #kjTools :is(.ico,.server):active{background-color:#cee2ff!important}
++#app header button:before{content:"";position:absolute;inset:-4px 0}
++@container device (width < 380px){#app header #kjTools .server{padding-inline:6px!important;font-size:13px;gap:2px!important}}
++@container device (width < 409px){#app header.wideName .badge{display:none!important}} @container device (width < 360px){#app header .badge{display:none!important}}
++
++*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;scrollbar-width:none!important}
++*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
++#app #methods .seg button{background:transparent!important;color:#52698e!important;z-index:1;position:relative;transition:color .14s}
++#app #methods .seg button.on{color:white!important}
++#app #methods .seg{position:relative;gap:0;background:#f8faff}
++#methods .skyThumb{position:absolute;left:3px;top:3px;bottom:3px;width:calc((100% - 6px)/3);transform:translateX(calc(100% * var(--slot)));transition:transform .21s cubic-bezier(.2,.74,.21,1);border-radius:10px;pointer-events:none}
++#app canvas.kj-field{position:absolute!important;display:block!important;inset:0;width:100%!important;height:100%!important;border-radius:inherit;pointer-events:none;z-index:-1}
++#app .toggle canvas.kj-field{top:8px;height:calc(100% - 16px)!important;border-radius:30px;z-index:0}
++#app #sheet:has(.settingsBody){display:flex!important;flex-direction:column;overflow:hidden;height:92%;max-height:92%;padding-bottom:0}
++#sheet:has(.settingsBody)>:is(.bar,.listen),#sheet:has(.settingsBody):before{flex-shrink:0}
++#sheet .settingsBody{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;margin-inline:-5px;padding:4px 5px 14px;scroll-padding:16px}
++#sheet .settingsBody:focus-visible{outline:2px solid #3472dd;outline-offset:-2px}
++#sheet .listen{position:static}
++#sound120[inert],#listen:disabled{opacity:.52;filter:grayscale(1);cursor:default}
++#sound120[inert] h3:after{content:'진동만 선택 중';font-size:12px;font-weight:550;margin-left:9px}
++@media(prefers-reduced-motion:reduce){#app *,#app *:before,#app *:after{animation:none!important;transition:none!important}}
++}
++#sheet:has(#methods){padding-bottom:0}#sheet .actions.listen{padding-bottom:max(16px,env(safe-area-inset-bottom))}#methods .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;gap:0;background:#fff;border:1px solid #d7e3f7;border-radius:14px;margin:10px 0 6px}
++#methods .seg button{white-space:nowrap;padding:0;min-width:0;font-size:clamp(13px,3.9vw,16px);font-weight:700;letter-spacing:-.04em;color:#516789;min-height:39px;background:#fafcfe}
++#methods .seg button.on{color:white;background:#0079d9}
++#methods .seg button:focus-visible{outline:2px solid #e89326;outline-offset:1px}
++#methods #perm120 .listrow{min-height:48px;padding-block:8px}
++#methods #perm120 .muted{display:none}
++</style><script>
+@@ -162,19 +239,4 @@
+-#app :is(.btn,.link,.tag,.hint,.chip,.badge,.ico,.server,.bell,.tabs button,.toggle.on,.primary,.tones button):enabled{
+- background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IiM1MDhjZjkiIG9wYWNpdHk9IjAuMjQiPjxjaXJjbGUgY3g9IjExIiBjeT0iMTAiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjY4IiBjeT0iMzIiIHI9IjAuODUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMjUiIGN5PSIzMiIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjE4MiIgY3k9IjEwIiByPSIwLjUiIG9wYWNpdHk9IjAuNjQiLz48Y2lyY2xlIGN4PSI0OSIgY3k9IjIyIiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTA2IiBjeT0iMTIiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSIxNjMiIGN5PSIzNiIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMzAiIGN5PSIzOCIgcj0iMC44NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijg3IiBjeT0iMTgiIHI9IjAuNjUiIG9wYWNpdHk9IjAuNjQiLz48Y2lyY2xlIGN4PSIxNDQiIGN5PSIzMiIgcj0iMC41IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTEiIGN5PSIyNCIgcj0iMC44NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjY4IiBjeT0iNTAiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMjUiIGN5PSI1NCIgcj0iMC41IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iMTgyIiBjeT0iMzYiIHI9IjAuODUiIG9wYWNpdHk9IjAuNjQiLz48Y2lyY2xlIGN4PSI0OSIgY3k9IjUyIiByPSIwLjY1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTA2IiBjeT0iNDYiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE2MyIgY3k9IjE4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMzAiIGN5PSIyNCIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijg3IiBjeT0iOCIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iMTQ0IiBjeT0iMjYiIHI9IjAuODUiIG9wYWNpdHk9IjAuNzciLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjIyIiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iNjgiIGN5PSI1MiIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMjUpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTcgMzcpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),linear-gradient(123deg,#ffffff23,transparent 45%,#6798ff1c)!important;
+- background-size:198px 62px,cover!important;background-position:var(--kj-sky-x) center,center!important;
+- box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 0 #29599c12,0 2px 6px #173d8508!important
+-}
+-#app :is(.primary,.tag,.chip.on,.toggle.on,.tones button.on,.bell.on,[data-a="install"]):enabled{
+- background-color:#1d54cf!important;color:white!important;
+- background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IiNiNmZhZmYiIG9wYWNpdHk9IjAuNjUiPjxjaXJjbGUgY3g9IjIzIiBjeT0iMjIiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNDQiIHI9IjAuODUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSI0NCIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjQiIGN5PSIyMiIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSIzNCIgcj0iMC44NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjExOCIgY3k9IjI0IiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iMTc1IiBjeT0iNDgiIHI9IjAuNSIgb3BhY2l0eT0iMC4zOCIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iNTAiIHI9IjAuODUiIG9wYWNpdHk9IjAuNTEiLz48Y2lyY2xlIGN4PSI5OSIgY3k9IjMwIiByPSIwLjY1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iMTU2IiBjeT0iNDQiIHI9IjAuNSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjIzIiBjeT0iMzYiIHI9IjAuODUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSI4MCIgY3k9IjYiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSIxMCIgcj0iMC41IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iNCIgY3k9IjQ4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI4IiByPSIwLjY1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTE4IiBjeT0iNTgiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE3NSIgY3k9IjMwIiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIzNiIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMjAiIHI9IjAuNSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjM4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMjMiIGN5PSIzNCIgcj0iMC42NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iOCIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMjMpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTcgMjUpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),linear-gradient(111deg,#143ca8,#235bf0 49%,#1a72df)!important;
+- background-size:198px 62px,cover!important;
+- box-shadow:inset 0 1px 2px #b4e2ffad,inset 0 -1px 1px #10359170,0 3px 8px #1e58cc20!important;
+- text-shadow:0 1px 3px #12338fb0!important
+-}
+-@media(prefers-reduced-motion:no-preference){
+-#app :is(.primary,.tag,.chip.on,.tones button.on,[data-a="install"]):enabled{
+- background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjk1Ij48Y2lyY2xlIGN4PSI0IiBjeT0iMyIgcj0iMC41IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSIyNSIgcj0iMC44NSIgb3BhY2l0eT0iMC4zOCIvPjxjaXJjbGUgY3g9IjExOCIgY3k9IjI1IiByPSIwLjY1IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iMTc1IiBjeT0iMyIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxNSIgcj0iMC44NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iNSIgcj0iMC42NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjI5IiByPSIwLjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIyMyIgY3k9IjMxIiByPSIwLjg1IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iODAiIGN5PSIxMSIgcj0iMC42NSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjEzNyIgY3k9IjI1IiByPSIwLjUiIG9wYWNpdHk9IjAuNzciLz48Y2lyY2xlIGN4PSI0IiBjeT0iMTciIHI9IjAuODUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSI2MSIgY3k9IjQzIiByPSIwLjY1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMTE4IiBjeT0iNDciIHI9IjAuNSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjE3NSIgY3k9IjI5IiByPSIwLjg1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSI0NSIgcj0iMC42NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMzkiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjExIiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iMjMiIGN5PSIxNyIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNTciIHI9IjAuNSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjEzNyIgY3k9IjE5IiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iNCIgY3k9IjE1IiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI0NSIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMTgpIj48YW5pbWF0ZSBhdHRyaWJ1dGVOYW1lPSJvcGFjaXR5IiB2YWx1ZXM9IjAuMzY7MTswLjM2IiBkdXI9IjMuNXMiIHJlcGVhdENvdW50PSJpbmRlZmluaXRlIi8+PGNpcmNsZSByPSI2IiBvcGFjaXR5PSIuMDYiLz48Y2lyY2xlIHI9IjMiIG9wYWNpdHk9Ii4xNyIvPjxwYXRoIGQ9Ik0wIC00IFEuMyAtLjMgNCAwIFEuMyAuMyAwIDQgUS0uMyAuMyAtNCAwIFEtLjMgLS4zIDAgLTQiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTU3IDQ0KSI+PGFuaW1hdGUgYXR0cmlidXRlTmFtZT0ib3BhY2l0eSIgdmFsdWVzPSIwLjM2OzE7MC4zNiIgZHVyPSIyLjg1cyIgcmVwZWF0Q291bnQ9ImluZGVmaW5pdGUiLz48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTgiIGhlaWdodD0iNjIiPjxnIGZpbGw9IiNiNmZhZmYiIG9wYWNpdHk9IjAuNjUiPjxjaXJjbGUgY3g9IjIzIiBjeT0iMjIiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iNDQiIHI9IjAuODUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSI0NCIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9IjQiIGN5PSIyMiIgcj0iMC41IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSIzNCIgcj0iMC44NSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjExOCIgY3k9IjI0IiByPSIwLjY1IiBvcGFjaXR5PSIwLjI1Ii8+PGNpcmNsZSBjeD0iMTc1IiBjeT0iNDgiIHI9IjAuNSIgb3BhY2l0eT0iMC4zOCIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iNTAiIHI9IjAuODUiIG9wYWNpdHk9IjAuNTEiLz48Y2lyY2xlIGN4PSI5OSIgY3k9IjMwIiByPSIwLjY1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iMTU2IiBjeT0iNDQiIHI9IjAuNSIgb3BhY2l0eT0iMC43NyIvPjxjaXJjbGUgY3g9IjIzIiBjeT0iMzYiIHI9IjAuODUiIG9wYWNpdHk9IjAuMjUiLz48Y2lyY2xlIGN4PSI4MCIgY3k9IjYiIHI9IjAuNjUiIG9wYWNpdHk9IjAuMzgiLz48Y2lyY2xlIGN4PSIxMzciIGN5PSIxMCIgcj0iMC41IiBvcGFjaXR5PSIwLjUxIi8+PGNpcmNsZSBjeD0iNCIgY3k9IjQ4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjY0Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI4IiByPSIwLjY1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMTE4IiBjeT0iNTgiIHI9IjAuNSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjE3NSIgY3k9IjMwIiByPSIwLjg1IiBvcGFjaXR5PSIwLjM4Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIzNiIgcj0iMC42NSIgb3BhY2l0eT0iMC41MSIvPjxjaXJjbGUgY3g9Ijk5IiBjeT0iMjAiIHI9IjAuNSIgb3BhY2l0eT0iMC42NCIvPjxjaXJjbGUgY3g9IjE1NiIgY3k9IjM4IiByPSIwLjg1IiBvcGFjaXR5PSIwLjc3Ii8+PGNpcmNsZSBjeD0iMjMiIGN5PSIzNCIgcj0iMC42NSIgb3BhY2l0eT0iMC4yNSIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iOCIgcj0iMC41IiBvcGFjaXR5PSIwLjM4Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMgMjMpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTcgMjUpIj48Y2lyY2xlIHI9IjYiIG9wYWNpdHk9Ii4wNiIvPjxjaXJjbGUgcj0iMyIgb3BhY2l0eT0iLjE3Ii8+PHBhdGggZD0iTTAgLTQgUS4zIC0uMyA0IDAgUS4zIC4zIDAgNCBRLS4zIC4zIC00IDAgUS0uMyAtLjMgMCAtNCIvPjwvZz48L2c+PC9zdmc+"),radial-gradient(ellipse at var(--kj-glint) 115%,#55e9ff80,transparent 56%),linear-gradient(111deg,#143ca8,#235bf0 49%,#1a72df 83%,#174dbd)!important;
+- background-size:198px 62px,198px 62px,100% 100%,100% 100%!important;
+- background-position:var(--kj-sky-x) center,calc(var(--kj-sky-x) * 2 + 55px) center,center,center!important;
+- animation:kj-stars 19s linear infinite,kj-twinkle 3.7s ease-in-out alternate infinite!important
+-}
++#app :is(.btn,.link,.tag,.hint,.chip,.badge,.ico,.server,.bell,.tabs button,.primary,.tones button):enabled{
++ background-image:linear-gradient(123deg,#ffffff23,transparent 45%,#6798ff1c)!important
++}
++#app :is(.primary,.tag,.chip.on,.tones button.on,.bell.on,[data-a="install"]):enabled{background-color:#1d54cf!important;color:white!important}
+@@ -353 +415 @@
+-const cfg=i=>state.ev[i]??={on:false,mins:[i===0||i===5?10:5],voice:![2,4].includes(i),sound:[6,8,11,1,4,7,9,2,5][i],msg:scripts(i)[0][1]};
++const cfg=i=>state.ev[i]??={on:false,audible:true,vibrate:true,alarm:true,push:false,mins:[i===0||i===5?10:5],voice:![2,4].includes(i),sound:[6,8,11,1,4,7,9,2,5][i],msg:scripts(i)[0][1]};
+@@ -368 +430 @@
+-function modal(title,html){shade.classList.remove("depart");if(shade.hidden)focus=document.activeElement;shade.hidden=false;opening++;sheet.innerHTML=bar(title,icon('close','close','닫기'))+html;sheet.setAttribute('aria-label',title);sheet.scrollTop=0;sheet.querySelector('button').focus({preventScroll:true});main.inert=true;$('#dock').inert=true;$('header').inert=true;$('nav').inert=true}
++function modal(title,html){shade.classList.remove("depart");if(shade.hidden)focus=document.activeElement;shade.hidden=false;opening++;sheet.innerHTML=bar(title,icon('close','close','닫기'))+html;sheet.setAttribute('aria-label',title);if(sheet.querySelector('.rankList,.prefScroll'))sheet.insertAdjacentHTML('afterbegin','<div class=dragCap aria-hidden=true></div>');sheet.scrollTop=0;sheet.querySelector('button').focus({preventScroll:true});main.inert=true;$('#dock').inert=true;$('header').inert=true;$('nav').inert=true}
+@@ -424 +486,3 @@
+- sheet.dataset.idx=i;renderAudio(i);method120()
++ sheet.dataset.idx=i;renderAudio(i);method120();
++let body=document.createElement('div');body.className='settingsBody';body.tabIndex=0;body.setAttribute('aria-label','알림 세부 설정');
++let foot=sheet.querySelector('.listen');while(sheet.querySelector('.bar').nextElementSibling!==foot)body.append(sheet.querySelector('.bar').nextElementSibling);foot.before(body);syncEdges()
+@@ -431 +495 @@
+- <textarea maxlength="120" id="msg" aria-label="알림 문구">${esc(form.msg)}</textarea><div class="row">${['서버','이벤트','남은시간'].map(x=>B('+ '+x,'token:'+x,'link')).join('')}</div><div id="sample" class="hint wrap"></div>`:
++ <textarea maxlength="120" id="msg" aria-label="알림 문구">${esc(form.msg)}</textarea><div id="sample" class="hint wrap"></div>`:
+@@ -500 +564 @@
+- const version=Kino.platform==='ios'?'1.0.0':'2.0.5',ios=Kino.platform==='ios';
++ const version=Kino.platform==='ios'?'1.0.0':'2.0.6',ios=Kino.platform==='ios';
+@@ -504,0 +569 @@
++ ['Google Play 2.0.6','알림 방식을 한 줄에서 고르고, 우선순위와 설정 화면을 더 편하게 이용할 수 있어요. 스마트폰과 폴드 외부 화면은 세로로 고정돼요.'],
+@@ -558 +623 @@
+- modal('앱 업데이트','<h3>키노조 알리미 2.0.5</h3><p class="hint">앱을 실행하면 Google Play에서 새 버전을 확인해요. 이벤트 시간표는 자동으로 갱신돼요.</p>'+B('Google Play에서 확인','market','primary wide')+B('업데이트 내역','history','btn wide')+B('알림 권한 확인','permit','link wide'))
++ settingsPage('앱 업데이트','<div class="settingsIntro"><small>GOOGLE PLAY</small><h2>키노조 알리미 '+settingsVersion()+'</h2><p>새 버전이 있으면 앱을 열 때 알려드려요.</p></div>'+settingLink('업데이트 내역','history')+B('Google Play에서 확인','market','primary wide'))
+@@ -596,0 +662,9 @@
++function signalState(){
++ let n=form.audible?(form.vibrate?0:1):form.vibrate?2:-1;
++ $('#methods .skyThumb').hidden=n<0;
++ if(n<0&&!$('#legacyQuiet'))$('#methods .seg').insertAdjacentHTML('afterend','<small id="legacyQuiet">기존 무음 설정 유지 중</small>');
++ if(n>=0)$('#legacyQuiet')?.remove();
++ $('#methods .seg').style.setProperty('--slot',n);
++ $('#methods .seg').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',String(i===n))});
++ $('#sound120').inert=!form.audible;$('#listen').disabled=!form.audible;
++}
+@@ -598 +672,2 @@
+- let rows=[['audible','소리','음성 또는 효과음'],['push','상단 푸시',form.alarm?'알람 화면을 사용하면 꺼져요.':'잠시 표시한 후 사라져요.'],['vibrate','진동',''],['alarm','알람 화면','사용 중엔 상단에서 확인하고, 잠금 화면에선 밀어서 꺼요. 확인할 때까지 반복해요.']];
++ let rows=[['alarm','알람 화면','잠금 화면에서 밀어서 끄고, 사용 중엔 상단에서 확인해요.']];
++ if(!form.alarm)rows.push(['push','상단 푸시','화면 상단에 잠시 표시해요.']);
+@@ -600,2 +675,3 @@
+- $('#methods').innerHTML=rows.map(([k,t,d])=>'<div class="listrow">'+txt(t,d)+sw('method:'+k,form[k],t)+'</div>').join('')+((form.push||form.alarm)?'<div id="perm120">'+permissionRows(form.alarm)+'</div>':'');
+- $('#sound120').hidden=!form.audible;$('#listen').hidden=!form.audible;
++ $('#methods').innerHTML=seg(['소리와 진동','소리만','진동만'],form.audible?(form.vibrate?0:1):2,'signal').replace('class="seg"','class="seg" role="group" aria-label="알림 방식"')+rows.map(([k,t,d])=>'<div class="listrow">'+txt(t,d)+sw('method:'+k,form[k],t)+'</div>').join('')+((form.push||form.alarm)?'<div id="perm120">'+permissionRows(form.alarm)+'</div>':'');
++ $('#sound120').inert=!form.audible;$('#listen').disabled=!form.audible;
++ let rail=$('#methods .seg');rail.insertAdjacentHTML('afterbegin','<i class="skyThumb" aria-hidden="true"></i>');signalState();
+@@ -604,3 +680,3 @@
+- let pos=sheet.scrollTop;
+- modal('알림 우선순위','<p class="muted">번호를 끌거나 화살표로 순서를 바꾸세요. 같은 시각에는 가장 위에 있는 항목의 소리와 문구만 사용해요. 알람 화면이 하나라도 있으면 한 번에 밀어서 꺼요.</p>'+state.priority.map((id,n)=>'<div class="listrow"><b class="seq120" data-rank="'+n+'">'+(n+1)+'</b>'+mark(id)+txt(events[id][0])+[-1,1].map((dir,i)=>B(i?'↓':'↑','shift:'+n+':'+dir,'move120','aria-label="'+events[id][0]+(i?' 아래로':' 위로')+'" '+(state.priority[n+dir]==null?'disabled':''))).join('')+'</div>').join('')+B('완료','prefs','primary wide'));
+- sheet.scrollTop=pos;
++ const pos=sheet.querySelector('.rankList')?.scrollTop||0;
++ modal('알림 우선순위','<p class="rankTip">번호를 끌거나 화살표로 순서를 바꿔요. 동시에 울리면 가장 위에 있는 알림의 소리와 문구를 사용해요.</p><div tabindex="0" class="rankList" aria-label="알림 순서">'+state.priority.map((id,n)=>'<div class="listrow"><b class="seq120" data-rank="'+n+'">'+(n+1)+'</b>'+mark(id)+txt(events[id][0])+[-1,1].map((dir,i)=>B(i?'↓':'↑','shift:'+n+':'+dir,'move120','aria-label="'+events[id][0]+(i?' 아래로':' 위로')+'" '+(state.priority[n+dir]==null?'disabled':''))).join('')+'</div>').join('')+'</div>'+prefFoot(B('완료','prefs','primary wide')));
++ const list=sheet.querySelector('.rankList');list.scrollTop=pos;syncEdges();
+@@ -612 +688 @@
+-  grip.onpointermove=e=>{if(start!=null){row.style.transform='translateY('+(e.clientY-start)+'px)';let b=sheet.getBoundingClientRect();if(e.clientY<b.top+45)sheet.scrollTop-=12;if(e.clientY>b.bottom-45)sheet.scrollTop+=12}};
++  grip.onpointermove=e=>{if(start!=null){row.style.transform='translateY('+(e.clientY-start)+'px)';let b=list.getBoundingClientRect();if(e.clientY<b.top+32)list.scrollTop-=12;if(e.clientY>b.bottom-32)list.scrollTop+=12}};
+@@ -628,0 +705,2 @@
++function returnLink(label,action){return B('<span class="kjBackFace"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 4.3 6.9 10l5.7 5.7"/></svg><span>'+esc(label)+'</span></span>',action,'backText kjBackLink','aria-label="'+esc(label)+'으로 돌아가기"')}
++function prefFoot(done=''){return '<div class="prefFoot">'+done+returnLink('전체 설정','prefs')+'</div>'}
+@@ -630 +708,2 @@
+- modal(title,body+B('‹ 전체 설정','prefs','link wide'));
++ modal(title,'<div class="prefScroll" tabindex="0">'+body+'</div>'+prefFoot());
++ let action=sheet.querySelector('.prefScroll button.wide:not(.settingLink)');if(action&&!action.closest('#kjBulletin'))sheet.querySelector('.prefFoot').prepend(action);syncEdges();
+@@ -668 +747 @@
+- modal('전체 설정','<div class="settingsGroup">'+items+'</div><div class="settingsGroup">'+
++ modal('전체 설정','<div class="prefScroll" tabindex="0"><div class="settingsGroup">'+items+'</div><div class="settingsGroup">'+
+@@ -670 +749 @@
+-  settingLink('앱 정보','about','제작자 · 출처')+'</div>');
++  settingLink('앱 정보','about','제작자 · 출처')+'</div></div>');
+@@ -673 +752 @@
+- return '2.0.5';
++ return '2.0.6';
+@@ -735 +814 @@
+- head.classList.toggle('toolMode',!!page);
++ head.classList.toggle('toolMode',!!page);head.classList.toggle('wideName',state.server.length>=5);
+@@ -752 +831 @@
+- renderHeader('<div class="row">'+'<span class="logo row"><img src="alarm-logo.png" alt="">KINOJO</span>'+B(Kino.ready()?'업데이트':'2.0.5','update','badge')+'</div>',B(state.server+I('down'),'server','row server')+icon('settings','prefs','전체 설정'));
++ renderHeader('<div class="row">'+'<span class="logo row"><img src="alarm-logo.png" alt="">KINOJO</span>'+B(Kino.ready()?'업데이트':'2.0.6','update','badge')+'</div>',B('<span>'+state.server+'</span>'+I('down'),'server','row server','aria-label="서버 선택 · '+state.server+'"')+B('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.1 10 2h4l.6 2.4 2 .95 2.3-.9 2.1 3.6-1.8 1.7.2 2.2-.2 2.2 1.8 1.7-2.1 3.6-2.3-.9-2 .95L14 22h-4l-.6-2.5-2-.95-2.3.9L3 15.9l1.8-1.7-.2-2.2.2-2.2L3 8.1l2.1-3.6 2.3.9 2-.95Z"/><circle cx="12" cy="12" r="3.4"/></svg>','prefs','ico','aria-label="전체 설정" title="전체 설정"'));
+@@ -770,2 +849,2 @@
+- if(a==='close'&&backPrefs)return window.exitSheet()
+- if(['about','permissions','audioPrefs','nightPrefs','order','server'].includes(a)&&!shade.hidden)backPrefs={y:sheet.scrollTop}
++ if(a==='close')return close()
++ if(['bulletins','update','about','permissions','audioPrefs','nightPrefs','order','server'].includes(a)&&!shade.hidden)backPrefs={y:sheet.querySelector('.prefScroll')?.scrollTop||0}
+@@ -778 +857 @@
+- if(k==='credits')return modal('게임 이미지 출처','<p>게임 이미지 © NCSOFT Corporation</p><p class="hint">어비스와 슈고 이미지에는 공식 가이드북을, 점령전 문양에는 인벤의 게임 화면을 사용했어요. 슈고 초상은 성장 부스팅에 등장하는 모습이에요. 다른 이벤트의 배경과 구분 문양은 분위기를 보여주는 예시예요.</p>'+[['인벤 · 반지 아이콘','https://aion2.inven.co.kr/db/item/?class2=2035'],['공식 가이드북 · 어비스','https://aion2.plaync.com/ko-kr/guidebook/view?title=어비스'],['공식 가이드북 · 슈고 페스타','https://aion2.plaync.com/ko-kr/guidebook/view?title=슈고+페스타'],['공식 가이드북 · 성장 서포트','https://aion2.plaync.com/ko-kr/guidebook/view?title=성장+서포트'],['인벤 · 아티팩트 점령전','https://www.inven.co.kr/board/aion2/6444/456'],['인벤 · 어비스 회랑','https://www.inven.co.kr/webzine/news/?news=311736&site=aion2'],['GAMES.GG · 아이온2 배경','https://games.gg/aion-2/guides/aion-2-beginners-guide/']].map(([s,url])=>'<a class="listrow" rel="noopener noreferrer" target="_blank" href="'+url+'">'+s+' ↗</a>').join(''));
++ if(k==='credits')return settingsPage('게임 이미지 출처','<p>게임 이미지 © NCSOFT Corporation</p><p class="hint">어비스와 슈고 이미지에는 공식 가이드북을, 점령전 문양에는 인벤의 게임 화면을 사용했어요. 슈고 초상은 성장 부스팅에 등장하는 모습이에요. 다른 이벤트의 배경과 구분 문양은 분위기를 보여주는 예시예요.</p>'+[['인벤 · 반지 아이콘','https://aion2.inven.co.kr/db/item/?class2=2035'],['공식 가이드북 · 어비스','https://aion2.plaync.com/ko-kr/guidebook/view?title=어비스'],['공식 가이드북 · 슈고 페스타','https://aion2.plaync.com/ko-kr/guidebook/view?title=슈고+페스타'],['공식 가이드북 · 성장 서포트','https://aion2.plaync.com/ko-kr/guidebook/view?title=성장+서포트'],['인벤 · 아티팩트 점령전','https://www.inven.co.kr/board/aion2/6444/456'],['인벤 · 어비스 회랑','https://www.inven.co.kr/webzine/news/?news=311736&site=aion2'],['GAMES.GG · 아이온2 배경','https://games.gg/aion-2/guides/aion-2-beginners-guide/']].map(([s,url])=>'<a class="listrow" rel="noopener noreferrer" target="_blank" href="'+url+'">'+s+' ↗</a>').join(''));
+@@ -797 +876,2 @@
+- if(k==='shift'){let q=state.priority;if(q[i+j]!=null){[q[i],q[i+j]]=[q[i+j],q[i]];store();order120()}return}
++ if(k==='shift'){let q=state.priority;if(q[i+j]!=null){[q[i],q[i+j]]=[q[i+j],q[i]];store();order120();sheet.querySelectorAll('.rankList .listrow')[i+j].scrollIntoView({block:'nearest'})}return}
++ if(k==='signal'){stopSound();form.audible=i!==2;form.vibrate=i!==1;signalState();sheet.querySelector('[data-a="'+a+'"]').focus({preventScroll:true});return}
+@@ -800 +880 @@
+-  method120();return
++  method120();syncEdges();return
+@@ -810 +889,0 @@
+- if(k==='token'){let t=$('#msg');if(t.value.length+t.selectionStart-t.selectionEnd+x.length+2>120)return toast('120자까지 입력할 수 있어요.');t.setRangeText('{'+x+'}',t.selectionStart,t.selectionEnd,'end');t.focus();return t.oninput()}
+@@ -885 +964 @@
+- if(needsServer||!e.target.closest('.bar')||e.target.closest('button')||sheet.scrollTop)return;
++ if(needsServer||!(e.target.closest('.bar,.dragCap')||e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top+30)||e.target.closest('button')||sheet.scrollTop)return;
+@@ -965 +1044 @@
+-     if(backPrefs){const y=backPrefs.y;backPrefs=null;prefs();sheet.scrollTop=y;return}
++     if(backPrefs){const y=backPrefs.y;backPrefs=null;prefs();sheet.querySelector('.prefScroll').scrollTop=y;return}
+@@ -1029,16 +1108,21 @@
+- const layers=speeds.map((k,i)=>{
+-  const c=make('canvas');c.width=1280;c.height=1400
+-  const g=c.getContext('2d')
+-  for(let n=0;n<[790,520,390,190,94][i];n++){
+-   const x=rand()*1280,y=rand()*1400,r=.95+i*.39
+-   g.fillStyle='rgba(220,250,255,'+(.35+.5*rand())+')'
+-   g.beginPath()
+-   if(i<4)g.arc(x,y,r,0,Math.PI*2)
+-   else for(const [a,b] of [[-8,0],[-2,-2],[0,-8],[2,-2],[8,0],[2,2],[0,8],[-2,2]])g.lineTo(x+a,y+b)
+-   g.fill()
+-  }
+-  const url='url('+c.toDataURL()+')'
+-  c.width=c.height=0
+-  return url
+- })
+- const selectors='#kj-rotate i,#kinojoCodeRequestLookupBtn,#numbers:checked,.orbShortcut,.orbActive,#kjLogin,.bell.on,.hero .tag,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome:not([data-flow]),#dvHero:not([data-flow]),#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry:not([data-flow]),.kjFlow>i,.kj-refresh-hero,.kj-refresh-track span,.kj-refresh-line>i,.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
++ const planes=[36,26,18,10,4].map((k,i)=>({k,i,points:Array.from({length:[790,520,390,190,94][i]},()=>[rand()*640,rand()*700,(.95+i*.39)/2,.35+.5*rand()])}));
++// Cache wrapped 50px bands of the 700px tile. Filtering preserves the
++// original drawing order and includes the four-pixel star tips on both edges.
++const bands=new WeakMap();
++function candidates(points,sy,height){
++ const start=((-sy-4)%700+700)%700,first=Math.floor(start/50);
++ const count=1+Math.floor((start+height+8)/50)-first;
++ if(count>=14)return points;
++ if(!bands.has(points))bands.set(points,new Map());
++ const cache=bands.get(points),key=first*14+count;
++ if(!cache.has(key))cache.set(key,points.filter(p=>(Math.floor(p[1]/50)-first+14)%14<count));
++ return cache.get(key);
++}
++function sparkle(phase){
++ const [start,end,lo,hi]=phase<.36?[0,.36,.12,1]:phase<.75?[.36,.75,1,.36]:phase<.81?[.75,.81,.36,.7]:[.81,1,.7,.12];
++ const p=(phase-start)/(end-start);
++ return lo+(hi-lo)*p*p*(3-2*p);
++}
++const light=Float32Array.from({length:256},(_,i)=>sparkle(i/256));
++ const selectors='#kj-rotate i,#kinojoCodeRequestLookupBtn,#numbers:checked,.orbShortcut,.orbActive,#kjLogin,.bell.on,.hero .tag,#app .settingsIntro,#app .skyThumb,#app .chip.on,#app .tones button.on,#app [data-a="install"],nav button.on .tabIcon,.kinojo-login-submit,.kj-welcome:not([data-flow]),#dvHero:not([data-flow]),#dvMine,#kjChoice .kjFields>button:first-child,#arcanaImportOpen,#arcanaCharacterSummary[data-sync],.arcana-character-entry:not([data-flow]),.kjFlow>i,.kj-refresh-hero,.kj-refresh-track span,.kj-refresh-line>i,.orbActive,.orbDialog button[aria-pressed=true],#app button.primary,#app button.blue,#app .toggle.on'
++ const paleSelector='#app :is(.btn,.link,.hint,.chip,.badge,.ico,.server,.bell,.tabs button,.tones button):enabled:not(.on):not(.primary):not(.blue):not([data-a="close"]):not(#kjLogin)'
+@@ -1046 +1130 @@
+- const paintCSS=`background-color:#074cb3!important;background-image:${layers.join(',')},radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:${'640px 700px,'.repeat(5)}var(--ow,100vw) var(--oh,100vh),var(--ow,100vw) var(--oh,100vh)!important;background-position:${speeds.map((k,i)=>'calc(var(--ox,0px) + var(--x'+i+',0px) + var(--kj-star-x,0px) * '+(k/36)+') calc(var(--oy,0px) + var(--y'+i+',0px) + var(--kj-star-y,0px) * '+(k/36)+')').join(',')},var(--ox,0px) var(--oy,0px),var(--ox,0px) var(--oy,0px)!important;color:white!important;text-shadow:0 1px 3px #052b7566`
++ const paintCSS=`background-color:#074cb3!important;background-image:radial-gradient(ellipse at 85% 17%,#009de9,transparent 55%),linear-gradient(133deg,#082b83,#075dd3 55%,#063b94)!important;background-size:var(--ow) var(--oh)!important;background-position:var(--ox) var(--oy)!important;background-origin:border-box!important;color:white!important`
+@@ -1087 +1171 @@
+-  d.addEventListener('click',()=>{const panel=$('#kjAccount,.settingsGroup');if(panel&&!ctl.isConnected)panel.append(ctl)},true)
++  d.addEventListener('click',()=>{const panel=$('#kjAccount');if(panel&&!ctl.isConnected)panel.append(ctl)},true)
+@@ -1133 +1217 @@
+-  targets=[...d.querySelectorAll(selectors),...sr?.querySelectorAll(shadowSelectors)||[]]
++  targets=[...d.querySelectorAll(selectors+","+paleSelector),...sr?.querySelectorAll(shadowSelectors)||[]]
+@@ -1136,0 +1221,7 @@
++
++ const canvases=new Map()
++ let until=0,fields=[]
++ function move(){position=true;wakeOrbit()}
++ for(let evt of ['transitionrun','animationstart','transitionend','animationend'])d.addEventListener(evt,e=>{if(e.target.closest?.('#sheet')){until=w.performance.now()+380;move()}},true)
++ w.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!reduce.matches){x=e.clientX/w.innerWidth-.5;y=e.clientY/w.innerHeight-.5;wakeOrbit()}})
++ if(d.querySelector('#sheet'))new ResizeObserver(move).observe(d.querySelector('#sheet'))
+@@ -1140,0 +1232 @@
++  if(t<until)position=true
+@@ -1143 +1235 @@
+-  if(!reduce.matches)wakeTimer=w.setTimeout(wakeOrbit,30)
++  if(t<until)wakeOrbit();else if(!reduce.matches)wakeTimer=w.setTimeout(wakeOrbit,30)
+@@ -1145,2 +1236,0 @@
+-  let offsetX=0,offsetY=0,W=w.innerWidth,H=w.innerHeight
+-  try{const frame=w.frameElement;if(frame){const r=frame.getBoundingClientRect();offsetX=r.left;offsetY=r.top;W=w.parent.innerWidth;H=w.parent.innerHeight}}catch{}
+@@ -1148 +1238 @@
+-   const boxes=targets.map(e=>e.getBoundingClientRect())
++   const W=w.innerWidth,H=w.innerHeight
+@@ -1150 +1240,21 @@
+-   targets.forEach((e,i)=>{e.style.setProperty('--ox',-boxes[i].left-offsetX+'px');e.style.setProperty('--oy',-boxes[i].top-offsetY+'px')})
++   fields=[]
++   const live=new Set()
++   const region=d.querySelector('.settingsBody')?.getBoundingClientRect()
++   for(const e of targets){
++    const b=e.getBoundingClientRect(),toggle=e.matches('.toggle'),clip=e.closest('.settingsBody')&&region
++    if(!b.width||!b.height||b.bottom<=0||b.top>=H||b.left>=W||b.right<=0||clip&&(b.bottom<=clip.top||b.top>=clip.bottom))continue
++    let left=b.left,top=b.top+(toggle?8:0),width=b.width,height=b.height-(toggle?16:0)
++    if(height<=0)continue
++    e.style.setProperty('--ox',-left+'px');e.style.setProperty('--oy',-top+'px')
++    let c=canvases.get(e)
++    if(!c||c.parentNode!==e){
++     c=d.createElement('canvas');c.className='kj-field';c.setAttribute('aria-hidden','true')
++     if(getComputedStyle(e).position==='static')e.style.position='relative'
++     e.style.isolation='isolate';e.prepend(c);canvases.set(e,c)
++    }
++    const pale=e.matches(paleSelector)&&!e.matches(selectors);c.style.opacity=pale?'0.35':'1';live.add(e)
++    let ratio=w.devicePixelRatio||1,ww=Math.round(width*ratio),hh=Math.round(height*ratio)
++    if(c.width!==ww)c.width=ww;if(c.height!==hh)c.height=hh
++    fields.push({pale,g:c.getContext('2d'),w:width,h:height,left,top,rx:ww/width,ry:hh/height})
++   }
++   for(const [e,c] of canvases)if(!live.has(e)){c.remove();canvases.delete(e)}
+@@ -1153 +1262,0 @@
+-  if(reduce.matches)return
+@@ -1155,6 +1264,19 @@
+-  const time=(w.performance.timeOrigin+t)/1000
+-  speeds.forEach((k,i)=>{
+-   root.style.setProperty('--x'+i,((time*(3+k*.45))%640+dx*k).toFixed(2)+'px')
+-   root.style.setProperty('--y'+i,((time*(1+i*.3))%700+dy*k).toFixed(2)+'px')
+-  })
+- }
++  const time=reduce.matches?0:(performance.timeOrigin+t)/1000,px=reduce.matches?0:dx,py=reduce.matches?0:dy
++  for(const {g,w,h,left,top,rx,ry,pale} of fields){
++  g.setTransform(rx,0,0,ry,0,0);g.clearRect(0,0,w,h);g.fillStyle=pale?'#3882ed':'#dcfaff';
++  for(const {k,i,points} of planes){
++   const sx=(time*(3+k*.45))%640+px*k-left,sy=(time*(1+i*.3))%700+py*k-top;
++   for(const [a,b,r,alpha] of candidates(points,sy,h)){
++    const xx=((a+sx+4)%640+640)%640-4,yy=((b+sy+4)%700+700)%700-4;
++    if(xx>w+4||yy>h+4)continue;
++    for(let X=xx;X<w+4;X+=640)for(let Y=yy;Y<h+4;Y+=700){
++     g.globalAlpha=reduce.matches||i===0?alpha:alpha*(.5+.7*light[Math.floor(256*((time/(1.1+3*a/640)+b/700)%1))]);
++     g.beginPath();
++     if(i<4)g.arc(X,Y,r,0,Math.PI*2);
++     else for(const [u,v] of [[-4,0],[-1,-1],[0,-4],[1,-1],[4,0],[1,1],[0,4],[-1,1]])g.lineTo(X+u,Y+v);
++     g.fill()
++    }
++   }
++  }
++ }
++}
+@@ -1794 +1916 @@
+- const show=phone&&innerWidth>innerHeight&&screen.width>=screen.height;
++ const show=false;
+@@ -1830,0 +1953,19 @@
++let edgeFrame=0
++function syncEdges(){
++ if(edgeFrame)return
++ edgeFrame=requestAnimationFrame(()=>{
++  edgeFrame=0
++  for(const el of document.querySelectorAll('main,.pane,.settingsBody,textarea,.prefScroll,.rankList,#sheet:not(:has(.settingsBody,.prefScroll,.rankList)),.tones,.tabs')){
++   let t=el.scrollTop>1,b=el.scrollHeight-el.clientHeight-el.scrollTop>1,l=el.scrollLeft>1,r=el.scrollWidth-el.clientWidth-el.scrollLeft>1
++   const mask=(dir,a,b)=>'linear-gradient(to '+dir+','+(a?'transparent,#000 14px':'#000')+','+(b?'#000 calc(100% - 14px),transparent':'#000')+')'
++   el.style.maskImage=[...(t||b?[mask('bottom',t,b)]:[]),...(l||r?[mask('right',l,r)]:[])].join(',')||'none'
++   el.style.maskComposite='intersect'
++  }
++  if(sheet.querySelector('.settingsBody,.prefScroll,.rankList'))sheet.style.maskImage='none'
++ })
++}
++document.addEventListener('scroll',syncEdges,true)
++window.addEventListener('resize',syncEdges)
++document.fonts.ready.then(syncEdges)
++new MutationObserver(syncEdges).observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class','open','hidden']})
++let edgeObserver=new ResizeObserver(syncEdges);edgeObserver.observe(app);edgeObserver.observe(sheet)

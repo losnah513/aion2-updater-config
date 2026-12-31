@@ -36,7 +36,7 @@ text=p.read_text().replace('super.onCreate(args);start();', r'''super.onCreate(a
         return;
     }
     android.content.SharedPreferences prefs=getTargetContext().getSharedPreferences("kino",0);
-    String sample="{\"server\":\"지켈\",\"night\":false,\"quiet\":true,\"vol\":62,\"ev\":{},\"priority\":[4,3,6,7,0,1,2,5,8]}";
+    String sample="{\"server\":\"지켈\",\"night\":false,\"quiet\":true,\"vol\":62,\"ev\":{\"0\":{\"on\":false,\"mins\":[5,10],\"voice\":false,\"sound\":6,\"msg\":\"test\",\"alarm\":false,\"audible\":false,\"vibrate\":true,\"push\":true}},\"priority\":[4,3,6,7,0,1,2,5,8]}";
     if ("seed".equals(args.getString("phase"))) {
         if(!prefs.edit().putString("state",sample).commit())throw new AssertionError();
         Bundle b=new Bundle();b.putString("result","PASS_SEED");finish(-1,b);return;
