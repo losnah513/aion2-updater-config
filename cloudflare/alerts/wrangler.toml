@@ -1,0 +1,14 @@
+name = "kinojo-alerts"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+[build]
+command = "node build.mjs"
+[triggers]
+crons = ["* * * * *"]
+[[durable_objects.bindings]]
+name = "NOTICES"
+class_name = "Notices"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Notices"]

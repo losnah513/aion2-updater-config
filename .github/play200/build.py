@@ -35,8 +35,8 @@ root=manifest.getroot()
 assert root.get('package')=='info.kinojo.alert.next'
 for a in list(root.attrib):
     if 'compileSdk' in a or 'platformBuild' in a:del root.attrib[a]
-root.set(key+'versionCode','56')
-root.set(key+'versionName','2.0.0')
+root.set(key+'versionCode','57')
+root.set(key+'versionName','2.0.1')
 root.insert(0,ET.Element('uses-sdk',{key+'minSdkVersion':'31',key+'targetSdkVersion':'37'}))
 for parent in (root,root.find('application')):
     for child in list(parent):
@@ -66,7 +66,7 @@ def method(s,signature,code):
 p=native/'Main$Bridge.smali'
 s=p.read_text()
 assert s.count('0x37')==2
-s=s.replace('0x37','0x38')
+s=s.replace('0x37','0x39')
 s=method(s,'public transfer()Ljava/lang/String;','.locals 1\n    const-string v0, "idle|0|0|false"\n    return-object v0')
 s=replace(s,'invoke-static {v0}, Linfo/kinojo/alert/Install;->begin(Linfo/kinojo/alert/Main;)V','''new-instance v1, Landroid/content/Intent;
     const-string p0, "android.intent.action.VIEW"
@@ -104,9 +104,9 @@ p=native/'UpdateJob.smali'
 s=method(p.read_text(),'static ready(Landroid/content/Context;)Z','.locals 1\n    const/4 v0, 0x0\n    return v0')
 s=replace(s,'invoke-static/range {p0 .. p0}, Linfo/kinojo/alert/Install;->download(Landroid/content/Context;)Ljava/io/File;','nop')
 s=replace(s,'if-le v6, v0, :cond_8\n\n    const/4 v5, 0x1','const/4 v5, 0x0')
-p.write_text(s.replace('0x37','0x38'))
+p.write_text(s.replace('0x37','0x39'))
 p=src/'smali_classes3'/pkg/'Counts.smali'
-p.write_text(replace(p.read_text(),'"1.6.3"','"2.0.0"'))
+p.write_text(replace(p.read_text(),'"1.6.3"','"2.0.1"'))
 # No downloadable code on Play. Retain the ABI used by the pinned core.
 p=p.parent
 for path in p.glob('Bundles*.smali'):path.unlink()
@@ -172,16 +172,23 @@ for path,raw in files.items():
 p=assets/'feed.json'
 feed=json.loads(p.read_bytes())
 for field in ('url','sha','bytes'):feed.pop(field,None)
-feed.update(version='2.0.0',build=56)
+cal=json.loads((ROOT/'cloudflare/alerts/calendar.json').read_text())
+assert len(feed['rows'])==len(cal['rows'])==9 and len(cal['groups'])==len(cal['match'])==3
+if feed['rev']<=cal['rev']+47:
+    for row,delta in zip(feed['rows'],cal['rows']):
+        for k in ('days','times','desc'):row[k]=delta[k]
+    for k in ('groups','match','label'):feed[k]=cal[k]
+    feed['rev']=cal['rev']+47
+feed.update(version='2.0.1',build=57)
 p.write_text(json.dumps(feed,ensure_ascii=False))
 p=assets/'index.html'
-s=p.read_text().replace('1.6.3','2.0.0')
+s=p.read_text().replace('1.6.3','2.0.1')
 s=s[:s.index('let transferTimer;')]+"""function updateInfo(){
- modal('앱 업데이트','<h3>키노조 알리미 2.0.0</h3><p class="hint">앱 업데이트는 Google Play에서 확인해 주세요. 이벤트 시간표는 자동으로 갱신돼요.</p>'+B('Google Play에서 확인','market','primary wide')+B('업데이트 내역','history','btn wide')+B('알림 권한 확인','permit','link wide'))
+ modal('앱 업데이트','<h3>키노조 알리미 2.0.1</h3><p class="hint">앱 업데이트는 Google Play에서 확인해 주세요. 이벤트 시간표는 자동으로 갱신돼요.</p>'+B('Google Play에서 확인','market','primary wide')+B('업데이트 내역','history','btn wide')+B('알림 권한 확인','permit','link wide'))
 }
 """+s[s.index('function refreshed(change)'):]
 s=s[:s.index("if(k==='install')")]+"""if(k==='market')return Kino.install();"""+s[s.index("if(k==='update')"):]
-s=replace(s," ['캐릭터 조회창',"," ['Google Play 2.0.0','이벤트 시간표는 자동으로 갱신돼요. 앱 업데이트는 Google Play에서 확인하세요.'],\n ['캐릭터 조회창',")
+s=replace(s," ['캐릭터 조회창',"," ['Google Play 2.0.1','이벤트 시간표는 자동으로 갱신돼요. 앱 업데이트는 Google Play에서 확인하세요.'],\n ['캐릭터 조회창',")
 # Reuse the pet panel's existing phone rotation dialog in the other three
 # Android WebViews. Do not attach it to the alarm activity or to desktop.
 guide=(assets/'site/pet/rotation.js').read_text().split('// Each summary')[0]
@@ -242,6 +249,14 @@ android=D/'android-37.0/android.jar'
 compiler=['javac'] if shutil.which('javac') else ['java','-jar',D/'ecj.jar']
 run(*compiler,'-source','8','-target','8','-g:none','-cp',android,'-d',classes,Path(__file__).with_name('AlertState.java'))
 run('java','-cp',D/'android-16/lib/d8.jar','com.android.tools.r8.D8','--release','--min-api','31','--lib',android,'--output',classes,classes/pkg/'AlertState.class')
+import guard
+gate=out/'guard'
+shutil.rmtree(gate,ignore_errors=True)
+gate.mkdir()
+guard.prepare(gate,os.environ['KINOJO_ALERT_GATE'])
+run(*compiler,'-source','8','-target','8','-g:none','-cp',android,'-d',gate,Path(__file__).with_name('Guard.java'),gate/'Stubs.java')
+run('java','-cp',D/'android-16/lib/d8.jar','com.android.tools.r8.D8','--release','--min-api','31','--lib',android,'--output',gate,gate/pkg/'Guard.class')
+assert all(x.name.startswith('Guard') for x in (src/'smali_classes5').rglob('*.smali'))
 with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
     def add(name,data):
         item=zipfile.ZipInfo(name)
@@ -250,12 +265,12 @@ with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
         for n in sorted(z.namelist()):add('manifest/'+n if n=='AndroidManifest.xml' else n,z.read(n))
     with zipfile.ZipFile(out/'intermediate.apk') as z:
         for n in sorted(z.namelist()):
-            if n.endswith('.dex'):add('dex/'+n,z.read(n))
+            if n.endswith('.dex'):add('dex/'+n,(gate/'classes.dex').read_bytes() if n=='classes5.dex' else z.read(n))
     assert 'dex/classes5.dex' in base.namelist() and 'dex/classes6.dex' not in base.namelist()
     add('dex/classes6.dex',(classes/'classes.dex').read_bytes())
     for f in sorted(assets.rglob('*')):
         if f.is_file():add(f.relative_to(src).as_posix(),f.read_bytes())
-bundle=out/'KINOJO-2.0.0.aab'
+bundle=out/'KINOJO-2.0.1.aab'
 bundle.unlink(missing_ok=True)
 tool=['java','-jar',D/'bundletool.jar']
 run(*tool,'build-bundle','--modules='+str(out/'base.zip'),'--output='+str(bundle))
