@@ -475,6 +475,11 @@ def prepare(apk):
                         "--", "arcana", "sanctuary", "m/sanctuary", "sanctuary-management").decode().splitlines():
             if path == GUIDE_MODULE and git("show", f"HEAD:{path}") == git("show", f"{GUIDE_WEB}:{path}"):
                 continue
+            if path in ("arcana/css/pvpBanner.css", "arcana/js/pvpBanner.js") and path not in names:
+                # Check the actual merged HTML, including the fallback APK copy.
+                entry = result.get("site/arcana/index.html", z.read("assets/site/arcana/index.html"))
+                check(Path(path).name.encode() not in entry, "Android shell requires " + path)
+                continue
             if path in COST_ICONS and path not in names:
                 check(Path(path).read_bytes() == git("show", f"{WEB_COST}:{path}"), "Changed web icon: " + path)
                 check(Path(path).name.encode() not in legacy_source("arcana/js/skillSelector.js"),
