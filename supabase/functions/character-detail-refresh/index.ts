@@ -85,8 +85,8 @@ async function dbRows(table:string,params:Record<string,string>){
   try{return raw?JSON.parse(raw):[];}catch{throw new DetailError("Server DB 응답이 JSON이 아닙니다.","SERVER_DB_NON_JSON",502);}
 }
 
-async function rpc(name:string,args:Record<string,unknown>){
-  const response=await boundedDetailFetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`,{method:"POST",headers:serviceHeaders(),body:JSON.stringify(args)});
+async function rpc(name:string,args:Record<string,unknown>,timeoutMs=30000){
+  const response=await boundedDetailFetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`,{method:"POST",headers:serviceHeaders(),body:JSON.stringify(args)},timeoutMs);
   const raw=await response.text();let data:Record<string,any>={};
   try{data=raw?JSON.parse(raw):{};}catch{data={ok:false,message:raw};}
   if(!response.ok&&["55P03","40P01","40001"].includes(data.code))
@@ -450,6 +450,34 @@ async function arcanaPreview(body:Record<string,any>){
   return {ok:true,levels:data.levels,at:data.at,snapshot:await projectedSnapshot(master,data).catch(()=>null)};
 }
 
+// Keep the worker's equipment/title projection. Only the existing DB parser
+// decides the setting. No raw title text or equipment is returned to the page.
+function arcanaGearHtml(info:any,equipment:any){
+  const items=equipment?.equipment?.equipmentList;
+  if(!Array.isArray(items)||items.length<5)return "";
+  const escape=(v:unknown)=>clean(v,1600).replaceAll("&","&amp;").replaceAll("<","&lt;")
+    .replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
+  const slots=items.slice(0,10).map(item=>{
+    const name=escape(clean(item?.name,240));
+    return `<div class="equipment__slots-item" data-item-name="${name}"><div class="equipment__item-name">${name}</div><img src="${escape(item?.icon)}" alt="${name}"></div>`;
+  }).join("");
+  const titles=info?.title?.titleList;
+  const stats=(Array.isArray(titles)?titles:[]).flatMap(t=>Array.isArray(t?.equipStatList)?t.equipStatList:[])
+    .map(stat=>`<div>${escape(stat?.desc)}</div>`).join("");
+  return '<div class="equipment info__section"><button class="equipment__tab-item active" aria-selected="true">무기 · 방어구</button><div class="equipment__slots">'+slots+
+    '<div class="equipment__slots-item is-empty"></div></div></div><div class="title info__section"><div class="title__item-stat">'+stats+'</div></div>';
+}
+
+async function arcanaGear(info:any,equipment:any){
+  try{
+    const p_html=arcanaGearHtml(info,equipment);
+    if(!p_html)return "UNKNOWN";
+    const result=await rpc("kinojo_extract_aion_pvp_dom",{p_html,p_equipment:null},2500);
+    if(result.gearParseStatus==="CONFIRMED"&&(result.gearType==="PVP"||result.gearType==="PVE"))return result.gearType;
+  }catch{console.warn("Arcana gear classification unavailable");}
+  return "UNKNOWN";
+}
+
 // Web rollout only. Equipment templates alone do not identify rerolled options.
 function composition(info:any,equipment:any){
   const items=equipmentItems(equipment).filter((x:any)=>SKILL_SLOTS.has(x.slotPosName));
@@ -533,7 +561,7 @@ async function verifyWebSkills(master:any):Promise<Verification>{
   // Same power was already accepted by the original verifier. If power moved,
   // open the matching setup now but verify hidden options in the existing job.
   if(!expected||exactPower(info)!==expected)return {matching:snapshot,base};
-  return {stored:snapshot};
+  return {stored:{...snapshot,arcanaGear:await arcanaGear(info,equipment)}};
 }
 
 async function storedSkills(master:any,allowOld=false){
@@ -935,7 +963,9 @@ async function overviewAction(body:Record<string,any>){
   if(!job||!job.base_info_payload||!job.base_equipment_payload)return {ok:true,available:false,characterMasterId:master.id};
   const arcanaRows=job.arcana_only?[]:await dbRows("character_equipment_detail_latest",{select:"raw_payload",character_master_id:`eq.${master.id}`,category:"eq.arcana",order:"slot_pos.asc",limit:"10"});
   const skillSources=body.includeSkillSources===true?await arcanaSkillSources(job):undefined;
-  return {ok:true,available:true,skillSources,apiVersion:API_VERSION,source:"KINOJO_MANUAL_DETAIL_REFRESH",...profilePayload(object(job.base_info_payload),object(job.base_equipment_payload),master,job),arcanaSetEffects:arcanaSetEffects(arcanaRows),
+  const setting=isArcana(body)&&skillSources&&job.status==="completed"
+    ?{arcanaGear:await arcanaGear(job.base_info_payload,job.base_equipment_payload)}:{};
+  return {ok:true,available:true,skillSources,...setting,apiVersion:API_VERSION,source:"KINOJO_MANUAL_DETAIL_REFRESH",...profilePayload(object(job.base_info_payload),object(job.base_equipment_payload),master,job),arcanaSetEffects:arcanaSetEffects(arcanaRows),
     detailSnapshot:{createdAt:job.completed_at||job.updated_at},equipmentDetailStored:!job.arcana_only};
 }
 
@@ -1013,7 +1043,8 @@ async function collectGuest(id:string,name:string,serverId:number,master?:any,we
     const skillSources=await arcanaSkillSources(job);
     const {profile,skills,detailRefresh}=profilePayload(info,equipment,{},job);
     if(!skillSources||!skills.length)throw new Error("incomplete");
-    const snapshot={profile:{characterName:profile.characterName,serverId,className:profile.className,combatPower:exactPower(info)},skills,skillSources,detailRefresh};
+    const snapshot={profile:{characterName:profile.characterName,serverId,className:profile.className,combatPower:exactPower(info)},skills,skillSources,detailRefresh,
+      ...(web?{arcanaGear:await arcanaGear(info,equipment)}:{})};
     if(master&&exactPower(info)&&characterId===characterIdFromDetailUrl(master.detail_url)){
       assertDetailIdentity(master,info);
       await rpc("arcana_power_save",{p_master:master.id,p_key:master.char_key,p_job:id,p_snapshot:web?{...snapshot,composition:composition(info,equipment)}:snapshot});

@@ -375,7 +375,11 @@ def without_public_home(path, current):
 
 
 def legacy_source(path):
-    current = without_web_reads(path, without_public_home(path, Path(path).read_bytes()))
+    source = Path(path).read_bytes()
+    if path == "arcana/index.html":
+        # Web-only parser warning assets are not part of the signed APK.
+        source = re.sub(rb'(?m)^  <(?:link |script defer )[^\r\n]+/pvpBanner\.(?:js|css)\?v=\d+[^\r\n]*\r?\n', b'', source)
+    current = without_web_reads(path, without_public_home(path, source))
     current = without_web_first_paint(path, current)
     # The build 29 APK lacks the two crystal icons. Keep its pre-#791 selector
     # and cache tag together, without dropping unrelated changes to either file.
@@ -470,6 +474,11 @@ def prepare(apk):
         for path in git("diff", "--name-only", "--diff-filter=A", BASE, "HEAD",
                         "--", "arcana", "sanctuary", "m/sanctuary", "sanctuary-management").decode().splitlines():
             if path == GUIDE_MODULE and git("show", f"HEAD:{path}") == git("show", f"{GUIDE_WEB}:{path}"):
+                continue
+            if path in ("arcana/css/pvpBanner.css", "arcana/js/pvpBanner.js") and path not in names:
+                # Check the actual merged HTML, including the fallback APK copy.
+                entry = result.get("site/arcana/index.html", z.read("assets/site/arcana/index.html"))
+                check(Path(path).name.encode() not in entry, "Android shell requires " + path)
                 continue
             if path in COST_ICONS and path not in names:
                 check(Path(path).read_bytes() == git("show", f"{WEB_COST}:{path}"), "Changed web icon: " + path)
