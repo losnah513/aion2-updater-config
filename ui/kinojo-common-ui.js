@@ -309,24 +309,23 @@
     }catch(_err){if(seq===commonNotificationSeq&&badge)badge.hidden=true;}
   }
   function scheduleCommonNotifications_(info,delay=420){
-    clearTimeout(commonNotificationTimer);
+    // Timeout and interval IDs share one browser timer pool.
+    clearInterval(commonNotificationTimer);
     commonNotificationTimer=0;
     ++commonNotificationSeq;
     if(document.hidden)return;
-    // One timer across boot, session changes and foreground resumes.
-    // A slow previous request cannot queue additional polls.
+    let busy=false;
     const poll=async()=>{
-      if(document.hidden)return;
-      const timer=commonNotificationTimer;
-      const started=Date.now();
+      if(document.hidden||busy)return;
+      busy=true;
       try{await loadCommonNotificationSummary_(info,{notify:true})}
-      finally{
-        if(timer===commonNotificationTimer&&!document.hidden){
-          commonNotificationTimer=setTimeout(poll,Math.max(1000,30000-(Date.now()-started)));
-        }
-      }
+      finally{busy=false}
     };
-    commonNotificationTimer=setTimeout(poll,delay);
+    commonNotificationTimer=setTimeout(()=>{
+      if(document.hidden)return;
+      commonNotificationTimer=setInterval(poll,30000);
+      return poll();
+    },delay);
   }
   function pageTimeId(info){
     if(info.key==='sanctuary')return 'syncChip';

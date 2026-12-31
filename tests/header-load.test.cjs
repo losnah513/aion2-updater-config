@@ -174,13 +174,15 @@ test('only one visible poll survives overlapping boot, session changes and a slo
   let id=0,calls=0,finish;
   const timers=new Map(),document={hidden:false};
   const ctx=vm.createContext({document,commonNotificationTimer:0,commonNotificationSeq:0,
-    setTimeout:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearTimeout:n=>timers.delete(n),
+    setTimeout:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearInterval:n=>timers.delete(n),
+    setInterval:(fn,ms)=>{timers.set(++id,{fn,ms,repeat:true});return id},
     loadCommonNotificationSummary_:()=>{calls++;return new Promise(resolve=>{finish=resolve})}});
   vm.runInContext(source.slice(source.indexOf('  function scheduleCommonNotifications_'),source.indexOf('  function pageTimeId')),ctx);
   const schedule=()=>ctx.scheduleCommonNotifications_({});
-  const fire=()=>{const [key,t]=[...timers][0];timers.delete(key);return t.fn()};
+  const fire=()=>{const [key,t]=[...timers][0];if(!t.repeat)timers.delete(key);return t.fn()};
   schedule();schedule();assert.equal(timers.size,1);
-  const slow=fire();assert.equal(timers.size,0);
+  const slow=fire();assert.equal(timers.size,1);
+  assert.equal([...timers.values()][0].ms,30000);await fire();assert.equal(calls,1);
   document.hidden=true;schedule();finish();await slow;assert.equal(timers.size,0);
   document.hidden=false;schedule();const resumed=fire();finish();await resumed;
   assert.equal(calls,2);assert.equal(timers.size,1);
