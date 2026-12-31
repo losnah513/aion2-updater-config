@@ -89,18 +89,20 @@ function verify(frame, code) {
         assert.equal(new URL(page.url()).pathname,'/',code+' must redirect guests');
         assert.equal(await page.$('#member-page-shield'),null);
       }
+      const destination=routes[new URL(page.url()).pathname];
+      assert.equal(destination,'HOME',code+' anonymous destination');
       await page.waitForSelector('.kinojo-page-heading');
       for(const width of widths){
         await page.setViewport({width,height,deviceScaleFactor:1});
         await pause(700);
         const frame=await readFrame(page);
-        verify(frame,code);
+        verify(frame,destination);
         if(width<1600)assert.equal(requests.length,0,code+' hidden rails must not fetch');
       }
       await page.setViewport({width:1366,height,deviceScaleFactor:1});
       await pause(150);
-      verify(await readFrame(page),code);
-      console.log('PASS '+code+' sticky side rails at '+widths.join(', ')+' and resize back');
+      verify(await readFrame(page),destination);
+      console.log('PASS '+code+' -> '+destination+' sticky side rails at '+widths.join(', ')+' and resize back');
       await page.close();
     }
   } finally { await browser.close(); }

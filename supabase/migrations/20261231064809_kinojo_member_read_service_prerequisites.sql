@@ -1,0 +1,2 @@
+grant execute on function public.kinojo_web_get_my_sanctuary_topbar(text,timestamp with time zone) to service_role;
+grant execute on function public.kinojo_web_get_sanctuary_operation_overview_member_251(text,text,timestamp with time zone) to service_role;
