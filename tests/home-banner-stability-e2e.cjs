@@ -74,6 +74,7 @@ async function trace(page){
      return intercepted.fulfill({status:200,json:{ok:false}});
     });
     await page.goto(base+route,{waitUntil:'domcontentloaded'});
+    await require('./helpers/home-banner-template.cjs')(page);
     if(mobile)assert.equal(new URL(page.url()).pathname,route,'the mobile fixture must use the mobile entry');
     if(mode==='active'){
      await page.waitForFunction(()=>document.querySelector('#kinojo-main-banner-image')?.getAttribute('src')?.includes('test-wide'),null,{timeout:5000}).catch(async error=>{console.log(JSON.stringify({url:page.url(),manifests,diagnostic:await page.evaluate(()=>({trace:window.bannerTrace,runtime:!!window.KinojoBannerRuntime,core:!!window.KinojoSupabaseClientCore}))}));throw error;});

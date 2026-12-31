@@ -52,8 +52,30 @@ test('BGM Edge, database and storage boundary', async () => {
     assert.deepEqual(grants.rows[0],{anon:false,authenticated:false,service:true});
     let handler, failPut = false, failDelete = false, putCalls = 0;
     const objects = new Map();
-    vm.runInNewContext(stripTypeScriptTypes(edge,{mode:'transform'}), {
-      Deno:{serve(fn){handler=fn},env:{get(name){return name==='SUPABASE_URL'?'https://storage.test':'local-fixture'}}},
+    const r2 = new Map();
+    let rejectR2 = false;
+    class AwsClient {
+      constructor({accessKeyId}) { this.key=accessKeyId; }
+      async fetch(url,opts) {
+        assert.ok(url.startsWith('https://'+'a'.repeat(32)+'.r2.cloudflarestorage.com/kinojo-music/'));
+        if(opts.method==='PUT') {
+          assert.equal(this.key,'R2_UPLOAD_ACCESS_KEY_ID');
+          assert.equal(opts.headers['If-None-Match'],'*');
+          if(r2.has(url))return new Response(null,{status:412});
+          r2.set(url,{body:opts.body,type:opts.headers['Content-Type']});
+          return new Response();
+        }
+        assert.equal(this.key,'R2_PLAYBACK_ACCESS_KEY_ID');
+        const saved=r2.get(url);
+        return new Response(rejectR2?new Uint8Array(saved.body.length):saved.body,
+          {headers:{'content-length':String(saved.body.length),'content-type':saved.type}});
+      }
+      async sign(url){return {url};}
+    }
+    const source=edge.replace('await import("npm:aws4fetch@1.0.20")','({AwsClient: FakeAws})');
+    vm.runInNewContext(stripTypeScriptTypes(source,{mode:'transform'}), {
+      FakeAws:AwsClient,
+      Deno:{serve(fn){handler=fn},env:{get(name){if(name==='R2_ENDPOINT')return 'https://'+'a'.repeat(32)+'.r2.cloudflarestorage.com';if(name.startsWith('R2_'))return name;return name==='SUPABASE_URL'?'https://storage.test':'local-fixture'}}},
       Request,Response,Headers,URL,TextEncoder,TextDecoder,Uint8Array,AbortSignal,crypto,btoa,atob,
       fetch:async (url,opts) => {
         if(url.includes('/rpc/')){
@@ -176,6 +198,10 @@ test('BGM Edge, database and storage boundary', async () => {
     assert.equal((await uploadInst(admin,Buffer.alloc(20))).data.code,'INVALID_AUDIO');
     assert.equal((await get())[0].instSlot,null);
     assert.equal((await uploadInst(admin,Buffer.concat([maxAudio,Buffer.alloc(1)]))).status,413);
+    rejectR2=true;
+    assert.equal((await uploadInst()).data.code,'R2_FAILED');
+    assert.equal((await get())[0].instSlot,null);
+    rejectR2=false;
     const instFirst=(await uploadInst(admin,maxAudio)).data.track;
     assert.equal(instFirst.inst_slot,1);
     assert.equal((await get())[0].instVersion,instFirst.inst_version);
@@ -188,6 +214,10 @@ test('BGM Edge, database and storage boundary', async () => {
     assert.equal(instSecond.inst_slot,2);
     assert.notEqual(instSecond.inst_version,instFirst.inst_version);
     assert.equal((await get())[1].instVersion,null);
+    const links=async()=> (await request('playlist',null,{headers:{accept:'application/vnd.kinojo.playback+json'}})).data.playback.urls;
+    assert.ok((await links())[first.id+'.mp3']);
+    assert.ok((await links())[first.id+'.inst-2'].endsWith(instSecond.inst_version+'?X-Amz-Expires=7200'));
+    assert.equal((await request('playlist',null)).data.playback,undefined);
     const racingVersion=crypto.randomUUID();
     await db.query("select public.kinojo_home_bgm_v1('reserve-inst',$1,$2)",[admin,JSON.stringify({id:first.id,version:racingVersion})]);
     assert.equal((await uploadInst()).data.code,'INST_UNAVAILABLE');
@@ -198,6 +228,35 @@ test('BGM Edge, database and storage boundary', async () => {
     await db.exec(instMigration);
     assert.equal((await get())[0].instVersion,instSecond.inst_version);
     await db.exec(videoMigration);
+    // Use the production library shape for upload, revision, rollback and authorization.
+    await db.exec('begin');
+    await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261226030000_bgm_library.sql'),'utf8'));
+    await db.exec('create function private.kinojo_notify_bgm() returns trigger language plpgsql as $$ begin return null; end $$;');
+    await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261230131700_bgm_r2_upload.sql'),'utf8'));
+    const swap=(expected='',token=admin)=>request('replace-audio&id='+first.id+(expected?'&expected='+expected:''),token,{
+      headers:{'content-type':'audio/mpeg','x-bgm-extension':'mp3'},body:Buffer.from('ID3new-original-audio')});
+    const old=(await request('list')).data.tracks.find(t=>t.id===first.id);
+    assert.equal((await swap('',member)).status,403);
+    rejectR2=true;
+    assert.equal((await swap()).data.code,'R2_FAILED');
+    assert.equal((await upload('오류')).data.code,'R2_FAILED');
+    assert.equal((await request('list')).data.tracks.length,2);
+    rejectR2=false;
+    const revised=(await swap()).data.track;
+    assert.equal(revised.audio_slot,1);
+    for(const k of ['id','title','inst_version','play_count','like_count','sort_order','hasLyrics'])
+      assert.equal(revised[k],old[k],k);
+    assert.equal((await swap()).status,409);
+    const revisedAgain=(await swap(revised.audio_version)).data.track;
+    assert.equal(revisedAgain.audio_slot,2);
+    assert.ok((await links())[first.id+'.audio-2'].endsWith(revisedAgain.audio_version+'?X-Amz-Expires=7200'));
+    failPut=true;
+    assert.equal((await swap(revisedAgain.audio_version)).status,502);
+    failPut=false;
+    assert.equal((await request('list')).data.tracks.find(t=>t.id===first.id).audio_version,revisedAgain.audio_version);
+    objects.delete(first.id+'.audio-1');
+    objects.delete(first.id+'.audio-2');
+    await db.exec('rollback');
     const videoId='M7lc1UVf-VE';
     const videoUpdate=(fields, token=admin)=>request('update',token,{
       body:JSON.stringify({id:first.id,title:'첫 곡',sort_order:1,...fields})

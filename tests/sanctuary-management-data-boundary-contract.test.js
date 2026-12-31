@@ -40,7 +40,7 @@ const feature = read('core/kinojo-supabase-features.js');
 for (const token of [
   "invokeEdgeFunction('sanctuary-management'",
   "action:'bootstrap'",
-  'sessionToken:optionalServerSessionCredential()',
+  'sessionToken:currentServerSessionCredential()',
   'getSanctuaryManagementBootstrap',
   'runSanctuaryManagementCommand',
   "action:'command'",

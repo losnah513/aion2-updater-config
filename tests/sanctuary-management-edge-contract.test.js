@@ -31,13 +31,13 @@ let handler;
 const context=vm.createContext({
   Request,Response,Headers,URL,URLSearchParams,TextEncoder,AbortController,crypto:require('node:crypto').webcrypto,setTimeout,clearTimeout,
   Deno:{env:{get:name=>name==='SUPABASE_URL'?'https://fixture.invalid':name==='SUPABASE_SERVICE_ROLE_KEY'?'fixture-service-key':undefined},serve:fn=>{handler=fn;}},
-  fetch:async()=>new Response(JSON.stringify({ok:true,apiVersion:1.8,schemaVersion:446,databaseContract:446,teams:[]})),
+  fetch:async url=>new Response(JSON.stringify(url.endsWith("session_validate_v320")?{ok:true,profile:{id:1,level:1}}:{ok:true,apiVersion:1.8,schemaVersion:446,databaseContract:446,teams:[]})),
 });
-vm.runInContext(stripTypeScriptTypes(edge,{mode:'strip'}),context);
+vm.runInContext(stripTypeScriptTypes(require('node:fs').readFileSync(require('node:path').join(__dirname,'../supabase/functions/_shared/member-images.ts'),'utf8').replace('export async','async')+'\n'+edge.replace(/^import .*member-images.*$/m,''),{mode:'strip'}),context);
 (async()=>{
  for(const contract of [458,480,554]){
   const modern=contract===480;
-  const result=await handler(new Request('https://fixture.invalid/sanctuary-management',{method:'POST',headers:{'content-type':'application/json',origin:'https://kinojo.info'},body:JSON.stringify({action:'bootstrap',...(contract!==458?{clientContract:contract}:{})})}));
+  const result=await handler(new Request('https://fixture.invalid/sanctuary-management',{method:'POST',headers:{'content-type':'application/json',origin:'https://kinojo.info'},body:JSON.stringify({action:'bootstrap',sessionToken:'kws_'+crypto.randomUUID()+crypto.randomUUID(),...(contract!==458?{clientContract:contract}:{})})}));
   const data=await result.json();
   assert.equal(result.status,200);
   assert.equal(String(data.apiVersion),contract===554?'2.6':modern?'2.5':'2.4');

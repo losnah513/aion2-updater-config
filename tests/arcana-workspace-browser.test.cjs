@@ -1166,21 +1166,13 @@ async function main(){
     await mobile.setViewportSize({width:390,height:844});
     await checkCharacterImport(mobile,root,true);
     for (const client of [page,mobile]) {
-      await client.route('**/rpc/kinojo_web_get_legion_ranking', route=>route.fulfill({json:{pveItems:[
-        {character_name:'공개',class_name:'검성',pve_item_level:4500,pve_power_total:1234000,
-          profileImageUrl:'/arcana/assets/emblems/class_icon_gladiator.png'}
-      ]}}));
+      let privateReads=0;
+      await client.route(/kinojo_web_get_legion_ranking|kinojo-member-read/,route=>{privateReads++;return route.abort()});
       await client.goto(root+'/arcana/?picker=preview'+(client===mobile?'&view=mobile':''));
-      await client.locator('.picker-photo').waitFor({timeout:5000});
-      assert.equal(await client.locator('.picker-name').innerText(),'공개');
-      const styles=await client.evaluate(()=>{
-        const css=cls=>getComputedStyle(document.querySelector('.picker-'+cls));
-        return ['portrait','identity','badge'].map(cls=>css(cls).borderRadius).concat(
-          css('power').backgroundColor,css('level').backgroundColor);
-      });
-      assert.deepEqual(styles,['26px','999px','50%','rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
-      await client.locator('#arcanaImportClose').click();
-      await client.waitForSelector('.picker-select',{state:'detached'});
+      await client.waitForFunction(()=>!!window.ArcanaApp?.characterImport?.dialog);
+      assert.equal(await client.locator('.picker-select,.picker-photo').count(),0);
+      assert.equal(await client.evaluate(()=>ArcanaApp.characterCarousel.preview),false);
+      assert.equal(privateReads,0,'guest preview must not load the roster');
       await client.evaluate(()=>{
         KinojoAuth.getToken=()=> 'test';
         ArcanaApp.characterImport.invoke=async()=>({ok:true,characters:[
@@ -1195,6 +1187,12 @@ async function main(){
       assert.match(await client.locator('.picker-power').innerText(),/1\.000M/);
       await client.locator('.picker-photo').waitFor({timeout:4000});
       assert.ok(await client.locator('.picker-badge img').evaluate(img=>img.src.endsWith('/arcana/assets/emblems/class_icon_fighter.png')));
+      const styles=await client.evaluate(()=>{
+        const css=cls=>getComputedStyle(document.querySelector('.picker-'+cls));
+        return ['portrait','identity','badge'].map(cls=>css(cls).borderRadius).concat(
+          css('power').backgroundColor,css('level').backgroundColor);
+      });
+      assert.deepEqual(styles,['26px','999px','50%','rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
       const ratioError=await client.locator('.picker-photo').evaluate(img=>{
         const rect=img.parentElement.getBoundingClientRect();
         if(getComputedStyle(img).objectFit!=='cover')return Infinity;

@@ -23,6 +23,14 @@ server.listen(0,'127.0.0.1',async()=>{
  const base='http://127.0.0.1:'+server.address().port
  const page=await browser.newPage({viewport:{width:768,height:892},hasTouch:true})
  page.on('pageerror',e=>console.log('error',e.message))
+ const blocked=new Set([...require('node:fs').readFileSync('supabase/migrations/20261230060322_member_read_boundary.sql','utf8')
+   .split('];')[0].matchAll(/'(kinojo_\w+)'/g)].map(m=>m[1]))
+ assert(blocked.size>=46)
+ const calls=[]
+ page.on('request',req=>{
+   const endpoint=new URL(req.url()).pathname.split('/').pop()
+   if(blocked.has(endpoint)||endpoint==='kinojo-member-read'||endpoint==='sanctuary-management')calls.push(endpoint)
+ })
  await isolatePlaywrightPage(page)
  await page.route('**/*',r=>r.request().url().startsWith(base+'/')?r.fallback():r.abort())
  await page.addInitScript(()=>{localStorage.setItem('kj:prefs',JSON.stringify({server:'지켈'}))})
@@ -55,5 +63,6 @@ server.listen(0,'127.0.0.1',async()=>{
  assert.equal(await dialog.count(),0)
  }
 
+ assert.deepEqual(calls,[], 'Guest app must not depend on member reads')
  }finally{await browser?.close();server.close()}
 })

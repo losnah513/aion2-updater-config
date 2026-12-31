@@ -29,9 +29,9 @@ for(const token of [
   'const API_VERSION="2.6"',
   'const DATABASE_CONTRACT="554"',
   '"revision"',
-  'kinojo_sanctuary_management_public_bootstrap_v456',
+  'kinojo_web_session_validate_v320',
   'kinojo_sanctuary_management_bootstrap_v2',
-  'kinojo_sanctuary_management_public_revision_v456',
+  'kinojo_sanctuary_management_revision_v2',
   'p_sanctuary_code:sanctuaryCode||null',
 ])assert.ok(edge.includes(token),`Stage 11 Edge contract missing ${token}`);
 

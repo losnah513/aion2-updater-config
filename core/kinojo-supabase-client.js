@@ -251,8 +251,11 @@
   }
 
   async function invokeEdgeFunction(functionName, body, options){
+    if(functionName==='sanctuary-management' && window.KinojoMembership?.protectedPage) await window.KinojoMembership.requireMember();
     const cfg=await ensureConfig();
     const resolvedName=resolveEdgeFunctionName(functionName,body);
+    const membership = window.KinojoMembership;
+    const scoped = membership && resolvedName==='sanctuary-management';
     const {res,text}=await fetchText(cfg.url+'/functions/v1/'+resolvedName,{
       method:'POST',
       headers:headers(cfg),
@@ -261,6 +264,10 @@
     },Object.assign({timeoutMs:['lookup-list-prepare','lookup-list-sync','character-refresh-worker','character-detail-refresh'].includes(resolvedName)?120000:45000},options));
     let data=null;
     if(text){try{data=JSON.parse(text);}catch(_err){data={ok:false,message:text};}}
+    if(scoped && body?.sessionToken) {
+      if (body.sessionToken !== window.KinojoAuthSessionCore?.getToken?.()) throw new Error('로그인 상태가 변경되었습니다.');
+      if (res.status===401 && data?.code==='SESSION_TOKEN_INVALID') window.KinojoAuth?.clearSession('server_session_rejected');
+    }
     if(!res.ok||data?.ok===false){
       const error=new Error(data?.message||data?.error||text||('Edge Function HTTP '+res.status));
       error.status=res.status;

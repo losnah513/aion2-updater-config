@@ -4,11 +4,11 @@ const pw=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const sizes=[[320,568],[320,640],[344,810],[360,740],[360,800],[375,812],[390,844],[393,852],[412,915],[430,932],[540,720],[600,800],[690,840],[840,880],[820,320],[844,390],[915,412],[768,1024],[820,1180],[1024,1366],[599,710],[600,650],[640,360],[641,360],[760,800]];
 const server=http.createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
-  if(!/^\/app\/[\w./-]*$/.test(path)&&path!='/android')return res.writeHead(404).end();
+  if(!/^\/(?:app|pet)\/[\w./-]*$/.test(path)&&path!='/android')return res.writeHead(404).end();
   const file=path==='/android'?process.argv[2]:path.slice(1)+(path.endsWith('/')?'index.html':'');
   if(!file || !fs.existsSync(file))return res.writeHead(404).end();
   res.setHeader('content-type',file.endsWith('.html')?'text/html;charset=utf-8':file.endsWith('.js')?'application/javascript':file.endsWith('.json')?'application/json':'application/octet-stream');
-  res.end(file.endsWith('.webmanifest')?fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n'):fs.readFileSync(file));
+  res.end(/\.(html|webmanifest|css|js|json)$/.test(file)?fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n'):fs.readFileSync(file));
 });
 async function check(browser,android){
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -72,7 +72,7 @@ async function check(browser,android){
  await tap('permissions');await tap('prefs');
  await page.locator('#sheet [data-a=server]').tap();
  await tap('choose:지켈');
- const tab=page.locator('nav button').last();
+ const tab=page.locator('nav button').filter({hasText:'데바니온'});
  assert.equal((await tab.innerText()).trim(),'데바니온');
  await tab.tap();
  const f=page.frameLocator('iframe[title="데바니온"]');
@@ -85,19 +85,19 @@ async function check(browser,android){
  assert.equal(await f.locator('#grid g').count(),153);
  console.log(android?'APK':'PWA',await f.locator('#status').textContent(),await f.locator('#summary').textContent());
  await f.locator('#recommend').tap();
- const dock=f.locator('.boardDock button');
- assert.equal(await dock.count(),4);
- assert.equal(await f.locator('.boardDock button[aria-expanded=true]').count(),0);
- for(let i=0;i<4;i++){
-   await dock.nth(i).tap();
-   await page.waitForTimeout(360);
-   assert.equal(await f.locator('.panels>section:visible').count(),1);
-   if(i===0){await f.locator('#points').fill('420');await f.locator('#points').fill('597')}
+ const points=f.locator('#points');
+ await f.locator('.orbShortcut').tap();
+ await points.fill('420'); await points.fill('597');
+ await f.locator('.panelToggle:visible').first().tap();
+ const effects=f.locator('.orbBar .orbSwitch button');
+ assert.deepEqual(await effects.allTextContents(),['활성 효과','비활성 효과']);
+ for(const i of [1,0]){
+   await effects.nth(i).tap();
+   assert.equal(await effects.nth(i).getAttribute('aria-pressed'),'true');
+   assert.equal(await effects.nth(1-i).getAttribute('aria-pressed'),'false');
  }
- await dock.last().tap();
- await page.waitForTimeout(360);
- await f.locator('#tabs button').last().tap();
- await f.locator('#tabs button').first().tap();
+ await f.locator('#tabs button:not(.orbSpecial)').last().tap();
+ await f.locator('#tabs button:not(.orbSpecial)').first().tap();
  await page.locator('nav button').first().tap();
  await tab.tap();
  assert.equal(await f.locator('#points').inputValue(),'597');
@@ -119,9 +119,18 @@ async function check(browser,android){
           return !r.width||!r.height||r.x< -1||r.y< -1||r.right>innerWidth+1||r.bottom>innerHeight+1;
        });
        const r=bounds($('grid'));
-       if(bad.length||document.documentElement.scrollWidth>innerWidth||Math.min(r.width,r.height)<126)
+       const area=bounds($('grid').closest('.viewport'));
+       // The short landscape board scales to its square container, including the 820 × 320 app shell.
+       const required=!full && innerWidth===820 && innerHeight===222 ? Math.max(120,Math.min(126,area.width,area.height)) : 126;
+       if(bad.length||document.documentElement.scrollWidth>innerWidth||Math.min(r.width,r.height)<required || (!full && Math.abs(r.width-r.height)>1))
          return [innerWidth,innerHeight,bad.length,bad[0]?.outerHTML.slice(0,50),r.width,r.height,r.bottom];
      },full);
+     if(width===820&&height===320&&!full){
+       await f.locator('[data-cell="113"]').tap();
+       await f.locator('#nodeTip').waitFor();
+       await f.locator('#current').tap();
+       await f.locator('#recommend').tap();
+     }
      const nav=await page.locator('nav').evaluate(n=>n.scrollWidth>n.clientWidth+1||[...n.children].some(b=>b.scrollWidth>b.clientWidth+1));
      if(issue||nav)failures.push({width,height,full,issue,nav});
    }
@@ -151,6 +160,7 @@ server.listen(0,'127.0.0.1',async()=>{
  try{
    browser=await pw.chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
    if(process.argv[2])await check(browser,true);
+   else await check(browser,false);
    await browser.close();browser=await pw.webkit.launch();await check(browser,false);
  }catch(e){console.error(e.message.slice(0,520));process.exitCode=1}
  finally{await browser?.close();server.closeAllConnections();server.close()}

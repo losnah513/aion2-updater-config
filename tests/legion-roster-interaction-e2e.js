@@ -21,11 +21,12 @@ const root=path.resolve(__dirname,'..');
   // Page-level fixtures take priority. Unrelated live services must not delay local checks.
   if(!process.env.ROSTER_LIVE_DATA)await page.context().route('**/*',route=>
     new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
-  if(!process.env.ROSTER_LIVE_DATA)await page.route('**/rest/v1/rpc/kinojo_web_legion_tree_server_reference_v372',route=>route.fulfill({json:{
+  if(!process.env.ROSTER_LIVE_DATA)await require('./helpers/roster-session.cjs')(page,base);
+  const servers=route=>route.fulfill({json:{
     ok:true,contract:'web-legion-tree-server-reference-v1',servers:[
       {serverId:2002,serverName:'지켈',raceId:2},{serverId:1001,serverName:'시엘',raceId:1}
     ]
-  }}));
+  }});
   let rpcCalls=0;
   const fixture=Array.from({length:55},(_,i)=>({characterId:String(i+1),name:'명단 카드 '+String(i+1).padStart(2,'0'),serverId:2002,serverName:'지켈',className:'궁성',legion:'깡',isMain:i===0,hasLibraryImage:i<2}));
   fixture[54].className='권성';
@@ -34,9 +35,12 @@ const root=path.resolve(__dirname,'..');
   const imageBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=','base64');
   let failDownload=false;
   if(!process.env.ROSTER_LIVE_DATA)await page.route('**/storage/v1/object/public/kinojo-site-banners/**',route=>failDownload?route.fulfill({status:503,body:'unavailable'}):route.fulfill({contentType:'image/png',body:imageBytes,headers:{'Access-Control-Allow-Origin':'*'}}));
-  if(!process.env.ROSTER_LIVE_DATA)await page.route('**/rest/v1/rpc/kinojo_web_roster_*',async route=>{
-    rpcCalls++;const req=route.request().postDataJSON();const family=route.request().url().includes('family');
-    if(route.request().url().includes('images_v467')){
+  if(!process.env.ROSTER_LIVE_DATA)await page.route('**/functions/v1/kinojo-member-read',async route=>{
+    const {operation,params:req}=route.request().postDataJSON();
+    if(operation==='kinojo_web_legion_tree_server_reference_v372')return servers(route);
+    if(!operation.startsWith('kinojo_web_roster_'))return route.abort();
+    rpcCalls++;const family=operation.includes('family');
+    if(operation.includes('images_v467')){
       const count=req.p_character_id==='1'?23:req.p_character_id==='2'?1:0,offset=req.p_cursor?.offset||0;
       await route.fulfill({json:{contractVersion:467,gender:req.p_character_id==='3'?'MALE':'FEMALE',characterId:req.p_character_id,selectedCharacterId:req.p_selected_character_id,sourceToken:'images',total:count,nextCursor:offset+req.p_limit<count?{offset:offset+req.p_limit,sourceToken:'images'}:null,
         items:Array.from({length:count},(_,i)=>({assetId:String(i+1),url:'https://josvoltpktvwysrasffq.supabase.co/storage/v1/object/public/kinojo-site-banners/2026/09/00000000-0000-0000-0000-'+String(i).padStart(12,'0')+'.png',mimeType:'image/png',width:1,height:1,alt:'테스트 이미지 '+i,revision:'1'})).slice(offset,offset+req.p_limit)}});return;

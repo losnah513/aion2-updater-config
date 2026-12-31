@@ -27,7 +27,7 @@ for(const token of [
 
 for(const token of [
   'const DATABASE_CONTRACT="554"',
-  'kinojo_sanctuary_management_public_bootstrap_v456',
+  'kinojo_web_session_validate_v320',
   'kinojo_sanctuary_management_month_v454',
   'kinojo_sanctuary_management_linked_alts_v457',
   'p_force_id:forceId',

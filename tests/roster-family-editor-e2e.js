@@ -11,7 +11,8 @@ const root=path.resolve(__dirname,'..');
   // Only the local server and the explicit roster response participate in this fixture.
   const origin='http://127.0.0.1:'+server.address().port;
   await page.context().route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-  await page.route('**/rest/v1/rpc/kinojo_web_roster_*',r=>r.fulfill({json:{contractVersion:465,items:[],total:0,nextCursor:null,legions:['깡','낮','밤','키나노동조합']}}));
+  await require('./helpers/roster-session.cjs')(page,origin);
+  await page.route('**/functions/v1/kinojo-member-read',r=>r.fulfill({json:{contractVersion:465,items:[],total:0,nextCursor:null,legions:['깡','낮','밤','키나노동조합']}}));
   await page.goto(origin+(width<1000?'/m':'')+'/legion-roster/',{waitUntil:'domcontentloaded'});
   assert.equal(await page.locator('#rosterFamilyEdit').isVisible(),false);
   await page.evaluate(()=>{

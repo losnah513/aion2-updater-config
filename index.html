@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script src="/core/kinojo-membership.js?v=1"></script>
 <link rel="stylesheet" href="/ui/kinojo-unified.css?v=26122820">
 <script defer src="/ui/kinojo-unified.js?v=26122820"></script>
 <link rel="stylesheet" href="ui/kinojo-design.css?v=2026122504">
@@ -42,17 +43,29 @@
 <link rel="stylesheet" href="ui/info-home.css?cache=2026121301">
 <link data-page-theme rel="stylesheet" href="ui/legion-controls.css?v=2026122604">
 <script defer src="ui/kinojo-star-motion.js?v=2026122604"></script>
-<link rel="preload" as="script" href="ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;home=2026121301&amp;frame=2026122305&amp;menu=2026122801&amp;paint=26123001">
+<link rel="preload" as="script" href="ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;home=2026121301&amp;frame=2026122305&amp;menu=2026122801&amp;paint=26123001&amp;access=1">
 <script>document.documentElement.classList.add("kj-preparing");document.addEventListener("DOMContentLoaded",()=>requestAnimationFrame(()=>document.documentElement.classList.remove("kj-preparing")),{once:true})</script>
+<link rel="stylesheet" href="/ui/guest-home.css?v=1">
 </head>
 <body class="kinojo-shell-page kv3 kinojo-page-home" data-kinojo-page="home" data-kinojo-layout="home">
 <div class="kinojo-page-grid"><div class="kinojo-page-content">
-<header class="kinojo-page-heading"><h1>키노조 정보실</h1><span class="home-meta">아이온2 · 지켈 서버 · 깡 레기온</span>
+<header class="kinojo-page-heading"><h1>키노조 정보실</h1><span class="home-meta">아이온2 · 시뮬레이터</span>
   <small class="kinojo-page-time" id="topbarUpdateTime"></small>
   <small class="kinojo-page-mobile-time"></small>
 </header>
 <main class="wrap">
   <section id="kjAionFeed" aria-label="아이온2 공식 공지와 지켈 알림"></section>
+<div class="kinojo-home-workspace guest-home">
+<section class="kinojo-directory" aria-labelledby="kinojoDirectoryTitle">
+<h2 id="kinojoDirectoryTitle">시뮬레이터</h2>
+<div class="kinojo-directory-list">
+<a href="/arcana/"><i class="toolArt" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M11 6 6 4 2 18l5 1.5M10 4h11v17H10z" /><path d="m15.5 8 3 4.5-3 4.5-3-4.5z" fill="#c4dcff"/></svg></i><strong>아르카나</strong><span>스킬과 카드 조합 시뮬레이션</span><span aria-hidden="true">›</span></a>
+<a href="/daevanion/"><i class="toolArt" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="m5 6 7 6 7-6m-7 6v7M5 6h14" /><g fill="#edf4ff"><circle cx="5" cy="6" r="2.6"/><circle cx="19" cy="6" r="2.6"/><circle cx="12" cy="19" r="2.6"/><circle cx="12" cy="12" r="2.4" fill="#a1c8ff"/></g></svg></i><strong>데바니온</strong><span>보드 경로와 능력치 확인</span><span aria-hidden="true">›</span></a>
+<a href="/pet/"><i class="toolArt" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.55" fill="none" stroke-linejoin="round" stroke-linecap="round"><g fill="#c4dcff"><ellipse cx="4" cy="10" rx="1.7" ry="2.3"/><ellipse cx="9" cy="5.5" rx="1.7" ry="2.5"/><ellipse cx="15" cy="5.5" rx="1.7" ry="2.5"/><ellipse cx="20" cy="10" rx="1.7" ry="2.3"/><path d="M5 17c0-2 4-7 7-7s7 5 7 7c0 5-5 2-7 2s-7 3-7-2Z"/></g></svg></i><strong>이해도</strong><span>클래스별 펫 이해도 추천 배분</span><span aria-hidden="true">›</span></a>
+</div></section>
+<section class="guest-banner" aria-label="키노조 배너"><h2>키노조 배너</h2><div class="guest-image"><img alt="키노조 캐릭터 단체 일러스트" src="/assets/images/common/785ddeaa-480d-4410-8bc7-55b0dd8a6813.webp"></div></section>
+</div>
+<template id="memberHome">
 <div class="kinojo-home-workspace"><section class="kinojo-directory" aria-labelledby="kinojoDirectoryTitle">
   <h2 id="kinojoDirectoryTitle">정보 조회</h2>
   <div class="kinojo-directory-list">
@@ -78,6 +91,7 @@
   <div id="homeRecords" aria-busy="true"></div>
 </section>
 </div>
+</template>
 <footer class="footer common-footer">
     <div class="footer-links">
       <button type="button" data-drawer="about">사이트 소개</button>
@@ -85,7 +99,7 @@
       <button type="button" data-drawer="privacy">개인정보처리방침</button>
       <button type="button" data-drawer="contact">아이디어 제안 및 건의</button>
     </div>
-    <div class="footer-powered">Powered by AION2 · 깡 레기온 지원</div>
+    <template id="memberCredit"><div class="footer-powered">Powered by AION2 · 깡 레기온 지원</div></template>
   </footer>
 </main>
 </div></div>
@@ -95,23 +109,23 @@
 <script defer src="core/kinojo-permissions.js?cache=2026071517"></script>
 <script defer src="core/kinojo-toast.js?cache=2026062610"></script>
 <script defer src="core/kinojo-modal.js?cache=2026062610"></script>
-<script defer src="core/kinojo-route-guard.js?cache=2026122306"></script>
+<script defer src="core/kinojo-route-guard.js?cache=2026122306&amp;access=1"></script>
 <script defer src="core/kinojo-debug.js?cache=2026062610"></script>
 <script defer src="core/kinojo-logger.js?cache=2026062610"></script>
-<script defer src="ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;home=2026121301&amp;frame=2026122305&amp;menu=2026122801&amp;paint=26123001"></script>
+<script defer src="ui/kinojo-common-ui.js?cache=2026083001&retirement=2026100701&amp;reliability=2026103101&amp;powerUnits=2026103101&amp;homeBgm=2026111601&amp;bgmPersist=2026111603&amp;shell=2026121107&amp;home=2026121301&amp;frame=2026122305&amp;menu=2026122801&amp;paint=26123001&amp;access=1"></script>
 <script defer src="ui/kinojo-admin-panel.js?cache=2026071712"></script>
-<script defer src="core/kinojo-supabase-client.js?cache=2026080205&amp;reliability=2026103101"></script>
+<script defer src="core/kinojo-supabase-client.js?cache=2026080205&amp;reliability=2026103101&amp;access=1"></script>
 <script defer src="ui/kinojo-banner-runtime.js?cache=2026090902&retirement=2026100701"></script>
-<script defer src="core/kinojo-supabase-rpc.js?cache=2026082806&amp;reliability=2026103101"></script>
+<script defer src="core/kinojo-supabase-rpc.js?cache=2026082806&amp;reliability=2026103101&amp;access=1"></script>
   <script defer src="core/kinojo-supabase-features.js?cache=2026103101"></script>
 <script defer src="core/kinojo-auth-session.js?cache=2026081801"></script>
 <script defer src="core/kinojo-auth-service.js?cache=2026081801"></script>
-<script defer src="core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601&amp;login=2026122603"></script>
+<script defer src="core/kinojo-auth-ui.js?cache=2026082901&retirement=2026100701&capacity=2026110601&amp;login=2026122603&amp;access=1"></script>
 <script defer src="ui/kinojo-event-notice.js?cache=2026081003"></script>
 <script defer src="ui/kinojo-pc-banners.js?cache=2026090902&retirement=2026100701&amp;shell=2026121107"></script>
 <script>
   (() => {
-    const mountHomeMainBanner = () => {
+    window.addEventListener('kinojo:member-banner', () => {
     const banner = document.getElementById('kinojo-main-banner-image');
     const bannerLink = banner?.closest('.kinojo-main-banner') || document.querySelector('.kinojo-main-banner');
     const bannerRegion = bannerLink?.closest('.kinojo-home-banner');
@@ -157,14 +171,12 @@
         console.warn('[KINOJO BANNER] HOME:MAIN PC 배너를 표시하는 중 오류가 발생했습니다.', error);
       }
     });
-    };
-    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountHomeMainBanner, { once:true });
-    else mountHomeMainBanner();
+    }, {once:true});
   })();
 </script>
 
 <script defer src="core/kinojo-motion.js?v=2026122502"></script>
-<script defer src="ui/info-home.js?v=2026121301"></script>
+<script defer src="ui/info-home.js?v=2026121301&amp;access=1"></script>
 <script type="module" src="ui/kinojo-bgm-meter.js?v=26123021"></script>
 <script defer src="ui/kinojo-home-bgm.js?cache=2026122501&amp;shell=2026121106&amp;ui=26122703"></script>
 <script type="module" src="ui/kinojo-bgm-dismiss.js?v=2026122501"></script>

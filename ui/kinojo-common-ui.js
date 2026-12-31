@@ -193,6 +193,7 @@
   let commonNotificationSeq=0;
   let commonNotificationTimer=0;
   function commonSessionCredential_(){
+    if(!window.KinojoMembership?.active())return "";
     const auth=window.KinojoAuth||{};
     const session=typeof auth.getSession==='function'?auth.getSession():null;
     return String(session?.token||'').trim();
@@ -297,20 +298,35 @@
     host.appendChild(item);requestAnimationFrame(()=>item.classList.add('show'));setTimeout(()=>{item.classList.remove('show');setTimeout(()=>item.remove(),260)},9000);
   }
   async function loadCommonNotificationSummary_(info,{notify=true}={}){
+    if(document.hidden)return;
     const credential=commonSessionCredential_();const badge=q('#kinojoAdminPendingBadge');
     if(!credential||!window.KinojoApi?.getAction){if(badge)badge.hidden=true;return;}
     const seq=++commonNotificationSeq;
     try{
-      const summary=await window.KinojoApi.getAction('notificationSummary',{});if(seq!==commonNotificationSeq)return;
+      const summary=await window.KinojoApi.getAction('notificationSummary',{});if(seq!==commonNotificationSeq||credential!==commonSessionCredential_())return;
       const total=Math.max(0,Number(summary?.totalCount||0));if(badge){badge.textContent=total>99?'99+':String(total);badge.hidden=total<1;}
       if(notify&&summary?.supportRequestCount>0)renderCommonNotificationToast_(summary,info);
       if(notify&&summary?.sanctuaryRecruitmentCount>0)renderRecruitmentNotificationToast_(summary,info);
     }catch(_err){if(seq===commonNotificationSeq&&badge)badge.hidden=true;}
   }
-  function scheduleCommonNotifications_(info){
-    if(commonNotificationTimer)clearInterval(commonNotificationTimer);
-    setTimeout(()=>loadCommonNotificationSummary_(info,{notify:true}),420);
-    commonNotificationTimer=setInterval(()=>{if(document.visibilityState==='visible')loadCommonNotificationSummary_(info,{notify:true})},30000);
+  function scheduleCommonNotifications_(info,delay=420){
+    // Timeout and interval IDs share one browser timer pool.
+    clearInterval(commonNotificationTimer);
+    commonNotificationTimer=0;
+    ++commonNotificationSeq;
+    if(document.hidden)return;
+    let busy=false;
+    const poll=async()=>{
+      if(document.hidden||busy)return;
+      busy=true;
+      try{await loadCommonNotificationSummary_(info,{notify:true})}
+      finally{busy=false}
+    };
+    commonNotificationTimer=setTimeout(()=>{
+      if(document.hidden)return;
+      commonNotificationTimer=setInterval(poll,30000);
+      return poll();
+    },delay);
   }
   function pageTimeId(info){
     if(info.key==='sanctuary')return 'syncChip';
@@ -350,11 +366,8 @@
     const auth=window.KinojoAuth||{};
     const session=typeof auth.getSession==='function'?auth.getSession():null;
     const account=typeof auth.getAccount==='function'?auth.getAccount():null;
-    const loggedIn=!!session;
-    // PUBLIC_SANCTUARY_NAV: Sanctuary navigation and read pages are public.
-    // Team creation, support, editing and archive controls remain protected by
-    // the strict session gate and server-owned per-team permissions.
-    const canOpenSanctuaryManagement=true;
+    const loggedIn=!!session && !!window.KinojoMembership?.active();
+    const canOpenSanctuaryManagement=loggedIn;
     document.querySelectorAll('[data-kinojo-auth-required]').forEach(element=>{
       element.hidden=!loggedIn;
       element.setAttribute('aria-hidden',loggedIn?'false':'true');
@@ -490,6 +503,7 @@
         if(opening)setMenu(toggle,true);
       });
     });
+    window.addEventListener('kinojo:membership',closeMenu);
     document.addEventListener('click',closeMenu);
     window.addEventListener('kinojo:bgm-frame-activation',closeMenu);
     document.addEventListener('keydown',event=>{
@@ -501,7 +515,7 @@
     setTimeout(()=>loadSanctuaryAlert_(info,0),220);
     scheduleCommonNotifications_(info);
     window.addEventListener('kinojo:auth-changed',()=>{syncAuthRequiredUi_();setTimeout(()=>loadSanctuaryAlert_(info,0),20);scheduleCommonNotifications_(info);});
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadCommonNotificationSummary_(info,{notify:true})});
+    document.addEventListener('visibilitychange',()=>scheduleCommonNotifications_(info,100));
     // The shared header can execute before the page's RPC client is ready.
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>loadCommonVisits(info),{once:true});
     else setTimeout(()=>loadCommonVisits(info),40);
@@ -2392,7 +2406,42 @@
   bind();
   bindCommonAdmin(info);
   bindImageGuards();
-  loadSanctuaryMasterRenderer();
+
+  // Keep original dropdown handlers and drawer order across login and logout.
+  const memberNodes = [];
+  function registerMemberNode(node){
+    if (!node) return;
+    const marker=document.createComment('member');
+    node.before(marker);
+    memberNodes.push({node,marker});
+  }
+  const topNav=q('#kinojoTopNav');
+  topNav?.querySelectorAll(':scope > .kinojo-top-sanctuary-wrap, :scope > a[href$="hof/"]').forEach(registerMemberNode);
+  const drawerNav=q('#sideDrawer .kinojo-drawer-nav');
+  drawerNav?.querySelectorAll(':scope > a[href$="hof/"], :scope > a[href$="ranking/"], :scope > #kinojoDrawerLegion').forEach(registerMemberNode);
+  const sanctuaryList=drawerNav?.querySelector('.kinojo-drawer-sanctuary-list');
+  if(sanctuaryList){
+    registerMemberNode(sanctuaryList.previousElementSibling);
+    registerMemberNode(sanctuaryList);
+    registerMemberNode(sanctuaryList.nextElementSibling);
+  }
+  function syncMemberMenu(){
+    const member=window.KinojoMembership?.active();
+    for(const {node,marker} of memberNodes){
+      if(member)marker.after(node);
+      else node.remove();
+    }
+    if(member)loadSanctuaryMasterRenderer();
+    else {
+      ++sanctuaryAlertRequestSeq;
+      ++commonNotificationSeq;
+      clearSanctuaryAlert_();
+    }
+    syncAuthRequiredUi_();
+    syncDrawerWidth_();
+  }
+  window.addEventListener('kinojo:membership',syncMemberMenu);
+  syncMemberMenu();
   window.KinojoCommonUI={toast,showSafeError,reportError:showSafeError,setPageTime,classIconFor:classIconFor_,openSideDrawer,closeSideDrawer,openDrawerPagePanel,openStandalonePagePanel,closeDrawerPagePanel,openMyInfoPanel,closeMyInfoPanel,openMyInfoModal,closeMyInfoModal,toggleAdminMenu,closeAdminMenuCommon,reloadSanctuaryAlert:()=>{const result=loadSanctuaryAlert_(info,0);setTimeout(measureSafeAreas,50);return result;},syncAuthRequiredUi:syncAuthRequiredUi_,renderVisits:renderCommonVisits,loadVisits:loadCommonVisits};
   window.KinojoSafeError={show:showSafeError,report:showSafeError};
   window.openAdminDropdown=toggleAdminMenu;

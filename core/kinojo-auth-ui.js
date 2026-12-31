@@ -50,6 +50,7 @@
 
   function setSession(session,account){
     authSessionCore.setStoredSession(session,account);
+    window.KinojoMembership?.confirmed(session);
     if(window.KinojoAuthService?.isServerSessionToken?.(session?.token)) lastServerTouchAt=Date.now();
     closeIdleLogoutWarning();
     updateStatus();
@@ -122,7 +123,7 @@
     const session = getSession();
     const account = getAccount();
 
-    if(session){
+    if(session && (!window.KinojoMembership || window.KinojoMembership.active())){
       if(isServerSessionToken_(session.token)&&!lastServerTouchAt) lastServerTouchAt=Date.now();
       const name = account?.mainCharacter || session.mainCharacter || '회원';
       const role = roleOf(session) || roleOf(account) || '';
@@ -1069,11 +1070,12 @@
     lastServerTouchAt=now;
     try{
       const data=await window.KinojoAuthService?.touchSession?.(token);
+      if(getToken()!==token) return null;
       if(!data||data.ok===false||!data.session) throw new Error(data?.message||'Server 로그인 세션을 연장하지 못했습니다.');
       setSession(data.session,data.account||getAccount()||{});
       return data;
     }catch(error){
-      if(isSessionRejected_(error)) clearSession('server_session_rejected');
+      if(getToken()===token&&isSessionRejected_(error)) clearSession('server_session_rejected');
       throw error;
     }finally{
       serverTouchPending=false;
@@ -1082,18 +1084,21 @@
 
   async function restoreServerSession_(){
     if(serverRestorePending) return null;
-    const session=readJson(STORAGE_KEY);
+    const session=getSession();
     const token=String(session?.token||'').trim();
-    if(!isServerSessionToken_(token)) return null;
+    if(!isServerSessionToken_(token)){ window.KinojoMembership?.clear(); return null; }
 
     serverRestorePending=true;
     try{
       const data=await window.KinojoAuthService?.touchSession?.(token);
+      if(getToken()!==token) return null;
       if(!data||data.ok===false||!data.session) throw new Error(data?.message||'Server 로그인 세션을 확인하지 못했습니다.');
       lastServerTouchAt=Date.now();
       setSession(data.session,data.account||getAccount()||{});
       return data;
     }catch(error){
+      if(getToken()!==token) return null;
+      window.KinojoMembership?.clear();
       if(isSessionRejected_(error)) clearSession('server_session_restore_rejected');
       return null;
     }finally{
@@ -1273,7 +1278,7 @@
     openLoginModal, closeLoginModal, requireLogin,
     openAccountAdminModal, closeAccountAdminModal, renderAccountAdminInline,
     getSession, getAccount, getToken, getLevel, isLoggedIn, isAdmin,
-    updateStatus, clearSession, resetIdleLogoutTimer
+    updateStatus, clearSession, resetIdleLogoutTimer, restoreMembership:restoreServerSession_
   };
 
   loadAdminNotificationBridge_();

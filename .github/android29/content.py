@@ -347,8 +347,34 @@ def without_web_reads(path, current):
                  git("show", WEB_READ_BLOBS[path]), current)
 
 
+# The signed legacy bundle has its own login, navigation, alerts and music.
+# Remove only this web revision, then run all earlier compatibility transforms.
+WEB_GUEST_BASE = "e18764f350127a4558965fd136bf478d475e6b23"
+WEB_GUEST_BLOBS = {
+    "arcana/index.html": "b78d87b03b59a8e415eccfc1a7278b25e159122c",
+    "arcana/js/characterCarousel.js": "0c323bb97114420fe53d6520e6dbb32f2dca8959",
+    "core/kinojo-auth-ui.js": "ec49eb504ea6a995ee3c698804a85c047a3a09de",
+    "core/kinojo-route-guard.js": "5073cfcb668b738692642e8a0e6707fec6593d9d",
+    "core/kinojo-supabase-client.js": "e60528dc7989f6e2b8a3364b3c3d6af6d5f2e6c9",
+    "core/kinojo-supabase-features.js": "fbe76ac012ca99d021930bf5d00053f2c751f1b4",
+    "core/kinojo-supabase-rpc.js": "6b125cba44738475caf71202370ad83f2f560e60",
+    "m/sanctuary/index.html": "b4ea235b14550951c90487a25de4e7a889866538",
+    "sanctuary-management/js/sanctuary-management.js": "09e739eb04430fdb1d9b44a5da5cc0a25db1bd9a",
+    "ui/kinojo-common-navigation.js": "f9be96cceb3b050ba615ea4247c116704d5be403",
+    "ui/kinojo-common-ui.js": "32b041d40fd0b1b0f5eb86ebb806f295685ad005",
+    "ui/kinojo-home-bgm.js": "1477699b8c32079ed5dcd669e44db6c192afaf78",
+}
+
+
+def without_public_home(path, current):
+    if path not in WEB_GUEST_BLOBS:
+        return current
+    return merge("web-guest/" + path, git("show", f"{WEB_GUEST_BASE}:{path}"),
+                 git("show", WEB_GUEST_BLOBS[path]), current)
+
+
 def legacy_source(path):
-    current = without_web_reads(path, Path(path).read_bytes())
+    current = without_web_reads(path, without_public_home(path, Path(path).read_bytes()))
     current = without_web_first_paint(path, current)
     # The build 29 APK lacks the two crystal icons. Keep its pre-#791 selector
     # and cache tag together, without dropping unrelated changes to either file.

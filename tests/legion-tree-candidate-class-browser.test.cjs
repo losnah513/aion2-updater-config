@@ -6,7 +6,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const {iso
   // Only the local server and the explicit roster response participate in this fixture.
   const origin='http://127.0.0.1:'+server.address().port;
   await page.context().route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-  await page.route('**/rest/v1/rpc/kinojo_web_roster_*',r=>r.fulfill({json:{contractVersion:465,items:[],total:0,nextCursor:null,legions:['깡','낮','밤','키나노동조합']}}));
+  await require('./helpers/roster-session.cjs')(page,origin);
+  await page.route('**/functions/v1/kinojo-member-read',r=>r.fulfill({json:{contractVersion:465,items:[],total:0,nextCursor:null,legions:['깡','낮','밤','키나노동조합']}}));
   await page.goto(origin+(width<=900?'/m':'')+'/legion-roster/',{waitUntil:'domcontentloaded'});
   await page.evaluate(()=>{const api=window.KinojoLegionTree;const group=(role,name,className,registered=false)=>api.normalizeSearchGroup({ok:true,role,query:{},candidates:[{candidateKey:role,characterId:role,characterName:name,serverId:2002,serverName:'지켈',raceName:'마족',level:50,className,registered}]},role);
    const root=document.querySelector('#legionTreeSearchResults');root.hidden=false;root.dataset.groupCount='2';root.style.setProperty('--legion-tree-search-top',Math.ceil(document.querySelector('.roster-subbar').getBoundingClientRect().bottom+8)+'px');document.querySelector('#legionTreeAltResultsGroup').hidden=false;

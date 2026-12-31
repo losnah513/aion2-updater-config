@@ -468,3 +468,7 @@ verify_jwt = false
 [functions.daevanion-lookup]
 # The function validates the site publishable key.
 verify_jwt = false
+
+[functions.kinojo-member-read]
+# Validates each WEB_COMMON session before accessing the fixed read allowlist.
+verify_jwt = false
