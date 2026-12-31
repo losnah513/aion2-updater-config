@@ -12,3 +12,8 @@ class_name = "Notices"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Notices"]
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
