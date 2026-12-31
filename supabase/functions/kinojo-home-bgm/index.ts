@@ -22,7 +22,7 @@ const errors: Record<string, string> = {
   R2_FAILED: "R2 저장 또는 검증에 실패했습니다. 파일을 다시 선택해 주세요.",
   AUDIO_BUSY: "다른 변경이 먼저 진행됐습니다. 목록을 새로고침해 주세요.",
   UPLOAD_FAILED: "업로드를 완료하지 못했습니다. 목록을 확인한 뒤 다시 시도해 주세요.",
-  DELETE_FAILED: "파일 삭제를 완료하지 못했습니다. 목록에서 삭제를 다시 시도해 주세요.",
+  DELETE_FAILED: "저장소 정리 대기 중입니다. 자동 재시도 후에도 남으면 목록에서 다시 정리해 주세요.",
   SERVER_ERROR: "BGM 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
 };
 class BgmError extends Error {
@@ -269,6 +269,117 @@ async function playbackLinks(songs: Song[]) {
   return { urls, ttl };
 }
 
+// R2 keeps immutable revisions. Only paths owned by this UUID are deletable.
+// A partial listing or unexpected response is not evidence of an empty bucket.
+type ObjectInfo = {name:string; bytes:number};
+type AudioTrack = {id:string; extension:string; state:string; audio_slot?:number; audio_version?:string; inst_slot?:number; inst_version?:string};
+function ownedAudio(name:string, id:string, extension:string) {
+  if (!uuid.test(id) || !name.startsWith(id + ".") || !Object.hasOwn(mime,extension)) return false;
+  const parts=name.slice(id.length+1).split(".");
+  if (parts.length===1) return parts[0]===extension || /^inst-[12]$/.test(parts[0]);
+  return parts.length===2 && /^(audio|inst)-[12]$/.test(parts[0]) && uuid.test(parts[1]);
+}
+async function inventoryR2(prefix=""):Promise<ObjectInfo[]> {
+  const writer=await r2Client("UPLOAD");
+  const url=new URL(r2Base());
+  url.searchParams.set("list-type","2");
+  url.searchParams.set("encoding-type","url");
+  if(prefix)url.searchParams.set("prefix",prefix);
+  const res=await writer.fetch(url.href,{method:"GET",redirect:"error",signal:AbortSignal.timeout(4500)});
+  if(!res.ok)throw Error("R2_LIST");
+  const xml=await res.text();
+  if(!xml.includes("<ListBucketResult") || !xml.includes("</ListBucketResult>") ||
+     !xml.includes("<IsTruncated>false</IsTruncated>"))throw Error("R2_PARTIAL");
+  const rows=Array.from(xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g),m=>{
+    const key=/<Key>([^<]+)<\/Key>/.exec(m[1])?.[1];
+    const size=/<Size>(\d+)<\/Size>/.exec(m[1])?.[1];
+    if(!key||!size)throw Error("R2_ROW");
+    return {name:decodeURIComponent(key),bytes:Number(size)};
+  });
+  const count=/<KeyCount>(\d+)<\/KeyCount>/.exec(xml);
+  if(!count||Number(count[1])!==rows.length)throw Error("R2_COUNT");
+  return rows;
+}
+async function inventoryStorage(base:string,service:Record<string,string>,prefix=""):Promise<ObjectInfo[]>{
+  const res=await fetch(base+"/storage/v1/object/list/"+bucket,{
+    method:"POST",headers:{...service,"content-type":"application/json"},
+    body:JSON.stringify({prefix:"",search:prefix,limit:1000,offset:0}),signal:AbortSignal.timeout(4500)
+  });
+  if(!res.ok)throw Error("STORAGE_LIST");
+  const rows=await res.json();
+  if(!Array.isArray(rows)||rows.length>=1000)throw Error("STORAGE_PARTIAL");
+  return rows.map(r=>({name:r.name,bytes:Number(r.metadata?.size||0)}));
+}
+async function cleanAudio(track:AudioTrack,base:string,service:Record<string,string>){
+  const {id,extension}=track;
+  if(!uuid.test(id)||track.state!=="DELETING"||!Object.hasOwn(mime,extension))throw Error("NOT_RESERVED");
+  const mine=(o:ObjectInfo)=>ownedAudio(o.name,id,extension);
+  const objects=(await inventoryR2(id+".")).filter(mine);
+  const writer=await r2Client("UPLOAD");
+  for(let i=0;i<objects.length;i+=4){
+    await Promise.all(objects.slice(i,i+4).map(async o=>{
+      const res=await writer.fetch(r2Base()+o.name,{method:"DELETE",redirect:"error",signal:AbortSignal.timeout(4500)});
+      if(!res.ok&&res.status!==404)throw Error("R2_DELETE");
+      signedAudio.delete(o.name);
+    }));
+  }
+  if((await inventoryR2(id+".")).some(mine))throw Error("R2_REMAINS");
+  const prefixes=[id+"."+extension,id+".inst-1",id+".inst-2",id+".audio-1",id+".audio-2"];
+  const removed=await fetch(base+"/storage/v1/object/"+bucket,{
+    method:"DELETE",signal:AbortSignal.timeout(8000),headers:{...service,"content-type":"application/json"},
+    body:JSON.stringify({prefixes})
+  });
+  if(!removed.ok||(await inventoryStorage(base,service,id)).some(o=>prefixes.includes(o.name)))throw Error("STORAGE_DELETE");
+}
+
+type Check = {ok:boolean; ms:number; count?:number; bytes?:number; missing?:number; unassigned?:number; mismatch?:number; fresh?:boolean; blocked?:boolean};
+function summarize(rows:ObjectInfo[],tracks:AudioTrack[],r2:boolean) {
+  const ids=new Set(tracks.map(t=>t.id));
+  const expected=new Set<string>();
+  for(const t of tracks.filter(t=>t.state==="READY")){
+    const original=t.id+"."+t.extension;
+    if(t.audio_version&&t.audio_slot){
+      const slot=t.id+".audio-"+t.audio_slot;
+      expected.add(r2?slot+"."+t.audio_version:slot);
+    }else expected.add(original);
+    if(t.inst_version&&t.inst_slot){
+      const slot=t.id+".inst-"+t.inst_slot;
+      expected.add(r2&&verifiedAudio.get(slot)!==t.inst_version?slot+"."+t.inst_version:slot);
+    }
+  }
+  const keys=new Set(rows.filter(o=>o.bytes>0).map(o=>o.name));
+  const missing=[...expected].filter(k=>!keys.has(k)).length;
+  const unassigned=rows.filter(o=>uuid.test(o.name.split(".")[0])&&!ids.has(o.name.split(".")[0])).length;
+  return {count:rows.length,bytes:rows.reduce((n,o)=>n+o.bytes,0),missing,unassigned};
+}
+let recentHealth:{until:number;value:Promise<unknown>}|undefined;
+async function diagnostics(base:string,service:Record<string,string>,tracks:AudioTrack[]){
+  const checkedAt=new Date().toISOString();
+  const measure=async(fn:()=>Promise<object>):Promise<Check>=>{
+    const start=Date.now();
+    try{return {...await fn(),ok:true,ms:Date.now()-start}}
+    catch{return {ok:false,ms:Date.now()-start}}
+  };
+  const [r2,storage,worker,jobs]=await Promise.all([
+    measure(async()=>summarize(await inventoryR2(),tracks,true)),
+    measure(async()=>summarize(await inventoryStorage(base,service),tracks,false)),
+    measure(async()=>{
+      const res=await fetch("https://kinojo-alerts.kinojo-info.workers.dev/v1/gate",{redirect:"error",signal:AbortSignal.timeout(4000)});
+      const data=await res.json();
+      if(!res.ok||data.fresh!==true||typeof data.blocked!=="boolean")throw Error("WORKER");
+      return {fresh:true,blocked:data.blocked};
+    }),
+    measure(async()=>{
+      const res=await fetch(base+"/rest/v1/rpc/kinojo_ops_snapshot_v1",{method:"POST",headers:{...service,"content-type":"application/json"},body:"{}",signal:AbortSignal.timeout(4000)});
+      if(!res.ok)throw Error("JOBS");
+      const data=await res.json();
+      if(!Number.isInteger(data.samples))throw Error("JOBS");
+      return data;
+    })
+  ]);
+  return {ok:true,checkedAt,r2,storage,worker,jobs,pending:tracks.filter(t=>t.state==="DELETING").length};
+}
+
 Deno.serve(async (request: Request) => {
   try {
     const origin = request.headers.get("origin");
@@ -385,10 +496,18 @@ Deno.serve(async (request: Request) => {
       if (!uuid.test(id)) throw new BgmError("INVALID_INPUT");
       return reply(request, await rpc("lyrics", { id }));
     }
-    if (request.method !== "POST" || !["list", "upload", "upload-inst", "replace-audio", "update", "update-lyrics", "delete"].includes(action || "")) {
+    if (request.method !== "POST" || !["list", "upload", "upload-inst", "replace-audio", "update", "update-lyrics", "delete", "diagnostics"].includes(action || "")) {
       throw new BgmError("INVALID_INPUT", 405);
     }
     if (!session || !/^kws_[A-Za-z0-9_-]{40,80}$/.test(session)) throw new BgmError("ADMIN_ACCESS_REQUIRED", 401);
+    if (action === "diagnostics") {
+      // Authentication always precedes reuse. Never cache credentials or track metadata.
+      const {tracks}=await rpc("list");
+      if(!recentHealth||recentHealth.until<=Date.now()){
+        recentHealth={until:Date.now()+30000,value:diagnostics(base,service,tracks)};
+      }
+      return reply(request,await recentHealth.value);
+    }
     if (action === "list") return reply(request, await rpc("list"));
     if (action === "upload" || action === "upload-inst" || action === "replace-audio") {
       await rpc("authorize");
@@ -476,15 +595,27 @@ Deno.serve(async (request: Request) => {
       if (!timed && /^\s*\[(?:\d{1,3}:|offset\s*:)/im.test(lyrics)) throw new BgmError("INVALID_LYRICS");
       return reply(request, await rpc("update-lyrics", { id: track.id, lyrics }));
     }
-    const { track: deleting } = await rpc("begin-delete", { id: track.id });
-    try {
-      const removed = await fetch(base + "/storage/v1/object/" + bucket, {
-        method: "DELETE", signal: AbortSignal.timeout(15000), headers: { ...service, "content-type": "application/json" },
-        body: JSON.stringify({ prefixes: [deleting.id + "." + deleting.extension, deleting.id + ".inst-1", deleting.id + ".inst-2", deleting.id + ".audio-1", deleting.id + ".audio-2"] }),
-      });
-      if (!removed.ok) throw new BgmError("DELETE_FAILED", 502);
-      return reply(request, await rpc("finish-delete", { id: track.id }));
-    } catch { throw new BgmError("DELETE_FAILED", 502); }
+    const {track:deleting}=await rpc("begin-delete",{id:track.id});
+    if(deleting?.id!==track.id)throw new BgmError("TRACK_UNAVAILABLE",409);
+    recentHealth=undefined;
+    // DELETING survives failures. Re-list on retry, never broaden the target.
+    const cleanup=async()=>{
+      await cleanAudio(deleting,base,service);
+      const done=await rpc("finish-delete",{id:deleting.id});
+      recentHealth=undefined;
+      return done;
+    };
+    try { return reply(request,await cleanup()); }
+    catch {
+      const runtime=(globalThis as unknown as {EdgeRuntime?:{waitUntil:(p:Promise<void>)=>void}}).EdgeRuntime;
+      if(runtime){
+        runtime.waitUntil((async()=>{
+          await new Promise(resolve=>setTimeout(resolve,3000));
+          try {await cleanup()}catch {console.warn("BGM cleanup pending")}
+        })());
+      }
+      throw new BgmError("DELETE_FAILED",502);
+    }
   } catch (error) {
     const failure = error instanceof BgmError ? error : new BgmError("SERVER_ERROR", 500);
     return reply(request, { ok: false, code: failure.code, message: errors[failure.code] || errors.SERVER_ERROR }, failure.status);

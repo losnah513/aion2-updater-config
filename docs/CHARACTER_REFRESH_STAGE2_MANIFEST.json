@@ -132,7 +132,7 @@
     },
     {
       "path": "core/kinojo-supabase-features.js",
-      "sha256": "1732e627a80df1657b2498e03828a4d599f11b1eb0c12a34f140185c1ef393f7"
+      "sha256": "6b5983466ad5b459b3e8e74c5c0375e555165816a3e4eca71d968c21b211a119"
     },
     {
       "path": "admin/js/admin-characters.js",
@@ -144,15 +144,15 @@
     },
     {
       "path": "admin/js/admin-bootstrap.js",
-      "sha256": "844a8d84511d3d14724b22c485f5fcb6c529363dc5627a30bb6b5cb768823ddf"
+      "sha256": "f59226ce0bc2e3bd396bae00dcd4ff3f7ae97f9c0b0bb03caf23620e46bab826"
     },
     {
       "path": "admin/index.html",
-      "sha256": "80067297c5c8d8006b95e2b6e07f4da465287faf24eced4f2d6ae957ebca01cb"
+      "sha256": "195ac81875c167984c242f5a5f7f04744161ec59ab0fa87792586f5b37a08ae5"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "f793edb3b8141fff967d7db77dae45b27a9dc76f70ea281ed2953bb47efd1873"
+      "sha256": "d2bf4271f57b04e43730b2a0ab1151977d2a67500cffdea00b174297f233f098"
     },
     {
       "path": "supabase/config.toml",
@@ -624,6 +624,38 @@
       "previousSha256": "ca123890c09df73c705445546c8b0ec2b269a47ab3709df2942a744427b8be39",
       "sha256": "f793edb3b8141fff967d7db77dae45b27a9dc76f70ea281ed2953bb47efd1873",
       "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, member-session-local.test.cjs, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Visit readiness and admin diagnostics",
+      "path": "core/kinojo-supabase-features.js",
+      "previousSha256": "1732e627a80df1657b2498e03828a4d599f11b1eb0c12a34f140185c1ef393f7",
+      "sha256": "6b5983466ad5b459b3e8e74c5c0375e555165816a3e4eca71d968c21b211a119",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Visit readiness and admin diagnostics",
+      "path": "admin/js/admin-bootstrap.js",
+      "previousSha256": "844a8d84511d3d14724b22c485f5fcb6c529363dc5627a30bb6b5cb768823ddf",
+      "sha256": "f59226ce0bc2e3bd396bae00dcd4ff3f7ae97f9c0b0bb03caf23620e46bab826",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Visit readiness and admin diagnostics",
+      "path": "admin/index.html",
+      "previousSha256": "80067297c5c8d8006b95e2b6e07f4da465287faf24eced4f2d6ae957ebca01cb",
+      "sha256": "195ac81875c167984c242f5a5f7f04744161ec59ab0fa87792586f5b37a08ae5",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, home-bgm-server.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Visit readiness and admin diagnostics",
+      "path": "m/admin/index.html",
+      "previousSha256": "f793edb3b8141fff967d7db77dae45b27a9dc76f70ea281ed2953bb47efd1873",
+      "sha256": "d2bf4271f57b04e43730b2a0ab1151977d2a67500cffdea00b174297f233f098",
+      "validation": "character-refresh-release-manifest.test.cjs, admin-cache-contract.test.js, home-bgm-server.test.cjs"
     }
   ]
 }

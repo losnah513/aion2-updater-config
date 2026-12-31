@@ -141,27 +141,68 @@
     return routineRequest;
   }
 
-  async function refreshServerStatus(){
-    try{
-      const runtime=await action('runtimeStatus',{});
-      renderServerBox(runtime); addLog('SERVER','서버 상태 새로고침');
-    }catch(err){ addLog('ERROR',err.message||err); }
+  let pendingCheck;
+  const kst=value=>value?new Date(value).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}):'미확인';
+  async function checkServices(){
+    const token=window.KinojoAuthSessionCore?.getToken();
+    if(!token)throw Error('로그인이 필요합니다.');
+    const client=window.KinojoSupabaseClientCore;
+    const config=await client.ensureConfig();
+    const headers=new Headers(client.headers(config));
+    headers.set('x-kinojo-session',token);
+    const response=await fetch(config.url+'/functions/v1/kinojo-home-bgm?action=diagnostics',{
+      method:'POST',headers,body:'{}',signal:AbortSignal.timeout(12000),cache:'no-store'
+    });
+    if(!response.ok)throw Error('진단 응답 없음');
+    const result=await response.json();
+    if(!result.ok||token!==window.KinojoAuthSessionCore?.getToken())throw Error('세션 확인 필요');
+    return result;
+  }
+  function refreshServerStatus(){
+    if(pendingCheck)return pendingCheck;
+    const btn=$('#serverRefreshBtn');
+    if(btn){btn.disabled=true;btn.textContent='확인 중…';}
+    const started=Date.now();
+    const session=window.KinojoAuthSessionCore?.getToken();
+    setStatus('#serverStatus','상태를 확인하고 있습니다.','');
+    const page=fetch('/index.html',{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(5000)})
+      .then(r=>({ok:r.ok,ms:Date.now()-started}));
+    pendingCheck=Promise.allSettled([action('runtimeStatus',{}),checkServices(),page]).then(([runtime,services,web])=>{
+      if(session!==window.KinojoAuthSessionCore?.getToken()){renderServerBox(null);return;}
+      renderServerBox(runtime.value,services.value,web.value);
+      addLog('SERVER','서버 상태 확인 완료');
+    }).finally(()=>{
+      pendingCheck=null;
+      if(btn){btn.disabled=false;btn.textContent='상태 확인';}
+    });
+    return pendingCheck;
   }
 
-  function renderServerBox(data){
+  function renderServerBox(data,h={},web){
     const roots=$$('[data-server-status-box]').filter(root=>root.id!=='serverStatusOverview'); if(!roots.length)return;
-    const dbOk=data?.ok!==false,rpcOk=data?.ok!==false;
-    const row=(label,value,state)=>'<div class="admin-system-item is-'+state+'"><span><i class="admin-dot"></i>'+label+'</span><strong>'+esc(value)+'</strong></div>';
+    const row=(label,value,ok)=>'<div class="admin-system-item is-'+(ok==null?'unknown':ok?'ok':'error')+'"><span><i class="admin-dot"></i>'+esc(label)+'</span><strong>'+esc(String(value))+'</strong></div>';
+    const mb=n=>(n/1048576).toLocaleString('ko-KR',{maximumFractionDigits:1})+' MiB';
+    const probe=(label,x,value='정상',good=true)=>row(label,!x?'미확인':!x.ok?'응답 확인 필요':value+' · '+x.ms+'ms',x?x.ok&&good:null);
+    const files=(name,x)=>!x?.ok?probe(name,x):probe(name,x,
+      x.count+'개 · '+mb(x.bytes)+(x.missing?' · 누락 '+x.missing:'')+(x.unassigned?' · 미연결 '+x.unassigned:''),
+      !x.missing&&!x.unassigned);
+    const j=h.jobs, jobsOk=j?.ok&&j.samples>0;
     const html='<div class="admin-system-list">'
-      +row('Supabase DB',dbOk?'정상':'확인 필요',dbOk?'ok':'error')
-      +row('RPC / Edge Functions',rpcOk?'정상':'확인 필요',rpcOk?'ok':'error')
-      +row('Updater Runtime',rpcOk?'실행 중':'확인 필요',rpcOk?'ok':'error')
-      +row('성역 팀 데이터','Server DB','ok')
-      +row('성역 Sheet 동기화','종료','ok')
+      +probe('웹 홈',web)
+      +row('운영 상태 RPC',data?.ok===true?'응답 정상':'확인 필요',data?.ok===true)
+      +row('관리자 인증 · Edge',h.ok?'진단 응답 정상':'진단 응답 없음',!!h.ok)
+      +probe('Supabase DB',j,j?.ok?mb(j.dbBytes):'')
+      +files('Supabase 음악 저장소',h.storage)
+      +files('Cloudflare R2 음악',h.r2)
+      +probe('알리미 Worker',h.worker,h.worker?.blocked?'공지 확인 · 알림 제한 중':'공지 최신')
+      +row('음원 삭제 대기',h.ok?h.pending+'곡':'미확인',h.ok?h.pending===0:null)
+      +row('예약 작업',jobsOk?'최근 '+j.samples+'건 중 실패 '+j.failures+'건':'미확인',jobsOk?!j.failures:null)
+      +row('최근 성공 / 실패 (KST)',jobsOk?kst(j.lastSuccess)+' / '+(j.lastFailure?kst(j.lastFailure):'표본 내 없음'):'미확인',null)
+      +row('캐릭터 자동 갱신',!j?.ok?'미확인':!j.characterEnabled?'예약 비활성':j.characterFailures?'실패 '+j.characterFailures+'건':j.lastCharacter?'최근 성공 '+kst(j.lastCharacter):'예약 활성 · 표본 내 성공 기록 없음',!j?.ok?null:!j.characterEnabled||j.characterFailures?false:j.lastCharacter?true:null)
       +'</div>';
     roots.forEach(root=>{root.innerHTML=html;});
+    setStatus('#serverStatus',h.ok?'진단 시각 '+kst(h.checkedAt)+' KST · 최대 30초간 결과 재사용':'상세 진단을 받지 못했습니다. 로그인 권한과 연결을 확인하세요.',h.ok?'':'error');
   }
-
 
   function visitorDate(value){
     if(!value)return '-';
