@@ -1,0 +1,98 @@
+name: Sign validated Android bundle
+run-name: Android signature ${{ inputs.request }}
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: Unique ID from the verified release client
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.repository == 'losnah513/aion2-updater-config' && github.ref == 'refs/heads/main' && github.actor == 'losnah513' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    environment: android-content-29
+    timeout-minutes: 8
+    env:
+      CERT: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac
+      REQUEST_ID: ${{ inputs.request }}
+    steps:
+      - name: Retrieve one short-lived artifact without checking out source
+        env:
+          TICKET: ${{ secrets[format('KINOJO_DELIVERY_{0}', inputs.request)] }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import hashlib, io, json, os, re, time, urllib.parse, urllib.request, zipfile
+          from pathlib import Path
+          def require(ok):
+              if not ok: raise SystemExit('Release ticket rejected')
+          rid=os.environ['REQUEST_ID']
+          require(re.fullmatch('[A-F0-9]{24}',rid))
+          ticket=json.loads(os.environ['TICKET'])
+          require(ticket['id']==rid and 0 <= ticket['expires']-time.time() <= 180)
+          require(re.fullmatch('age1[a-z0-9]{58}',ticket['recipient']))
+          u=urllib.parse.urlsplit(ticket['url'])
+          require(u.scheme=='https' and u.hostname.endswith(('.blob.core.windows.net','.actions.githubusercontent.com')))
+          try:
+              with urllib.request.urlopen(ticket['url'],timeout=35) as response:
+                  data=response.read(50000000)
+          except Exception:
+              raise SystemExit('Private download unavailable or expired') from None
+          require(hashlib.sha256(data).hexdigest()==ticket['archive'])
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              require(z.namelist()==['app.aab'] and z.getinfo('app.aab').file_size<40000000)
+              app=z.read('app.aab')
+          require(hashlib.sha256(app).hexdigest()==ticket['sha256'])
+          with zipfile.ZipFile(io.BytesIO(app)) as z:
+              require(len(z.namelist())==len(set(z.namelist())) and not any(k.startswith('META-INF/') for k in z.namelist()))
+              require(b'PlayProbe;' not in z.read('base/dex/classes7.dex'))
+          Path('app.aab').write_bytes(app)
+          Path('recipient').write_text(ticket['recipient'])
+          PY
+      - name: Verify application identity and declared version
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o bundletool.jar
+          echo '378b5434cd1378bef6b2bc527b8c7f0ff2584b273830335bce54d6d0813c8584  bundletool.jar' | sha256sum -c
+          java -jar bundletool.jar validate --bundle=app.aab >/dev/null
+          java -jar bundletool.jar dump manifest --bundle=app.aab > manifest.xml
+          python3 - <<'PY'
+          import json, re, zipfile, xml.etree.ElementTree as ET
+          a='{http://schemas.android.com/apk/res/android}'
+          m=ET.parse('manifest.xml').getroot()
+          feed=json.loads(zipfile.ZipFile('app.aab').read('base/assets/feed.json'))
+          if not (m.get('package')=='info.kinojo.alert.next' and int(m.get(a+'versionCode'))==feed['build']>=62 and
+            m.get(a+'versionName')==feed['version'] and re.fullmatch(r'2[.]\d+[.]\d+',feed['version']) and
+            m.find('uses-sdk').get(a+'minSdkVersion')=='31' and 'INSTALL_PACKAGES' not in open('manifest.xml').read()):
+              raise SystemExit('Unexpected release')
+          PY
+          if ! command -v age >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y age; fi
+      - name: Sign the exact validated bytes
+        env:
+          P12_B64: ${{ secrets.KINOJO_ANDROID_P12_B64 }}
+          P12_PASSWORD: ${{ secrets.KINOJO_ANDROID_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          store="$RUNNER_TEMP/upload.p12"
+          trap 'rm -f "$store"' EXIT
+          printf %s "$P12_B64" | base64 -d > "$store"
+          unset P12_B64
+          keytool -exportcert -alias kinojo -keystore "$store" -storepass:env P12_PASSWORD | sha256sum | grep -F "$CERT"
+          jarsigner -keystore "$store" -storepass:env P12_PASSWORD -digestalg SHA-256 -sigalg SHA256withRSA app.aab kinojo
+      - name: Verify and encrypt signed result
+        run: |
+          set -euo pipefail
+          jarsigner -verify app.aab | grep -F 'jar verified.'
+          keytool -printcert -jarfile app.aab -rfc | openssl x509 -outform der | sha256sum | grep -F "$CERT"
+          age -r "$(cat recipient)" -o signed.age app.aab
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: signed-encrypted
+          path: signed.age
+          retention-days: 1
+          if-no-files-found: error
