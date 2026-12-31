@@ -65,7 +65,7 @@
     el.innerHTML=''
       +'<span class="visit-text"><b>누적</b><strong data-visit-total>확인 중</strong></span>'
       +'<span class="visit-text"><b>오늘</b><strong data-visit-today>확인 중</strong></span>'
-      +'<span class="visit-light is-checking" data-visit-server-light><b>서버 확인 중</b></span>';
+      +'<span class="visit-light is-checking" data-visit-server-light><b>통계 확인 중</b></span>';
     return el;
   }
   function shortenErrorMessage_(value){
@@ -137,25 +137,29 @@
     const a=el.querySelector('[data-visit-total]');
     if(t)t.textContent=today;
     if(a)a.textContent=total;
-    setVisitServerLight('is-ok','서버 연결 정상');
+    setVisitServerLight(stats.visitState==='cached'?'is-delay':'is-ok',stats.visitState==='cached'?'통계 갱신 지연':'통계 연결 정상');
   }
-  async function loadCommonVisits(info){
+  let visitRetry=0;
+  async function loadCommonVisits(info, retry=false){
     const el=document.getElementById('visitCard');
     if(!el)return;
     try{
       const pageKey=info?.key||'home';
       const data=window.KinojoApi
-        ? await window.KinojoApi.getAction('hallVisit', { mode:'visit', pageKey })
-        : await (await fetch(commonApiUrl()+(commonApiUrl().includes('?')?'&':'?')+new URLSearchParams({action:'hallVisit',mode:'visit',pageKey,t:String(Date.now())}).toString(),{cache:'no-store'})).json();
-      if(data?.ok&&data.stats)renderCommonVisits(data.stats);
+        ? await window.KinojoApi.getAction('hallVisit', { mode:retry?'stats':'visit', pageKey })
+        : await (await fetch(commonApiUrl()+(commonApiUrl().includes('?')?'&':'?')+new URLSearchParams({action:'hallVisit',mode:retry?'stats':'visit',pageKey,t:String(Date.now())}).toString(),{cache:'no-store'})).json();
+      if(!data?.ok || !data.stats || data.stats.visitState==='unavailable') throw Error('VISIT_UNAVAILABLE');
+      renderCommonVisits(data.stats);
+      if(!retry && data.stats.visitState==='cached')scheduleVisitRetry(info);
       const serverTime=data?.serverTime||data?.generatedAt||data?.stats?.serverTime;
       if(serverTime&&['home','schedule'].includes(pageKey))setPageTime({value:serverTime});
     }catch(_err){
-      setVisitServerLight('is-error','서버 연결 오류');
+      setVisitServerLight(retry?'is-error':'is-delay',retry?'통계 확인 불가':'통계 재확인 중');
+      if(!retry)scheduleVisitRetry(info);
       const t=el.querySelector('[data-visit-today]');
       const a=el.querySelector('[data-visit-total]');
-      if(t)t.textContent='확인중';
-      if(a)a.textContent='확인중';
+      if(t)t.textContent=retry?'—':'확인중';
+      if(a)a.textContent=retry?'—':'확인중';
     }
   }
   function toast(message){
@@ -166,6 +170,10 @@
     document.body.appendChild(el);
     requestAnimationFrame(()=>el.classList.add('show'));
     setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.remove(),220);},2100);
+  }
+  function scheduleVisitRetry(info){
+    clearTimeout(visitRetry);
+    visitRetry=setTimeout(()=>loadCommonVisits(info,true),2500);
   }
   function bindImageGuards(){
     if(document.documentElement.dataset.kinojoImageGuardBound==='1')return;
@@ -517,8 +525,15 @@
     window.addEventListener('kinojo:auth-changed',()=>{syncAuthRequiredUi_();setTimeout(()=>loadSanctuaryAlert_(info,0),20);scheduleCommonNotifications_(info);});
     document.addEventListener('visibilitychange',()=>scheduleCommonNotifications_(info,100));
     // The shared header can execute before the page's RPC client is ready.
-    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>loadCommonVisits(info),{once:true});
-    else setTimeout(()=>loadCommonVisits(info),40);
+    const startVisits=()=>{
+      document.removeEventListener('DOMContentLoaded',startVisits);
+      window.removeEventListener('load',startVisits);
+      loadCommonVisits(info);
+    };
+    if(document.readyState!=='complete'&&!window.KinojoSupabase?.webAction){
+      document.addEventListener('DOMContentLoaded',startVisits,{once:true});
+      window.addEventListener('load',startVisits,{once:true});
+    }else startVisits();
     setTimeout(()=>loadDocumentServerTime_(info),1200);
   }
   function ensureMyInfoStyles(){

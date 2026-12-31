@@ -36,6 +36,17 @@ test('BGM Edge, database and storage boundary', async () => {
         if $1='kws_'||repeat('c',40) then raise exception 'expired fixture'; end if;
         return jsonb_build_object('level',case when $1='kws_'||repeat('a',40) then 3 else 2 end);
       end$$;`);
+    await db.exec(`create schema cron;
+      create table cron.job(jobid int,jobname text,active boolean);
+      create table cron.job_run_details(runid int,jobid int,status text,end_time timestamptz);
+      insert into cron.job values (1,'kinojo-character-refresh-test',true);
+      insert into cron.job_run_details select i,1,case when i in(1,81) then 'failed' else 'succeeded' end,now() from generate_series(1,81) i;`);
+    await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261231080000_kinojo_ops_snapshot.sql'),'utf8'));
+    const snapshot=(await db.query("select public.kinojo_ops_snapshot_v1() as value, has_function_privilege('anon','public.kinojo_ops_snapshot_v1()','execute') as exposed")).rows[0];
+    assert.equal(snapshot.exposed,false);
+    assert.equal(snapshot.value.samples,80);
+    assert.equal(snapshot.value.characterFailures,1);
+    await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/rollbacks/20261231080000_kinojo_ops_snapshot.sql'),'utf8'));
     await db.exec(sql);
     await db.exec(migration);
     await db.exec(likesMigration);
@@ -53,11 +64,23 @@ test('BGM Edge, database and storage boundary', async () => {
     let handler, failPut = false, failDelete = false, putCalls = 0;
     const objects = new Map();
     const r2 = new Map();
-    let rejectR2 = false;
+    let rejectR2 = false, failR2Delete=false, partial=false;
     class AwsClient {
       constructor({accessKeyId}) { this.key=accessKeyId; }
       async fetch(url,opts) {
         assert.ok(url.startsWith('https://'+'a'.repeat(32)+'.r2.cloudflarestorage.com/kinojo-music/'));
+        if(opts.method==='GET'&&url.includes('list-type=')){
+          assert.equal(this.key,'R2_UPLOAD_ACCESS_KEY_ID');
+          const prefix=new URL(url).searchParams.get('prefix')||'';
+          const keys=[...r2.keys()].map(u=>u.split('/').at(-1)).filter(k=>k.startsWith(prefix));
+          return new Response('<ListBucketResult><IsTruncated>'+partial+'</IsTruncated><KeyCount>'+keys.length+'</KeyCount>'+keys.map(k=>'<Contents><Key>'+k+'</Key><Size>100</Size></Contents>').join('')+'</ListBucketResult>');
+        }
+        if(opts.method==='DELETE'){
+          assert.equal(this.key,'R2_UPLOAD_ACCESS_KEY_ID');
+          if(failR2Delete)return new Response(null,{status:503});
+          r2.delete(url);
+          return new Response(null,{status:204});
+        }
         if(opts.method==='PUT') {
           assert.equal(this.key,'R2_UPLOAD_ACCESS_KEY_ID');
           assert.equal(opts.headers['If-None-Match'],'*');
@@ -78,6 +101,9 @@ test('BGM Edge, database and storage boundary', async () => {
       Deno:{serve(fn){handler=fn},env:{get(name){if(name==='R2_ENDPOINT')return 'https://'+'a'.repeat(32)+'.r2.cloudflarestorage.com';if(name.startsWith('R2_'))return name;return name==='SUPABASE_URL'?'https://storage.test':'local-fixture'}}},
       Request,Response,Headers,URL,TextEncoder,TextDecoder,Uint8Array,AbortSignal,crypto,btoa,atob,
       fetch:async (url,opts) => {
+        if(url.endsWith('/v1/gate'))return Response.json({fresh:true,blocked:false});
+        if(url.endsWith('/kinojo_ops_snapshot_v1'))return Response.json({samples:80,failures:0});
+        if(url.endsWith('/object/list/kinojo-home-bgm'))return Response.json([...objects.keys()].map(name=>({name,metadata:{size:100}})));
         if(url.includes('/rpc/')){
           const body=JSON.parse(opts.body);
           if(url.endsWith('/kinojo_home_bgm_covers_v1')){
@@ -386,8 +412,20 @@ test('BGM Edge, database and storage boundary', async () => {
     await db.query("update private.kinojo_home_bgm set created_at=now()-interval '6 minutes' where id=$1",[pending.id]);
     assert.equal((await request('delete',admin,{body:JSON.stringify({id:pending.id})})).status,200);
     const del={body:JSON.stringify({id:first.id})};
-    failDelete=true;
+    assert.equal((await request('diagnostics',member)).status,403);
+    const health=(await request('diagnostics',admin)).data;
+    assert.ok(health.worker.ok&&health.jobs.ok&&health.r2.ok&&health.storage.ok);
+    const untouched=[...r2.keys()].filter(k=>!k.includes('/'+first.id+'.'));
+    const owned=()=>[...r2.keys()].filter(k=>k.includes('/'+first.id+'.'));
+    const before=owned().length;
+    assert.ok(before>1);
     assert.equal((await request('delete',member,del)).status,403);
+    partial=true;
+    assert.equal((await request('delete',admin,del)).status,502);
+    partial=false;failR2Delete=true;
+    assert.equal((await request('delete',admin,del)).status,502);
+    assert.equal(owned().length,before);
+    failR2Delete=false;failDelete=true;
     assert.equal((await request('delete',admin,del)).status,502);
     assert.equal((await get()).length,1);
     assert.equal((await recordPlay(first.id)).status,404);
@@ -396,6 +434,8 @@ test('BGM Edge, database and storage boundary', async () => {
     failDelete=false;
     assert.equal((await request('delete',admin,del)).status,200);
     assert.equal(objects.size,1);
+    assert.equal(owned().length,0);
+    assert.deepEqual([...r2.keys()],untouched);
     assert.equal(objects.has(first.id+'.inst-1') || objects.has(first.id+'.inst-2'),false);
     assert.equal((await vote(first.id,ip)).status,404);
     assert.equal((await db.query('select count(*)::int as count from private.kinojo_home_bgm_daily_like where track_id=$1',[first.id])).rows[0].count,0);

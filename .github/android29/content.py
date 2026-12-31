@@ -356,12 +356,12 @@ WEB_GUEST_BLOBS = {
     "core/kinojo-auth-ui.js": "ec49eb504ea6a995ee3c698804a85c047a3a09de",
     "core/kinojo-route-guard.js": "5073cfcb668b738692642e8a0e6707fec6593d9d",
     "core/kinojo-supabase-client.js": "e60528dc7989f6e2b8a3364b3c3d6af6d5f2e6c9",
-    "core/kinojo-supabase-features.js": "fbe76ac012ca99d021930bf5d00053f2c751f1b4",
+    "core/kinojo-supabase-features.js": "0a7dcd67db6a454f28344dd4f822c78b6d8c1da0",
     "core/kinojo-supabase-rpc.js": "6b125cba44738475caf71202370ad83f2f560e60",
     "m/sanctuary/index.html": "b4ea235b14550951c90487a25de4e7a889866538",
     "sanctuary-management/js/sanctuary-management.js": "09e739eb04430fdb1d9b44a5da5cc0a25db1bd9a",
     "ui/kinojo-common-navigation.js": "f9be96cceb3b050ba615ea4247c116704d5be403",
-    "ui/kinojo-common-ui.js": "32b041d40fd0b1b0f5eb86ebb806f295685ad005",
+    "ui/kinojo-common-ui.js": "12f9486466994f050322ea9bc86a444f57a4c8ff",
     "ui/kinojo-home-bgm.js": "1477699b8c32079ed5dcd669e44db6c192afaf78",
 }
 

@@ -889,9 +889,11 @@
     if(shouldLog) logPageView(pageKey || currentPageKey(), {eventType:'PAGE_VIEW'}).catch(()=>{});
     try{
       const data=await rpc('kinojo_public_visit_summary_266',{});
-      return writeVisitSummaryCache(data?.stats||emptyVisitStats(todayVisitKey()));
+      if(data?.ok===false || !Number.isFinite(data?.stats?.totalVisits) || !Number.isFinite(data?.stats?.todayVisits)) throw Error('VISIT_SUMMARY_INVALID');
+      return writeVisitSummaryCache(data.stats);
     }catch(_err){
-      return readVisitSummaryCache()||emptyVisitStats(todayVisitKey());
+      const cached=readVisitSummaryCache();
+      return cached?.date===todayVisitKey() ? {...cached,visitState:'cached'} : {visitState:'unavailable'};
     }
   }
 

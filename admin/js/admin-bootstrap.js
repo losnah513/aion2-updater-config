@@ -215,13 +215,11 @@
   function renderDashboardServerOverview(runtimeData,syncData){
     const root=$('#serverStatusOverview');if(!root)return;
     const queue=runtimeData.queue||runtimeData.queueStatus||{};
-    const recentSync=syncData.recentSync||syncData.recent_sync||{};
     const entries=[
-      ['RPC',runtimeData.ok!==false],
-      ['작업 큐',queue.ok!==false&&String(queue.status||'').toLowerCase()!=='failed'],
-      ['성역 동기화',String(recentSync.status||'').toLowerCase()!=='failed']
+      ['운영 RPC',runtimeData.ok===true],
+      ['작업 큐',queue.ok===false||queue.status==='failed'?false:queue.ok===true?true:null]
     ];
-    root.innerHTML='<div class="admin-server-chips">'+entries.map(([label,ok])=>'<span class="'+(ok?'ok':'error')+'"><i></i>'+label+'</span>').join('')+'</div>';
+    root.innerHTML='<div class="admin-server-chips">'+entries.map(([label,ok])=>'<span class="'+(ok==null?'unknown':ok?'ok':'error')+'"><i></i>'+label+(ok==null?' 미확인':'')+'</span>').join('')+'</div>';
   }
 
   let accessBlocked=false;
@@ -272,15 +270,15 @@
       const requests = req.status==='fulfilled' ? (req.value.requests || []) : [];
       const runtimeData = runtime.status==='fulfilled' ? runtime.value : {};
       const pendingSummary=pending.status==='fulfilled'?pending.value:{};
-      $('#statVisitors').textContent = Number(stats.todayVisits ?? stats.today ?? stats.daily ?? 0).toLocaleString('ko-KR');
+      $('#statVisitors').textContent = stats.visitState==='unavailable'||visit.status==='rejected'?'—':Number(stats.todayVisits ?? stats.today ?? stats.daily ?? 0).toLocaleString('ko-KR');
       const anonymous=Number(stats.todayAnonymous ?? 0), logged=Number(stats.todayLoggedIn ?? 0), views=Number(stats.todayPageViews ?? 0);
-      $('#statVisitorsSub').textContent = '비로그인 '+anonymous.toLocaleString('ko-KR')+' · 로그인 '+logged.toLocaleString('ko-KR')+(views?' · 조회 '+views.toLocaleString('ko-KR'):'');
+      $('#statVisitorsSub').textContent = stats.visitState==='cached'?'최근 저장 통계':stats.visitState==='unavailable'||visit.status==='rejected'?'통계 확인 불가':'비로그인 '+anonymous.toLocaleString('ko-KR')+' · 로그인 '+logged.toLocaleString('ko-KR')+(views?' · 조회 '+views.toLocaleString('ko-KR'):'');
       $('#statRequests').textContent = String(requests.length||0);
       $('#statRequestsSub').textContent = requests.length ? '대기 중' : '처리할 요청 없음';
       $('#statSanctuary').textContent = 'Server';
       $('#statSanctuarySub').textContent = '시트 동기화 종료';
-      $('#statServer').textContent = runtimeData.ok === false ? '점검' : '정상';
-      $('#statServerSub').textContent = runtimeData.ok === false ? '확인이 필요한 항목이 있습니다.' : '핵심 서비스가 정상입니다.';
+      $('#statServer').textContent = runtimeData.ok === true ? '응답' : '점검';
+      $('#statServerSub').textContent = runtimeData.ok === true ? '운영 상태 조회 성공' : '운영 상태 확인 필요';
       state.requests=requests;
       renderDashboardServerOverview(runtimeData,{});
       applyNotificationBadges(Object.assign({},pendingSummary,{codeRequestCount:requests.length||0}));
