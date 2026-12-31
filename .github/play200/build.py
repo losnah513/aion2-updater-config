@@ -20,8 +20,12 @@ verify(D/'38.apk','df1431034a4b1a309cd9248712841ce9e32a9eb118cb220532a551199e8e3
 verify(source,'a760565bf0c0dcd9311c5f41374b34604a520accb540334f6f750b13d331bb38')
 verify(D/'apktool.jar','56d59c524fc764263ba8d345754d8daf55b1887818b15cd3b594f555d249e2db')
 verify(D/'bundletool.jar','378b5434cd1378bef6b2bc527b8c7f0ff2584b273830335bce54d6d0813c8584')
-cert=subprocess.check_output([D/'android-16/apksigner','verify','--print-certs',source],text=True)
-assert 'b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac' in cert
+signer=D/('android-16/apksigner.bat' if os.name=='nt' else 'android-16/apksigner')
+expected_cert='b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac'
+for apk in (source,D/'38.apk'):
+    cert=subprocess.check_output([signer,'verify','--print-certs',apk],text=True)
+    if re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]+)$',cert,re.M)!=[expected_cert]:
+        raise ValueError('Unexpected signing certificate: '+apk.name)
 assert 'AndroidVersion.ApiLevel=37' in (D/'android-37.0/source.properties').read_text()
 src=out/'decoded'
 run('java','-jar',D/'apktool.jar','d','-f',source,'-o',src)
@@ -239,7 +243,7 @@ p.write_text(phone(injection+p.read_text()))
 for p in src.glob('smali*/**/*.smali'):
     assert 'Linfo/kinojo/alert/Install;' not in p.read_text(),p
 run('java','-jar',D/'apktool.jar','b',src,'--no-crunch','-o',out/'intermediate.apk')
-aapt=D/'android-16/aapt2'
+aapt=D/('android-16/aapt2.exe' if os.name=='nt' else 'android-16/aapt2')
 run(aapt,'compile','--dir',src/'res','-o',out/'res.zip')
 run(aapt,'link','--proto-format','-I',D/'android-37.0/android.jar','--manifest',src/'AndroidManifest.xml','-o',out/'proto.zip',out/'res.zip')
 classes=out/'settings'
