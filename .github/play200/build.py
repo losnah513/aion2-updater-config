@@ -253,7 +253,13 @@ import guard
 gate=out/'guard'
 shutil.rmtree(gate,ignore_errors=True)
 gate.mkdir()
-guard.prepare(gate,os.environ['KINOJO_ALERT_GATE'])
+offline=sys.argv[1:]==['--offline-qa']
+if offline:
+    if os.environ.get('GITHUB_EVENT_NAME')!='pull_request' or os.environ.get('KINOJO_ALERT_GATE'):
+        raise ValueError("Only use offline QA in pull request tests without a configured endpoint")
+    guard.prepare(gate, 'https://offline-qa.invalid/v1/gate', offline=True)
+else:
+    guard.prepare(gate,os.environ['KINOJO_ALERT_GATE'])
 run(*compiler,'-source','8','-target','8','-g:none','-cp',android,'-d',gate,Path(__file__).with_name('Guard.java'),gate/'Stubs.java')
 run('java','-cp',D/'android-16/lib/d8.jar','com.android.tools.r8.D8','--release','--min-api','31','--lib',android,'--output',gate,gate/pkg/'Guard.class')
 assert all(x.name.startswith('Guard') for x in (src/'smali_classes5').rglob('*.smali'))
@@ -270,7 +276,7 @@ with zipfile.ZipFile(out/'base.zip','w',zipfile.ZIP_DEFLATED) as base:
     add('dex/classes6.dex',(classes/'classes.dex').read_bytes())
     for f in sorted(assets.rglob('*')):
         if f.is_file():add(f.relative_to(src).as_posix(),f.read_bytes())
-bundle=out/'KINOJO-2.0.1.aab'
+bundle=out/('offline-qa.aab' if offline else 'KINOJO-2.0.1.aab')
 bundle.unlink(missing_ok=True)
 tool=['java','-jar',D/'bundletool.jar']
 run(*tool,'build-bundle','--modules='+str(out/'base.zip'),'--output='+str(bundle))

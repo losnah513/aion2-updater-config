@@ -25,4 +25,15 @@ text=p.read_text().replace('super.onCreate(args);start();', r'''super.onCreate(a
     }catch(Exception ex){throw new AssertionError(ex);}
     start();''')
 assert "PASS_SEED" in text
+# Exercise the actual backup request and delivery path under airplane mode.
+text=text.replace('calls++;', '''calls++;
+                        if(mode.equals("failover")){
+                            if(url.getPath().equals("/rest/v1/rpc/kj_game_gate_v1"))return 402;
+                            if(!url.getPath().equals("/v1/gate") || !"GET".equals(getRequestMethod())
+                                ||getRequestProperty("apikey")!=null)throw new IOException("backup contract");
+                            backupHits++;
+                        }''').replace("volatile int calls;", "volatile int calls,backupHits;")
+text=text.replace('mode="clear";send();SystemClock.sleep(1500);', '''mode="failover";int previous=calls;send();SystemClock.sleep(2200);
+        check(calls-previous==2&&backupHits==1,"402 backup recovery");''')
+assert '402 backup recovery' in text and 'backupHits++' in text
 p.write_text(text)
