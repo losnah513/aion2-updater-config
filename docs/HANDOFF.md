@@ -1,3 +1,10 @@
+## 공개 홈 운영 전환 · 2026-12-31
+
+- https://github.com/losnah513/aion2-updater-config · codex/guest-public-home PR #830 · 제품 병합 a3e3049970f620e1837d842cbdeef5b89a03ed8b · 후속 검수 codex/guest-release-check. 1776d52f Pages 배포에 동일한 공개 홈이 포함됐고 3dc473d0 트리는 병합본과 같다.
+- Supabase 운영 이력은 20261231064809 회원 조회 선행 권한, 20261231064820 음악 저장(소스 20261230131700), 20261231070230 회원 보호(소스 20261230060322) 순서다. 이전 시각의 소스를 중복 실행하지 않는다. 회원 조회 v1, 음악 v18, 프로필 v34, 성역 관리 v37 배포. 회원 함수 50개 직접 실행 권한 회수와 프로필 비공개 확인. 게시된 음원 교체가 있다면 버전 열을 유지한다.
+- 운영 전용 계정과 실기기 확인은 별도다. 비회원 화면의 배너 검사에서 회원 주소의 최종 목적지는 HOME이다. node tests/guest-home.test.cjs, node tests/member-read-acl.test.cjs, node tests/home-banner-stability-e2e.cjs --fixture 로 재검수한다. Playwright와 PGlite, Chrome이 필요하다. 앱은 Git LF 원본을 사용한다.
+- [작업 기록](https://drive.google.com/file/d/1F6fBTUNmPdJgeD3bUb1wAsv4yEgAyKcO/view) · [전환 PR](https://github.com/losnah513/aion2-updater-config/pull/830)
+
 ## 관리자 BGM 이중 저장 · 2026-12-30
 - https://github.com/losnah513/aion2-updater-config · 기준 main 471ca45d475cb403a16d68c142d0b302e473903e · feat/bgm-r2-admin-upload-261230 · 웹 26123040. 관리자 수정 화면의 원곡 파일만 선택 항목으로 추가. 등록과 교체는 각각 파일별로 발행한다. 한 곡에서 여러 파일을 동시에 수정한 경우 앞서 완료된 항목은 유지된다.
 - 반영 순서: 전용 R2_UPLOAD_ACCESS_KEY_ID 및 R2_UPLOAD_SECRET_ACCESS_KEY 설치·검증, 20261230131700_bgm_r2_upload.sql 적용, kinojo-home-bgm 배포, 웹 게시. 기존 재생 키는 읽기 전용으로 유지. 이전용 토큰에 의존하지 않는다. R2 사본은 변경 불가 버전 키로 기록하고 재생 키로 읽어 대조한다. 교체는 비활성 Supabase 슬롯에 백업한 뒤 DB에서 전환한다. 모바일 구버전 내장 플레이어는 기존 원본을 계속 사용할 수 있다. 사용하지 않는 R2 버전은 자동 삭제하지 않는다.
