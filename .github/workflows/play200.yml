@@ -1,0 +1,139 @@
+name: Play 2.0.0 offline QA
+on:
+  pull_request:
+    paths: ['.github/play200/**', '.github/workflows/play200.yml']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35, 36, '37.0', '37.2']
+    env:
+      PLAY_TOOLS: ${{ github.workspace }}/tools200
+      PLAY_OUT: ${{ github.workspace }}/out200
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Assemble and validate unsigned AAB
+        run: |
+          echo 'e748f6b9ebf93a1bded501de54d379fc54c17246fd8ad5b65d1140247f7099f2  .github/android55/Check.java' | sha256sum -c
+          bash .github/play200/prepare.sh
+          python3 -B .github/play200/build.py >build.log || { tail build.log; exit 1; }
+          java -jar "$PLAY_TOOLS/bundletool.jar" dump manifest --bundle="$PLAY_OUT/KINOJO-2.0.0.aab" >manifest.xml
+          grep -q 'targetSdkVersion="37"' manifest.xml
+          ! grep -q REQUEST_INSTALL_PACKAGES manifest.xml || exit 1
+          keytool -genkeypair -alias qa -keystore qa.p12 -storepass testonly -keyalg RSA -dname CN=Emulator
+          java -jar "$PLAY_TOOLS/bundletool.jar" build-apks --bundle="$PLAY_OUT/KINOJO-2.0.0.aab" --output=test.apks --mode=universal --ks=qa.p12 --ks-key-alias=qa --ks-pass=pass:testonly
+          unzip -q test.apks universal.apk
+      - name: Emulator upgrade and alert timeout
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          set -eo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          which sdkmanager || ls "$ANDROID_HOME/cmdline-tools"
+          image="system-images;android-$API;google_apis;x86_64"
+          if [[ "$API" == 37.* ]]; then image="system-images;android-$API;google_atd;x86_64"; fi
+          sdkmanager "$image" "platforms;android-34" "emulator" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --device pixel_6 -n alert -k "$image"
+          sudo chown "$USER" /dev/kvm
+          emulator -list-avds | grep -x alert
+          sed -i "/^disk.dataPartition.size/d" "$ANDROID_AVD_HOME/alert.avd/config.ini"
+          echo disk.dataPartition.size=6G >> "$ANDROID_AVD_HOME/alert.avd/config.ini"
+          emulator -avd alert -partition-size 6144 -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -feature -Vulkan >emu.log 2>&1 &
+          pid=$!
+          sleep 3
+          kill -0 "$pid" || { tail -20 emu.log; exit 1; }
+          function finish_qa() {
+            if [ "$?" -eq 0 ]; then adb emu kill || true; return; fi
+            adb logcat -d -b all | grep -E 'system_server.*(died|killed)|Fatal signal|Fatal exception on system|FATAL EXCEPTION IN SYSTEM| E Watchdog:|FATAL:|crash_dump.*signal|system_server.*(SIG|tombstone)' | tail -30 || true
+            adb emu kill || true
+          }
+          trap finish_qa EXIT
+          jar="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir classes dex
+          python3 .github/play200/seed.py
+          javac -source 8 -target 8 -cp "$jar" -d classes .github/android55/Check.java
+          d8 --min-api 31 --lib "$jar" --output dex classes/info/kinojo/qa/*.class
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="info.kinojo.qa"><uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34"/><application/><instrumentation android:name="info.kinojo.qa.Check" android:targetPackage="info.kinojo.alert.next"/></manifest>' > AndroidManifest.xml
+          aapt package -f -M AndroidManifest.xml -I "$jar" -F test.apk
+          zip -j test.apk dex/classes.dex
+          cp "$PLAY_TOOLS/direct.apk" aligned.apk
+          aapt dump badging aligned.apk | grep '^package:'
+          for n in aligned test; do apksigner sign --ks qa.p12 --ks-pass pass:testonly --out "$n-qa.apk" "$n.apk"; done
+          timeout 285 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { tail emu.log; exit 1; }
+          trap 'tail -12 emu.log; adb logcat -b crash -d | grep -E "FATAL|Exception|Process:" | tail -12 || true' ERR
+          adb shell getprop ro.build.version.sdk
+          timeout 120 bash -c 'until adb shell input keyevent 82 && adb shell pm path android | grep -q "^package:"; do sleep 3; done'
+          sleep 8
+          adb shell settings put system screen_off_timeout 180000
+          adb shell pm path android
+          sleep 12
+          function wait_for_android() { timeout 100 bash -c 'until adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'; }
+          wait_for_android
+          adb shell df -h /data
+
+          function ready_user() {
+            timeout 140 bash -c 'until adb shell am get-started-user-state 0 2>/dev/null | grep -q RUNNING_UNLOCKED && adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'
+          }
+          ready_user
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          sleep 5
+          ready_user
+          adb install --no-streaming --no-incremental test-qa.apk
+          sleep 12
+          ready_user
+          adb install --no-streaming --no-incremental -g aligned-qa.apk
+          sleep 15
+          ready_user
+          adb shell pm path info.kinojo.alert.next
+          adb shell am instrument -w -e phase seed info.kinojo.qa/.Check | grep PASS_SEED
+          adb install --no-streaming --no-incremental -r universal.apk
+          sleep 12
+          ready_user
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell am start -W -n info.kinojo.alert.next/info.kinojo.alert.Main
+          sleep 7
+          adb shell pidof info.kinojo.alert.next
+          adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionName=2.0.0'
+          # Wait for the actual foreground activity. Avoid closing adb's pipe
+          # early, which can raise SIGPIPE under pipefail on large dumps.
+          for attempt in {1..12}; do
+            adb shell dumpsys activity activities > activity.txt
+            adb shell dumpsys window windows > window.txt
+            if grep -E '(ResumedActivity|Resumed:|mCurrentFocus).*info[.]kinojo[.]alert[.]next/' activity.txt window.txt; then break; fi
+            if [ "$attempt" = 12 ]; then
+              grep -E 'ResumedActivity|Resumed:|mCurrentFocus' activity.txt window.txt || true
+              exit 1
+            fi
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            sleep 2
+          done
+          for attempt in {1..4}; do
+            adb root || true
+            timeout 30 adb wait-for-device || continue
+            if [[ "$(adb shell id -u | tr -d '\r')" = 0 ]]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          ready_user
+          adb shell settings put global auto_time 0
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell appops set info.kinojo.alert.next SCHEDULE_EXACT_ALARM allow
+          adb shell pm grant info.kinojo.alert.next android.permission.POST_NOTIFICATIONS
+          adb shell date -u 123002552026.01
+          adb shell am instrument -w info.kinojo.qa/.Check | tee result
+          grep -q PASS_ALARM_55 result || exit 1
