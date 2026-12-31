@@ -13,7 +13,7 @@ const root=path.resolve(__dirname,'..');
   if(pathname.endsWith('/sanctuary/index.html')){
    const prefix=pathname.startsWith('/m/')?'../../':'../';
    // Use the shipped static page frame with the isolated schedule fixture.
-   data=data.toString().replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace('</body>','<script>'+fixture+'</script><script src="'+prefix+'sanctuary-management/js/sanctuary-management.js"></script></body>');
+   data=data.toString().replace(/<style id="member-page-shield">[^<]*<\/style>/,'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace('</body>','<script>'+fixture+'</script><script src="'+prefix+'sanctuary-management/js/sanctuary-management.js"></script></body>');
   }
   res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp'})[path.extname(p)]||'application/octet-stream'});res.end(data);
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));

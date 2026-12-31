@@ -173,6 +173,7 @@ async function waitAlt(page,expected,timeout=6000){
       const scenario={mode:'slow-live'};
       const page=await configurePage(browser,scenario);
       const response=await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
       assert.ok(response&&response.status()>=200&&response.status()<400,'slow-live HTTP '+response?.status());
       await page.waitForSelector('.kinojo-page-content');
       const first=await waitBanner(page);
@@ -218,6 +219,7 @@ async function waitAlt(page,expected,timeout=6000){
       const scenario={mode:'server-fail'};
       const page=await configurePage(browser,scenario);
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
       await sleep(1200);
       const state=await waitBanner(page);
       assertCollapsedBanner(state,'server failure');
@@ -232,6 +234,7 @@ async function waitAlt(page,expected,timeout=6000){
       const scenario={mode:'preload-fail'};
       const page=await configurePage(browser,scenario);
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
       await sleep(1500);
       const state=await waitBanner(page);
       assertCollapsedBanner(state,'preload failure');
@@ -246,6 +249,7 @@ async function waitAlt(page,expected,timeout=6000){
       const scenario={mode:'one'};
       const page=await configurePage(browser,scenario);
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
       await waitAlt(page,'Mobile E2E A');
       const installed=await waitBanner(page);
       assert.ok(isSummer(installed.src),'one-image active install '+installed.src);
@@ -261,6 +265,7 @@ async function waitAlt(page,expected,timeout=6000){
       const scenario={mode:'one'};
       const page=await configurePage(browser,scenario);
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
       await waitAlt(page,'Mobile E2E A');
       await resetAndMount(page);
       await waitAlt(page,'Mobile E2E A');
@@ -279,6 +284,7 @@ async function waitAlt(page,expected,timeout=6000){
       const scenario={mode:'multi'};
       const page=await configurePage(browser,scenario);
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
       await waitAlt(page,'Mobile E2E A');
       await sleep(3300);
       await waitAlt(page,'Mobile E2E B');
@@ -293,6 +299,7 @@ async function waitAlt(page,expected,timeout=6000){
       const scenario={mode:'multi'};
       const page=await configurePage(browser,scenario,{reducedMotion:true});
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
       await waitAlt(page,'Mobile E2E A');
       const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
       assert.equal(reduced,true,'reduced-motion emulation');
@@ -309,6 +316,7 @@ async function waitAlt(page,expected,timeout=6000){
       const scenario={mode:'multi'};
       const page=await configurePage(browser,scenario);
       await page.goto(MOBILE_URL,{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
       await waitAlt(page,'Mobile E2E A');
       await resetAndMount(page);
       await waitAlt(page,'Mobile E2E A');

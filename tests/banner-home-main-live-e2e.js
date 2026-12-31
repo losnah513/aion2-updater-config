@@ -66,6 +66,7 @@ async function snapshot(page){
       request.continue().catch(()=>{});
     });
     const response=await page.goto(BASE+'/',{waitUntil:'domcontentloaded',timeout:45000});
+    await require('./helpers/home-banner-template.cjs')(page);
     assert.ok(response&&response.status()>=200&&response.status()<400,'HOME HTTP '+response?.status());
     await page.waitForSelector('.kinojo-page-content #kinojo-main-banner-image',{timeout:15000});
     const pending=await snapshot(page);

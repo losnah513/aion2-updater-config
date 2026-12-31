@@ -82,6 +82,13 @@ function verify(frame, code) {
       await page.setViewport({width:widths[0],height,deviceScaleFactor:1});
       const response=await page.goto(base+route,{waitUntil:'domcontentloaded'});
       assert.ok(response?.ok(),code+' page response');
+      if(route!=='/'){
+        // Protected routes redirect this anonymous browser. Check the resulting
+        // public shell at every viewport, and never request private content.
+        await page.waitForSelector('.guest-home .guest-image img');
+        assert.equal(new URL(page.url()).pathname,'/',code+' must redirect guests');
+        assert.equal(await page.$('#member-page-shield'),null);
+      }
       await page.waitForSelector('.kinojo-page-heading');
       for(const width of widths){
         await page.setViewport({width,height,deviceScaleFactor:1});
