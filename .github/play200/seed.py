@@ -2,6 +2,35 @@
 from pathlib import Path
 p=Path('.github/android55/Check.java')
 text=p.read_text().replace('super.onCreate(args);start();', r'''super.onCreate(args);
+    String phase=args.getString("phase","");
+    if("play".equals(phase)){
+        new Thread(()->{
+            try{
+                Class.forName("info.kinojo.alert.PlayProbe").getMethod("run",Instrumentation.class).invoke(null,this);
+                Bundle b=new Bundle();b.putString("result","PASS_PLAY");finish(-1,b);
+            }catch(Exception ex){throw new AssertionError(ex);}
+        }).start();
+        return;
+    }
+    if(phase.startsWith("storage")){
+        android.webkit.WebView view=new android.webkit.WebView(getTargetContext());
+        view.getSettings().setBlockNetworkLoads(true);
+        view.getSettings().setJavaScriptEnabled(true);
+        view.getSettings().setDomStorageEnabled(true);
+        view.setWebViewClient(new android.webkit.WebViewClient(){
+            public void onPageFinished(android.webkit.WebView w,String url){
+                String write="localStorage.setItem('__upgrade_probe','persist-57');";
+                w.evaluateJavascript((phase.equals("storageWrite")?write:"")+"localStorage.getItem('__upgrade_probe')",value->{
+                    if(!"\"persist-57\"".equals(value)) throw new AssertionError("storage changed");
+                    new Handler(Looper.getMainLooper()).postDelayed(()->{
+                        Bundle b=new Bundle();b.putString("result","PASS_STORAGE");finish(-1,b);
+                    },2500);
+                });
+            }
+        });
+        view.loadDataWithBaseURL("https://kinojo.info/arcana/?view=mobile&account=1","<html></html>","text/html","UTF-8",null);
+        return;
+    }
     android.content.SharedPreferences prefs=getTargetContext().getSharedPreferences("kino",0);
     String sample="{\"server\":\"지켈\",\"night\":false,\"quiet\":true,\"vol\":62,\"ev\":{},\"priority\":[4,3,6,7,0,1,2,5,8]}";
     if ("seed".equals(args.getString("phase"))) {
