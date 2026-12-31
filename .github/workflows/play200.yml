@@ -1,7 +1,7 @@
-name: Play 2.0.3 offline QA
+name: Play 2.0.4 upgrade and content QA
 on:
   push:
-    branches: [codex/play203-update-test]
+    branches: [codex/play204-content-update]
   pull_request:
     paths: ['.github/play200/**', '.github/workflows/play200.yml', 'cloudflare/alerts/**', 'supabase/functions/aion2-notice-sync/index.ts']
 permissions:
@@ -19,7 +19,7 @@ jobs:
           - api: 36
             from: 56
           - api: 36
-            from: 58
+            from: 59
     env:
       KINOJO_ALERT_GATE: ${{ vars.KINOJO_ALERT_GATE }}
       PLAY_TOOLS: ${{ github.workspace }}/tools200
@@ -41,7 +41,7 @@ jobs:
             bundle="$PLAY_OUT/offline-qa.aab"
           else
             python3 -B .github/play200/build.py >build.log || { tail build.log; exit 1; }
-            bundle="$PLAY_OUT/KINOJO-2.0.3.aab"
+            bundle="$PLAY_OUT/KINOJO-2.0.4.aab"
           fi
           java -jar "$PLAY_TOOLS/bundletool.jar" dump manifest --bundle="$bundle" >manifest.xml
           grep -q 'targetSdkVersion="37"' manifest.xml
@@ -49,12 +49,13 @@ jobs:
           keytool -genkeypair -alias qa -keystore qa.p12 -storepass testonly -keyalg RSA -dname CN=Emulator
           java -jar "$PLAY_TOOLS/bundletool.jar" build-apks --bundle="$bundle" --output=test.apks --mode=universal --ks=qa.p12 --ks-key-alias=qa --ks-pass=pass:testonly
           unzip -q test.apks universal.apk
-          if [ "${{ matrix.from }}" = 58 ]; then
+          if [ "${{ matrix.from }}" = 59 ]; then
             python3 -B .github/play200/probe.py
             java -jar "$PLAY_TOOLS/bundletool.jar" build-bundle --modules="$PLAY_OUT/probe.zip" --output=probe.aab
             java -jar "$PLAY_TOOLS/bundletool.jar" build-apks --bundle=probe.aab --output=probe.apks --mode=universal --ks=qa.p12 --ks-key-alias=qa --ks-pass=pass:testonly
             unzip -p probe.apks universal.apk >probe.apk
           fi
+          unzip -p "$bundle" base/dex/classes7.dex | sha256sum
           rm "$bundle"
       - name: Rebuild the Play baseline with the same emulator certificate
         if: matrix.from != 55
@@ -62,9 +63,9 @@ jobs:
           set -euo pipefail
           ref=6400631714dd97c4f5f1ff6a40c9a8838e9ef755
           version=2.0.0
-          if [ "${{ matrix.from }}" = 58 ]; then
-            ref=7be340399e967bfdf9a11dd583ef70d9e9205930
-            version=2.0.2
+          if [ "${{ matrix.from }}" = 59 ]; then
+            ref=852b09d860a3b76eeddeb8a8199b4770547c15a4
+            version=2.0.3
           fi
           git worktree add --quiet --detach "$RUNNER_TEMP/old" "$ref"
           export PLAY_OUT="$RUNNER_TEMP/old-out"
@@ -125,6 +126,23 @@ jobs:
             timeout 140 bash -c 'until adb shell am get-started-user-state 0 2>/dev/null | grep -q RUNNING_UNLOCKED && adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 3; done'
           }
           ready_user
+          # Use a fresh emulator and the unmodified release module for the live public data check.
+          if [ "${{ matrix.from }}" = 59 ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+            revision=$(python3 -c 'import json;print(json.load(open(".github/play200/channel.json"))["revision"])')
+            adb install --no-streaming --no-incremental test-qa.apk
+            adb install --no-streaming --no-incremental universal.apk
+            adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionCode=60 '
+            adb shell am instrument -w -e phase live -e revision "$revision" info.kinojo.qa/.Check | tee live
+            grep -q PASS_CONTENT live
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell am instrument -w -e phase cached -e revision "$revision" info.kinojo.qa/.Check | tee cached
+            grep -q PASS_CONTENT cached
+            adb uninstall info.kinojo.alert.next
+            adb uninstall info.kinojo.qa
+          fi
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
           sleep 5
@@ -140,16 +158,16 @@ jobs:
           adb shell pm path info.kinojo.alert.next
           adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionCode=${{ matrix.from }} '
           adb shell am instrument -w -e phase seed info.kinojo.qa/.Check | grep PASS_SEED
-          if [ "${{ matrix.from }}" = 58 ]; then
+          if [ "${{ matrix.from }}" = 59 ]; then
             adb shell am instrument -w -e phase storageWrite info.kinojo.qa/.Check | tee storage
             grep -q PASS_STORAGE storage
           fi
           adb install --no-streaming --no-incremental -r universal.apk
-          if [ "${{ matrix.from }}" = 58 ]; then
+          if [ "${{ matrix.from }}" = 59 ]; then
             adb shell am instrument -w -e phase storageRead info.kinojo.qa/.Check | tee storage
             grep -q PASS_STORAGE storage
           fi
-          adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionCode=59 '
+          adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionCode=60 '
           sleep 12
           ready_user
           adb shell input keyevent KEYCODE_WAKEUP
@@ -157,7 +175,7 @@ jobs:
           adb shell am start -W -n info.kinojo.alert.next/info.kinojo.alert.Main
           sleep 7
           adb shell pidof info.kinojo.alert.next
-          adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionName=2.0.3'
+          adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionName=2.0.4'
           # Wait for the actual foreground activity. Avoid closing adb's pipe
           # early, which can raise SIGPIPE under pipefail on large dumps.
           for attempt in {1..12}; do
@@ -189,7 +207,7 @@ jobs:
           adb shell date -u 123002552026.01
           adb shell am instrument -w info.kinojo.qa/.Check | tee result
           grep -q PASS_ALARM_55 result || exit 1
-          if [ "${{ matrix.from }}" = 58 ]; then
+          if [ "${{ matrix.from }}" = 59 ]; then
             adb install --no-streaming --no-incremental -r probe.apk
             timeout 90 adb shell am instrument -w -e phase play info.kinojo.qa/.Check | tee probe
             grep -q PASS_PLAY probe

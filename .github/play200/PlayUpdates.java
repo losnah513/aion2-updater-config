@@ -1,7 +1,7 @@
 package info.kinojo.alert;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -16,7 +16,8 @@ public final class PlayUpdates {
     private final Activity activity;
     private final AppUpdateManager manager;
     private final InstallStateUpdatedListener listener;
-    private AlertDialog dialog;
+    private Dialog dialog;
+    private final UpdateCard card;
     private boolean active, offered, postponedInstall, registered;
     private int generation;
 
@@ -30,9 +31,10 @@ public final class PlayUpdates {
 
     PlayUpdates(Activity a, AppUpdateManager m) {
         activity = a;
+        card = new UpdateCard(a);
         manager = m;
         listener = state -> {
-            if (state.installStatus() == InstallStatus.DOWNLOADED) downloaded();
+            if (visible()) render(state.installStatus(),state.bytesDownloaded(),state.totalBytesToDownload());
         };
     }
 
@@ -55,6 +57,7 @@ public final class PlayUpdates {
 
     public void pause() {
         active = false;
+        card.remove();
         ++generation;
         if (registered) {
             try {
@@ -72,7 +75,21 @@ public final class PlayUpdates {
         return active && !activity.isFinishing() && !activity.isDestroyed();
     }
 
+    private void render(int status,long done,long total) {
+        if (status==InstallStatus.DOWNLOADED) downloaded();
+        else if (status==InstallStatus.PENDING || status==InstallStatus.DOWNLOADING) {
+            if (!postponedInstall) card.progress(done,total);
+        } else {
+            card.remove();
+            if (status==InstallStatus.FAILED) failed();
+        }
+    }
+
     private void inspect(AppUpdateInfo info) {
+        if (info.installStatus()==InstallStatus.DOWNLOADING || info.installStatus()==InstallStatus.PENDING) {
+            render(info.installStatus(),info.bytesDownloaded(),info.totalBytesToDownload());
+            return;
+        }
         if (info.installStatus() == InstallStatus.DOWNLOADED) {
             downloaded();
             return;
@@ -83,12 +100,9 @@ public final class PlayUpdates {
                 info.installStatus() == InstallStatus.PENDING ||
                 info.installStatus() == InstallStatus.INSTALLING) return;
         offered = true;
-        dialog = new AlertDialog.Builder(activity)
-            .setTitle("새 버전이 있어요")
-            .setMessage("키노조 알리미를 업데이트할까요? 로그인 정보와 알림 설정은 그대로 유지돼요.")
-            .setNegativeButton("나중에", null)
-            .setPositiveButton("업데이트", (d, which) -> start(info))
-            .create();
+        long size=info.totalBytesToDownload();
+        String detail="Google Play"+(size>0?String.format(java.util.Locale.KOREA,"  ·  %.1f MB",size/1048576.):"");
+        dialog = card.ask(false, detail, () -> start(info));
         show();
     }
 
@@ -111,19 +125,16 @@ public final class PlayUpdates {
 
     private void downloaded() {
         if (!visible() || postponedInstall) return;
+        card.remove();
         postponedInstall = true;
         offered = true;
         if (dialog != null) dialog.dismiss();
-        dialog = new AlertDialog.Builder(activity)
-            .setTitle("업데이트 준비 완료")
-            .setMessage("설치를 마치려면 키노조 알리미를 다시 시작해 주세요.")
-            .setNegativeButton("나중에", null)
-            .setPositiveButton("지금 다시 시작", (d, which) -> {
+        dialog = card.ask(true, "Google Play  ·  다운로드 완료", () -> {
                 if (!visible()) return;
                 try {
                     manager.completeUpdate().addOnFailureListener(error -> failed());
                 } catch (RuntimeException unavailable) { failed(); }
-            }).create();
+            });
         show();
     }
 

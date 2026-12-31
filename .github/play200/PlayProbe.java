@@ -11,11 +11,11 @@ public final class PlayProbe {
     private FakeAppUpdateManager fake;
     private Activity host;
 
-    private AlertDialog dialog() {
+    private Dialog dialog() {
         try {
             java.lang.reflect.Field field = PlayUpdates.class.getDeclaredField("dialog");
             field.setAccessible(true);
-            return (AlertDialog) field.get(flow);
+            return (Dialog) field.get(flow);
         } catch (Exception e) { throw new AssertionError(e); }
     }
 
@@ -25,12 +25,26 @@ public final class PlayProbe {
 
     private void choose(int button, String label) {
         check(dialog()!=null && dialog().isShowing(), "missing "+label);
-        check(label.contentEquals(dialog().getButton(button).getText()), label);
-        dialog().getButton(button).performClick();
+        android.widget.Button action=dialog().findViewById(button==-1?android.R.id.button1:android.R.id.button2);
+        check(label.contentEquals(action.getText()), label);
+        action.performClick();
     }
 
     public static void run(Instrumentation test) {
         new PlayProbe().exercise(test);
+        SharedPreferences p=test.getTargetContext().getSharedPreferences("offline-qa",0);
+        try {
+            String good="{\"schema\":1,\"revision\":5,\"title\":\"정보\",\"notice\":\"공지\",\"tip\":\"도움말\"}";
+            check(Bulletins.apply(p,good),"valid content");
+            check(!Bulletins.apply(p,good),"duplicate revision");
+            String saved=p.getString("data","");
+            for(String bad:new String[]{"{",good.replace("5","4"),good.replace("5","6").replace("공지","<script>"),
+                    good.replace("5","6").replace("tip","url"),good.replace(":1,",":3,")}){
+                try{Bulletins.apply(p,bad);throw new AssertionError("unsafe content");}
+                catch(java.io.IOException|org.json.JSONException expected){}
+                check(saved.equals(p.getString("data","")),"cache changed");
+            }
+        } catch(Exception e){throw new AssertionError(e);}
     }
 
     private void exercise(Instrumentation test) {
@@ -46,7 +60,7 @@ public final class PlayProbe {
         test.runOnMainSync(() -> {
             check(dialog()==null,"unexpected prompt");
             flow.pause();
-            fake.setUpdateAvailable(60,AppUpdateType.FLEXIBLE);
+            fake.setUpdateAvailable(61,AppUpdateType.FLEXIBLE);
             flow.resume();
         });
         test.waitForIdleSync();
@@ -67,6 +81,14 @@ public final class PlayProbe {
             check(fake.isConfirmationDialogVisible() && !fake.isImmediateFlowVisible(),"flexible");
             fake.userAcceptsUpdate();
             fake.downloadStarts();
+            fake.setTotalBytesToDownload(10485760L);
+            fake.setBytesDownloaded(5242880L);
+        });
+        test.waitForIdleSync();
+        test.runOnMainSync(() -> {
+            java.util.ArrayList<android.view.View> found=new java.util.ArrayList<>();
+            host.getWindow().getDecorView().findViewsWithText(found,"50%",android.view.View.FIND_VIEWS_WITH_TEXT);
+            check(!found.isEmpty(),"missing progress");
             fake.downloadCompletes();
         });
         test.waitForIdleSync();

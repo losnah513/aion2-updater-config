@@ -39,8 +39,9 @@ def assemble(out, tools, root, src, probe=False):
     dest = out/('probe' if probe else 'updates')
     shutil.rmtree(dest,ignore_errors=True)
     dest.mkdir()
-    sources = [Path(__file__).with_name('PlayUpdates.java')]
+    sources = [Path(__file__).with_name(name+'.java') for name in ('PlayUpdates','UpdateCard','Bulletins')]
     rules = """-dontobfuscate
+-keep class info.kinojo.alert.Bulletins { *; }
 -keep class info.kinojo.alert.PlayUpdates { *; }
 -keep class com.google.android.play.core.common.PlayCoreDialogWrapperActivity { *; }
 -dontwarn androidx.**
