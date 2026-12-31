@@ -356,7 +356,8 @@ WEB_GUEST_BLOBS = {
     "core/kinojo-auth-ui.js": "ec49eb504ea6a995ee3c698804a85c047a3a09de",
     "core/kinojo-route-guard.js": "5073cfcb668b738692642e8a0e6707fec6593d9d",
     "core/kinojo-supabase-client.js": "e60528dc7989f6e2b8a3364b3c3d6af6d5f2e6c9",
-    "core/kinojo-supabase-features.js": "0a7dcd67db6a454f28344dd4f822c78b6d8c1da0",
+    # Also exclude the web-only roster reservation action from PR #834.
+    "core/kinojo-supabase-features.js": "d9e31d0778b50f0e1881a6d69618fa5917c99f8b",
     "core/kinojo-supabase-rpc.js": "6b125cba44738475caf71202370ad83f2f560e60",
     "m/sanctuary/index.html": "b4ea235b14550951c90487a25de4e7a889866538",
     "sanctuary-management/js/sanctuary-management.js": "09e739eb04430fdb1d9b44a5da5cc0a25db1bd9a",
