@@ -17,6 +17,28 @@ const obj=new Notices({storage:db,blockConcurrencyWhile:fn=>fn()})
 const env={NOTICES:{idFromName:x=>x,get:()=>({fetch:(url,init)=>obj.fetch(new Request(url,init))})}}
 const get=()=>service.fetch(new Request('https://example.org/v1/gate'),env)
 assert.equal((await get()).status,503)
+assert.equal((await service.fetch(new Request('https://example.org/v1/gate',{method:'POST'}),env)).status,404)
+assert.equal((await service.fetch(new Request('https://example.org/'),env)).status,404)
+const rows=Array.from({length:20},(_,i)=>({
+ id:i.toString(16).padStart(24,'0'),title:'일반 공지',statusCode:1,visibilityCode:1,
+ timestamps:{postedAt:new Date(now-i*1000).toISOString()}
+}))
+global.fetch=async (url,options)=>{
+ assert.equal(options.redirect,'manual')
+ assert.equal(new URL(url).hostname,'api-community.plaync.com')
+ if(url.includes('moreArticle'))return Response.json({contentList:rows})
+ const id=url.split('/').pop()
+ return Response.json({article:{content:{id,content:'안내'},contentMeta:{title:'일반 공지'}}})
+}
+for(let n=1;n<=4;n++){
+ await service.scheduled({},env)
+ assert.equal(db.get('state').data.items.length,n*5)
+ assert.equal((await get()).status,n===4?200:503)
+}
+global.fetch=async()=>new Response(null,{status:302,headers:{location:'https://example.org/'}})
+await service.scheduled({},env)
+assert.equal((await get()).status,503)
+db.clear()
 const mock=process.argv[2]
 if(mock){
  const {readFileSync}=await import('node:fs')
