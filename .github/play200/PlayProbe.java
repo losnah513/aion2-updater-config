@@ -46,7 +46,7 @@ public final class PlayProbe {
         test.runOnMainSync(() -> {
             check(dialog()==null,"unexpected prompt");
             flow.pause();
-            fake.setUpdateAvailable(59,AppUpdateType.FLEXIBLE);
+            fake.setUpdateAvailable(60,AppUpdateType.FLEXIBLE);
             flow.resume();
         });
         test.waitForIdleSync();
