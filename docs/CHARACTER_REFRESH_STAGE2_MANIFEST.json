@@ -148,11 +148,11 @@
     },
     {
       "path": "admin/index.html",
-      "sha256": "71f30e637218ee01d53d4787611f3defec92471fdbbded85c8a185ac2b75cf14"
+      "sha256": "33ec58038f696f7003cc2f25ca82f41d425cb41777591e09286e2a3ef397a7eb"
     },
     {
       "path": "m/admin/index.html",
-      "sha256": "6ab3c6f6b076ad9b3c0a1b4dd3c42b40363843e24d680546263cc22e6b65df80"
+      "sha256": "84ca107f020f05266b2c8977c1a961b2b1129f6bd43ed947e772115002eae492"
     },
     {
       "path": "supabase/config.toml",
@@ -560,6 +560,22 @@
       "previousSha256": "e94eb929b886b9ac53828d887648d19dc5f1b53da97e3b742499f48776c0bac7",
       "sha256": "4b51f82a296aa96cc8206ca40d84fa070151166aa69771f07b25941fda6d8854",
       "validation": "header-load.test.cjs, character-refresh-release-manifest.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "New banner uploads with explicit image cache lifetime",
+      "path": "admin/index.html",
+      "previousSha256": "71f30e637218ee01d53d4787611f3defec92471fdbbded85c8a185ac2b75cf14",
+      "sha256": "33ec58038f696f7003cc2f25ca82f41d425cb41777591e09286e2a3ef397a7eb",
+      "validation": "admin-cache-contract.test.js, character-refresh-release-manifest.test.cjs"
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "New banner uploads with explicit image cache lifetime",
+      "path": "m/admin/index.html",
+      "previousSha256": "6ab3c6f6b076ad9b3c0a1b4dd3c42b40363843e24d680546263cc22e6b65df80",
+      "sha256": "84ca107f020f05266b2c8977c1a961b2b1129f6bd43ed947e772115002eae492",
+      "validation": "admin-cache-contract.test.js, character-refresh-release-manifest.test.cjs"
     }
   ]
 }
