@@ -12,6 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         api: [34, 35, 36, '37.0', '37.2']
+        from: [55]
+        include:
+          - api: 36
+            from: 56
     env:
       KINOJO_ALERT_GATE: ${{ vars.KINOJO_ALERT_GATE }}
       PLAY_TOOLS: ${{ github.workspace }}/tools200
@@ -42,6 +46,15 @@ jobs:
           java -jar "$PLAY_TOOLS/bundletool.jar" build-apks --bundle="$bundle" --output=test.apks --mode=universal --ks=qa.p12 --ks-key-alias=qa --ks-pass=pass:testonly
           unzip -q test.apks universal.apk
           rm "$bundle"
+      - name: Rebuild the Play 56 baseline with the same emulator certificate
+        if: matrix.from == 56
+        run: |
+          set -euo pipefail
+          git worktree add --quiet --detach "$RUNNER_TEMP/play56" 6400631714dd97c4f5f1ff6a40c9a8838e9ef755
+          export PLAY_OUT="$RUNNER_TEMP/out56"
+          python3 -B "$RUNNER_TEMP/play56/.github/play200/build.py" >baseline.log
+          java -jar "$PLAY_TOOLS/bundletool.jar" build-apks --bundle="$PLAY_OUT/KINOJO-2.0.0.aab" --output=baseline.apks --mode=universal --ks=qa.p12 --ks-key-alias=qa --ks-pass=pass:testonly
+          unzip -p baseline.apks universal.apk >play56.apk
       - name: Emulator upgrade and alert timeout
         env:
           API: ${{ matrix.api }}
@@ -103,12 +116,16 @@ jobs:
           adb install --no-streaming --no-incremental test-qa.apk
           sleep 12
           ready_user
-          adb install --no-streaming --no-incremental -g aligned-qa.apk
+          baseline=aligned-qa.apk
+          if [ "${{ matrix.from }}" = 56 ]; then baseline=play56.apk; fi
+          adb install --no-streaming --no-incremental -g "$baseline"
           sleep 15
           ready_user
           adb shell pm path info.kinojo.alert.next
+          adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionCode=${{ matrix.from }} '
           adb shell am instrument -w -e phase seed info.kinojo.qa/.Check | grep PASS_SEED
           adb install --no-streaming --no-incremental -r universal.apk
+          adb shell dumpsys package info.kinojo.alert.next | grep -F 'versionCode=57 '
           sleep 12
           ready_user
           adb shell input keyevent KEYCODE_WAKEUP
