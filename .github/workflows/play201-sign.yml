@@ -7,12 +7,12 @@ permissions:
   contents: read
 jobs:
   bundle:
-    if: github.repository == 'losnah513/aion2-updater-config' && github.event.before == '78e0f48229c0edc7d3560899529cebacd3c4f086'
+    if: github.repository == 'losnah513/aion2-updater-config' && github.event.before == 'c074c325d5d0314f313d8c56a100efa0727d5ae7'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      PLAY_TOOLS: ${{ runner.temp }}/tools57
-      PLAY_OUT: ${{ runner.temp }}/out57
+      PLAY_TOOLS: ${{ github.workspace }}/tools57
+      PLAY_OUT: ${{ github.workspace }}/out57
       KINOJO_ALERT_GATE: ${{ vars.KINOJO_ALERT_GATE }}
       CERT: b815cc6c04a5d76b541a9ca94cfeda89ba2342eb39c704c5eef3ced3052655ac
     steps:
